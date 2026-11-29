@@ -382,6 +382,7 @@ function updateLiveRadar(evt) {
         browser: evt.browser,
         os: evt.os,
         viewport: evt.viewport,
+        ipAddress: evt.ipAddress || '',
         sourceBlog: evt.sourceBlog || '',
         previousToolId: evt.previousToolId || '',
         startedAt: nowMs,
@@ -393,6 +394,7 @@ function updateLiveRadar(evt) {
   if (evt.userId) base.userId = String(evt.userId);
   if (evt.userEmail) base.userEmail = evt.userEmail;
   if (evt.userName) base.userName = evt.userName;
+  if (evt.ipAddress) base.ipAddress = evt.ipAddress;
   base.priorityTrace = evt.priorityTrace || base.priorityTrace;
   if (evt.subFeature) base.subFeature = evt.subFeature;
   if (evt.mode) base.mode = evt.mode;
@@ -781,7 +783,7 @@ async function computeOverviewAnalytics(range = '7d') {
   let users = [];
   if (isDbConnected()) {
     try {
-      users = await User.find({}).select('_id name email avatar loginCount logoutCount toolsUsedCount totalTimeSpentSeconds activeTimeSpentSeconds isBanned lastLogin lastActiveAt createdAt priorityTrace restrictedTools tags toolUsageHistory').lean();
+      users = await User.find({}).select('_id name email avatar loginCount logoutCount toolsUsedCount totalTimeSpentSeconds activeTimeSpentSeconds isBanned lastLogin lastActiveAt lastToolUsed lastIp createdAt priorityTrace restrictedTools tags toolUsageHistory').lean();
     } catch (e) { users = []; }
   }
 
@@ -955,10 +957,36 @@ async function computeOverviewAnalytics(range = '7d') {
         toolId: s.toolId,
         toolName: s.toolName,
         activeSeconds: s.activeSeconds,
+        ipAddress: s.ipAddress || u.lastIp || '',
         subFeatures: s.subFeatures.slice(0, 4),
         endedAt: s.endedAt
       };
     });
+
+  const recentGuestActivity = sessions
+    .filter(s => !s.isAuthenticated)
+    .sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt))
+    .slice(0, 35)
+    .map(s => ({
+      sessionId: s.sessionId,
+      toolId: s.toolId,
+      toolName: s.toolName,
+      activeSeconds: s.activeSeconds,
+      idleSeconds: s.idleSeconds,
+      completions: s.completions,
+      downloads: s.downloads,
+      errors: s.errors,
+      ipAddress: s.ipAddress || '',
+      forensicIds: s.forensicIds || [],
+      subFeatures: (s.subFeatures || []).slice(0, 5),
+      deviceType: s.deviceType,
+      browser: s.browser,
+      os: s.os,
+      sourceBlog: s.sourceBlog,
+      previousToolId: s.previousToolId,
+      startedAt: s.startedAt,
+      endedAt: s.endedAt
+    }));
 
   return {
     range,
@@ -988,6 +1016,7 @@ async function computeOverviewAnalytics(range = '7d') {
     blogAttribution: Object.values(blogAttrMap).sort((a, b) => b.count - a.count).slice(0, 12),
     anomalies: recentAnomalies.slice(0, 15),
     recentSignedInActivity,
+    recentGuestActivity,
     users: enrichedUsers,
     gscSummary: cfg.gscSummary || null
   };
@@ -1425,6 +1454,17 @@ async function lookupForensicAttribution({ forensicId = '', toolHint = '', fileT
     }
   }
 
+  const targetIp = cleanStr(matchedEvent?.ipAddress || (userDoc && userDoc.lastIp) || '', 64);
+  let sameIpUsers = [];
+  if (targetIp && isDbConnected()) {
+    try {
+      const ipUsers = await User.find({
+        $or: [{ lastIp: targetIp }, { 'toolUsageHistory.ipAddress': targetIp }]
+      }).select('_id name email avatar lastIp lastLogin lastActiveAt isBanned').limit(10).lean();
+      sameIpUsers = ipUsers.filter(x => !userDoc || String(x._id) !== String(userDoc._id));
+    } catch (e) { }
+  }
+
   return {
     found: !!matchedEvent,
     matchedBy,
@@ -1443,7 +1483,117 @@ async function lookupForensicAttribution({ forensicId = '', toolHint = '', fileT
       isAuthenticated: !!matchedEvent.isAuthenticated
     } : null,
     user: userDoc,
+    sameIpUsers,
     probableCandidates
+  };
+}
+
+async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
+  const sid = cleanStr(sessionId, 80);
+  const ip = cleanStr(ipAddress, 64);
+  if (!sid && !ip) return null;
+
+  let sessionEvents = [];
+  let ipEvents = [];
+
+  if (isDbConnected()) {
+    try {
+      if (sid) {
+        sessionEvents = await ToolTelemetryEvent.find({ sessionId: sid }).sort({ timestamp: 1 }).limit(500).lean();
+      }
+      if (ip) {
+        ipEvents = await ToolTelemetryEvent.find({ ipAddress: ip }).sort({ timestamp: -1 }).limit(500).lean();
+      }
+    } catch (e) { }
+  }
+
+  if (sessionEvents.length === 0 && ipEvents.length === 0) {
+    const all = loadFallbackEvents();
+    if (sid) sessionEvents = all.filter(ev => ev.sessionId === sid).slice(-500);
+    if (ip) ipEvents = all.filter(ev => String(ev.ipAddress || '') === ip).slice(-500).reverse();
+  }
+
+  const effectiveIp = ip || (sessionEvents.find(e => e.ipAddress)?.ipAddress) || '';
+  if (!ip && effectiveIp) {
+    if (isDbConnected()) {
+      try {
+        ipEvents = await ToolTelemetryEvent.find({ ipAddress: effectiveIp }).sort({ timestamp: -1 }).limit(500).lean();
+      } catch (e) { }
+    } else {
+      ipEvents = loadFallbackEvents().filter(ev => String(ev.ipAddress || '') === effectiveIp).slice(-500).reverse();
+    }
+  }
+
+  // Primary event stream (prefer specific sessionId if supplied; otherwise all events for that IP)
+  const primaryEvents = sid ? (sessionEvents.length > 0 ? sessionEvents : ipEvents) : ipEvents;
+  const sortedAsc = [...primaryEvents].sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp));
+
+  const subFeatureCounts = {};
+  const forensicSet = new Set();
+  let totalActive = 0;
+  let totalIdle = 0;
+  let completions = 0;
+  let downloads = 0;
+  let errors = 0;
+
+  for (const ev of sortedAsc) {
+    totalActive += (ev.activeDeltaSeconds || 0);
+    totalIdle += (ev.idleDeltaSeconds || 0);
+    if (ev.eventType === 'complete') completions++;
+    if (ev.eventType === 'download') downloads++;
+    if (ev.eventType === 'error') errors++;
+    if (ev.forensicId) forensicSet.add(ev.forensicId);
+    if (ev.subFeature && (ev.eventType === 'feature_use' || ev.eventType === 'complete' || ev.eventType === 'download')) {
+      const k = `${BY_ID[ev.toolId]?.shortName || ev.toolName}: ${ev.subFeature}`;
+      subFeatureCounts[k] = (subFeatureCounts[k] || 0) + 1;
+    }
+  }
+
+  const toolBreakdown = summarizeSessionGroups(sortedAsc);
+  const firstEv = sortedAsc[0] || {};
+  const lastEv = sortedAsc[sortedAsc.length - 1] || {};
+  const liveMatch = getLiveSessions().find(ls => (sid && ls.sessionId === sid) || (effectiveIp && ls.ipAddress === effectiveIp)) || null;
+
+  const sameIpSessions = summarizeSessionGroups(ipEvents)
+    .filter(s => !sid || s.sessionId !== sid)
+    .sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt))
+    .slice(0, 20);
+
+  let sameIpUsers = [];
+  if (effectiveIp && isDbConnected()) {
+    try {
+      sameIpUsers = await User.find({
+        $or: [{ lastIp: effectiveIp }, { 'toolUsageHistory.ipAddress': effectiveIp }]
+      }).select('_id name email avatar lastIp lastLogin lastActiveAt lastToolUsed isBanned').limit(10).lean();
+    } catch (e) { }
+  }
+
+  return {
+    summary: {
+      sessionId: sid || firstEv.sessionId || '',
+      ipAddress: effectiveIp,
+      firstSeen: firstEv.timestamp || null,
+      lastSeen: lastEv.timestamp || null,
+      totalActiveSeconds: totalActive,
+      totalIdleSeconds: totalIdle,
+      totalEvents: sortedAsc.length,
+      toolsVisitedCount: new Set(sortedAsc.map(e => e.toolId)).size,
+      completions,
+      downloads,
+      errors,
+      deviceType: lastEv.deviceType || firstEv.deviceType || 'desktop',
+      browser: lastEv.browser || firstEv.browser || 'Unknown',
+      os: lastEv.os || firstEv.os || 'Unknown',
+      viewport: lastEv.viewport || firstEv.viewport || '',
+      sourceBlog: sortedAsc.find(e => e.sourceBlog)?.sourceBlog || ''
+    },
+    liveSession: liveMatch,
+    forensicIds: Array.from(forensicSet),
+    topSubFeatures: topCounts(subFeatureCounts, 25),
+    toolBreakdown,
+    timeline: [...sortedAsc].reverse().slice(0, 100),
+    sameIpSessions,
+    sameIpUsers
   };
 }
 
@@ -1456,6 +1606,7 @@ module.exports = {
   recordTelemetryEvent,
   purgeUserTelemetry,
   lookupForensicAttribution,
+  computeGuestTrace,
   getConfig,
   updateConfig,
   addSseClient,

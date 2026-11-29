@@ -420,6 +420,18 @@ async function runTests() {
       const winJson = JSON.parse(lookupWindow.body);
       assert.strictEqual(winJson.matchedBy, 'timestamp_window');
       assert.ok(Array.isArray(winJson.probableCandidates) && winJson.probableCandidates.length >= 1, 'Timestamp window fallback must list probable session');
+
+      // Verify Guest Session & IP 360 Trace endpoint + overview recentGuestActivity
+      const ov2 = JSON.parse((await httpReq('GET', '/api/admin/overview?range=7d', { Cookie: cookieHeader })).body);
+      assert.ok(Array.isArray(ov2.recentGuestActivity) && ov2.recentGuestActivity.length >= 1, 'Overview must return recentGuestActivity');
+
+      const guestSid = exactJson.event.sessionId;
+      const traceRes = await httpReq('GET', `/api/admin/guests/trace?sessionId=${encodeURIComponent(guestSid)}`, { Cookie: cookieHeader });
+      assert.strictEqual(traceRes.status, 200);
+      const traceJson = JSON.parse(traceRes.body);
+      assert.strictEqual(traceJson.summary.ipAddress, '203.0.113.42');
+      assert.ok(traceJson.forensicIds.includes(fid), 'Guest trace must list forensicIds created in session');
+      assert.ok(traceJson.timeline.length >= 1, 'Guest trace must include chronological timeline');
     });
 
   } finally {

@@ -165,6 +165,7 @@
     if (viewKey === 'overview') return renderOverviewView();
     if (viewKey === 'live') return renderLiveView();
     if (viewKey === 'users') return renderUsersView();
+    if (viewKey === 'guests') return renderGuestsView();
     if (viewKey.startsWith('tool:')) return renderToolView(viewKey.slice(5));
     if (viewKey === 'access') return renderAccessAndBroadcastView();
     if (viewKey === 'honeytokens') return renderHoneytokensAndRetentionView();
@@ -355,18 +356,43 @@
           </div>
         </div>
 
-        <div style="margin-top:18px;">
-          ${buildForensicDecoderHtml('ov', '🔍 Media Origin & Creator Forensics (Photo / Video / Audio Scanner)')}
+        <div style="margin-top:18px;" class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">🕵️ Recent Guest Activity (Traceable)</h3>
+              <button type="button" class="btn btn-ghost" id="ov-open-guests-btn" style="padding:4px 10px; font-size:11px;">Open IP/Guest Tracer →</button>
+            </div>
+            ${(data.recentGuestActivity && data.recentGuestActivity.length > 0) ? data.recentGuestActivity.slice(0, 8).map(g => `
+              <div class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}" style="cursor:pointer; display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12.5px;">
+                <div>
+                  <strong style="color:#fbbf24;">Guest • ${esc(g.toolName)}</strong>
+                  <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(g.ipAddress || 'IP unknown')} • ${esc(g.sessionId.slice(0, 18))}</div>
+                </div>
+                <div class="mono" style="text-align:right; font-size:11px; color:var(--text-muted);">
+                  <div style="color:#34d399;">${fmtDur(g.activeSeconds)}</div>
+                  <div>${esc((g.subFeatures || [])[0] || g.browser || '')}</div>
+                </div>
+              </div>
+            `).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No guest tool sessions recorded in this window yet.</div>'}
+          </div>
+          <div>
+            ${buildForensicDecoderHtml('ov', '🔍 Media Origin & Creator Forensics (Photo / Video / Audio)')}
+          </div>
         </div>
       `;
 
       document.getElementById('ov-refresh-btn').onclick = () => renderOverviewView();
+      const ogBtn = document.getElementById('ov-open-guests-btn');
+      if (ogBtn) ogBtn.onclick = () => switchView('guests');
       initForensicDecoderModule('ov');
       document.querySelectorAll('[data-jump-tool]').forEach(el => {
         el.onclick = () => switchView(`tool:${el.dataset.jumpTool}`);
       });
       document.querySelectorAll('[data-open-user]').forEach(el => {
         el.onclick = () => openUserDossier(el.dataset.openUser);
+      });
+      document.querySelectorAll('[data-trace-guest-sid]').forEach(el => {
+        el.onclick = () => openGuestTraceDrawer(el.dataset.traceGuestSid, el.dataset.traceGuestIp);
       });
 
       renderChart('ov-hourly-chart', {
@@ -490,10 +516,10 @@
     }
 
     tbody.innerHTML = state.liveSessions.map(s => `
-      <tr class="${s.userId ? 'clickable' : ''}" ${s.userId ? `data-live-user="${esc(s.userId)}"` : ''}>
+      <tr class="clickable" ${s.userId ? `data-live-user="${esc(s.userId)}"` : `data-live-guest-sid="${esc(s.sessionId)}" data-live-guest-ip="${esc(s.ipAddress || '')}"`}>
         <td>
           <strong style="color:${s.priorityTrace ? 'var(--warning)' : '#fff'}">${esc(s.userName)}</strong>
-          <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}</div>
+          <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}${s.ipAddress ? ` • ${esc(s.ipAddress)}` : ''}</div>
         </td>
         <td><strong>${TOOL_BY_ID[s.toolId]?.icon || '🔧'} ${esc(s.toolName)}</strong></td>
         <td><span class="chip">${esc(s.subFeature || s.mode || 'browsing')}</span></td>
@@ -501,7 +527,9 @@
         <td>${s.isIdle ? '<span class="badge badge-amber">IDLE</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
         <td class="mono" style="font-size:11.5px; color:var(--text-muted);">${esc(s.deviceType)} • ${esc(s.browser)}/${esc(s.os)}</td>
         <td>
-          ${s.userId ? `<button class="btn btn-danger" style="padding:4px 9px; font-size:10.5px;" data-kill-user="${esc(s.userId)}">Kill Session</button>` : '<span class="mono" style="font-size:11px; color:var(--text-dim);">Guest</span>'}
+          ${s.userId
+            ? `<button class="btn btn-danger" style="padding:4px 9px; font-size:10.5px;" data-kill-user="${esc(s.userId)}">Kill Session</button>`
+            : `<button class="btn btn-ghost" style="padding:4px 9px; font-size:10.5px;" data-trace-guest-btn="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}">🕵️ Trace Guest</button>`}
         </td>
       </tr>
     `).join('');
@@ -511,6 +539,15 @@
         if (e.target.closest('button')) return;
         openUserDossier(row.dataset.liveUser);
       };
+    });
+    tbody.querySelectorAll('[data-live-guest-sid]').forEach(row => {
+      row.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        openGuestTraceDrawer(row.dataset.liveGuestSid, row.dataset.liveGuestIp);
+      };
+    });
+    tbody.querySelectorAll('[data-trace-guest-btn]').forEach(btn => {
+      btn.onclick = () => openGuestTraceDrawer(btn.dataset.traceGuestBtn, btn.dataset.traceGuestIp);
     });
     tbody.querySelectorAll('[data-kill-user]').forEach(btn => {
       btn.onclick = () => forceLogoutUser(btn.dataset.killUser);
@@ -781,8 +818,8 @@
                 <thead><tr><th>Entity</th><th>Ended (IST)</th><th>Duration</th><th>Features</th></tr></thead>
                 <tbody>
                   ${(data.recentSessions && data.recentSessions.length) ? data.recentSessions.map(s => `
-                    <tr class="${s.userId ? 'clickable' : ''}" ${s.userId ? `data-open-user="${esc(s.userId)}"` : ''}>
-                      <td><strong>${esc(s.userName)}</strong><div class="mono" style="font-size:10.5px; color:var(--text-dim);">${esc(s.deviceType)} • ${esc(s.browser)}</div></td>
+                    <tr class="clickable" ${s.userId ? `data-open-user="${esc(s.userId)}"` : `data-trace-guest-sid="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}"`}>
+                      <td><strong>${esc(s.userName)}</strong><div class="mono" style="font-size:10.5px; color:var(--text-dim);">${esc(s.deviceType)} • ${esc(s.browser)}${s.ipAddress ? ` • ${esc(s.ipAddress)}` : ''}</div></td>
                       <td class="mono" style="font-size:11px;">${fmtDateIst(s.endedAt)}</td>
                       <td class="mono" style="color:#34d399;">${fmtDur(s.activeSeconds)}</td>
                       <td><div class="chip-wrap">${(s.subFeatures || []).slice(0, 3).map(f => `<span class="chip">${esc(f)}</span>`).join('') || '-'}</div></td>
@@ -813,6 +850,9 @@
 
       document.querySelectorAll('[data-open-user]').forEach(el => {
         el.onclick = () => openUserDossier(el.dataset.openUser);
+      });
+      document.querySelectorAll('[data-trace-guest-sid]').forEach(el => {
+        el.onclick = () => openGuestTraceDrawer(el.dataset.traceGuestSid, el.dataset.traceGuestIp);
       });
 
       // Render Tool Charts
@@ -1471,6 +1511,7 @@
 
     const u = lookup && lookup.user;
     const ev = lookup && lookup.event;
+    const sameIpUsers = (lookup && lookup.sameIpUsers) || [];
     const candidates = (lookup && lookup.probableCandidates) || [];
 
     const verdictBg = isPixelCraft ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.10)';
@@ -1500,11 +1541,29 @@
     } else if (ev) {
       creatorBlock = `
         <div style="margin-top:12px; padding:12px; border-radius:10px; background:rgba(4,9,20,0.65); border:1px solid var(--border); font-size:12.5px;">
-          <strong style="color:#fbbf24;">👤 Anonymous / Guest Session (No Google Login)</strong>
-          <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
-            Tool Run Time: ${fmtDateIst(ev.timestamp)} • Session IP: <strong style="color:#f8fafc;">${esc(ev.ipAddress || 'Not recorded')}</strong> • Device: ${esc(ev.deviceType)} / ${esc(ev.browser)} (${esc(ev.os)})
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div>
+              <strong style="color:#fbbf24;">👤 Anonymous / Guest Session (No Google Login)</strong>
+              <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
+                Tool Run Time: ${fmtDateIst(ev.timestamp)} • Session IP: <strong style="color:#f8fafc;">${esc(ev.ipAddress || 'Not recorded')}</strong> • Session: ${esc(ev.sessionId || '-')}
+              </div>
+              <div class="mono" style="font-size:11px; color:var(--text-dim); margin-top:2px;">
+                Device: ${esc(ev.deviceType)} / ${esc(ev.browser)} (${esc(ev.os)}) • Email/Name only exist when signed in with Google.
+              </div>
+            </div>
+            <button type="button" class="btn trace-attr-guest-btn" data-sid="${esc(ev.sessionId || '')}" data-ip="${esc(ev.ipAddress || '')}">🕵️ Trace Full Guest Session &amp; IP</button>
           </div>
-          <div style="font-size:11.5px; color:var(--text-dim); margin-top:4px;">Email and Name are only stored when the user signs in with Google.</div>
+          ${sameIpUsers.length > 0 ? `
+            <div style="margin-top:10px; padding-top:8px; border-top:1px solid rgba(148,163,184,0.14);">
+              <div class="mono" style="font-size:11px; color:var(--accent); margin-bottom:6px;">NETWORK IP CORRELATION: SIGNED-IN ACCOUNTS SEEN ON SAME IP (${esc(ev.ipAddress)})</div>
+              ${sameIpUsers.map(su => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12px;">
+                  <span><strong style="color:#fff;">${esc(su.name)}</strong> <span class="mono" style="color:var(--text-muted);">(${esc(su.email)})</span></span>
+                  <button type="button" class="btn btn-ghost open-attr-dossier-btn" data-uid="${esc(su._id)}" style="padding:4px 9px; font-size:11px;">Open Dossier</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
       `;
     } else if (candidates.length > 0) {
@@ -1551,6 +1610,9 @@
 
     targetEl.querySelectorAll('.open-attr-dossier-btn').forEach(btn => {
       btn.onclick = () => openUserDossier(btn.dataset.uid);
+    });
+    targetEl.querySelectorAll('.trace-attr-guest-btn').forEach(btn => {
+      btn.onclick = () => openGuestTraceDrawer(btn.dataset.sid, btn.dataset.ip);
     });
   }
 
@@ -2536,12 +2598,198 @@
     }
   }
 
+  // --- GUEST SESSIONS & IP TRACER VIEW ---
+  async function renderGuestsView() {
+    const stage = document.getElementById('mc-stage');
+    stage.innerHTML = `<div class="panel"><div class="mono" style="color:var(--accent)">Loading Guest &amp; IP Telemetry Tracer...</div></div>`;
+    try {
+      const data = state.overview && state.overview.range === state.range
+        ? state.overview
+        : await apiJson(`/api/admin/overview?range=${state.range}`);
+      state.overview = data;
+      const guests = data.recentGuestActivity || [];
+
+      stage.innerHTML = `
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <h2>🕵️ Guest Sessions &amp; IP Forensics Tracer</h2>
+            <p class="stage-sub">Trace every anonymous / non-logged-in visitor by Guest Session ID or IP Address across all 15 tools</p>
+          </div>
+        </div>
+
+        <div class="panel" style="margin-bottom:18px;">
+          <div class="panel-head"><h3 class="panel-title">🔎 Trace Any Guest Session ID or IP Address</h3></div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <input id="guest-trace-sid-in" class="input" style="flex:1; min-width:200px;" placeholder="Guest Session ID (e.g. pcs_...)">
+            <input id="guest-trace-ip-in" class="input" style="flex:1; min-width:180px;" placeholder="IP Address (e.g. 203.0.113.77)">
+            <button type="button" class="btn" id="guest-trace-go-btn">🕵️ Run Deep Guest Trace</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">Anonymous Guest Sessions (${guests.length} in ${esc(state.range.toUpperCase())})</h3>
+            <span class="badge badge-amber">Click any row for complete journey &amp; IP correlation</span>
+          </div>
+          <div class="table-wrap">
+            <table class="mc-table">
+              <thead><tr><th>Session ID</th><th>Tool</th><th>IP Address</th><th>Active Watch</th><th>Sub-Features / Forensic ID</th><th>Device</th><th>Ended (IST)</th></tr></thead>
+              <tbody>
+                ${guests.length ? guests.map(g => `
+                  <tr class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}">
+                    <td class="mono" style="color:#fbbf24; font-size:11.5px;">${esc(g.sessionId)}</td>
+                    <td><strong>${TOOL_BY_ID[g.toolId]?.icon || '🔧'} ${esc(g.toolName)}</strong></td>
+                    <td class="mono" style="color:var(--accent);">${esc(g.ipAddress || 'Unknown')}</td>
+                    <td class="mono" style="color:#34d399; font-weight:700;">${fmtDur(g.activeSeconds)} <span style="color:var(--text-dim);">(${g.completions}✓)</span></td>
+                    <td>
+                      <div class="chip-wrap">${(g.subFeatures || []).slice(0, 3).map(f => `<span class="chip">${esc(f)}</span>`).join('') || '-'}</div>
+                      ${(g.forensicIds && g.forensicIds.length) ? `<div class="mono" style="font-size:10.5px; color:#34d399; margin-top:3px;">${esc(g.forensicIds[0])}</div>` : ''}
+                    </td>
+                    <td class="mono" style="font-size:11px; color:var(--text-muted);">${esc(g.deviceType)} • ${esc(g.browser)}/${esc(g.os)}</td>
+                    <td class="mono" style="font-size:11px;">${fmtDateIst(g.endedAt)}</td>
+                  </tr>
+                `).join('') : '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:26px;">No guest tool sessions recorded in this time range.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('guest-trace-go-btn').onclick = () => {
+        const sid = document.getElementById('guest-trace-sid-in').value.trim();
+        const ip = document.getElementById('guest-trace-ip-in').value.trim();
+        if (!sid && !ip) return toast('Enter a Guest Session ID or IP address', false);
+        openGuestTraceDrawer(sid, ip);
+      };
+      stage.querySelectorAll('[data-trace-guest-sid]').forEach(row => {
+        row.onclick = () => openGuestTraceDrawer(row.dataset.traceGuestSid, row.dataset.traceGuestIp);
+      });
+    } catch (e) {
+      stage.innerHTML = `<div class="panel" style="color:var(--danger);">Error loading guest tracer: ${esc(e.message)}</div>`;
+    }
+  }
+
+  async function openGuestTraceDrawer(sessionId, ipAddress) {
+    if (!sessionId && !ipAddress) return;
+    document.getElementById('dossier-backdrop').classList.add('open');
+    document.getElementById('dossier-drawer').classList.add('open');
+    const tabsEl = document.querySelector('#dossier-drawer .dossier-tabs');
+    if (tabsEl) tabsEl.style.display = 'none';
+    document.getElementById('dos-avatar').src = defaultAvatarSvg();
+    document.getElementById('dos-name').textContent = 'Guest Session Trace';
+    document.getElementById('dos-email').textContent = `${sessionId || 'All Sessions'} • IP: ${ipAddress || 'Resolving...'}`;
+    const badge = document.getElementById('dos-status');
+    badge.className = 'badge badge-amber';
+    badge.textContent = 'ANONYMOUS VISITOR';
+    const body = document.getElementById('dossier-body');
+    body.innerHTML = `<div class="mono" style="color:var(--accent)">Tracing guest journey &amp; IP activity...</div>`;
+
+    try {
+      const qs = new URLSearchParams();
+      if (sessionId) qs.set('sessionId', sessionId);
+      if (ipAddress) qs.set('ip', ipAddress);
+      const data = await apiJson(`/api/admin/guests/trace?${qs.toString()}`);
+      const s = data.summary || {};
+      document.getElementById('dos-email').textContent = `${s.sessionId || sessionId || 'IP Lookup'} • IP: ${s.ipAddress || 'Unknown'}`;
+
+      const maxToolSec = Math.max(1, ...(data.toolBreakdown || []).map(t => t.activeSeconds));
+      body.innerHTML = `
+        ${data.liveSession ? `<div style="padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); margin-bottom:14px; font-size:12.5px;">🟢 <strong>ONLINE NOW</strong> on ${esc(data.liveSession.toolName)} (${fmtDur(data.liveSession.activeSeconds)} active)</div>` : ''}
+        <div class="kpi-grid" style="grid-template-columns:1fr 1fr; margin-bottom:14px;">
+          <div class="kpi-card"><div class="kpi-label">Active Watch Time</div><div class="kpi-val" style="font-size:21px;">${fmtDur(s.totalActiveSeconds || 0)}</div><div class="kpi-sub">Idle: ${fmtDur(s.totalIdleSeconds || 0)}</div></div>
+          <div class="kpi-card indigo"><div class="kpi-label">Tools / Events</div><div class="kpi-val" style="font-size:21px;">${s.toolsVisitedCount || 0} / ${s.totalEvents || 0}</div><div class="kpi-sub">${s.completions || 0} Runs • ${s.downloads || 0} DL • ${s.errors || 0} Err</div></div>
+        </div>
+
+        <div class="panel" style="margin-bottom:14px;">
+          <div class="panel-head"><h3 class="panel-title">🌐 Network &amp; Device Fingerprint</h3></div>
+          <div class="mono" style="font-size:11.5px; display:grid; gap:6px;">
+            <div><span style="color:var(--text-muted)">Guest Session ID:</span> ${esc(s.sessionId || '-')}</div>
+            <div><span style="color:var(--text-muted)">IP Address:</span> <strong style="color:var(--accent);">${esc(s.ipAddress || 'Not captured')}</strong></div>
+            <div><span style="color:var(--text-muted)">First / Last Seen:</span> ${fmtDateIst(s.firstSeen)} → ${fmtDateIst(s.lastSeen)}</div>
+            <div><span style="color:var(--text-muted)">Device / Browser / OS:</span> ${esc(s.deviceType)} • ${esc(s.browser)} / ${esc(s.os)} ${s.viewport ? `(${esc(s.viewport)})` : ''}</div>
+            ${s.sourceBlog ? `<div><span style="color:var(--text-muted)">Blog Referral:</span> ${esc(s.sourceBlog)}</div>` : ''}
+          </div>
+          ${(data.forensicIds && data.forensicIds.length) ? `
+            <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+              <div class="mono" style="font-size:10.5px; color:var(--text-muted); margin-bottom:4px;">GENERATED FORENSIC IDs:</div>
+              <div class="chip-wrap">${data.forensicIds.map(fid => `<span class="badge badge-green">${esc(fid)}</span>`).join('')}</div>
+            </div>
+          ` : ''}
+        </div>
+
+        ${(data.sameIpUsers && data.sameIpUsers.length) ? `
+          <div class="panel" style="margin-bottom:14px; border-color:rgba(0,242,254,0.35);">
+            <div class="panel-head"><h3 class="panel-title">🔗 Signed-In Accounts Seen on Same IP</h3></div>
+            ${data.sameIpUsers.map(u => `
+              <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12px;">
+                <div>
+                  <strong style="color:#fff;">${esc(u.name)}</strong>
+                  <div class="mono" style="font-size:11px; color:var(--accent);">${esc(u.email)}</div>
+                  <div class="mono" style="font-size:10.5px; color:var(--text-dim);">Last Active: ${fmtDateIst(u.lastActiveAt || u.lastLogin)}</div>
+                </div>
+                <button type="button" class="btn btn-ghost guest-open-user-btn" data-uid="${esc(u._id)}">Open User 360° →</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div class="panel" style="margin-bottom:14px;">
+          <div class="panel-head"><h3 class="panel-title">⏱️ Tools Used in This Trace</h3></div>
+          ${(data.toolBreakdown || []).length ? data.toolBreakdown.map(t => `
+            <div class="bar-row">
+              <div class="bar-meta"><span>${TOOL_BY_ID[t.toolId]?.icon || '🔧'} ${esc(t.toolName)} (${t.completions}✓ / ${t.downloads} DL)</span><span class="mono" style="color:var(--accent)">${fmtDur(t.activeSeconds)}</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${Math.round((t.activeSeconds / maxToolSec) * 100)}%"></div></div>
+            </div>
+          `).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No tool runs captured.</div>'}
+        </div>
+
+        ${(data.sameIpSessions && data.sameIpSessions.length) ? `
+          <div class="panel" style="margin-bottom:14px;">
+            <div class="panel-head"><h3 class="panel-title">🕸️ Other Sessions from Same IP (${data.sameIpSessions.length})</h3></div>
+            ${data.sameIpSessions.slice(0, 8).map(os => `
+              <div class="clickable guest-jump-sid-btn" data-sid="${esc(os.sessionId)}" data-ip="${esc(os.ipAddress || s.ipAddress || '')}" style="cursor:pointer; display:flex; justify-content:space-between; padding:6px 0; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12px;">
+                <span><strong style="color:#fbbf24;">${esc(os.toolName)}</strong> <span class="mono" style="font-size:10.5px; color:var(--text-dim);">(${esc(os.sessionId.slice(0, 14))})</span></span>
+                <span class="mono" style="color:var(--accent);">${fmtDur(os.activeSeconds)}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div class="panel">
+          <div class="panel-head"><h3 class="panel-title">📜 Event Timeline (Latest 100)</h3></div>
+          ${(data.timeline || []).length ? data.timeline.map(ev => `
+            <div style="padding:7px 8px; border-radius:8px; background:rgba(4,9,20,0.6); border:1px solid var(--border); margin-bottom:6px; font-size:11.5px;">
+              <div style="display:flex; justify-content:space-between;">
+                <strong style="color:var(--accent);">${esc(ev.toolName)} • ${esc(ev.eventType)}</strong>
+                <span class="mono" style="color:var(--text-muted);">${fmtDateIst(ev.timestamp)}</span>
+              </div>
+              <div class="mono" style="font-size:10.5px; color:var(--text-dim); margin-top:2px;">
+                ${ev.subFeature ? `Feature: ${esc(ev.subFeature)} • ` : ''}${ev.forensicId ? `ID: ${esc(ev.forensicId)} • ` : ''}${ev.activeDeltaSeconds ? `+${ev.activeDeltaSeconds}s active` : ''}
+              </div>
+            </div>
+          `).join('') : '<div style="color:var(--text-muted); font-size:12px;">No events logged.</div>'}
+        </div>
+      `;
+
+      body.querySelectorAll('.guest-open-user-btn').forEach(btn => {
+        btn.onclick = () => openUserDossier(btn.dataset.uid);
+      });
+      body.querySelectorAll('.guest-jump-sid-btn').forEach(el => {
+        el.onclick = () => openGuestTraceDrawer(el.dataset.sid, el.dataset.ip);
+      });
+    } catch (err) {
+      body.innerHTML = `<div style="color:var(--danger);">${esc(err.message)}</div>`;
+    }
+  }
+
   // --- RIGHT SLIDE-OVER USER 360° DOSSIER DRAWER ---
   async function openUserDossier(userId) {
     if (!userId) return;
     state.currentDossierUserId = userId;
     document.getElementById('dossier-backdrop').classList.add('open');
     document.getElementById('dossier-drawer').classList.add('open');
+    const tabsEl = document.querySelector('#dossier-drawer .dossier-tabs');
+    if (tabsEl) tabsEl.style.display = 'flex';
     document.getElementById('dossier-body').innerHTML = `<div class="mono" style="color:var(--accent)">Loading 360° Dossier...</div>`;
 
     try {
@@ -2771,6 +3019,7 @@
       { label: '🌐 Overview & Heatmaps', action: () => switchView('overview') },
       { label: '🟢 Live Active Radar & SSE Stream', action: () => switchView('live') },
       { label: '👥 User Intelligence Directory', action: () => switchView('users') },
+      { label: '🕵️ Guest Sessions & IP Tracer', action: () => switchView('guests') },
       { label: '🎛️ Per-Tool Access & Broadcasts', action: () => switchView('access') },
       { label: '🍯 Honeytokens & Retention Holds', action: () => switchView('honeytokens') },
       { label: '📬 Contact Inquiries', action: () => switchView('contacts') },

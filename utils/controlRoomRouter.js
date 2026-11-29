@@ -671,7 +671,22 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 15. Forensic Media Origin & Creator Attribution Lookup
+  // 15. Guest Session & IP 360° Tracer
+  router.get('/guests/trace', async (req, res) => {
+    try {
+      const sessionId = String(req.query.sessionId || '').trim();
+      const ipAddress = String(req.query.ip || '').trim();
+      if (!sessionId && !ipAddress) {
+        return res.status(400).json({ error: 'Provide sessionId or ip query parameter' });
+      }
+      const trace = await telemetryStore.computeGuestTrace({ sessionId, ipAddress });
+      res.json({ success: true, ...trace });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to trace guest session: ' + err.message });
+    }
+  });
+
+  // 16. Forensic Media Origin & Creator Attribution Lookup
   router.post('/forensic/lookup', async (req, res) => {
     try {
       const { forensicId = '', toolHint = '', fileTimestamp = null } = req.body || {};
