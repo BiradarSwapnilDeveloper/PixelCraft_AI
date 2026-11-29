@@ -28,6 +28,7 @@ const { renderPdfUnavailablePage } = require('./utils/pdfErrorPage');
 const telemetryStore = require('./utils/telemetryStore');
 const { createControlRoomRouter } = require('./utils/controlRoomRouter');
 const honeytokenTrap = require('./middlewares/honeytokenTrap');
+const emailIntel = require('./public/js/email-intelligence');
 const app = express();
 app.set('trust proxy', 1); // Trust the Render proxy to fix HTTP/HTTPS mismatch
 
@@ -1610,136 +1611,392 @@ function checkContactRateLimit(ip) {
   return { allowed: true };
 }
 
-// ===== STRICT EMAIL AUTHENTICITY & GIBBERISH VERIFICATION =====
-const DISPOSABLE_EMAIL_DOMAINS = new Set([
-  'mailinator.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com',
-  'yopmail.com', 'trashmail.com', 'sharklasers.com', 'dispostable.com',
-  'getairmail.com', 'throwawaymail.com', 'temp-mail.org', 'fakeinbox.com',
-  'fakemailgenerator.com', 'emailondeck.com', 'mohmal.com', 'mytemp.email',
-  'crazymailing.com', 'generator.email', 'dropmail.me', 'inboxkitten.com',
-  'burnermail.io', 'trashmail.net', 'tempmailo.com', 'getnada.com',
-  'maildrop.cc', 'disposablemail.com', 'tempr.email', 'discard.email',
-  'mytempemail.com', 'mailcatch.com', 'nada.ltd', 'emailfake.com'
+// Live Email Validation Rate Limiter (Max 60 checks per minute per IP)
+const emailValidateRateLimiter = new Map();
+
+function checkEmailValidateRateLimit(ip) {
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const maxChecks = 60;
+  const record = emailValidateRateLimiter.get(ip) || { count: 0, resetTime: now + windowMs };
+
+  if (now > record.resetTime) {
+    record.count = 0;
+    record.resetTime = now + windowMs;
+  }
+
+  if (record.count >= maxChecks) {
+    return false;
+  }
+
+  record.count++;
+  if (emailValidateRateLimiter.size > 5000) {
+    for (const [key, val] of emailValidateRateLimiter.entries()) {
+      if (now > val.resetTime) emailValidateRateLimiter.delete(key);
+    }
+  }
+  emailValidateRateLimiter.set(ip, record);
+  return true;
+}
+
+// ===== CONTACT ANTI-BOT SHIELD & OPTIONAL TURNSTILE CONFIG =====
+const PLACEHOLDER_TURNSTILE_SITEKEYS = new Set([
+  '0x4AAAAAAAxE43kK4z5oYkYw',
+  '1x00000000000000000000AA',
+  '2x00000000000000000000AB',
+  '3x00000000000000000000FF'
 ]);
 
-const COMMON_DOMAIN_TYPOS = {
-  'gamil.com': 'gmail.com',
-  'gmaill.com': 'gmail.com',
-  'gmial.com': 'gmail.com',
-  'gmai.com': 'gmail.com',
-  'gmeil.com': 'gmail.com',
-  'yaho.com': 'yahoo.com',
-  'yahooo.com': 'yahoo.com',
-  'hotmial.com': 'hotmail.com',
-  'hotmaill.com': 'hotmail.com',
-  'outlok.com': 'outlook.com',
-  'outloo.com': 'outlook.com',
-  'iclud.com': 'icloud.com'
-};
+const CONTACT_SHIELD_SECRET = crypto
+  .createHmac('sha256', process.env.SEAL_SECRET || process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'))
+  .update('pixelcraft_contact_shield_v2')
+  .digest('hex');
 
-function checkGibberishEmail(username) {
-  const clean = username.toLowerCase().replace(/[^a-z]/g, '');
-  if (clean.length < 3) return { isGibberish: false };
+const usedShieldNonces = new Map(); // nonce -> expiresAt
+const contactDuplicateCache = new Map(); // hash -> expiresAt
+const CONTACT_SHIELD_MIN_DWELL_MS = 1200;
+const CONTACT_SHIELD_MAX_AGE_MS = 4 * 60 * 60 * 1000;
 
-  // 1. Unnatural consecutive consonants (e.g., "adkfhkdsh" has 8 consecutive consonants)
-  const vowels = new Set(['a', 'e', 'i', 'o', 'u']);
-  let maxConsonants = 0;
-  let currentConsonants = 0;
-
-  for (const ch of clean) {
-    if (!vowels.has(ch)) {
-      currentConsonants++;
-      if (currentConsonants > maxConsonants) maxConsonants = currentConsonants;
-    } else {
-      currentConsonants = 0;
-    }
-  }
-
-  if (maxConsonants >= 5) {
-    return { isGibberish: true, reason: `Unnatural character sequence (${maxConsonants} consecutive consonants)` };
-  }
-
-  // 2. Excessively low vowel ratio for longer usernames
-  if (clean.length >= 6) {
-    let vowelCount = 0;
-    for (const ch of clean) {
-      if (vowels.has(ch)) vowelCount++;
-    }
-    const vowelRatio = vowelCount / clean.length;
-    if (vowelRatio < 0.15) {
-      return { isGibberish: true, reason: 'Unnatural vowel-to-consonant ratio' };
-    }
-  }
-
-  // 3. Repeated identical characters (e.g., "aaaaa")
-  if (/(.)\1{3,}/.test(clean)) {
-    return { isGibberish: true, reason: 'Excessive repeated characters' };
-  }
-
-  // 4. Keyboard row walks (e.g., "asdfgh", "qwert")
-  const keyboardWalks = [
-    'asdfgh', 'sdfghj', 'dfghjk', 'fghjkl',
-    'qwert', 'werty', 'ertyu', 'rtyui', 'tyuio', 'yuiop',
-    'zxcvb', 'xcvbn', 'cvbnm',
-    '123456', '234567', '345678', '456789'
-  ];
-  for (const walk of keyboardWalks) {
-    if (clean.includes(walk)) {
-      return { isGibberish: true, reason: `Keyboard sequence pattern ('${walk}')` };
-    }
-  }
-
-  return { isGibberish: false };
+function getTurnstileConfig() {
+  const siteKey = (process.env.TURNSTILE_SITE_KEY || '').trim();
+  const secretKey = (process.env.TURNSTILE_SECRET_KEY || '').trim();
+  const enabled = Boolean(siteKey && secretKey && !PLACEHOLDER_TURNSTILE_SITEKEYS.has(siteKey));
+  return {
+    enabled,
+    siteKey: enabled ? siteKey : null,
+    secretKey: enabled ? secretKey : null
+  };
 }
 
-async function verifyEmailAuthenticity(email) {
-  const trimmed = String(email || '').trim().toLowerCase();
-  
-  // RFC 5322 standard regex
-  const strictRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
-  if (!strictRegex.test(trimmed) || trimmed.length > 120) {
-    return { valid: false, error: 'Please enter a valid email format (e.g. name@example.com).' };
+function createContactShieldToken(userAgent) {
+  const payloadObj = {
+    iat: Date.now(),
+    nonce: crypto.randomBytes(12).toString('hex'),
+    ua: crypto.createHash('sha256').update(String(userAgent || '')).digest('hex').slice(0, 16)
+  };
+  const payloadB64 = Buffer.from(JSON.stringify(payloadObj)).toString('base64url');
+  const sig = crypto.createHmac('sha256', CONTACT_SHIELD_SECRET).update(payloadB64).digest('base64url');
+  return `${payloadB64}.${sig}`;
+}
+
+function verifyContactShieldToken(token, userAgent) {
+  if (!token || typeof token !== 'string' || !token.includes('.')) {
+    return { valid: false, code: 'SHIELD_REQUIRED', error: 'Security verification token missing. Please reload the page and try again.' };
+  }
+  const parts = token.split('.');
+  if (parts.length !== 2) {
+    return { valid: false, code: 'SHIELD_INVALID', error: 'Invalid security token. Please refresh and try again.' };
+  }
+  const [payloadB64, sig] = parts;
+  const expectedSig = crypto.createHmac('sha256', CONTACT_SHIELD_SECRET).update(payloadB64).digest('base64url');
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expectedSig);
+  if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+    return { valid: false, code: 'SHIELD_INVALID', error: 'Security token signature mismatch. Please refresh and try again.' };
   }
 
-  const parts = trimmed.split('@');
-  if (parts.length !== 2) return { valid: false, error: 'Invalid email structure.' };
-  const [username, domain] = parts;
-
-  if (!username || username.length < 2) {
-    return { valid: false, error: 'Email username is too short.' };
-  }
-  if (!domain || domain.indexOf('.') === -1) {
-    return { valid: false, error: 'Please enter a complete email domain (e.g. @gmail.com).' };
-  }
-
-  // Check for common typos
-  if (COMMON_DOMAIN_TYPOS[domain]) {
-    return { valid: false, error: `Spelling error: Did you mean @${COMMON_DOMAIN_TYPOS[domain]} instead of @${domain}?` };
-  }
-
-  // Check for disposable / temp emails
-  if (DISPOSABLE_EMAIL_DOMAINS.has(domain)) {
-    return { valid: false, error: 'Temporary or disposable email addresses are not permitted. Please use your real, permanent email.' };
-  }
-
-  // Check for gibberish / keyboard-mashing
-  const gibberish = checkGibberishEmail(username);
-  if (gibberish.isGibberish) {
-    return { valid: false, error: `Invalid email: ${gibberish.reason}. Please enter a real, active email address so we can reply to you.` };
-  }
-
-  // DNS MX record check (checks if the domain actually exists and has active mail exchange servers)
+  let payload;
   try {
-    const mxRecords = await dns.promises.resolveMx(domain);
-    if (!mxRecords || mxRecords.length === 0) {
-      return { valid: false, error: `The domain '@${domain}' does not have any active mail exchange (MX) servers.` };
+    payload = JSON.parse(Buffer.from(payloadB64, 'base64url').toString('utf8'));
+  } catch (e) {
+    return { valid: false, code: 'SHIELD_INVALID', error: 'Malformed security token. Please refresh and try again.' };
+  }
+
+  const now = Date.now();
+  if (!payload || typeof payload.iat !== 'number' || typeof payload.nonce !== 'string') {
+    return { valid: false, code: 'SHIELD_INVALID', error: 'Invalid security payload. Please refresh and try again.' };
+  }
+  if (now - payload.iat > CONTACT_SHIELD_MAX_AGE_MS) {
+    return { valid: false, code: 'SHIELD_EXPIRED', error: 'Security session expired. Refreshing security token, please submit again.' };
+  }
+  if (now - payload.iat < CONTACT_SHIELD_MIN_DWELL_MS) {
+    return { valid: false, code: 'TOO_FAST', error: 'Submission was too fast. Please take a moment and try again.' };
+  }
+
+  const expectedUa = crypto.createHash('sha256').update(String(userAgent || '')).digest('hex').slice(0, 16);
+  if (payload.ua !== expectedUa) {
+    return { valid: false, code: 'SHIELD_INVALID', error: 'Browser session mismatch. Please refresh the page and try again.' };
+  }
+
+  const existingExp = usedShieldNonces.get(payload.nonce);
+  if (existingExp && existingExp > now) {
+    return { valid: false, code: 'SHIELD_REPLAY', error: 'This form session was already submitted. Refreshing security token...' };
+  }
+
+  return { valid: true, nonce: payload.nonce, iat: payload.iat };
+}
+
+function consumeShieldNonce(nonce) {
+  if (!nonce) return;
+  const now = Date.now();
+  if (usedShieldNonces.size > 5000) {
+    for (const [k, exp] of usedShieldNonces.entries()) {
+      if (exp <= now) usedShieldNonces.delete(k);
+    }
+  }
+  usedShieldNonces.set(nonce, now + CONTACT_SHIELD_MAX_AGE_MS);
+}
+
+// ===== STRICT EMAIL AUTHENTICITY, TYPO INTELLIGENCE & DNS MX VERIFICATION =====
+const dnsMxCache = new Map(); // domain -> { result, expiresAt }
+const DNS_MX_CACHE_TTL_MS = 10 * 60 * 1000;
+
+const DISPOSABLE_MX_PATTERNS = [
+  'mailinator', 'yopmail', 'guerrillamail', 'sharklasers', 'tempmail',
+  'temp-mail', '10minutemail', 'trashmail', 'maildrop.cc', 'getnada',
+  'discard.email', 'dispostable', 'throwawaymail', 'mailcatch', 'fakeinbox'
+];
+
+function identifyMxProvider(exchangeHost) {
+  const h = String(exchangeHost || '').toLowerCase();
+  if (h.includes('google.com') || h.includes('googlemail.com')) return 'Google / Gmail';
+  if (h.includes('outlook.com') || h.includes('hotmail.com')) return 'Microsoft / Outlook';
+  if (h.includes('yahoodns.net')) return 'Yahoo Mail';
+  if (h.includes('icloud.com')) return 'Apple iCloud';
+  if (h.includes('protonmail.ch') || h.includes('proton.ch')) return 'Proton Mail';
+  if (h.includes('zoho.')) return 'Zoho Mail';
+  if (h.includes('fastmail') || h.includes('messagingengine.com')) return 'Fastmail';
+  if (h.includes('yandex.')) return 'Yandex Mail';
+  if (h.includes('rediffmail.')) return 'Rediffmail';
+  if (h.includes('mimecast') || h.includes('pphosted') || h.includes('barracudanetworks')) return 'Enterprise Mail Gateway';
+  return 'Active Mail Server';
+}
+
+function isDisposableMxHost(exchangeHost) {
+  const h = String(exchangeHost || '').toLowerCase();
+  return DISPOSABLE_MX_PATTERNS.some((pat) => h.includes(pat));
+}
+
+/**
+ * Resolves DNS MX records for a domain, rejecting RFC 7505 Null MX records (empty/dot exchange)
+ * and identifying disposable MX forwarders and mail providers.
+ */
+async function verifyDomainMx(domain) {
+  const cleanDomain = String(domain || '').trim().toLowerCase();
+  const now = Date.now();
+
+  const cached = dnsMxCache.get(cleanDomain);
+  if (cached && cached.expiresAt > now) {
+    return cached.result;
+  }
+
+  let result;
+  try {
+    const timeoutPromise = new Promise((_, reject) => {
+      const err = new Error('DNS MX lookup timed out');
+      err.code = 'ETIMEOUT';
+      setTimeout(() => reject(err), 3500);
+    });
+    const mxRecords = await Promise.race([
+      dns.promises.resolveMx(cleanDomain),
+      timeoutPromise
+    ]);
+
+    // Filter out RFC 7505 Null MX records ({ exchange: '', priority: 0 } or '.')
+    const validMx = Array.isArray(mxRecords)
+      ? mxRecords
+          .filter((r) => r && typeof r.exchange === 'string' && r.exchange.trim() !== '' && r.exchange.trim() !== '.')
+          .sort((a, b) => (a.priority || 0) - (b.priority || 0))
+      : [];
+
+    if (validMx.length === 0) {
+      result = { hasMx: false, definitive: true, reason: 'null_or_empty_mx', mxProvider: null, isDisposableMx: false };
+    } else {
+      const primaryExchange = validMx[0].exchange.toLowerCase();
+      const disposableMx = validMx.some((r) => isDisposableMxHost(r.exchange));
+      result = {
+        hasMx: true,
+        definitive: true,
+        reason: null,
+        mxProvider: identifyMxProvider(primaryExchange),
+        isDisposableMx: disposableMx
+      };
     }
   } catch (dnsErr) {
-    return { valid: false, error: `The domain '@${domain}' does not exist or cannot accept emails. Please check for typos.` };
+    const code = dnsErr && dnsErr.code ? String(dnsErr.code) : 'DNS_ERROR';
+    const isDefinitive = code === 'ENOTFOUND' || code === 'ENODATA' || code === 'NXDOMAIN';
+    result = {
+      hasMx: isDefinitive ? false : null,
+      definitive: isDefinitive,
+      reason: code,
+      mxProvider: null,
+      isDisposableMx: false
+    };
   }
 
-  return { valid: true };
+  if (result.definitive) {
+    if (dnsMxCache.size > 2000) {
+      for (const [k, v] of dnsMxCache.entries()) {
+        if (v.expiresAt <= now) dnsMxCache.delete(k);
+      }
+      if (dnsMxCache.size > 2000) dnsMxCache.clear();
+    }
+    dnsMxCache.set(cleanDomain, { result, expiresAt: now + DNS_MX_CACHE_TTL_MS });
+  }
+
+  return result;
 }
+
+async function verifyEmailAuthenticity(email, options = {}) {
+  const intel = emailIntel.analyzeEmail(email);
+
+  if (!intel.valid) {
+    // For medium-confidence fuzzy typos (e.g. custom domain 1 edit away from gmail.com), check real DNS MX
+    if (intel.isTypo && intel.confidence === 'medium' && intel.domain) {
+      const mxRes = await verifyDomainMx(intel.domain);
+      if (mxRes.isDisposableMx) {
+        return {
+          valid: false,
+          status: 'disposable',
+          isTypo: false,
+          mxVerified: false,
+          error: 'Temporary or disposable mail server detected. Please use your permanent email.',
+          checks: { syntax: true, typo: false, disposable: false, authenticity: true, dnsMx: false }
+        };
+      }
+      if (mxRes.hasMx === false) {
+        return {
+          valid: false,
+          status: 'typo',
+          isTypo: true,
+          confidence: 'high',
+          canOverride: false,
+          suggestedEmail: intel.suggestedEmail,
+          suggestedDomain: intel.suggestedDomain,
+          mxVerified: false,
+          error: `The domain '@${intel.domain}' has no active mail server. Did you mean @${intel.suggestedDomain}?`,
+          gibberishWarning: intel.gibberishWarning,
+          checks: { syntax: true, typo: false, disposable: true, authenticity: !intel.gibberishWarning, dnsMx: false }
+        };
+      }
+      if (mxRes.hasMx === true && options.confirmDomainOverride && !intel.gibberishWarning) {
+        return {
+          valid: true,
+          status: 'verified',
+          isTypo: false,
+          mxVerified: true,
+          mxProvider: mxRes.mxProvider,
+          domain: intel.domain,
+          checks: { syntax: true, typo: true, disposable: true, authenticity: true, dnsMx: true }
+        };
+      }
+      return {
+        valid: false,
+        status: 'typo',
+        isTypo: true,
+        confidence: 'medium',
+        canOverride: mxRes.hasMx === true,
+        suggestedEmail: intel.suggestedEmail,
+        suggestedDomain: intel.suggestedDomain,
+        mxVerified: mxRes.hasMx === true,
+        mxProvider: mxRes.mxProvider,
+        error: intel.error,
+        gibberishWarning: intel.gibberishWarning,
+        checks: { syntax: true, typo: false, disposable: true, authenticity: !intel.gibberishWarning, dnsMx: mxRes.hasMx === true }
+      };
+    }
+
+    return {
+      valid: false,
+      status: intel.status,
+      isTypo: intel.isTypo,
+      confidence: intel.confidence,
+      canOverride: false,
+      suggestedEmail: intel.suggestedEmail,
+      suggestedDomain: intel.suggestedDomain,
+      mxVerified: false,
+      error: intel.error,
+      gibberishWarning: intel.gibberishWarning,
+      checks: {
+        syntax: intel.status !== 'invalid' && intel.status !== 'format_fix',
+        typo: !intel.isTypo,
+        disposable: intel.status !== 'disposable',
+        authenticity: intel.status !== 'gibberish' && intel.status !== 'placeholder',
+        dnsMx: false
+      }
+    };
+  }
+
+  // Deep DNS MX Verification (rejects NXDOMAIN, ENODATA, RFC 7505 Null MX, and disposable MX forwarders)
+  const mxRes = await verifyDomainMx(intel.domain);
+  if (mxRes.isDisposableMx) {
+    return {
+      valid: false,
+      status: 'disposable',
+      isTypo: false,
+      mxVerified: false,
+      error: 'Temporary or disposable mail server detected. Please use a permanent email address.',
+      checks: { syntax: true, typo: true, disposable: false, authenticity: true, dnsMx: false }
+    };
+  }
+
+  if (mxRes.hasMx === false) {
+    return {
+      valid: false,
+      status: 'invalid',
+      isTypo: false,
+      mxVerified: false,
+      error: `The domain '@${intel.domain}' does not exist or cannot accept emails (no active MX server). Please check for typos.`,
+      checks: { syntax: true, typo: true, disposable: true, authenticity: true, dnsMx: false }
+    };
+  }
+
+  if (mxRes.hasMx === null) {
+    return {
+      valid: true,
+      status: 'valid_dns_unavailable',
+      isTypo: false,
+      mxVerified: null,
+      mxProvider: null,
+      domain: intel.domain,
+      checks: { syntax: true, typo: true, disposable: true, authenticity: true, dnsMx: null }
+    };
+  }
+
+  return {
+    valid: true,
+    status: 'verified',
+    isTypo: false,
+    mxVerified: true,
+    mxProvider: mxRes.mxProvider,
+    domain: intel.domain,
+    checks: { syntax: true, typo: true, disposable: true, authenticity: true, dnsMx: true }
+  };
+}
+
+// Public Security & Anti-Bot Config Endpoint for Contact Form
+app.get('/api/contact/security-config', (req, res) => {
+  const turnstile = getTurnstileConfig();
+  const shieldToken = createContactShieldToken(req.headers['user-agent']);
+  res.json({
+    success: true,
+    turnstileEnabled: turnstile.enabled,
+    turnstileSiteKey: turnstile.siteKey,
+    shieldToken,
+    minSubmitMs: CONTACT_SHIELD_MIN_DWELL_MS,
+    shieldVersion: '2.0'
+  });
+});
+
+// Live Email Intelligence & DNS MX Verification Endpoint
+app.post('/api/contact/validate-email', async (req, res) => {
+  const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');
+  if (!checkEmailValidateRateLimit(clientIp)) {
+    return res.status(429).json({ valid: false, status: 'rate_limited', error: 'Too many validation requests. Please wait a moment.' });
+  }
+
+  const { email, confirmDomainOverride } = req.body || {};
+  if (!email || typeof email !== 'string') {
+    return res.status(400).json({ valid: false, status: 'invalid', error: 'Email address is required.' });
+  }
+
+  try {
+    const result = await verifyEmailAuthenticity(email, { confirmDomainOverride: Boolean(confirmDomainOverride) });
+    return res.json(result);
+  } catch (err) {
+    return res.status(500).json({ valid: false, status: 'error', error: 'Unable to verify email right now.' });
+  }
+});
 
 app.post('/api/contact', async (req, res) => {
   const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');
@@ -1749,24 +2006,52 @@ app.post('/api/contact', async (req, res) => {
     return res.status(429).json({ error: `Too many messages sent. Please wait ${Math.ceil(rateCheck.retryAfter / 60)} minutes before trying again.` });
   }
 
-  // Cloudflare Turnstile Invisible Bot Check (if TURNSTILE_SECRET_KEY is configured in env)
-  const turnstileToken = (req.body && (req.body['cf-turnstile-response'] || req.body['turnstileToken'])) || '';
-  if (process.env.TURNSTILE_SECRET_KEY && turnstileToken) {
+  const body = req.body || {};
+
+  // Layer 1: Honeypot Trap Check
+  const honeypotVal = body.companyWebsite || body.website_url || '';
+  if (typeof honeypotVal === 'string' && honeypotVal.trim().length > 0) {
+    return res.status(400).json({ error: "Submission blocked by anti-spam protection." });
+  }
+
+  // Layer 2: Signed Anti-Bot Shield Token + Dwell-Time + Replay Verification
+  const shieldCheck = verifyContactShieldToken(body.shieldToken, req.headers['user-agent']);
+  if (!shieldCheck.valid) {
+    const nextShieldToken = createContactShieldToken(req.headers['user-agent']);
+    return res.status(403).json({
+      error: shieldCheck.error,
+      code: shieldCheck.code,
+      nextShieldToken
+    });
+  }
+
+  // Layer 3: Cloudflare Turnstile Verification (ONLY enforced when real keys are configured)
+  const turnstileConfig = getTurnstileConfig();
+  const turnstileToken = (body['cf-turnstile-response'] || body.turnstileToken || '').trim();
+  if (turnstileConfig.enabled) {
+    if (!turnstileToken) {
+      return res.status(403).json({ error: "Please complete the human verification check and try again." });
+    }
     try {
+      const cfController = new AbortController();
+      const cfTimer = setTimeout(() => cfController.abort(), 5000);
       const cfRes = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: `secret=${encodeURIComponent(process.env.TURNSTILE_SECRET_KEY)}&response=${encodeURIComponent(turnstileToken)}&remoteip=${encodeURIComponent(clientIp)}`
+        body: `secret=${encodeURIComponent(turnstileConfig.secretKey)}&response=${encodeURIComponent(turnstileToken)}&remoteip=${encodeURIComponent(clientIp)}`,
+        signal: cfController.signal
       }).then(r => r.json());
+      clearTimeout(cfTimer);
       if (!cfRes.success) {
         return res.status(403).json({ error: "Cloudflare Turnstile bot verification failed. Please try again." });
       }
     } catch (cfErr) {
       console.warn("Turnstile verification warning:", cfErr.message);
+      return res.status(503).json({ error: "Verification service temporarily unreachable. Please try again in a moment." });
     }
   }
 
-  const { name, email, message } = req.body || {};
+  const { name, email, message, confirmDomainOverride } = body;
   if (!name || typeof name !== 'string' || !name.trim()) {
     return res.status(400).json({ error: "Your name is required." });
   }
@@ -1785,18 +2070,45 @@ app.post('/api/contact', async (req, res) => {
     return res.status(400).json({ error: "Name must be between 2 and 100 characters." });
   }
 
-  // Strict email authenticity & MX check
-  const emailCheck = await verifyEmailAuthenticity(trimmedEmail);
+  // Layer 4: Strict email authenticity, typo intelligence & DNS MX check
+  const emailCheck = await verifyEmailAuthenticity(trimmedEmail, { confirmDomainOverride: Boolean(confirmDomainOverride) });
   if (!emailCheck.valid) {
-    return res.status(400).json({ error: emailCheck.error });
+    return res.status(400).json({
+      error: emailCheck.error,
+      isTypo: Boolean(emailCheck.isTypo),
+      confidence: emailCheck.confidence || null,
+      canOverride: Boolean(emailCheck.canOverride),
+      suggestedEmail: emailCheck.suggestedEmail || null,
+      status: emailCheck.status || 'invalid'
+    });
   }
 
-  if (trimmedMessage.length < 5) {
-    return res.status(400).json({ error: "Message must be at least 5 characters long." });
+  if (trimmedMessage.length < 10) {
+    return res.status(400).json({ error: "Message must be at least 10 characters long." });
   }
   if (trimmedMessage.length > 5000) {
     return res.status(400).json({ error: "Message is too long (maximum 5000 characters allowed)." });
   }
+
+  // Layer 5: Excessive link-flood spam check (> 5 distinct URLs) & 10-minute duplicate suppression
+  const urlMatches = trimmedMessage.match(/https?:\/\/[^\s]+/gi) || [];
+  if (new Set(urlMatches).size > 5) {
+    return res.status(400).json({ error: "Message contains too many external links. Please limit links and try again." });
+  }
+
+  const dupHash = crypto.createHash('sha256').update(`${trimmedEmail.toLowerCase()}|${trimmedMessage}`).digest('hex');
+  const now = Date.now();
+  const dupExpiry = contactDuplicateCache.get(dupHash);
+  if (dupExpiry && dupExpiry > now) {
+    return res.status(409).json({ error: "This exact message was already received recently. Thank you for reaching out!" });
+  }
+  if (contactDuplicateCache.size > 2000) {
+    for (const [k, exp] of contactDuplicateCache.entries()) {
+      if (exp <= now) contactDuplicateCache.delete(k);
+    }
+  }
+  contactDuplicateCache.set(dupHash, now + 10 * 60 * 1000);
+  consumeShieldNonce(shieldCheck.nonce);
 
   const userAgent = req.headers['user-agent'] || 'Unknown Device';
   const referrer = req.body && req.body.referrer ? String(req.body.referrer).slice(0, 255) : (req.headers['referer'] || req.headers['origin'] || 'https://pixelcraftaitools.com/contact-us.html');
@@ -2090,7 +2402,8 @@ app.post('/api/contact', async (req, res) => {
   if (savedDoc || emailDelivered) {
     return res.json({
       success: true,
-      message: 'Message sent successfully! A confirmation email has also been sent to your address. 🎉'
+      message: 'Message sent successfully! A confirmation email has also been sent to your address. 🎉',
+      nextShieldToken: createContactShieldToken(req.headers['user-agent'])
     });
   }
 

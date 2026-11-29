@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixelcraft-ai-cache-v5';
+const CACHE_NAME = 'pixelcraft-ai-cache-v6';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -19,7 +19,7 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then(cache => {
-        console.log('Opened cache v4');
+        console.log('Opened cache v6');
         return cache.addAll(urlsToCache);
       })
   );

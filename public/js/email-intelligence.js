@@ -156,6 +156,7 @@
     'gimail.com': 'gmail.com',
     'gmqil.com': 'gmail.com',
     'ggmail.com': 'gmail.com',
+    'hmail.com': 'gmail.com',
     'g-mail.com': 'gmail.com',
     'g.mail.com': 'gmail.com',
     'gmail.co': 'gmail.com',
@@ -545,9 +546,9 @@
       }
     }
 
-    // Full-domain edit distance <= 2 against top .com providers for misplaced dots like gmailc.om
+    // Full-domain edit distance === 1 across the dot boundary (e.g. gmailc.om, gmai.lcom -> gmail.com)
     for (const target of FUZZY_TARGET_PROVIDERS) {
-      if (target.rank >= 78 && damerauLevenshtein(domain, target.domain) === 1) {
+      if (target.rank >= 78 && tld !== target.tld && damerauLevenshtein(domain, target.domain) === 1) {
         return {
           suggestedDomain: target.domain,
           confidence: 'high',
@@ -558,17 +559,19 @@
 
     // 7. Collapsed consecutive duplicate letters (e.g. gmaaaill.com -> gmail.com, yyaahoo.com -> yahoo.com)
     const collapsedSld = collapseRepeats(sld);
-    for (const target of FUZZY_TARGET_PROVIDERS) {
-      const collapsedTargetSld = collapseRepeats(target.sld);
-      if (
-        (repairedTld === target.tld || tld === target.tld) &&
-        (collapsedSld === collapsedTargetSld || damerauLevenshtein(collapsedSld, collapsedTargetSld) === 1 && sld.length >= 5)
-      ) {
-        return {
-          suggestedDomain: target.domain,
-          confidence: 'high',
-          reason: 'repeated_chars_typo'
-        };
+    if (collapsedSld !== sld) {
+      for (const target of FUZZY_TARGET_PROVIDERS) {
+        const collapsedTargetSld = collapseRepeats(target.sld);
+        if (
+          (repairedTld === target.tld || tld === target.tld) &&
+          (collapsedSld === collapsedTargetSld || (damerauLevenshtein(collapsedSld, collapsedTargetSld) === 1 && collapsedSld[0] === collapsedTargetSld[0] && sld.length >= 5))
+        ) {
+          return {
+            suggestedDomain: target.domain,
+            confidence: 'high',
+            reason: 'repeated_chars_typo'
+          };
+        }
       }
     }
 
@@ -611,7 +614,6 @@
         tldWasRepaired ||
         !sameTld ||
         (dist === 1 && sharesFirstChar && target.rank >= 74) ||
-        (dist === 1 && hasKeyboardSubstitution(sld, target.sld) && target.rank >= 74) ||
         (target.sld.length >= 7 && dist <= 2 && sld.slice(0, 2) === target.sld.slice(0, 2));
 
       return {
