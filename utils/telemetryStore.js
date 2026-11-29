@@ -1,0 +1,1295 @@
+const fs = require('fs');
+const path = require('path');
+const mongoose = require('mongoose');
+const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
+const ToolTelemetryEvent = require('../models/ToolTelemetryEvent');
+const ControlRoomConfig = require('../models/ControlRoomConfig');
+const AdminAuditLog = require('../models/AdminAuditLog');
+const User = require('../models/User');
+
+const DATA_DIR = path.join(__dirname, '..', 'data');
+const TELEMETRY_FALLBACK_PATH = path.join(DATA_DIR, 'telemetry_fallback.json');
+const CONFIG_FALLBACK_PATH = path.join(DATA_DIR, 'control-room-config.json');
+const AUDIT_FALLBACK_PATH = path.join(DATA_DIR, 'audit_fallback.json');
+
+const FORBIDDEN_TELEMETRY_KEYS = new Set([
+  'filename', 'file_name', 'name', 'url', 'data', 'text', 'prompt',
+  'secret', 'password', 'pass', 'token', 'file', 'email', 'phone', 'upi', 'payload'
+]);
+
+const ALLOWED_EVENT_TYPES = new Set([
+  'session_start', 'heartbeat', 'feature_use', 'complete', 'download', 'error', 'session_end'
+]);
+
+// In-memory live radar & SSE subscribers
+const liveToolSessions = new Map();
+const sseClients = new Set();
+const recentAnomalies = [];
+let fallbackEventsCache = null;
+let fallbackConfigCache = null;
+let fallbackAuditsCache = null;
+let configLoadedFromDbAt = 0;
+
+function ensureDataDir() {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+}
+
+function isDbConnected() {
+  return mongoose.connection && mongoose.connection.readyState === 1;
+}
+
+function getIstTimeParts(date = new Date()) {
+  const utcMs = date.getTime() + (date.getTimezoneOffset() * 60000);
+  const istDate = new Date(utcMs + (5.5 * 3600000));
+  return {
+    hourIst: istDate.getHours(),
+    dayOfWeek: istDate.getDay(),
+    istIsoDate: istDate.toISOString().slice(0, 10)
+  };
+}
+
+function cleanStr(val, maxLen = 64) {
+  if (val === null || val === undefined) return '';
+  return String(val).replace(/[\r\n\0]/g, ' ').trim().slice(0, maxLen);
+}
+
+function sanitizeTelemetryInput(raw = {}, req = null) {
+  const safe = {};
+  for (const [k, v] of Object.entries(raw || {})) {
+    if (!FORBIDDEN_TELEMETRY_KEYS.has(k.toLowerCase())) {
+      safe[k] = v;
+    }
+  }
+
+  const toolId = resolveToolId(safe.toolId || safe.toolName || safe.tool);
+  if (!toolId || !BY_ID[toolId]) return null;
+  const toolDef = BY_ID[toolId];
+
+  const eventType = ALLOWED_EVENT_TYPES.has(safe.eventType) ? safe.eventType : 'feature_use';
+  const sessionId = cleanStr(safe.sessionId, 80) || `anon_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+
+  const activeDeltaSeconds = Math.min(300, Math.max(0, Math.round(Number(safe.activeDeltaSeconds || safe.activeSeconds || 0) || 0)));
+  const idleDeltaSeconds = Math.min(300, Math.max(0, Math.round(Number(safe.idleDeltaSeconds || safe.idleSeconds || 0) || 0)));
+  const latencyMs = Math.min(600000, Math.max(0, Math.round(Number(safe.latencyMs || 0) || 0)));
+
+  const now = new Date();
+  const { hourIst, dayOfWeek } = getIstTimeParts(now);
+
+  const prevResolved = safe.previousToolId ? resolveToolId(safe.previousToolId) : '';
+  const sourceBlog = cleanStr(safe.sourceBlog, 120).replace(/[^a-zA-Z0-9._/-]/g, '');
+
+  const isAuth = !!(req && req.isAuthenticated && req.isAuthenticated() && req.user);
+  const userId = isAuth ? req.user._id : null;
+
+  return {
+    sessionId,
+    isAuthenticated: isAuth,
+    userId,
+    userEmail: isAuth ? cleanStr(req.user.email, 120) : '',
+    userName: isAuth ? cleanStr(req.user.name, 80) : '',
+    priorityTrace: isAuth ? !!req.user.priorityTrace : false,
+    toolId,
+    toolName: toolDef.name,
+    eventType,
+    subFeature: cleanStr(safe.subFeature, 120),
+    mode: cleanStr(safe.mode, 64),
+    outputFormat: cleanStr(safe.outputFormat, 32).toLowerCase(),
+    sizeBucket: cleanStr(safe.sizeBucket, 32),
+    activeDeltaSeconds,
+    idleDeltaSeconds,
+    latencyMs,
+    errorCategory: cleanStr(safe.errorCategory, 64),
+    sourceBlog: sourceBlog && sourceBlog !== 'unknown' ? sourceBlog : '',
+    previousToolId: prevResolved && prevResolved !== toolId ? prevResolved : '',
+    hourIst,
+    dayOfWeek,
+    deviceType: ['desktop', 'tablet', 'mobile'].includes(safe.deviceType) ? safe.deviceType : 'desktop',
+    browser: cleanStr(safe.browser, 40) || 'Unknown',
+    os: cleanStr(safe.os, 40) || 'Unknown',
+    viewport: cleanStr(safe.viewport, 24),
+    isIdle: !!safe.isIdle,
+    timestamp: now
+  };
+}
+
+// --- Fallback Load/Save Helpers ---
+function loadFallbackEvents() {
+  if (fallbackEventsCache) return fallbackEventsCache;
+  try {
+    if (fs.existsSync(TELEMETRY_FALLBACK_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(TELEMETRY_FALLBACK_PATH, 'utf8'));
+      fallbackEventsCache = Array.isArray(parsed) ? parsed : [];
+    } else {
+      fallbackEventsCache = [];
+    }
+  } catch (e) {
+    fallbackEventsCache = [];
+  }
+  return fallbackEventsCache;
+}
+
+function saveFallbackEvent(evt) {
+  const list = loadFallbackEvents();
+  list.push(evt);
+  if (list.length > 5000) {
+    fallbackEventsCache = list.slice(-5000);
+  }
+  try {
+    ensureDataDir();
+    fs.writeFileSync(TELEMETRY_FALLBACK_PATH, JSON.stringify(fallbackEventsCache), 'utf8');
+  } catch (e) {
+    // non-fatal
+  }
+}
+
+function buildDefaultConfig() {
+  const toolPolicies = {};
+  TOOLS.forEach(t => {
+    toolPolicies[t.toolId] = {
+      accessMode: 'public',
+      maintenanceMessage: `${t.name} is temporarily undergoing maintenance. Please check back shortly.`,
+      rateLimitPerMin: t.executionMode === 'server' ? 20 : 60,
+      enabled: true
+    };
+  });
+  return {
+    key: 'global',
+    toolPolicies,
+    phishingBlocklist: [],
+    phishingAllowlist: [],
+    siteBroadcast: {
+      enabled: false,
+      scope: 'all',
+      severity: 'info',
+      message: '',
+      expiresAt: null
+    },
+    telegramRules: {
+      newSignup: true,
+      honeytokenTrigger: true,
+      highErrorSpike: true,
+      highMemory: true,
+      dailyBackup: true,
+      adminAction: false
+    },
+    alertsConfig: {
+      highErrorThresholdPerHour: 15,
+      highRateAbusePerMin: 25
+    },
+    gscSummary: {
+      importedAt: null,
+      sourceLabel: '',
+      totals: { clicks: 0, impressions: 0, ctr: 0, avgPosition: 0 },
+      pages: [],
+      topQueries: []
+    },
+    updatedAt: new Date().toISOString()
+  };
+}
+
+async function getConfig() {
+  const defaults = buildDefaultConfig();
+  if (fallbackConfigCache && (Date.now() - configLoadedFromDbAt < 10000)) {
+    return fallbackConfigCache;
+  }
+  if (isDbConnected()) {
+    try {
+      let doc = await ControlRoomConfig.findOne({ key: 'global' }).lean();
+      if (!doc) {
+        doc = await ControlRoomConfig.create(defaults);
+        doc = doc.toObject();
+      }
+      const mergedPolicies = Object.assign({}, defaults.toolPolicies);
+      if (doc.toolPolicies) {
+        const entries = doc.toolPolicies instanceof Map ? Array.from(doc.toolPolicies.entries()) : Object.entries(doc.toolPolicies);
+        for (const [k, v] of entries) {
+          if (BY_ID[k]) mergedPolicies[k] = Object.assign({}, defaults.toolPolicies[k], v);
+        }
+      }
+      const resolved = Object.assign({}, defaults, doc, { toolPolicies: mergedPolicies });
+      fallbackConfigCache = resolved;
+      configLoadedFromDbAt = Date.now();
+      return resolved;
+    } catch (e) {
+      // fall through to file fallback
+    }
+  }
+
+  if (!fallbackConfigCache) {
+    try {
+      if (fs.existsSync(CONFIG_FALLBACK_PATH)) {
+        fallbackConfigCache = JSON.parse(fs.readFileSync(CONFIG_FALLBACK_PATH, 'utf8'));
+      }
+    } catch (e) {
+      fallbackConfigCache = null;
+    }
+  }
+  const merged = Object.assign({}, defaults, fallbackConfigCache || {});
+  merged.toolPolicies = Object.assign({}, defaults.toolPolicies, (fallbackConfigCache && fallbackConfigCache.toolPolicies) || {});
+  return merged;
+}
+
+async function updateConfig(patch = {}) {
+  const current = await getConfig();
+  const next = Object.assign({}, current);
+
+  if (patch.toolPolicies && typeof patch.toolPolicies === 'object') {
+    next.toolPolicies = Object.assign({}, current.toolPolicies);
+    for (const [toolId, pol] of Object.entries(patch.toolPolicies)) {
+      if (!BY_ID[toolId] || !pol || typeof pol !== 'object') continue;
+      const mode = ['public', 'login_required', 'maintenance'].includes(pol.accessMode) ? pol.accessMode : (current.toolPolicies[toolId]?.accessMode || 'public');
+      next.toolPolicies[toolId] = {
+        accessMode: mode,
+        maintenanceMessage: cleanStr(pol.maintenanceMessage ?? current.toolPolicies[toolId]?.maintenanceMessage, 400),
+        rateLimitPerMin: Math.min(1000, Math.max(1, Number(pol.rateLimitPerMin ?? current.toolPolicies[toolId]?.rateLimitPerMin ?? 30) || 30)),
+        enabled: pol.enabled !== undefined ? !!pol.enabled : (current.toolPolicies[toolId]?.enabled ?? true)
+      };
+    }
+  }
+
+  if (Array.isArray(patch.phishingBlocklist)) {
+    next.phishingBlocklist = [...new Set(patch.phishingBlocklist.map(d => cleanStr(d, 120).toLowerCase()).filter(Boolean))].slice(0, 500);
+  }
+  if (Array.isArray(patch.phishingAllowlist)) {
+    next.phishingAllowlist = [...new Set(patch.phishingAllowlist.map(d => cleanStr(d, 120).toLowerCase()).filter(Boolean))].slice(0, 500);
+  }
+  if (patch.siteBroadcast && typeof patch.siteBroadcast === 'object') {
+    next.siteBroadcast = {
+      enabled: !!patch.siteBroadcast.enabled,
+      scope: cleanStr(patch.siteBroadcast.scope || 'all', 64) || 'all',
+      severity: ['info', 'warning', 'critical'].includes(patch.siteBroadcast.severity) ? patch.siteBroadcast.severity : 'info',
+      message: cleanStr(patch.siteBroadcast.message, 300),
+      expiresAt: patch.siteBroadcast.expiresAt ? new Date(patch.siteBroadcast.expiresAt) : null
+    };
+  }
+  if (patch.telegramRules && typeof patch.telegramRules === 'object') {
+    next.telegramRules = Object.assign({}, current.telegramRules, {
+      newSignup: patch.telegramRules.newSignup !== undefined ? !!patch.telegramRules.newSignup : current.telegramRules.newSignup,
+      honeytokenTrigger: patch.telegramRules.honeytokenTrigger !== undefined ? !!patch.telegramRules.honeytokenTrigger : current.telegramRules.honeytokenTrigger,
+      highErrorSpike: patch.telegramRules.highErrorSpike !== undefined ? !!patch.telegramRules.highErrorSpike : current.telegramRules.highErrorSpike,
+      highMemory: patch.telegramRules.highMemory !== undefined ? !!patch.telegramRules.highMemory : current.telegramRules.highMemory,
+      dailyBackup: patch.telegramRules.dailyBackup !== undefined ? !!patch.telegramRules.dailyBackup : current.telegramRules.dailyBackup,
+      adminAction: patch.telegramRules.adminAction !== undefined ? !!patch.telegramRules.adminAction : current.telegramRules.adminAction
+    });
+  }
+  if (patch.alertsConfig && typeof patch.alertsConfig === 'object') {
+    next.alertsConfig = {
+      highErrorThresholdPerHour: Math.min(1000, Math.max(1, Number(patch.alertsConfig.highErrorThresholdPerHour || 15))),
+      highRateAbusePerMin: Math.min(1000, Math.max(5, Number(patch.alertsConfig.highRateAbusePerMin || 25)))
+    };
+  }
+  if (patch.gscSummary && typeof patch.gscSummary === 'object') {
+    next.gscSummary = patch.gscSummary;
+  }
+
+  next.updatedAt = new Date();
+  fallbackConfigCache = next;
+  configLoadedFromDbAt = Date.now();
+
+  try {
+    ensureDataDir();
+    fs.writeFileSync(CONFIG_FALLBACK_PATH, JSON.stringify(next, null, 2), 'utf8');
+  } catch (e) { }
+
+  if (isDbConnected()) {
+    try {
+      await ControlRoomConfig.findOneAndUpdate(
+        { key: 'global' },
+        { $set: next },
+        { upsert: true, new: true }
+      );
+    } catch (e) { }
+  }
+
+  return next;
+}
+
+// --- SSE Broadcasting ---
+function addSseClient(res) {
+  sseClients.add(res);
+  res.write(`event: connected\ndata: ${JSON.stringify({ ts: Date.now(), liveCount: getLiveSessions().length })}\n\n`);
+  const keepalive = setInterval(() => {
+    try {
+      res.write(`:keepalive ${Date.now()}\n\n`);
+    } catch (e) {
+      clearInterval(keepalive);
+      sseClients.delete(res);
+    }
+  }, 20000);
+  res.on('close', () => {
+    clearInterval(keepalive);
+    sseClients.delete(res);
+  });
+}
+
+function broadcastSseEvent(eventName, data) {
+  if (sseClients.size === 0) return;
+  const payload = `event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`;
+  for (const client of sseClients) {
+    try {
+      client.write(payload);
+    } catch (e) {
+      sseClients.delete(client);
+    }
+  }
+}
+
+// --- Live Radar Tracking ---
+function updateLiveRadar(evt) {
+  const existing = liveToolSessions.get(evt.sessionId);
+  const nowMs = Date.now();
+  const base = existing && existing.toolId === evt.toolId
+    ? existing
+    : {
+        sessionId: evt.sessionId,
+        isAuthenticated: evt.isAuthenticated,
+        userId: evt.userId ? String(evt.userId) : null,
+        userEmail: evt.userEmail || 'Guest Visitor',
+        userName: evt.userName || 'Anonymous Session',
+        priorityTrace: evt.priorityTrace,
+        toolId: evt.toolId,
+        toolName: evt.toolName,
+        subFeature: evt.subFeature || '',
+        mode: evt.mode || '',
+        activeSeconds: 0,
+        idleSeconds: 0,
+        eventsCount: 0,
+        deviceType: evt.deviceType,
+        browser: evt.browser,
+        os: evt.os,
+        viewport: evt.viewport,
+        sourceBlog: evt.sourceBlog || '',
+        previousToolId: evt.previousToolId || '',
+        startedAt: nowMs,
+        lastPingAt: nowMs,
+        isIdle: false
+      };
+
+  base.isAuthenticated = evt.isAuthenticated || base.isAuthenticated;
+  if (evt.userId) base.userId = String(evt.userId);
+  if (evt.userEmail) base.userEmail = evt.userEmail;
+  if (evt.userName) base.userName = evt.userName;
+  base.priorityTrace = evt.priorityTrace || base.priorityTrace;
+  if (evt.subFeature) base.subFeature = evt.subFeature;
+  if (evt.mode) base.mode = evt.mode;
+  base.activeSeconds += evt.activeDeltaSeconds;
+  base.idleSeconds += evt.idleDeltaSeconds;
+  base.eventsCount += 1;
+  base.lastPingAt = nowMs;
+  base.isIdle = evt.isIdle;
+
+  if (evt.eventType === 'session_end') {
+    liveToolSessions.delete(evt.sessionId);
+  } else {
+    liveToolSessions.set(evt.sessionId, base);
+  }
+}
+
+function getLiveSessions() {
+  const cutoff = Date.now() - 60000;
+  const active = [];
+  for (const [sid, s] of liveToolSessions.entries()) {
+    if (s.lastPingAt < cutoff) {
+      liveToolSessions.delete(sid);
+    } else {
+      active.push(Object.assign({}, s, {
+        secondsAgo: Math.max(0, Math.round((Date.now() - s.lastPingAt) / 1000))
+      }));
+    }
+  }
+  active.sort((a, b) => b.lastPingAt - a.lastPingAt);
+  return active;
+}
+
+// --- Anomaly Detection ---
+const recentToolErrors = new Map();
+function checkAnomalies(evt, cfg, sendTelegramAlert) {
+  if (evt.eventType !== 'error') return;
+  const now = Date.now();
+  const bucket = (recentToolErrors.get(evt.toolId) || []).filter(ts => now - ts < 3600000);
+  bucket.push(now);
+  recentToolErrors.set(evt.toolId, bucket);
+
+  const threshold = (cfg && cfg.alertsConfig && cfg.alertsConfig.highErrorThresholdPerHour) || 15;
+  if (bucket.length === threshold) {
+    const alert = {
+      id: `anom_${Date.now()}`,
+      severity: 'warning',
+      toolId: evt.toolId,
+      toolName: evt.toolName,
+      message: `Error spike detected on ${evt.toolName}: ${bucket.length} errors in the last hour (${evt.errorCategory || 'processing_failed'}).`,
+      timestamp: new Date().toISOString()
+    };
+    recentAnomalies.unshift(alert);
+    if (recentAnomalies.length > 50) recentAnomalies.pop();
+    broadcastSseEvent('alert', alert);
+    if (sendTelegramAlert && cfg?.telegramRules?.highErrorSpike) {
+      sendTelegramAlert(`⚠️ <b>Tool Error Spike Alert</b>\n\n<b>Tool:</b> ${evt.toolName}\n<b>Count (1h):</b> ${bucket.length}\n<b>Category:</b> ${evt.errorCategory || 'processing_failed'}`).catch(() => {});
+    }
+  }
+}
+
+// --- Main Telemetry Recorder ---
+async function recordTelemetryEvent(rawBody, req, options = {}) {
+  if (req && req.isAuthenticated && req.isAuthenticated() && req.user && req.user.telemetryOptOut) {
+    const optOutSid = rawBody && rawBody.sessionId ? cleanStr(rawBody.sessionId, 80) : '';
+    if (optOutSid) liveToolSessions.delete(optOutSid);
+    return { ok: true, optedOut: true };
+  }
+
+  const evt = sanitizeTelemetryInput(rawBody, req);
+  if (!evt) return { ok: false, error: 'Invalid or unknown toolId' };
+
+  updateLiveRadar(evt);
+
+  const dbDoc = {
+    sessionId: evt.sessionId,
+    isAuthenticated: evt.isAuthenticated,
+    userId: evt.userId,
+    toolId: evt.toolId,
+    toolName: evt.toolName,
+    eventType: evt.eventType,
+    subFeature: evt.subFeature,
+    mode: evt.mode,
+    outputFormat: evt.outputFormat,
+    sizeBucket: evt.sizeBucket,
+    activeDeltaSeconds: evt.activeDeltaSeconds,
+    idleDeltaSeconds: evt.idleDeltaSeconds,
+    latencyMs: evt.latencyMs,
+    errorCategory: evt.errorCategory,
+    sourceBlog: evt.sourceBlog,
+    previousToolId: evt.previousToolId,
+    hourIst: evt.hourIst,
+    dayOfWeek: evt.dayOfWeek,
+    deviceType: evt.deviceType,
+    browser: evt.browser,
+    os: evt.os,
+    viewport: evt.viewport,
+    timestamp: evt.timestamp
+  };
+
+  if (isDbConnected()) {
+    try {
+      await ToolTelemetryEvent.create(dbDoc);
+    } catch (e) {
+      saveFallbackEvent(dbDoc);
+    }
+  } else {
+    saveFallbackEvent(dbDoc);
+  }
+
+  // Update signed-in User telemetry cleanly without inflating history rows on every heartbeat
+  if (evt.isAuthenticated && evt.userId && isDbConnected()) {
+    try {
+      const user = await User.findById(evt.userId);
+      if (user) {
+        const totalDelta = evt.activeDeltaSeconds + evt.idleDeltaSeconds;
+        user.totalTimeSpentSeconds = (user.totalTimeSpentSeconds || 0) + totalDelta;
+        user.activeTimeSpentSeconds = (user.activeTimeSpentSeconds || 0) + evt.activeDeltaSeconds;
+        user.lastActiveAt = evt.timestamp;
+        user.lastToolUsed = evt.toolName;
+        user.lastDeviceSummary = {
+          deviceType: evt.deviceType,
+          browser: evt.browser,
+          os: evt.os,
+          viewport: evt.viewport
+        };
+
+        if (!Array.isArray(user.toolUsageHistory)) user.toolUsageHistory = [];
+        let entry = user.toolUsageHistory.find(
+          h => h.sessionId === evt.sessionId && (h.toolId === evt.toolId || h.toolName === evt.toolName)
+        );
+
+        const isEngagingEvent = evt.eventType === 'complete' || evt.eventType === 'download' || evt.eventType === 'feature_use';
+        if (!entry) {
+          const initialEngaged = isEngagingEvent || evt.activeDeltaSeconds >= 5;
+          user.toolUsageHistory.push({
+            sessionId: evt.sessionId,
+            toolId: evt.toolId,
+            toolName: evt.toolName,
+            usedAt: evt.timestamp,
+            startedAt: evt.timestamp,
+            endedAt: evt.timestamp,
+            durationSeconds: totalDelta,
+            activeSeconds: evt.activeDeltaSeconds,
+            idleSeconds: evt.idleDeltaSeconds,
+            hourIst: evt.hourIst,
+            subFeatures: evt.subFeature ? [evt.subFeature] : [],
+            mode: evt.mode || '',
+            outputFormat: evt.outputFormat || '',
+            completedCount: evt.eventType === 'complete' ? 1 : 0,
+            downloadCount: evt.eventType === 'download' ? 1 : 0,
+            errorCount: evt.eventType === 'error' ? 1 : 0,
+            deviceType: evt.deviceType,
+            browser: evt.browser,
+            os: evt.os
+          });
+          if (initialEngaged) {
+            user.toolsUsedCount = (user.toolsUsedCount || 0) + 1;
+          }
+          if (user.toolUsageHistory.length > 250) {
+            user.toolUsageHistory = user.toolUsageHistory.slice(-250);
+          }
+        } else {
+          const wasEngaged = (entry.completedCount || 0) > 0 || (entry.downloadCount || 0) > 0 || (Array.isArray(entry.subFeatures) && entry.subFeatures.length > 0) || (entry.activeSeconds || 0) >= 5;
+          entry.endedAt = evt.timestamp;
+          entry.durationSeconds = (entry.durationSeconds || 0) + totalDelta;
+          entry.activeSeconds = (entry.activeSeconds || 0) + evt.activeDeltaSeconds;
+          entry.idleSeconds = (entry.idleSeconds || 0) + evt.idleDeltaSeconds;
+          if (evt.subFeature && !entry.subFeatures.includes(evt.subFeature) && entry.subFeatures.length < 30) {
+            entry.subFeatures.push(evt.subFeature);
+          }
+          if (evt.mode) entry.mode = evt.mode;
+          if (evt.outputFormat) entry.outputFormat = evt.outputFormat;
+          if (evt.eventType === 'complete') entry.completedCount = (entry.completedCount || 0) + 1;
+          if (evt.eventType === 'download') entry.downloadCount = (entry.downloadCount || 0) + 1;
+          if (evt.eventType === 'error') entry.errorCount = (entry.errorCount || 0) + 1;
+          const isNowEngaged = (entry.completedCount || 0) > 0 || (entry.downloadCount || 0) > 0 || (Array.isArray(entry.subFeatures) && entry.subFeatures.length > 0) || (entry.activeSeconds || 0) >= 5;
+          if (!wasEngaged && isNowEngaged) {
+            user.toolsUsedCount = (user.toolsUsedCount || 0) + 1;
+          }
+        }
+
+        await user.save();
+      }
+    } catch (err) {
+      // non-fatal
+    }
+  }
+
+  broadcastSseEvent('telemetry', {
+    sessionId: evt.sessionId,
+    isAuthenticated: evt.isAuthenticated,
+    userEmail: evt.userEmail || 'Guest',
+    priorityTrace: evt.priorityTrace,
+    toolId: evt.toolId,
+    toolName: evt.toolName,
+    eventType: evt.eventType,
+    subFeature: evt.subFeature,
+    mode: evt.mode,
+    outputFormat: evt.outputFormat,
+    activeDeltaSeconds: evt.activeDeltaSeconds,
+    errorCategory: evt.errorCategory,
+    hourIst: evt.hourIst,
+    deviceType: evt.deviceType,
+    browser: evt.browser,
+    timestamp: evt.timestamp.toISOString()
+  });
+
+  try {
+    const cfg = await getConfig();
+    checkAnomalies(evt, cfg, options.sendTelegramAlert);
+  } catch (e) { }
+
+  return { ok: true, evt };
+}
+
+// --- Admin Audit Logging ---
+async function logAdminAudit(entry) {
+  const doc = {
+    action: cleanStr(entry.action, 80) || 'ADMIN_ACTION',
+    targetType: cleanStr(entry.targetType || 'system', 40),
+    targetId: cleanStr(entry.targetId || '', 120),
+    summary: cleanStr(entry.summary, 400) || 'Administrative action executed',
+    details: entry.details || {},
+    ipAddress: cleanStr(entry.ipAddress || 'unknown', 64),
+    timestamp: new Date()
+  };
+
+  if (!fallbackAuditsCache) {
+    try {
+      if (fs.existsSync(AUDIT_FALLBACK_PATH)) {
+        fallbackAuditsCache = JSON.parse(fs.readFileSync(AUDIT_FALLBACK_PATH, 'utf8'));
+      } else {
+        fallbackAuditsCache = [];
+      }
+    } catch (e) {
+      fallbackAuditsCache = [];
+    }
+  }
+  fallbackAuditsCache.unshift(doc);
+  if (fallbackAuditsCache.length > 500) fallbackAuditsCache = fallbackAuditsCache.slice(0, 500);
+  try {
+    ensureDataDir();
+    fs.writeFileSync(AUDIT_FALLBACK_PATH, JSON.stringify(fallbackAuditsCache, null, 2), 'utf8');
+  } catch (e) { }
+
+  if (isDbConnected()) {
+    try {
+      await AdminAuditLog.create(doc);
+    } catch (e) { }
+  }
+  broadcastSseEvent('audit', doc);
+  return doc;
+}
+
+async function getAuditLogs(limit = 100) {
+  if (isDbConnected()) {
+    try {
+      const logs = await AdminAuditLog.find({}).sort({ timestamp: -1 }).limit(limit).lean();
+      if (logs.length > 0) return logs;
+    } catch (e) { }
+  }
+  if (!fallbackAuditsCache) {
+    try {
+      if (fs.existsSync(AUDIT_FALLBACK_PATH)) {
+        fallbackAuditsCache = JSON.parse(fs.readFileSync(AUDIT_FALLBACK_PATH, 'utf8'));
+      } else {
+        fallbackAuditsCache = [];
+      }
+    } catch (e) {
+      fallbackAuditsCache = [];
+    }
+  }
+  return fallbackAuditsCache.slice(0, limit);
+}
+
+// --- Range Cutoff Helper ---
+function getRangeCutoff(range = '7d') {
+  const now = Date.now();
+  if (range === '24h') return new Date(now - 24 * 3600000);
+  if (range === '7d') return new Date(now - 7 * 24 * 3600000);
+  if (range === '30d') return new Date(now - 30 * 24 * 3600000);
+  return null;
+}
+
+async function fetchEvents(filter = {}, range = '7d', limit = 15000) {
+  const cutoff = getRangeCutoff(range);
+  const query = Object.assign({}, filter);
+  if (cutoff) query.timestamp = { $gte: cutoff };
+
+  if (isDbConnected()) {
+    try {
+      return await ToolTelemetryEvent.find(query).sort({ timestamp: -1 }).limit(limit).lean();
+    } catch (e) { }
+  }
+
+  const all = loadFallbackEvents();
+  return all.filter(ev => {
+    if (cutoff && new Date(ev.timestamp) < cutoff) return false;
+    if (filter.toolId && ev.toolId !== filter.toolId) return false;
+    if (filter.userId && String(ev.userId) !== String(filter.userId)) return false;
+    return true;
+  }).slice(-limit).reverse();
+}
+
+function summarizeSessionGroups(events) {
+  const sessions = new Map();
+  for (const ev of events) {
+    const key = `${ev.sessionId}::${ev.toolId}`;
+    let s = sessions.get(key);
+    if (!s) {
+      s = {
+        sessionId: ev.sessionId,
+        toolId: ev.toolId,
+        toolName: ev.toolName,
+        isAuthenticated: !!ev.isAuthenticated,
+        userId: ev.userId ? String(ev.userId) : null,
+        startedAt: ev.timestamp,
+        endedAt: ev.timestamp,
+        activeSeconds: 0,
+        idleSeconds: 0,
+        hourIst: ev.hourIst ?? 0,
+        subFeatures: new Set(),
+        modes: new Set(),
+        outputFormats: new Set(),
+        completions: 0,
+        downloads: 0,
+        errors: 0,
+        deviceType: ev.deviceType || 'desktop',
+        browser: ev.browser || 'Unknown',
+        os: ev.os || 'Unknown',
+        sourceBlog: ev.sourceBlog || '',
+        previousToolId: ev.previousToolId || ''
+      };
+      sessions.set(key, s);
+    }
+    if (new Date(ev.timestamp) < new Date(s.startedAt)) s.startedAt = ev.timestamp;
+    if (new Date(ev.timestamp) > new Date(s.endedAt)) s.endedAt = ev.timestamp;
+    s.activeSeconds += (ev.activeDeltaSeconds || 0);
+    s.idleSeconds += (ev.idleDeltaSeconds || 0);
+    if (ev.subFeature) s.subFeatures.add(ev.subFeature);
+    if (ev.mode) s.modes.add(ev.mode);
+    if (ev.outputFormat) s.outputFormats.add(ev.outputFormat);
+    if (ev.eventType === 'complete') s.completions++;
+    if (ev.eventType === 'download') s.downloads++;
+    if (ev.eventType === 'error') s.errors++;
+    if (ev.sourceBlog && !s.sourceBlog) s.sourceBlog = ev.sourceBlog;
+    if (ev.previousToolId && !s.previousToolId) s.previousToolId = ev.previousToolId;
+  }
+  return Array.from(sessions.values()).map(s => Object.assign({}, s, {
+    subFeatures: Array.from(s.subFeatures),
+    modes: Array.from(s.modes),
+    outputFormats: Array.from(s.outputFormats),
+    totalSeconds: s.activeSeconds + s.idleSeconds
+  }));
+}
+
+function topCounts(mapObj, limit = 15) {
+  return Object.entries(mapObj)
+    .map(([label, count]) => ({ label, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+}
+
+// --- Overview Analytics ---
+async function computeOverviewAnalytics(range = '7d') {
+  const [events, cfg] = await Promise.all([
+    fetchEvents({}, range, 25000),
+    getConfig()
+  ]);
+  const liveSessions = getLiveSessions();
+  const sessions = summarizeSessionGroups(events);
+
+  let users = [];
+  if (isDbConnected()) {
+    try {
+      users = await User.find({}).select('_id name email avatar loginCount logoutCount toolsUsedCount totalTimeSpentSeconds activeTimeSpentSeconds isBanned lastLogin lastActiveAt createdAt priorityTrace restrictedTools tags toolUsageHistory').lean();
+    } catch (e) { users = []; }
+  }
+
+  const userMap = new Map(users.map(u => [String(u._id), u]));
+
+  // 7x24 IST heatmap (dayOfWeek 0..6 x hourIst 0..23)
+  const heatmap = Array.from({ length: 7 }, () => Array(24).fill(0));
+  const hourlyWatch = Array(24).fill(0);
+  const hourlyEvents = Array(24).fill(0);
+  const toolStatsMap = {};
+  const journeyMap = {};
+  const blogAttrMap = {};
+  let guestSessions = 0;
+  let signedInSessions = 0;
+
+  TOOLS.forEach(t => {
+    toolStatsMap[t.toolId] = {
+      toolId: t.toolId,
+      name: t.name,
+      shortName: t.shortName,
+      icon: t.icon,
+      category: t.category,
+      executionMode: t.executionMode,
+      accessMode: cfg.toolPolicies?.[t.toolId]?.accessMode || 'public',
+      sessions: 0,
+      signedInSessions: 0,
+      guestSessions: 0,
+      activeSeconds: 0,
+      idleSeconds: 0,
+      completions: 0,
+      downloads: 0,
+      errors: 0,
+      liveUsers: 0
+    };
+  });
+
+  liveSessions.forEach(ls => {
+    if (toolStatsMap[ls.toolId]) toolStatsMap[ls.toolId].liveUsers++;
+  });
+
+  let totalActiveSec = 0;
+  let totalIdleSec = 0;
+  let totalCompletions = 0;
+  let totalDownloads = 0;
+  let totalErrors = 0;
+
+  for (const ev of events) {
+    const h = Math.min(23, Math.max(0, Number(ev.hourIst ?? 0)));
+    const d = Math.min(6, Math.max(0, Number(ev.dayOfWeek ?? 0)));
+    const act = ev.activeDeltaSeconds || 0;
+    const idl = ev.idleDeltaSeconds || 0;
+    heatmap[d][h] += (act > 0 ? act : 10);
+    hourlyWatch[h] += act;
+    hourlyEvents[h] += 1;
+    totalActiveSec += act;
+    totalIdleSec += idl;
+    if (ev.eventType === 'complete') totalCompletions++;
+    if (ev.eventType === 'download') totalDownloads++;
+    if (ev.eventType === 'error') totalErrors++;
+  }
+
+  for (const s of sessions) {
+    if (s.isAuthenticated) signedInSessions++;
+    else guestSessions++;
+
+    if (s.sourceBlog && toolStatsMap[s.toolId]) {
+      const bKey = `${s.sourceBlog} -> ${s.toolId}`;
+      if (!blogAttrMap[bKey]) blogAttrMap[bKey] = { sourceBlog: s.sourceBlog, toolId: s.toolId, toolName: toolStatsMap[s.toolId].name, count: 0 };
+      blogAttrMap[bKey].count++;
+    }
+    if (s.previousToolId && toolStatsMap[s.previousToolId] && toolStatsMap[s.toolId]) {
+      const jKey = `${s.previousToolId}->${s.toolId}`;
+      if (!journeyMap[jKey]) {
+        journeyMap[jKey] = {
+          fromId: s.previousToolId,
+          fromName: toolStatsMap[s.previousToolId].shortName,
+          toId: s.toolId,
+          toName: toolStatsMap[s.toolId].shortName,
+          count: 0
+        };
+      }
+      journeyMap[jKey].count++;
+    }
+
+    const ts = toolStatsMap[s.toolId];
+    if (!ts) continue;
+    ts.sessions++;
+    if (s.isAuthenticated) ts.signedInSessions++;
+    else ts.guestSessions++;
+    ts.activeSeconds += s.activeSeconds;
+    ts.idleSeconds += s.idleSeconds;
+    ts.completions += s.completions;
+    ts.downloads += s.downloads;
+    ts.errors += s.errors;
+  }
+
+  // Merge legacy User.toolUsageHistory entries not already represented in ToolTelemetryEvent
+  if (users.length > 0) {
+    const seenSessionKeys = new Set(
+      sessions.filter(s => s.userId).map(s => `${s.userId}::${s.sessionId}::${s.toolId}`)
+    );
+    users.forEach(u => {
+      const uid = String(u._id);
+      (u.toolUsageHistory || []).forEach(h => {
+        const tid = resolveToolId(h.toolId || h.toolName);
+        if (!tid || !toolStatsMap[tid]) return;
+        if (h.sessionId && seenSessionKeys.has(`${uid}::${h.sessionId}::${tid}`)) return;
+        toolStatsMap[tid].sessions++;
+        toolStatsMap[tid].signedInSessions++;
+        toolStatsMap[tid].activeSeconds += (h.activeSeconds ?? h.durationSeconds ?? 0);
+      });
+    });
+  }
+
+  const toolMatrix = Object.values(toolStatsMap).map(t => ({
+    ...t,
+    avgActiveSeconds: t.sessions ? Math.round(t.activeSeconds / t.sessions) : 0,
+    errorRate: (t.completions + t.errors) > 0 ? Number(((t.errors / (t.completions + t.errors)) * 100).toFixed(1)) : 0
+  })).sort((a, b) => b.activeSeconds - a.activeSeconds || b.sessions - a.sessions);
+
+  // Power Users Score (0-100) + Cohort Retention
+  const nowMs = Date.now();
+  let activeLast24h = 0;
+  let activeLast7d = 0;
+  let returningUsers = 0;
+  const enrichedUsers = users.map(u => {
+    const activeSec = u.activeTimeSpentSeconds || u.totalTimeSpentSeconds || 0;
+    const logins = u.loginCount || 1;
+    const toolsCount = u.toolsUsedCount || (u.toolUsageHistory ? u.toolUsageHistory.length : 0);
+    const uniqueTools = new Set((u.toolUsageHistory || []).map(h => resolveToolId(h.toolId || h.toolName)).filter(Boolean)).size;
+    const powerScore = Math.min(100, Math.round(
+      Math.min(40, (activeSec / 60) * 1.2) +
+      Math.min(25, logins * 3) +
+      Math.min(20, uniqueTools * 4) +
+      Math.min(15, toolsCount * 1.5)
+    ));
+    const lastTs = new Date(u.lastActiveAt || u.lastLogin || u.createdAt).getTime();
+    if (nowMs - lastTs <= 24 * 3600000) activeLast24h++;
+    if (nowMs - lastTs <= 7 * 24 * 3600000) activeLast7d++;
+    if (logins > 1) returningUsers++;
+    return {
+      _id: u._id,
+      name: u.name,
+      email: u.email,
+      avatar: u.avatar,
+      loginCount: logins,
+      logoutCount: u.logoutCount || 0,
+      toolsUsedCount: toolsCount,
+      totalTimeSpentSeconds: u.totalTimeSpentSeconds || 0,
+      activeTimeSpentSeconds: activeSec,
+      lastLogin: u.lastLogin,
+      lastActiveAt: u.lastActiveAt,
+      lastToolUsed: u.lastToolUsed || '',
+      isBanned: !!u.isBanned,
+      priorityTrace: !!u.priorityTrace,
+      tags: u.tags || [],
+      restrictedTools: u.restrictedTools || [],
+      powerScore
+    };
+  });
+
+  const recentSignedInActivity = sessions
+    .filter(s => s.isAuthenticated && s.userId && userMap.has(s.userId))
+    .slice(0, 20)
+    .map(s => {
+      const u = userMap.get(s.userId);
+      return {
+        userId: s.userId,
+        userName: u.name,
+        userEmail: u.email,
+        toolId: s.toolId,
+        toolName: s.toolName,
+        activeSeconds: s.activeSeconds,
+        subFeatures: s.subFeatures.slice(0, 4),
+        endedAt: s.endedAt
+      };
+    });
+
+  return {
+    range,
+    kpis: {
+      registeredUsers: users.length,
+      bannedUsers: users.filter(u => u.isBanned).length,
+      liveUsersNow: liveSessions.length,
+      totalSessions: sessions.length,
+      signedInSessions,
+      guestSessions,
+      totalActiveSeconds: totalActiveSec,
+      totalIdleSeconds: totalIdleSec,
+      totalCompletions,
+      totalDownloads,
+      totalErrors
+    },
+    cohorts: {
+      activeLast24h,
+      activeLast7d,
+      returningRate: users.length ? Math.round((returningUsers / users.length) * 100) : 0
+    },
+    hourlyWatch,
+    hourlyEvents,
+    heatmap,
+    toolMatrix,
+    journeys: Object.values(journeyMap).sort((a, b) => b.count - a.count).slice(0, 12),
+    blogAttribution: Object.values(blogAttrMap).sort((a, b) => b.count - a.count).slice(0, 12),
+    anomalies: recentAnomalies.slice(0, 15),
+    recentSignedInActivity,
+    users: enrichedUsers,
+    gscSummary: cfg.gscSummary || null
+  };
+}
+
+// --- Per-Tool Analytics ---
+async function computeToolAnalytics(toolId, range = '7d') {
+  const canonical = resolveToolId(toolId);
+  if (!canonical || !BY_ID[canonical]) return null;
+  const toolMeta = BY_ID[canonical];
+
+  const [events, cfg] = await Promise.all([
+    fetchEvents({ toolId: canonical }, range, 15000),
+    getConfig()
+  ]);
+
+  const sessions = summarizeSessionGroups(events);
+  const liveOnTool = getLiveSessions().filter(s => s.toolId === canonical);
+
+  const hourlyWatch = Array(24).fill(0);
+  const hourlyRuns = Array(24).fill(0);
+  const subFeatureCounts = {};
+  const modeCounts = {};
+  const formatCounts = {};
+  const sizeBucketCounts = {};
+  const deviceCounts = {};
+  const browserCounts = {};
+  const osCounts = {};
+  const errorMatrix = {};
+  const blogCounts = {};
+  const nextToolCounts = {};
+
+  let totalActive = 0;
+  let totalIdle = 0;
+  let completions = 0;
+  let downloads = 0;
+  let errors = 0;
+  let latencySum = 0;
+  let latencyCount = 0;
+
+  const userAgg = new Map();
+
+  for (const ev of events) {
+    const h = Math.min(23, Math.max(0, Number(ev.hourIst ?? 0)));
+    const act = ev.activeDeltaSeconds || 0;
+    const idl = ev.idleDeltaSeconds || 0;
+    hourlyWatch[h] += act;
+    if (ev.eventType === 'complete' || ev.eventType === 'session_start') hourlyRuns[h] += 1;
+
+    totalActive += act;
+    totalIdle += idl;
+    if (ev.eventType === 'complete') completions++;
+    if (ev.eventType === 'download') downloads++;
+    if (ev.eventType === 'error') {
+      errors++;
+      const errKey = `${ev.errorCategory || 'processing_failed'} | ${ev.browser || 'Unknown'} (${ev.os || 'Unknown'})`;
+      errorMatrix[errKey] = (errorMatrix[errKey] || 0) + 1;
+    }
+    if (ev.latencyMs > 0) {
+      latencySum += ev.latencyMs;
+      latencyCount++;
+    }
+    if (ev.subFeature && (ev.eventType === 'feature_use' || ev.eventType === 'complete' || ev.eventType === 'download')) {
+      subFeatureCounts[ev.subFeature] = (subFeatureCounts[ev.subFeature] || 0) + 1;
+    }
+    if (ev.outputFormat && (ev.eventType === 'complete' || ev.eventType === 'download')) {
+      formatCounts[ev.outputFormat] = (formatCounts[ev.outputFormat] || 0) + 1;
+    }
+    if (ev.sizeBucket && ev.sizeBucket !== 'unknown' && (ev.eventType === 'complete' || ev.eventType === 'download')) {
+      sizeBucketCounts[ev.sizeBucket] = (sizeBucketCounts[ev.sizeBucket] || 0) + 1;
+    }
+  }
+
+  for (const s of sessions) {
+    s.modes.forEach(m => {
+      modeCounts[m] = (modeCounts[m] || 0) + 1;
+    });
+    if (s.sourceBlog) {
+      blogCounts[s.sourceBlog] = (blogCounts[s.sourceBlog] || 0) + 1;
+    }
+    deviceCounts[s.deviceType] = (deviceCounts[s.deviceType] || 0) + 1;
+    browserCounts[s.browser] = (browserCounts[s.browser] || 0) + 1;
+    osCounts[s.os] = (osCounts[s.os] || 0) + 1;
+
+    if (s.isAuthenticated && s.userId) {
+      let ua = userAgg.get(s.userId);
+      if (!ua) {
+        ua = { userId: s.userId, runs: 0, activeSeconds: 0, completions: 0, downloads: 0, lastUsed: s.endedAt, topFeatures: new Set() };
+        userAgg.set(s.userId, ua);
+      }
+      ua.runs++;
+      ua.activeSeconds += s.activeSeconds;
+      ua.completions += s.completions;
+      ua.downloads += s.downloads;
+      if (new Date(s.endedAt) > new Date(ua.lastUsed)) ua.lastUsed = s.endedAt;
+      s.subFeatures.forEach(f => ua.topFeatures.add(f));
+    }
+  }
+
+  // Hydrate signed-in user info
+  let usersById = new Map();
+  if (isDbConnected() && userAgg.size > 0) {
+    try {
+      const ids = Array.from(userAgg.keys()).filter(id => /^[a-fA-F0-9]{24}$/.test(id));
+      const docs = await User.find({ _id: { $in: ids } }).select('name email avatar isBanned priorityTrace').lean();
+      usersById = new Map(docs.map(d => [String(d._id), d]));
+    } catch (e) { }
+  }
+
+  const topUsers = Array.from(userAgg.values()).map(ua => {
+    const u = usersById.get(ua.userId) || {};
+    return {
+      userId: ua.userId,
+      name: u.name || 'Signed-In User',
+      email: u.email || ua.userId,
+      avatar: u.avatar || '',
+      isBanned: !!u.isBanned,
+      priorityTrace: !!u.priorityTrace,
+      runs: ua.runs,
+      activeSeconds: ua.activeSeconds,
+      completions: ua.completions,
+      downloads: ua.downloads,
+      lastUsed: ua.lastUsed,
+      topFeatures: Array.from(ua.topFeatures).slice(0, 6)
+    };
+  }).sort((a, b) => b.activeSeconds - a.activeSeconds || b.runs - a.runs).slice(0, 25);
+
+  const recentSessions = sessions.slice(0, 40).map(s => {
+    const u = s.userId ? usersById.get(s.userId) : null;
+    return {
+      ...s,
+      userName: u ? u.name : (s.isAuthenticated ? 'Signed-In User' : 'Guest Visitor'),
+      userEmail: u ? u.email : 'Anonymous'
+    };
+  });
+
+  // Check next tools navigated to from this tool (deduplicated once per session transition)
+  const allRangeEvents = await fetchEvents({}, range, 10000);
+  const allRangeSessions = summarizeSessionGroups(allRangeEvents);
+  allRangeSessions.forEach(s => {
+    if (s.previousToolId === canonical && BY_ID[s.toolId]) {
+      nextToolCounts[BY_ID[s.toolId].shortName] = (nextToolCounts[BY_ID[s.toolId].shortName] || 0) + 1;
+    }
+  });
+
+  const gscPageMatch = (cfg.gscSummary?.pages || []).find(p =>
+    p.page && (p.page.includes(toolMeta.file) || p.page.includes(canonical))
+  ) || null;
+
+  return {
+    tool: toolMeta,
+    policy: cfg.toolPolicies?.[canonical] || { accessMode: 'public', rateLimitPerMin: 30, enabled: true },
+    range,
+    kpis: {
+      liveUsersNow: liveOnTool.length,
+      totalSessions: sessions.length,
+      signedInSessions: sessions.filter(s => s.isAuthenticated).length,
+      guestSessions: sessions.filter(s => !s.isAuthenticated).length,
+      totalActiveSeconds: totalActive,
+      totalIdleSeconds: totalIdle,
+      avgActiveSeconds: sessions.length ? Math.round(totalActive / sessions.length) : 0,
+      completions,
+      downloads,
+      errors,
+      avgLatencyMs: latencyCount ? Math.round(latencySum / latencyCount) : 0,
+      errorRate: (completions + errors) > 0 ? Number(((errors / (completions + errors)) * 100).toFixed(1)) : 0
+    },
+    hourlyWatch,
+    hourlyRuns,
+    subFeatures: topCounts(subFeatureCounts, 25),
+    modes: topCounts(modeCounts, 15),
+    outputFormats: topCounts(formatCounts, 12),
+    sizeBuckets: topCounts(sizeBucketCounts, 10),
+    devices: topCounts(deviceCounts, 5),
+    browsers: topCounts(browserCounts, 8),
+    osList: topCounts(osCounts, 8),
+    errorMatrix: topCounts(errorMatrix, 15),
+    blogSources: topCounts(blogCounts, 10),
+    nextTools: topCounts(nextToolCounts, 8),
+    liveSessions: liveOnTool,
+    topUsers,
+    recentSessions,
+    gscPageStats: gscPageMatch
+  };
+}
+
+// --- User 360° Dossier ---
+async function computeUserDossier(userId) {
+  if (!isDbConnected() || !/^[a-fA-F0-9]{24}$/.test(String(userId))) return null;
+  const user = await User.findById(userId).lean();
+  if (!user) return null;
+
+  const events = await fetchEvents({ userId: user._id }, 'all', 5000);
+  const sessions = summarizeSessionGroups(events);
+  const hourlyActivity = Array(24).fill(0);
+  const toolBreakdownMap = {};
+  const subFeatureMap = {};
+  const journeyChains = [];
+
+  for (const ev of events) {
+    const h = Math.min(23, Math.max(0, Number(ev.hourIst ?? 0)));
+    hourlyActivity[h] += (ev.activeDeltaSeconds || 0) + (ev.eventType === 'session_start' ? 5 : 0);
+    if (ev.subFeature && (ev.eventType === 'feature_use' || ev.eventType === 'complete' || ev.eventType === 'download')) {
+      const k = `${BY_ID[ev.toolId]?.shortName || ev.toolName}: ${ev.subFeature}`;
+      subFeatureMap[k] = (subFeatureMap[k] || 0) + 1;
+    }
+  }
+
+  for (const s of sessions) {
+    if (s.previousToolId && BY_ID[s.previousToolId] && BY_ID[s.toolId]) {
+      journeyChains.push({
+        from: BY_ID[s.previousToolId].shortName,
+        to: BY_ID[s.toolId].shortName,
+        timestamp: s.startedAt
+      });
+    }
+    if (!toolBreakdownMap[s.toolId]) {
+      toolBreakdownMap[s.toolId] = {
+        toolId: s.toolId,
+        toolName: s.toolName,
+        icon: BY_ID[s.toolId]?.icon || '🔧',
+        sessions: 0,
+        activeSeconds: 0,
+        idleSeconds: 0,
+        completions: 0,
+        downloads: 0,
+        errors: 0,
+        lastUsed: s.endedAt
+      };
+    }
+    const tb = toolBreakdownMap[s.toolId];
+    tb.sessions++;
+    tb.activeSeconds += s.activeSeconds;
+    tb.idleSeconds += s.idleSeconds;
+    tb.completions += s.completions;
+    tb.downloads += s.downloads;
+    tb.errors += s.errors;
+    if (new Date(s.endedAt) > new Date(tb.lastUsed)) tb.lastUsed = s.endedAt;
+  }
+
+  // Include legacy history entries not already represented in ToolTelemetryEvent
+  if (Array.isArray(user.toolUsageHistory)) {
+    const seenSessionKeys = new Set(sessions.map(s => `${s.sessionId}::${s.toolId}`));
+    user.toolUsageHistory.forEach(h => {
+      const tid = resolveToolId(h.toolId || h.toolName) || h.toolName || 'unknown';
+      if (h.sessionId && seenSessionKeys.has(`${h.sessionId}::${tid}`)) return;
+      if (!toolBreakdownMap[tid]) {
+        toolBreakdownMap[tid] = {
+          toolId: tid,
+          toolName: BY_ID[tid]?.name || h.toolName || tid,
+          icon: BY_ID[tid]?.icon || '🔧',
+          sessions: 0,
+          activeSeconds: 0,
+          idleSeconds: 0,
+          completions: h.completedCount || 0,
+          downloads: h.downloadCount || 0,
+          errors: h.errorCount || 0,
+          lastUsed: h.endedAt || h.usedAt
+        };
+      }
+      toolBreakdownMap[tid].sessions++;
+      toolBreakdownMap[tid].activeSeconds += (h.activeSeconds ?? h.durationSeconds ?? 0);
+      toolBreakdownMap[tid].idleSeconds += (h.idleSeconds ?? 0);
+    });
+  }
+
+  const toolBreakdown = Object.values(toolBreakdownMap).sort((a, b) => b.activeSeconds - a.activeSeconds || b.sessions - a.sessions);
+  const liveSession = getLiveSessions().find(ls => ls.userId === String(user._id)) || null;
+
+  const activeSec = user.activeTimeSpentSeconds || toolBreakdown.reduce((acc, t) => acc + t.activeSeconds, 0);
+  const powerScore = Math.min(100, Math.round(
+    Math.min(40, (activeSec / 60) * 1.2) +
+    Math.min(25, (user.loginCount || 1) * 3) +
+    Math.min(20, toolBreakdown.length * 4) +
+    Math.min(15, (user.toolsUsedCount || 0) * 1.5)
+  ));
+
+  return {
+    user,
+    powerScore,
+    liveSession,
+    hourlyActivity,
+    toolBreakdown,
+    topSubFeatures: topCounts(subFeatureMap, 25),
+    journeyChains: journeyChains.slice(0, 20),
+    recentSessions: sessions.length > 0 ? sessions.slice(0, 60) : (user.toolUsageHistory || []).slice(-60).reverse()
+  };
+}
+
+async function purgeUserTelemetry(userId) {
+  const uid = String(userId || '').trim();
+  if (!uid) return { deletedDocs: 0, scrubbedFallback: 0 };
+  let deletedDocs = 0;
+
+  if (isDbConnected() && /^[a-fA-F0-9]{24}$/.test(uid)) {
+    try {
+      const res = await ToolTelemetryEvent.deleteMany({ userId: uid });
+      deletedDocs = res && res.deletedCount ? res.deletedCount : 0;
+    } catch (e) { }
+  }
+
+  const list = loadFallbackEvents();
+  const before = list.length;
+  fallbackEventsCache = list.filter(ev => String(ev.userId || '') !== uid);
+  const scrubbedFallback = before - fallbackEventsCache.length;
+  if (scrubbedFallback > 0) {
+    try {
+      ensureDataDir();
+      fs.writeFileSync(TELEMETRY_FALLBACK_PATH, JSON.stringify(fallbackEventsCache), 'utf8');
+    } catch (e) { }
+  }
+
+  for (const [sid, sess] of liveToolSessions.entries()) {
+    if (String(sess.userId || '') === uid) {
+      liveToolSessions.delete(sid);
+    }
+  }
+
+  return { deletedDocs, scrubbedFallback };
+}
+
+module.exports = {
+  TOOLS,
+  BY_ID,
+  resolveToolId,
+  sanitizeTelemetryInput,
+  recordTelemetryEvent,
+  purgeUserTelemetry,
+  getConfig,
+  updateConfig,
+  addSseClient,
+  broadcastSseEvent,
+  getLiveSessions,
+  logAdminAudit,
+  getAuditLogs,
+  computeOverviewAnalytics,
+  computeToolAnalytics,
+  computeUserDossier,
+  fetchEvents
+};

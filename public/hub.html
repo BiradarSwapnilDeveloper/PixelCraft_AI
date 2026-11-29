@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portable Multi-URL Links Hub Viewer | PixelCraft AI</title>
+  <meta name="description" content="Open static multi-link QR code hubs created with PixelCraft QR Studio. Preview each link destination transparently before visiting." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="googlebot" content="noindex, nofollow" />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="icon" href="/logo.jpg?v=5" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #070b14;
+      --card: rgba(15, 23, 42, 0.92);
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-2: #6366f1;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --ok-text: #6ee7b7;
+      --warn-bg: rgba(239, 68, 68, 0.14);
+      --warn-text: #fca5a5;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: radial-gradient(circle at 20% 10%, rgba(59, 130, 246, 0.22), transparent 45%),
+                  radial-gradient(circle at 80% 90%, rgba(99, 102, 241, 0.2), transparent 45%),
+                  var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 14px;
+    }
+    .hub-shell {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(14px);
+    }
+    .hub-brand {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+    .hub-brand-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-decoration: none;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.92rem;
+    }
+    .hub-brand-left img {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      object-fit: cover;
+    }
+    .hub-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-text);
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      white-space: nowrap;
+    }
+    h1 {
+      font-size: clamp(1.32rem, 4.5vw, 1.65rem);
+      font-weight: 800;
+      line-height: 1.25;
+      text-align: center;
+      margin-bottom: 6px;
+      word-break: break-word;
+    }
+    .hub-sub {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+    .hub-links {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .hub-link-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(99, 102, 241, 0.12));
+      border: 1px solid rgba(96, 165, 250, 0.34);
+      color: var(--text);
+      text-decoration: none;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+    .hub-link-btn:hover, .hub-link-btn:focus-visible {
+      transform: translateY(-2px);
+      border-color: #60a5fa;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(99, 102, 241, 0.22));
+      outline: none;
+    }
+    .hub-link-meta {
+      min-width: 0;
+      flex: 1;
+    }
+    .hub-link-label {
+      display: block;
+      font-weight: 700;
+      font-size: 0.98rem;
+      margin-bottom: 2px;
+      word-break: break-word;
+    }
+    .hub-link-domain {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .hub-arrow {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: #93c5fd;
+      flex-shrink: 0;
+    }
+    .hub-blocked {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--warn-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: var(--warn-text);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .hub-empty {
+      text-align: center;
+      padding: 18px 14px;
+      border-radius: 14px;
+      background: rgba(30, 41, 59, 0.6);
+      border: 1px dashed var(--border);
+      color: var(--muted);
+      font-size: 0.88rem;
+      line-height: 1.5;
+    }
+    .hub-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-align: center;
+    }
+    .hub-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #93c5fd;
+      text-decoration: none;
+    }
+    .hub-cta:hover { text-decoration: underline; }
+    .hub-note {
+      font-size: 0.72rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="hub-shell">
+    <div class="hub-brand">
+      <a href="/" class="hub-brand-left">
+        <img src="/logo.jpg?v=5" alt="PixelCraft AI Logo" />
+        <span>PixelCraft QR Hub</span>
+      </a>
+      <span class="hub-pill">Zero-Server Static Hub</span>
+    </div>
+
+    <h1 id="hub-title">My Links Hub</h1>
+    <p class="hub-sub" id="hub-sub">Verify each destination domain below before opening any link.</p>
+
+    <section aria-label="Shared Destination Links">
+      <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Links Directory</h2>
+      <div class="hub-links" id="hub-links-list"></div>
+    </section>
+
+    <footer class="hub-footer">
+      <a href="/tools/qr-generator.html" class="hub-cta">Create Your Own Free Multi-URL QR &rarr;</a>
+      <p class="hub-note">All links in this hub live strictly inside your QR code URL hash (<code>#</code>) with zero server storage or tracking redirects.</p>
+    </footer>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    function renderHub() {
+      const rawHash = window.location.hash ? window.location.hash.slice(1) : '';
+      const params = new URLSearchParams(rawHash);
+      const titleEl = document.getElementById('hub-title');
+      const subEl = document.getElementById('hub-sub');
+      const listEl = document.getElementById('hub-links-list');
+      listEl.innerHTML = '';
+
+      const titleText = (params.get('t') || 'My Links Hub').trim().slice(0, 80) || 'My Links Hub';
+      titleEl.textContent = titleText;
+      document.title = titleText.slice(0, 38) + ' | PixelCraft QR Hub';
+      subEl.textContent = 'Verify each destination domain below before opening any link.';
+
+      let validCount = 0;
+      for (let i = 1; i <= 5; i++) {
+        const rawUrl = (params.get(`u${i}`) || '').trim();
+        if (!rawUrl) continue;
+        const label = (params.get(`l${i}`) || `Link ${i}`).trim().slice(0, 60) || `Link ${i}`;
+
+        let candidate = rawUrl;
+        if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(candidate)) {
+          candidate = 'https://' + candidate;
+        }
+
+        let parsed = null;
+        try {
+          parsed = new URL(candidate);
+        } catch (e) {
+          parsed = null;
+        }
+
+        if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) {
+          const warn = document.createElement('div');
+          warn.className = 'hub-blocked';
+          warn.textContent = `Blocked unsafe link "${label}" (only http:// and https:// URLs are permitted).`;
+          listEl.appendChild(warn);
+          continue;
+        }
+
+        validCount++;
+        const a = document.createElement('a');
+        a.className = 'hub-link-btn';
+        a.href = parsed.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow';
+
+        const meta = document.createElement('span');
+        meta.className = 'hub-link-meta';
+
+        const lblSpan = document.createElement('span');
+        lblSpan.className = 'hub-link-label';
+        lblSpan.textContent = label;
+
+        const domSpan = document.createElement('span');
+        domSpan.className = 'hub-link-domain';
+        domSpan.textContent = parsed.hostname + (parsed.pathname !== '/' || parsed.search ? parsed.pathname + parsed.search : '');
+
+        const arrow = document.createElement('span');
+        arrow.className = 'hub-arrow';
+        arrow.setAttribute('aria-hidden', 'true');
+        arrow.textContent = '↗';
+
+        meta.appendChild(lblSpan);
+        meta.appendChild(domSpan);
+        a.appendChild(meta);
+        a.appendChild(arrow);
+        listEl.appendChild(a);
+      }
+
+      if (validCount === 0 && listEl.children.length === 0) {
+        subEl.textContent = 'No encoded links found in this URL hash.';
+        const empty = document.createElement('div');
+        empty.className = 'hub-empty';
+        empty.textContent = 'Scan a valid PixelCraft Multi-URL QR code to open its embedded links here, or build one in the QR Studio below.';
+        listEl.appendChild(empty);
+      }
+    }
+
+    renderHub();
+    window.addEventListener('hashchange', renderHub);
+  })();
+  </script>
+</body>
+</html>

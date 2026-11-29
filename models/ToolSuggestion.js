@@ -25,6 +25,17 @@ const ToolSuggestionSchema = new mongoose.Schema({
     default: '',
     maxlength: 150
   },
+  status: {
+    type: String,
+    enum: ['new', 'planned', 'built', 'archived'],
+    default: 'new'
+  },
+  adminNote: {
+    type: String,
+    trim: true,
+    default: '',
+    maxlength: 1000
+  },
   clientIp: {
     type: String,
     default: 'unknown'

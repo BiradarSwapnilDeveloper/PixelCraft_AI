@@ -1,0 +1,324 @@
+// Enterprise Control Room v2 & Telemetry Integration Verification Suite
+// Run via: node test_controlroom_v2.js
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const http = require('http');
+const { spawn } = require('child_process');
+
+const { TOOLS, resolveToolId } = require('./utils/toolRegistry');
+const { sanitizeTelemetryInput } = require('./utils/telemetryStore');
+
+const TEST_PORT = 18947;
+const TEST_ADMIN_KEY = 'TestControlRoomSecret_2026!';
+
+function httpReq(method, urlPath, headers = {}, body = null) {
+  return new Promise((resolve, reject) => {
+    const payload = body !== null ? (typeof body === 'string' ? body : JSON.stringify(body)) : null;
+    const reqHeaders = Object.assign({}, headers);
+    if (payload !== null && !reqHeaders['Content-Type']) {
+      reqHeaders['Content-Type'] = 'application/json';
+      reqHeaders['Content-Length'] = Buffer.byteLength(payload);
+    }
+    const req = http.request({
+      hostname: '127.0.0.1',
+      port: TEST_PORT,
+      path: urlPath,
+      method,
+      headers: reqHeaders
+    }, res => {
+      let data = '';
+      res.on('data', chunk => { data += chunk; });
+      res.on('end', () => {
+        resolve({ status: res.statusCode, headers: res.headers, body: data });
+      });
+    });
+    req.on('error', reject);
+    if (payload !== null) req.write(payload);
+    req.end();
+  });
+}
+
+async function runTests() {
+  console.log('🛰️ Starting Enterprise Control Room v2 Test Suite...\n');
+  let passed = 0;
+  let total = 0;
+
+  function check(name, fn) {
+    total++;
+    try {
+      fn();
+      console.log(`  ✅ [PASS] ${name}`);
+      passed++;
+    } catch (e) {
+      console.error(`  ❌ [FAIL] ${name}:`, e.message);
+    }
+  }
+
+  async function asyncCheck(name, fn) {
+    total++;
+    try {
+      await fn();
+      console.log(`  ✅ [PASS] ${name}`);
+      passed++;
+    } catch (e) {
+      console.error(`  ❌ [FAIL] ${name}:`, e.message);
+    }
+  }
+
+  // Unit tests
+  check('All 15 tools are registered and exist in public/tools/', () => {
+    assert.strictEqual(TOOLS.length, 15, `Expected 15 tools, got ${TOOLS.length}`);
+    const ids = new Set(TOOLS.map(t => t.toolId));
+    assert.strictEqual(ids.size, 15, 'All toolIds must be unique');
+    TOOLS.forEach(t => {
+      const fp = path.join(__dirname, 'public', 'tools', t.file);
+      assert.ok(fs.existsSync(fp), `Missing tool HTML file: ${t.file}`);
+      assert.strictEqual(resolveToolId(t.name), t.toolId, `Alias resolution failed for ${t.name}`);
+    });
+  });
+
+  check('Telemetry sanitizer strips sensitive PII/content fields', () => {
+    const clean = sanitizeTelemetryInput({
+      toolId: 'qr-generator',
+      eventType: 'feature_use',
+      subFeature: 'payload:upi',
+      mode: 'vault',
+      outputFormat: 'PNG',
+      activeDeltaSeconds: 18,
+      filename: 'secret_passport.jpg',
+      url: 'https://private.example/token=123',
+      password: 'MySecretPassword',
+      upi: 'user@upi',
+      secret: 'top-secret'
+    });
+    assert.ok(clean, 'Sanitized output must exist');
+    assert.strictEqual(clean.toolId, 'qr-generator');
+    assert.strictEqual(clean.subFeature, 'payload:upi');
+    assert.strictEqual(clean.outputFormat, 'png');
+    assert.strictEqual(clean.activeDeltaSeconds, 18);
+    assert.strictEqual(clean.filename, undefined);
+    assert.strictEqual(clean.url, undefined);
+    assert.strictEqual(clean.password, undefined);
+    assert.strictEqual(clean.upi, undefined);
+    assert.strictEqual(clean.secret, undefined);
+  });
+
+  // Preserve local data files if any existed prior to test
+  const dataDir = path.join(__dirname, 'data');
+  const backupFiles = ['telemetry_fallback.json', 'control-room-config.json', 'audit_fallback.json'].map(f => {
+    const p = path.join(dataDir, f);
+    return { p, existed: fs.existsSync(p), content: fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null };
+  });
+
+  // Launch isolated server instance
+  const serverProc = spawn('node', ['server.js'], {
+    cwd: __dirname,
+    env: Object.assign({}, process.env, {
+      PORT: String(TEST_PORT),
+      NODE_ENV: 'test',
+      ADMIN_PASSWORD: TEST_ADMIN_KEY,
+      MONGO_URI: 'mongodb://127.0.0.1:27099/nonexistent_test_db'
+    }),
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+
+  let serverReady = false;
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 250));
+    try {
+      const ping = await httpReq('GET', '/api/admin/status');
+      if (ping.status === 200) {
+        serverReady = true;
+        break;
+      }
+    } catch (e) { }
+  }
+
+  try {
+    await asyncCheck('Server starts cleanly and responds to status probe', async () => {
+      assert.strictEqual(serverReady, true, 'Server did not start in time');
+    });
+
+    await asyncCheck('Unauthenticated requests fail closed on gate, assets, and admin APIs', async () => {
+      const gate = await httpReq('GET', '/controlroommanage');
+      assert.strictEqual(gate.status, 200);
+      assert.strictEqual(gate.body.includes('Mission Control Room'), false, 'Must serve gate, not dashboard');
+
+      const asset = await httpReq('GET', '/controlroom-assets/controlroom.js');
+      assert.strictEqual(asset.status, 401);
+
+      const api = await httpReq('GET', '/api/admin/overview');
+      assert.strictEqual(api.status, 401);
+    });
+
+    let cookieHeader = '';
+    let csrfToken = '';
+
+    await asyncCheck('Admin login establishes session cookie & CSRF token and unlocks dashboard + assets', async () => {
+      const login = await httpReq('POST', '/api/admin/login', {}, { password: TEST_ADMIN_KEY });
+      assert.strictEqual(login.status, 200);
+      const parsed = JSON.parse(login.body);
+      assert.strictEqual(parsed.success, true);
+      assert.ok(parsed.csrfToken && parsed.csrfToken.length >= 32);
+      csrfToken = parsed.csrfToken;
+
+      const rawSetCookie = login.headers['set-cookie'];
+      assert.ok(rawSetCookie && rawSetCookie.length > 0, 'Session cookie must be set');
+      cookieHeader = rawSetCookie.map(c => c.split(';')[0]).join('; ');
+
+      const dash = await httpReq('GET', '/controlroommanage', { Cookie: cookieHeader });
+      assert.strictEqual(dash.status, 200);
+      assert.ok(dash.body.includes('PixelCraft Control Room'), 'Authenticated user receives Mission Control Room');
+
+      const jsAsset = await httpReq('GET', '/controlroom-assets/controlroom.js', { Cookie: cookieHeader });
+      assert.strictEqual(jsAsset.status, 200);
+    });
+
+    await asyncCheck('Telemetry ingestion records watch time, sub-features, journeys & blog attribution', async () => {
+      const sid = 'test_sess_' + Date.now();
+      const r1 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: sid,
+        toolId: 'qr-generator',
+        eventType: 'feature_use',
+        subFeature: 'payload:upi',
+        mode: 'vault',
+        outputFormat: 'png',
+        activeDeltaSeconds: 42,
+        idleDeltaSeconds: 5,
+        sourceBlog: 'qr-code-security-quishing-and-malicious-redirects.html',
+        deviceType: 'desktop',
+        browser: 'Chrome',
+        os: 'Windows'
+      });
+      assert.ok(r1.status === 200 || r1.status === 204, `Expected 200/204, got ${r1.status}`);
+
+      const r2 = await httpReq('POST', '/api/telemetry/heartbeat', {}, {
+        sessionId: sid,
+        toolId: 'image-compressor',
+        previousToolId: 'qr-generator',
+        eventType: 'heartbeat',
+        activeDeltaSeconds: 25,
+        deviceType: 'tablet',
+        browser: 'Safari',
+        os: 'iOS'
+      });
+      assert.ok(r2.status === 200 || r2.status === 204, `Expected 200/204, got ${r2.status}`);
+
+      const radar = await httpReq('GET', '/api/admin/live-radar', { Cookie: cookieHeader });
+      assert.strictEqual(radar.status, 200);
+      const radarJson = JSON.parse(radar.body);
+      assert.ok(radarJson.sessions.some(s => s.sessionId === sid), 'Live radar must detect active session');
+    });
+
+    await asyncCheck('Overview & all 15 per-tool analytics endpoints return 200 with structured metrics', async () => {
+      const ov = await httpReq('GET', '/api/admin/overview?range=7d', { Cookie: cookieHeader });
+      assert.strictEqual(ov.status, 200);
+      const ovData = JSON.parse(ov.body);
+      assert.strictEqual(ovData.toolMatrix.length, 15, 'Overview toolMatrix must cover all 15 tools');
+      assert.ok(ovData.kpis.totalActiveSeconds >= 67, 'Active watch time should aggregate recorded deltas');
+      assert.ok(ovData.journeys.length >= 1, 'Multi-tool journey qr-generator -> image-compressor must be recorded');
+      assert.ok(ovData.blogAttribution.length >= 1, 'Blog attribution must be recorded');
+
+      for (const tool of TOOLS) {
+        const tRes = await httpReq('GET', `/api/admin/tools/${tool.toolId}/analytics?range=7d`, { Cookie: cookieHeader });
+        assert.strictEqual(tRes.status, 200, `Failed analytics for ${tool.toolId}`);
+        const tJson = JSON.parse(tRes.body);
+        assert.strictEqual(tJson.tool.toolId, tool.toolId);
+      }
+
+      const qrRes = await httpReq('GET', '/api/admin/tools/qr-generator/analytics?range=7d', { Cookie: cookieHeader });
+      const qrJson = JSON.parse(qrRes.body);
+      assert.ok(qrJson.subFeatures.some(s => s.label === 'payload:upi'), 'QR sub-feature payload:upi must appear');
+    });
+
+    await asyncCheck('Per-tool maintenance policy enforces 503 for guests and CSRF protection on mutation', async () => {
+      // Mutation without CSRF must fail 403
+      const noCsrf = await httpReq('POST', '/api/admin/tool-configs', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`
+      }, { toolPolicies: { 'color-palette': { accessMode: 'maintenance' } } });
+      assert.strictEqual(noCsrf.status, 403);
+
+      // Mutation with CSRF succeeds
+      const withCsrf = await httpReq('POST', '/api/admin/tool-configs', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, {
+        toolPolicies: { 'color-palette': { accessMode: 'maintenance', maintenanceMessage: 'Test maintenance check' } },
+        siteBroadcast: { enabled: true, scope: 'all', severity: 'info', message: 'Maintenance test notice' }
+      });
+      assert.strictEqual(withCsrf.status, 200);
+
+      // Non-admin visitor gets 503 on color-palette
+      const guestTool = await httpReq('GET', '/tools/color-palette.html');
+      assert.strictEqual(guestTool.status, 503);
+      assert.ok(guestTool.body.includes('Test maintenance check'));
+
+      // Public site config exposes active broadcast
+      const pubCfg = await httpReq('GET', '/api/site-config/public');
+      assert.strictEqual(pubCfg.status, 200);
+      assert.strictEqual(JSON.parse(pubCfg.body).broadcast.message, 'Maintenance test notice');
+
+      // Restore color-palette back to public and disable broadcast
+      const restore = await httpReq('POST', '/api/admin/tool-configs', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, {
+        toolPolicies: { 'color-palette': { accessMode: 'public', enabled: true } },
+        siteBroadcast: { enabled: false, message: '' }
+      });
+      assert.strictEqual(restore.status, 200);
+      const guestRestored = await httpReq('GET', '/tools/color-palette.html');
+      assert.strictEqual(guestRestored.status, 200);
+    });
+
+    await asyncCheck('Ops endpoints (PDF vault, System Health, Diagnostics, Audit Logs, Export CSV) succeed', async () => {
+      const pdfs = await httpReq('GET', '/api/admin/pdfs', { Cookie: cookieHeader });
+      assert.strictEqual(pdfs.status, 200);
+
+      const health = await httpReq('GET', '/api/admin/system-health', { Cookie: cookieHeader });
+      assert.strictEqual(health.status, 200);
+      assert.ok(JSON.parse(health.body).runtime.nodeVersion);
+
+      const diag = await httpReq('POST', '/api/admin/run-diagnostics', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, {});
+      assert.strictEqual(diag.status, 200);
+      assert.ok(JSON.parse(diag.body).checks.sharp);
+
+      const audit = await httpReq('GET', '/api/admin/audit-logs', { Cookie: cookieHeader });
+      assert.strictEqual(audit.status, 200);
+      assert.ok(JSON.parse(audit.body).logs.length >= 1);
+
+      const csv = await httpReq('GET', '/api/admin/export/telemetry?format=csv', { Cookie: cookieHeader });
+      assert.strictEqual(csv.status, 200);
+      assert.ok(csv.body.includes('toolId,toolName,eventType'));
+    });
+
+  } finally {
+    try { serverProc.kill(); } catch (e) {}
+    // Restore original data directory state
+    backupFiles.forEach(item => {
+      try {
+        if (item.existed) fs.writeFileSync(item.p, item.content, 'utf8');
+        else if (fs.existsSync(item.p)) fs.unlinkSync(item.p);
+      } catch (e) {}
+    });
+  }
+
+  console.log(`\n📊 Control Room v2 Suite Summary: ${passed}/${total} Tests Passed.`);
+  if (passed === total) {
+    console.log('🎉 ALL CONTROL ROOM V2 INTEGRATION TESTS PASSED!\n');
+    process.exit(0);
+  } else {
+    process.exit(1);
+  }
+}
+
+runTests();

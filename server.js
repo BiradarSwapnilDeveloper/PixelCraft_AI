@@ -13,6 +13,9 @@ const passport = require('passport');
 const GoogleStrategy = require('passport-google-oauth20').Strategy;
 const path = require('path');
 const User = require('./models/User');
+const Honeytoken = require('./models/Honeytoken');
+const TrapLog = require('./models/TrapLog');
+const ToolSuggestion = require('./models/ToolSuggestion');
 const multer = require('multer');
 const FormData = require('form-data');
 const fs = require('fs');
@@ -22,6 +25,8 @@ const net = require('net');
 const { sendTelegramAlert } = require('./utils/telegramAlert');
 const { runDailyBackup } = require('./utils/dbBackup');
 const { renderPdfUnavailablePage } = require('./utils/pdfErrorPage');
+const telemetryStore = require('./utils/telemetryStore');
+const { createControlRoomRouter } = require('./utils/controlRoomRouter');
 const honeytokenTrap = require('./middlewares/honeytokenTrap');
 const app = express();
 app.set('trust proxy', 1); // Trust the Render proxy to fix HTTP/HTTPS mismatch
@@ -668,6 +673,34 @@ app.get('/api/admin/status', (req, res) => {
   res.json({ authenticated: isAuthenticated });
 });
 
+// Gated Control Room UI Assets (Zero leakage for unauthenticated visitors)
+app.get('/controlroom-assets/:asset', requireAdminSession, (req, res) => {
+  const allowedAssets = {
+    'tool-registry.js': { file: path.join(__dirname, 'utils', 'toolRegistry.js'), type: 'application/javascript; charset=utf-8' },
+    'controlroom.css': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.css'), type: 'text/css; charset=utf-8' },
+    'controlroom.js': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.js'), type: 'application/javascript; charset=utf-8' }
+  };
+  const target = allowedAssets[req.params.asset];
+  if (!target || !fs.existsSync(target.file)) {
+    return res.status(404).send('Asset not found');
+  }
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Content-Type', target.type);
+  res.sendFile(target.file);
+});
+
+app.use('/api/admin', createControlRoomRouter({
+  requireAdminSession,
+  User,
+  Honeytoken,
+  TrapLog,
+  ToolSuggestion,
+  runDailyBackup,
+  sendTelegramAlert,
+  isSafeDestinationUrl,
+  rootDir: __dirname
+}));
+
 app.get('/api/admin/forensic-logs', requireAdminSession, (req, res) => {
   res.json([]);
 });
@@ -771,7 +804,7 @@ app.get('/api/admin/file/read', requireAdminSession, (req, res) => {
 });
 
 // 3. Deploy/Save file content with Rollback support & JSON Schema Validation
-app.post('/api/admin/file/deploy', requireAdminSession, (req, res) => {
+app.post('/api/admin/file/deploy', requireAdminSession, async (req, res) => {
   try {
     const { filePath, content } = req.body;
     const validated = validateContainment(filePath);
@@ -813,6 +846,14 @@ app.post('/api/admin/file/deploy', requireAdminSession, (req, res) => {
       } catch (e) { }
     }
 
+    await telemetryStore.logAdminAudit({
+      action: 'DEPLOY_FILE',
+      targetType: 'file',
+      targetId: validated.relativePath,
+      summary: `Deployed file via Control Room (${validated.relativePath})`,
+      ipAddress: req.ip
+    });
+
     res.json({ success: true, message: 'File deployed successfully! Backup created.' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to deploy file' });
@@ -822,6 +863,9 @@ app.post('/api/admin/file/deploy', requireAdminSession, (req, res) => {
 // Admin Panel Route
 app.post('/api/admin/users', requireAdminSession, async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json([]);
+    }
     const users = await User.find({}).sort({ createdAt: -1 });
     res.json(users);
   } catch (err) {
@@ -838,18 +882,35 @@ app.get(['/api/auth/status', '/auth/status'], (req, res) => {
   }
 });
 
-// Telemetry endpoint to track tool usage
+// Public non-PII site broadcast & active tool maintenance metadata
+app.get('/api/site-config/public', async (req, res) => {
+  try {
+    const cfg = await telemetryStore.getConfig();
+    const broadcast = cfg.siteBroadcast || {};
+    const notExpired = !broadcast.expiresAt || new Date(broadcast.expiresAt).getTime() > Date.now();
+    res.json({
+      broadcast: broadcast.enabled && broadcast.message && notExpired ? broadcast : null,
+      requireLoginForTools: !!appSettings.requireLoginForTools
+    });
+  } catch (e) {
+    res.json({ broadcast: null, requireLoginForTools: !!appSettings.requireLoginForTools });
+  }
+});
+
+// Telemetry endpoint to track tool usage (Authenticated legacy + unified recorder)
 app.post('/api/user/track', async (req, res) => {
   if (req.isAuthenticated()) {
-    const { toolName, durationSeconds } = req.body;
+    const { toolName, durationSeconds, subFeature, mode, outputFormat } = req.body || {};
     try {
-      const user = await User.findById(req.user.id);
-      if (user) {
-        if (toolName && toolName !== 'Home') {
-          user.toolUsageHistory.push({ toolName, durationSeconds });
-          user.toolsUsedCount += 1;
-        }
-        await user.save();
+      if (toolName && toolName !== 'Home') {
+        await telemetryStore.recordTelemetryEvent({
+          toolName,
+          eventType: 'complete',
+          subFeature,
+          mode,
+          outputFormat,
+          activeDeltaSeconds: Number(durationSeconds || 0)
+        }, req, { sendTelegramAlert });
       }
       res.sendStatus(200);
     } catch (err) {
@@ -858,6 +919,98 @@ app.post('/api/user/track', async (req, res) => {
     }
   } else {
     res.sendStatus(401);
+  }
+});
+
+// High-resolution non-content telemetry ingestion (Supports JSON & sendBeacon text/plain)
+const telemetryIpLimiter = new Map();
+function allowTelemetryIp(ip) {
+  const now = Date.now();
+  const rec = telemetryIpLimiter.get(ip) || { count: 0, resetAt: now + 60000 };
+  if (now > rec.resetAt) {
+    rec.count = 0;
+    rec.resetAt = now + 60000;
+  }
+  rec.count++;
+  telemetryIpLimiter.set(ip, rec);
+  return rec.count <= 240;
+}
+
+const parseTelemetryBody = express.text({ type: 'text/plain', limit: '32kb' });
+function parseJsonOrTextBody(req) {
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch (e) { return {}; }
+  }
+  return req.body && typeof req.body === 'object' ? req.body : {};
+}
+
+app.post(['/api/telemetry/event', '/api/telemetry/heartbeat'], parseTelemetryBody, async (req, res) => {
+  const clientIp = req.ip || req.connection?.remoteAddress || 'unknown';
+  if (!allowTelemetryIp(clientIp)) {
+    return res.status(429).json({ error: 'Telemetry rate exceeded' });
+  }
+  try {
+    const payload = parseJsonOrTextBody(req);
+    if (req.path.endsWith('/heartbeat') && !payload.eventType) {
+      payload.eventType = 'heartbeat';
+    }
+    const result = await telemetryStore.recordTelemetryEvent(payload, req, { sendTelegramAlert });
+    if (!result.ok) return res.status(400).json({ error: result.error });
+    return res.status(200).json({ ok: true });
+  } catch (err) {
+    return res.status(500).json({ error: 'Telemetry recording failed' });
+  }
+});
+
+// Telemetry opt-out preference for signed-in users
+app.post('/api/user/telemetry-preference', async (req, res) => {
+  if (!req.isAuthenticated() || !req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  const optOut = Boolean(req.body && req.body.optOut);
+  try {
+    req.user.telemetryOptOut = optOut;
+    if (mongoose.connection.readyState === 1) {
+      await User.findByIdAndUpdate(req.user._id, { $set: { telemetryOptOut: optOut } });
+    }
+    if (optOut && req.body && req.body.purgeHistory) {
+      await telemetryStore.purgeUserTelemetry(req.user._id);
+    }
+    return res.json({ success: true, telemetryOptOut: optOut });
+  } catch (err) {
+    console.error('Telemetry preference update failed:', err);
+    return res.status(500).json({ error: 'Failed to update telemetry preference' });
+  }
+});
+
+// Self-service account & telemetry cascade deletion
+app.post('/api/user/delete', async (req, res) => {
+  if (!req.isAuthenticated() || !req.user) {
+    return res.status(401).json({ error: 'Authentication required' });
+  }
+  const uid = req.user._id;
+  try {
+    if (mongoose.connection.readyState === 1) {
+      await User.findByIdAndDelete(uid);
+    }
+    await telemetryStore.purgeUserTelemetry(uid);
+    const finishDelete = () => {
+      res.clearCookie('connect.sid');
+      return res.json({ success: true, message: 'Account and associated telemetry permanently deleted.' });
+    };
+    if (typeof req.logout === 'function') {
+      return req.logout(() => {
+        if (req.session) {
+          req.session.destroy(() => finishDelete());
+        } else {
+          finishDelete();
+        }
+      });
+    }
+    return finishDelete();
+  } catch (err) {
+    console.error('Self-service account delete failed:', err);
+    return res.status(500).json({ error: 'Failed to delete account' });
   }
 });
 
@@ -921,7 +1074,12 @@ app.get('/auth/google/callback',
 );
 
 // Logout Route - Destroys session and clears cookie
-app.all(['/logout', '/auth/logout', '/api/logout', '/api/auth/logout'], (req, res, next) => {
+app.all(['/logout', '/auth/logout', '/api/logout', '/api/auth/logout'], async (req, res, next) => {
+  if (req.isAuthenticated && req.isAuthenticated() && req.user && mongoose.connection.readyState === 1) {
+    try {
+      await User.findByIdAndUpdate(req.user._id, { $inc: { logoutCount: 1 } });
+    } catch (e) { }
+  }
   req.logout((err) => {
     if (err) { return next(err); }
     if (req.session) {
@@ -1260,30 +1418,83 @@ app.get('/api/admin/settings', requireAdminSession, (req, res) => {
 });
 
 // API to update settings
-app.post('/api/admin/settings', requireAdminSession, (req, res) => {
+app.post('/api/admin/settings', requireAdminSession, async (req, res) => {
   if (req.body.requireLoginForTools !== undefined) {
-    appSettings.requireLoginForTools = req.body.requireLoginForTools;
-    fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify(appSettings));
+    appSettings.requireLoginForTools = !!req.body.requireLoginForTools;
+    fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify({ requireLoginForTools: appSettings.requireLoginForTools }));
+    await telemetryStore.logAdminAudit({
+      action: 'TOGGLE_GLOBAL_LOGIN_WALL',
+      targetType: 'settings',
+      targetId: 'requireLoginForTools',
+      summary: `Global Require Login For Tools set to ${appSettings.requireLoginForTools ? 'ON' : 'OFF'}`,
+      ipAddress: req.ip
+    });
   }
   res.json({ success: true, settings: appSettings });
 });
 
-// Middleware to Protect Premium Tools (DISABLED: Tools are freely accessible without mandatory login wall)
-/*
-app.use('/tools', (req, res, next) => {
-  const premiumTools = ['audio-steganography', 'digital-fingerprint-wiper', 'advanced-decoy', 'ai-dubbing'];
-  const isPremium = premiumTools.some(tool => req.originalUrl.toLowerCase().includes(tool));
-  
-  if (!isPremium) {
-    return next();
+function resolveToolIdFromRequest(req) {
+  const fullPath = (req.originalUrl || req.url || '').split('?')[0].toLowerCase();
+  if (fullPath.startsWith('/tools/')) {
+    return telemetryStore.resolveToolId(fullPath.replace(/^\/tools\//, ''));
   }
+  if (fullPath.startsWith('/api/dub-media')) return 'ai-dubbing';
+  if (fullPath.startsWith('/api/scan-link')) return 'phishing-scanner';
+  if (fullPath.startsWith('/api/upload-pdf')) return 'pdf-to-link';
+  if (fullPath.startsWith('/api/tools/forensic-sanitize') || fullPath.startsWith('/api/tools/verify-seal')) return 'forensic-sanitizer';
+  if (fullPath.startsWith('/api/tools/wctse') || fullPath.startsWith('/api/tools/avr-shield')) return 'audio-steganography';
+  return null;
+}
 
-  if (req.isAuthenticated()) {
-    return next();
+function renderToolBlockedHtml(title, message, statusCode = 503) {
+  const safeTitle = String(title || 'Tool Unavailable').replace(/[<>&"]/g, '');
+  const safeMsg = String(message || 'This tool is temporarily unavailable.').replace(/[<>&"]/g, '');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${safeTitle} | PixelCraft AI</title><style>body{margin:0;min-height:100vh;background:#050b14;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}.card{max-width:520px;width:100%;background:rgba(15,23,42,.92);border:1px solid rgba(0,242,254,.28);border-radius:18px;padding:34px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}.badge{display:inline-block;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.35);margin-bottom:14px}h1{margin:0 0 10px;font-size:24px;color:#fff}p{margin:0 0 24px;color:#94a3b8;line-height:1.6}a{display:inline-block;padding:11px 22px;border-radius:10px;background:#00f2fe;color:#04111d;text-decoration:none;font-weight:700}</style></head><body><div class="card"><div class="badge">STATUS ${statusCode}</div><h1>${safeTitle}</h1><p>${safeMsg}</p><a href="/">Return to PixelCraft AI</a></div></body></html>`;
+}
+
+// Dynamic Per-Tool Policy, Maintenance & Access Middleware
+async function enforceToolPolicyMiddleware(req, res, next) {
+  try {
+    const fullPath = (req.originalUrl || '').split('?')[0];
+    if (fullPath === '/tools' || fullPath === '/tools/') return next();
+    const toolId = resolveToolIdFromRequest(req);
+    if (!toolId) return next();
+
+    const isAdminBypass = !!(req.session && req.session.isAdmin);
+    if (isAdminBypass) return next();
+
+    const isApi = fullPath.startsWith('/api/');
+    const cfg = await telemetryStore.getConfig();
+    const policy = (cfg.toolPolicies && cfg.toolPolicies[toolId]) || { accessMode: 'public', enabled: true };
+    const toolMeta = telemetryStore.BY_ID[toolId];
+
+    if (policy.accessMode === 'maintenance' || policy.enabled === false) {
+      const msg = policy.maintenanceMessage || `${toolMeta ? toolMeta.name : 'This tool'} is temporarily under maintenance.`;
+      if (isApi) return res.status(503).json({ error: msg, maintenance: true });
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      return res.status(503).send(renderToolBlockedHtml(`${toolMeta ? toolMeta.name : 'Tool'} — Scheduled Maintenance`, msg, 503));
+    }
+
+    const isUserAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
+    if (isUserAuth && Array.isArray(req.user.restrictedTools) && req.user.restrictedTools.includes(toolId)) {
+      const msg = 'Your account access to this specific tool has been restricted by an administrator.';
+      if (isApi) return res.status(403).json({ error: msg });
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      return res.status(403).send(renderToolBlockedHtml('Tool Access Restricted', msg, 403));
+    }
+
+    if ((appSettings.requireLoginForTools || policy.accessMode === 'login_required') && !isUserAuth) {
+      if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
+      return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
+    }
+
+    next();
+  } catch (err) {
+    next();
   }
-  res.redirect('/login.html?returnTo=' + encodeURIComponent(req.originalUrl));
-});
-*/
+}
+
+app.use(['/tools', '/api/dub-media', '/api/scan-link', '/api/upload-pdf', '/api/tools'], enforceToolPolicyMiddleware);
 
 // AI Audio/SFX Generation Route (Using Hugging Face AudioLDM2)
 app.post('/api/generate-sfx', aiGenerationLimiterMiddleware, async (req, res) => {
@@ -1890,6 +2101,9 @@ app.post('/api/contact', async (req, res) => {
 // ===== ADMIN API: CONTACT MESSAGES VIEWER =====
 app.get('/api/admin/contact-messages', requireAdminSession, async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json({ success: true, messages: [], total: 0, page: 1, pages: 1 });
+    }
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 50;
     const skip = (page - 1) * limit;
@@ -1913,9 +2127,17 @@ app.get('/api/admin/contact-messages', requireAdminSession, async (req, res) => 
 
 app.post('/api/admin/contact-messages/delete', requireAdminSession, async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) return res.status(503).json({ error: 'MongoDB not connected' });
     const { id } = req.body || {};
     if (!id) return res.status(400).json({ error: 'Message ID is required' });
     await ContactMessage.deleteOne({ _id: id });
+    await telemetryStore.logAdminAudit({
+      action: 'DELETE_CONTACT_MESSAGE',
+      targetType: 'contact',
+      targetId: String(id),
+      summary: `Deleted contact inquiry ${id}`,
+      ipAddress: req.ip
+    });
     res.json({ success: true, message: 'Message deleted successfully' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete message' });
@@ -1923,7 +2145,6 @@ app.post('/api/admin/contact-messages/delete', requireAdminSession, async (req, 
 });
 
 // ===== TOOL FEATURE SUGGESTIONS ENDPOINT =====
-const ToolSuggestion = require('./models/ToolSuggestion');
 const toolSuggestionLimiter = new Map();
 
 function checkToolSuggestionLimit(ip) {
@@ -2059,6 +2280,28 @@ app.post('/api/scan-link', async (req, res) => {
       });
     }
 
+    // Check Control Room custom domain blocklist / allowlist
+    const cfg = await telemetryStore.getConfig();
+    const isAdminBlocklisted = (cfg.phishingBlocklist || []).some(d => domain === d || domain.endsWith('.' + d));
+    const isAdminAllowlisted = (cfg.phishingAllowlist || []).some(d => domain === d || domain.endsWith('.' + d));
+
+    if (isAdminBlocklisted) {
+      return res.json({
+        originalUrl: url,
+        finalUrl: target,
+        heuristics: {
+          homograph: false, deepSubdomains: false, typosquatting: false, suspiciousPath: false,
+          isShortener: false, hasIpAddress: false, isSuspiciousTLD: false, adminBlocklist: true
+        },
+        threatDbMatch: true,
+        riskScore: 98,
+        aiAnalysis: {
+          overrideRiskScore: 98,
+          reasoning: "Blocked by PixelCraft Control Room custom domain blocklist policy."
+        }
+      });
+    }
+
     // Advanced Military-Grade Heuristics
     const heuristics = {
       homograph: /[а-яА-Я\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F]/.test(domain) || domain.includes('xn--') || /[^\x00-\x7F]/.test(domain),
@@ -2129,6 +2372,9 @@ app.post('/api/scan-link', async (req, res) => {
     }
 
     riskScore = Math.min(100, riskScore);
+    if (isAdminAllowlisted && !heuristics.homograph && !heuristics.hasIpAddress) {
+      riskScore = 0;
+    }
 
     // --- AI REASONING BRAIN ---
     let aiAnalysis = null;
@@ -2472,7 +2718,24 @@ app.post('/api/admin/ban', requireAdminSession, async (req, res) => {
       else if (durationStr === '1month') user.banUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
       else user.banUntil = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000); // permanent
 
+      if (!Array.isArray(user.banHistory)) user.banHistory = [];
+      user.banHistory.push({
+        action: 'ban',
+        reason: user.banReason,
+        durationStr: durationStr || 'permanent',
+        issuedAt: new Date(),
+        banUntil: user.banUntil,
+        issuedBy: 'Control Room Admin'
+      });
+
       await user.save();
+      await telemetryStore.logAdminAudit({
+        action: 'BAN_USER',
+        targetType: 'user',
+        targetId: user.email,
+        summary: `Suspended ${user.email} (${durationStr || 'permanent'}): ${user.banReason}`,
+        ipAddress: req.ip
+      });
 
       // Send Ban Email using Google Apps Script Webhook
       const untilDate = (durationStr === 'permanent' || !durationStr) ? 'Permanent' : user.banUntil.toLocaleDateString();
@@ -2544,7 +2807,23 @@ app.post('/api/admin/ban', requireAdminSession, async (req, res) => {
       user.isBanned = false;
       user.banUntil = null;
       user.banReason = '';
+      if (!Array.isArray(user.banHistory)) user.banHistory = [];
+      user.banHistory.push({
+        action: 'unban',
+        reason: 'Restored by Control Room Admin',
+        durationStr: 'restored',
+        issuedAt: new Date(),
+        banUntil: null,
+        issuedBy: 'Control Room Admin'
+      });
       await user.save();
+      await telemetryStore.logAdminAudit({
+        action: 'UNBAN_USER',
+        targetType: 'user',
+        targetId: user.email,
+        summary: `Restored account access for ${user.email}`,
+        ipAddress: req.ip
+      });
 
       const restoreHtmlBody = `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #10b981; border-radius: 10px; overflow: hidden;">
@@ -2660,19 +2939,42 @@ app.post('/api/admin/warn', requireAdminSession, async (req, res) => {
     }
 
     res.json({ success: true, emailStatus });
+    if (!Array.isArray(user.warningHistory)) user.warningHistory = [];
+    user.warningHistory.push({
+      reason: String(reason || 'Suspicious activity detected.').slice(0, 500),
+      issuedAt: new Date(),
+      issuedBy: 'Control Room Admin',
+      emailStatus
+    });
+    await user.save().catch(() => {});
+    await telemetryStore.logAdminAudit({
+      action: 'WARN_USER',
+      targetType: 'user',
+      targetId: user.email,
+      summary: `Sent warning to ${user.email}: ${String(reason || '').slice(0, 120)}`,
+      ipAddress: req.ip
+    });
   } catch (err) {
     res.status(500).json({ error: 'Failed to send warning' });
   }
 });
 
-// Delete User Route
+// Delete User Route (cascades telemetry cleanup)
 app.post('/api/admin/delete-user', requireAdminSession, async (req, res) => {
   const { userId } = req.body;
 
   try {
     const deletedUser = await User.findByIdAndDelete(userId);
     if (!deletedUser) return res.status(404).json({ error: 'User not found' });
-    res.json({ success: true, message: 'User permanently deleted from database' });
+    await telemetryStore.purgeUserTelemetry(userId);
+    await telemetryStore.logAdminAudit({
+      action: 'DELETE_USER',
+      targetType: 'user',
+      targetId: deletedUser.email || String(userId),
+      summary: `Permanently deleted user ${deletedUser.email || userId} and purged associated telemetry`,
+      ipAddress: req.ip
+    });
+    res.json({ success: true, message: 'User and telemetry permanently deleted from database' });
   } catch (err) {
     res.status(500).json({ error: 'Failed to delete user' });
   }
@@ -3430,14 +3732,14 @@ app.listen(PORT, () => {
 
 
 // --- DATA RETENTION & COMPLIANCE TELEMETRY ENDPOINTS (PROTECTED) ---
-const TrapLog = require('./models/TrapLog');
 
 // 1. Retention Status Telemetry
 app.get('/api/admin/retention/status', requireAdminSession, async (req, res) => {
   try {
-    const totalUsers = await User.countDocuments();
-    const totalTrapLogs = await TrapLog.countDocuments();
-    const activeLegalHolds = await TrapLog.countDocuments({ legalHold: true });
+    const dbUp = mongoose.connection.readyState === 1;
+    const totalUsers = dbUp ? await User.countDocuments() : 0;
+    const totalTrapLogs = dbUp ? await TrapLog.countDocuments() : 0;
+    const activeLegalHolds = dbUp ? await TrapLog.countDocuments({ legalHold: true }) : 0;
 
     let storedPdfCount = 0;
     const pdfDir = path.join(__dirname, 'public', 'uploads', 'pdf');
@@ -3469,6 +3771,9 @@ app.get('/api/admin/retention/status', requireAdminSession, async (req, res) => 
 // 2. Paginated Security Trap Logs (Sanitized projections, no raw payloads)
 app.get('/api/admin/retention/traplogs', requireAdminSession, async (req, res) => {
   try {
+    if (mongoose.connection.readyState !== 1) {
+      return res.json({ success: true, logs: [], total: 0, page: 1, totalPages: 1 });
+    }
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
     const filter = {};

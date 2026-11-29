@@ -1186,14 +1186,17 @@
  window.PixelCraftAnalytics.trackDownload('Advanced Decoy Steganography', 'png', 0);
  }
  };
- if (typeof encResult.scrollIntoView === 'function') {
+ const encResult = document.getElementById('enc-result');
+ if (encResult) {
+ encResult.style.display = 'block';
+ }
+ hideLoading();
+ if (encResult && typeof encResult.scrollIntoView === 'function') {
  encResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
  }
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackCompletion('Advanced Decoy Steganography', 'png', 0);
  }
- document.getElementById('enc-result').style.display = 'block';
- hideLoading();
  if (typeof showToast === 'function') {
  showToast(currentStegoMode === 'whatsapp' ? 'Social Safe carrier generated!' : 'Ultra-HD carrier generated!', 'success');
  }

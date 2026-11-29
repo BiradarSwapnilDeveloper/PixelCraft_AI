@@ -838,6 +838,19 @@ window.PixelCraftAnalytics = (function() {
           }
         }
         trackEvent(eventName, payload);
+        if (window.PixelCraftTelemetry) {
+          var derivedSub = extraParams && extraParams.subFeature ? extraParams.subFeature : '';
+          if (!derivedSub && extraParams && typeof extraParams.risk_score === 'number') {
+            derivedSub = extraParams.risk_score >= 70 ? 'risk:high_risk' : (extraParams.risk_score >= 30 ? 'risk:suspicious' : 'risk:safe');
+          }
+          window.PixelCraftTelemetry.sendEvent('complete', {
+            toolName: resolvedToolName,
+            outputFormat: payload.output_format,
+            sizeBucket: payload.file_size_bucket,
+            subFeature: derivedSub,
+            mode: extraParams && extraParams.mode ? extraParams.mode : ''
+          });
+        }
       } catch (e) {}
     },
 
@@ -858,6 +871,13 @@ window.PixelCraftAnalytics = (function() {
           file_size_bucket: getFileSizeBucket(byteSize)
         };
         trackEvent('tool_output_downloaded', payload);
+        if (window.PixelCraftTelemetry) {
+          window.PixelCraftTelemetry.sendEvent('download', {
+            toolName: toolName,
+            outputFormat: payload.output_format,
+            sizeBucket: payload.file_size_bucket
+          });
+        }
       } catch (e) {}
     },
 
@@ -870,6 +890,12 @@ window.PixelCraftAnalytics = (function() {
           error_type: cat,
           operation_status: 'error'
         });
+        if (window.PixelCraftTelemetry) {
+          window.PixelCraftTelemetry.sendEvent('error', {
+            toolName: toolName,
+            errorCategory: cat
+          });
+        }
       } catch (e) {}
     },
 
@@ -900,6 +926,11 @@ window.PixelCraftAnalytics = (function() {
           content_type: safeType
         };
         trackEvent('tool_cta_clicked', payload);
+        try {
+          if (safeSource && safeType.indexOf('blog') !== -1) {
+            sessionStorage.setItem('pc_source_blog', safeSource);
+          }
+        } catch (se) {}
       } catch (e) {}
     }
   };
@@ -988,5 +1019,336 @@ if (typeof document !== 'undefined' && document.addEventListener) {
     }
   }
 })();
+
+// 12. ACTIVE WATCH-TIME, SUB-FEATURE TELEMETRY & LIVE BROADCAST ENGINE
+window.PixelCraftTelemetry = (function() {
+  if (typeof window === 'undefined') return null;
+
+  var path = (window.location && window.location.pathname) ? window.location.pathname.toLowerCase() : '';
+  var currentFile = '';
+  for (var f in TOOL_NAME_MAP) {
+    if (Object.prototype.hasOwnProperty.call(TOOL_NAME_MAP, f)) {
+      if (path.endsWith('/' + f) || path.endsWith('/' + f.replace('.html', ''))) {
+        currentFile = f;
+        break;
+      }
+    }
+  }
+  var currentToolId = currentFile ? currentFile.replace('.html', '') : '';
+  var currentToolName = currentFile ? TOOL_NAME_MAP[currentFile].name : '';
+
+  function getSessionId() {
+    try {
+      var sid = sessionStorage.getItem('pc_telemetry_sid');
+      if (!sid) {
+        sid = 'pcs_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+        sessionStorage.setItem('pc_telemetry_sid', sid);
+      }
+      return sid;
+    } catch (e) {
+      return 'pcs_' + Date.now().toString(36);
+    }
+  }
+
+  function getDeviceMeta() {
+    var ua = navigator.userAgent || '';
+    var w = window.innerWidth || 1280;
+    var h = window.innerHeight || 800;
+    var deviceType = w < 768 ? 'mobile' : (w < 1100 ? 'tablet' : 'desktop');
+    var browser = 'Other';
+    if (/Edg\//i.test(ua)) browser = 'Edge';
+    else if (/OPR\//i.test(ua)) browser = 'Opera';
+    else if (/Chrome\//i.test(ua)) browser = 'Chrome';
+    else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+    else if (/Safari\//i.test(ua)) browser = 'Safari';
+
+    var os = 'Other';
+    if (/Windows/i.test(ua)) os = 'Windows';
+    else if (/Mac OS X|Macintosh/i.test(ua)) os = 'macOS';
+    else if (/Android/i.test(ua)) os = 'Android';
+    else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+    else if (/Linux/i.test(ua)) os = 'Linux';
+
+    return {
+      deviceType: deviceType,
+      browser: browser,
+      os: os,
+      viewport: w + 'x' + h
+    };
+  }
+
+  var sessionId = getSessionId();
+  var deviceMeta = getDeviceMeta();
+  var lastActivityMs = Date.now();
+  var pendingActiveSec = 0;
+  var pendingIdleSec = 0;
+  var currentMode = '';
+  var currentSubFeature = '';
+  var lastFeatureSent = {};
+  var previousToolId = '';
+  var sourceBlog = '';
+
+  try {
+    previousToolId = sessionStorage.getItem('pc_prev_tool_id') || '';
+    sourceBlog = sessionStorage.getItem('pc_source_blog') || '';
+    if (!sourceBlog && document.referrer && document.referrer.indexOf('/blog/') !== -1) {
+      sourceBlog = document.referrer.split('/blog/').pop().split(/[?#]/)[0] || '';
+    }
+    if (currentToolId) {
+      sessionStorage.setItem('pc_prev_tool_id', currentToolId);
+      if (sourceBlog) sessionStorage.removeItem('pc_source_blog');
+    }
+  } catch (e) {}
+
+  function postPayload(endpoint, bodyObj, useBeacon) {
+    if (!navigator.onLine) return;
+    try {
+      var json = JSON.stringify(bodyObj);
+      if (useBeacon && navigator.sendBeacon) {
+        var blob = new Blob([json], { type: 'text/plain' });
+        navigator.sendBeacon(endpoint, blob);
+        return;
+      }
+      fetch(endpoint, {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: json
+      }).catch(function() {});
+    } catch (e) {}
+  }
+
+  function buildBase(eventType, extra) {
+    var activeDelta = pendingActiveSec;
+    var idleDelta = pendingIdleSec;
+    pendingActiveSec = 0;
+    pendingIdleSec = 0;
+    var includeSub = (eventType === 'feature_use' || eventType === 'complete' || eventType === 'download');
+    return Object.assign({
+      sessionId: sessionId,
+      toolId: (extra && extra.toolId) || currentToolId,
+      toolName: (extra && extra.toolName) || currentToolName,
+      eventType: eventType,
+      subFeature: (extra && extra.subFeature) ? extra.subFeature : (includeSub ? currentSubFeature : ''),
+      mode: (extra && extra.mode) || currentMode || '',
+      outputFormat: (extra && extra.outputFormat) || '',
+      sizeBucket: (extra && extra.sizeBucket) || '',
+      errorCategory: (extra && extra.errorCategory) || '',
+      latencyMs: (extra && extra.latencyMs) || 0,
+      activeDeltaSeconds: activeDelta,
+      idleDeltaSeconds: idleDelta,
+      isIdle: (Date.now() - lastActivityMs) >= 30000,
+      sourceBlog: sourceBlog || '',
+      previousToolId: previousToolId || '',
+      deviceType: deviceMeta.deviceType,
+      browser: deviceMeta.browser,
+      os: deviceMeta.os,
+      viewport: deviceMeta.viewport
+    });
+  }
+
+  function sendEvent(eventType, extra, useBeacon) {
+    var resolvedName = (extra && extra.toolName) || currentToolName;
+    var resolvedId = (extra && extra.toolId) || currentToolId;
+    if (!resolvedId && !resolvedName) return;
+    postPayload('/api/telemetry/event', buildBase(eventType, extra), useBeacon);
+  }
+
+  function trackFeature(subFeature, extra) {
+    if (!subFeature || (!currentToolId && !(extra && extra.toolName))) return;
+    var now = Date.now();
+    if (lastFeatureSent[subFeature] && (now - lastFeatureSent[subFeature] < 800)) return;
+    lastFeatureSent[subFeature] = now;
+    currentSubFeature = subFeature;
+    if (extra && extra.mode) currentMode = extra.mode;
+    sendEvent('feature_use', Object.assign({ subFeature: subFeature }, extra || {}));
+  }
+
+  function setMode(modeName) {
+    if (!modeName) return;
+    currentMode = String(modeName);
+  }
+
+  if (currentToolId) {
+    ['mousemove', 'keydown', 'click', 'scroll', 'input', 'change', 'touchstart'].forEach(function(evName) {
+      window.addEventListener(evName, function() {
+        lastActivityMs = Date.now();
+      }, { passive: true });
+    });
+
+    setInterval(function() {
+      if (document.visibilityState === 'visible') {
+        if (Date.now() - lastActivityMs < 30000) pendingActiveSec += 1;
+        else pendingIdleSec += 1;
+      }
+    }, 1000);
+
+    setInterval(function() {
+      if (pendingActiveSec > 0 || pendingIdleSec > 0) {
+        postPayload('/api/telemetry/heartbeat', buildBase('heartbeat'));
+      }
+    }, 15000);
+
+    document.addEventListener('DOMContentLoaded', function() {
+      sendEvent('session_start');
+    });
+
+    window.addEventListener('pagehide', function() {
+      sendEvent('session_end', null, true);
+    });
+
+    // Centralized declarative sub-feature instrumentation across all 15 tools
+    document.addEventListener('click', function(e) {
+      var target = e.target && e.target.closest ? e.target.closest('button, a, [data-tab], [data-studio-mode], [data-type], [data-cust-tab], [data-preset-id], [data-frame-id], [data-icon-id], .format-choice-btn, .tab-btn-item, .preset-filter-btn') : null;
+      if (!target) return;
+
+      if (currentToolId === 'qr-generator') {
+        if (target.dataset.studioMode) {
+          setMode(target.dataset.studioMode);
+          trackFeature('studio:' + target.dataset.studioMode, { mode: target.dataset.studioMode });
+        } else if (target.dataset.type) {
+          trackFeature('payload:' + target.dataset.type);
+        } else if (target.dataset.custTab) {
+          trackFeature('cust_tab:' + target.dataset.custTab);
+        } else if (target.dataset.presetId) {
+          trackFeature('style:' + target.dataset.presetId);
+        } else if (target.dataset.frameId) {
+          trackFeature('frame:' + target.dataset.frameId);
+        } else if (target.dataset.iconId) {
+          trackFeature('icon:' + target.dataset.iconId);
+        } else if (target.id === 'btn-encrypt-vault') {
+          setMode('vault');
+          trackFeature('action:vault_encrypt', { mode: 'vault' });
+        } else if (target.id === 'btn-batch-run' || target.id === 'btn-batch-zip-png' || target.id === 'btn-batch-zip-svg') {
+          setMode('batch');
+          trackFeature('action:' + target.id.replace('btn-', ''), { mode: 'batch' });
+        } else if (target.id === 'btn-dl-png' || target.id === 'btn-dl-svg') {
+          trackFeature('export:' + target.id.replace('btn-dl-', ''), { outputFormat: target.id.replace('btn-dl-', '') });
+        }
+      } else if (currentToolId === 'exif-viewer') {
+        if (target.dataset.tab) {
+          setMode(target.dataset.tab);
+          trackFeature('tab:' + target.dataset.tab, { mode: target.dataset.tab });
+        } else if (target.id === 'btn-export-json' || target.id === 'btn-export-csv' || target.id === 'btn-print-dossier' || target.id === 'btn-copy-all') {
+          trackFeature('action:' + target.id.replace('btn-', ''));
+        }
+      } else if (currentToolId === 'audio-steganography') {
+        if (target.id === 'mode-audio' || target.id === 'mode-video') {
+          setMode(target.id.replace('mode-', ''));
+          trackFeature('mode:' + target.id.replace('mode-', ''), { mode: target.id.replace('mode-', '') });
+        } else if (target.id === 'tab-encode' || target.id === 'tab-decode') {
+          trackFeature('action:' + target.id.replace('tab-', ''));
+        } else if (target.id === 'btn-download-wav' || target.id === 'btn-download-text' || target.id === 'btn-download-armor') {
+          trackFeature('export:' + target.id.replace('btn-download-', ''));
+        }
+      } else if (currentToolId === 'advanced-decoy') {
+        if (target.id === 'mode-whatsapp' || target.id === 'mode-lossless') {
+          setMode(target.id.replace('mode-', ''));
+          trackFeature('mode:' + target.id.replace('mode-', ''), { mode: target.id.replace('mode-', '') });
+        } else if (target.id === 'btn-encrypt' || target.id === 'btn-decrypt') {
+          trackFeature('action:' + target.id.replace('btn-', ''));
+        } else if (target.classList.contains('tab-btn-item')) {
+          var txt = (target.textContent || '').toLowerCase().indexOf('decrypt') !== -1 ? 'decrypt' : 'encrypt';
+          trackFeature('tab:' + txt);
+        }
+      } else if (currentToolId === 'forensic-sanitizer') {
+        if (target.id === 'btnProcess') {
+          setMode('sanitize');
+          trackFeature('action:sanitize', { mode: 'sanitize' });
+        } else if (target.id === 'btnVerify') {
+          setMode('verify_seal');
+          trackFeature('action:verify_seal', { mode: 'verify_seal' });
+        }
+      } else if (currentToolId === 'digital-fingerprint-wiper') {
+        if (target.id === 'btnProcess') trackFeature('action:scrub_prnu', { mode: 'prnu_scrub' });
+      } else if (currentToolId === 'pdf-to-link') {
+        if (target.id === 'copy-btn') trackFeature('action:copy_link');
+      } else if (currentToolId === 'format-converter') {
+        if (target.classList.contains('format-choice-btn') && target.dataset.ext) {
+          setMode(target.dataset.ext);
+          trackFeature('format:' + target.dataset.ext, { mode: target.dataset.ext, outputFormat: target.dataset.ext });
+        }
+      } else if (currentToolId === 'smart-resize') {
+        if (target.classList.contains('preset-filter-btn')) {
+          var label = (target.textContent || '').toLowerCase().indexOf('govt') !== -1 ? 'govt' : ((target.textContent || '').toLowerCase().indexOf('social') !== -1 ? 'social' : 'all');
+          setMode(label);
+          trackFeature('preset:' + label, { mode: label });
+        } else if (target.id === 'btn-download-all') {
+          trackFeature('export:zip_all', { outputFormat: 'zip' });
+        }
+      } else if (currentToolId === 'color-palette') {
+        if (target.id === 'btn-copy-all') trackFeature('export:hex_copy', { outputFormat: 'hex' });
+        else if (target.id === 'btn-export') trackFeature('export:png_card', { outputFormat: 'png' });
+      } else if (currentToolId === 'images-to-pdf') {
+        if (target.id === 'generate-btn') trackFeature('action:generate_pdf');
+      } else if (currentToolId === 'watermark-adder') {
+        if (target.id === 'btn-apply') trackFeature('action:apply_watermark');
+      } else if (currentToolId === 'phishing-scanner') {
+        if (target.id === 'scan-btn') trackFeature('action:scan_url');
+      }
+    }, true);
+
+    document.addEventListener('change', function(e) {
+      var el = e.target;
+      if (!el || !el.id) return;
+      if (currentToolId === 'ai-dubbing' && el.id === 'target-language') {
+        setMode(el.value);
+        trackFeature('lang:' + el.value, { mode: el.value });
+      } else if (currentToolId === 'image-compressor' && el.id === 'format-select') {
+        setMode(el.value);
+        trackFeature('format:' + el.value, { mode: el.value, outputFormat: el.value });
+      } else if (currentToolId === 'images-to-pdf' && (el.id === 'page-size' || el.id === 'orientation' || el.id === 'margin')) {
+        trackFeature(el.id + ':' + el.value);
+      } else if (currentToolId === 'watermark-adder' && (el.id === 'position' || el.id === 'font-style')) {
+        trackFeature(el.id + ':' + el.value);
+      } else if (currentToolId === 'color-palette' && el.id === 'num-colors') {
+        setMode(el.value + '_colors');
+        trackFeature('count:' + el.value, { mode: el.value + '_colors' });
+      }
+    }, true);
+  }
+
+  // Fetch & render live Control Room broadcast banner
+  document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/site-config/public', { credentials: 'same-origin' })
+      .then(function(r) { return r.ok ? r.json() : null; })
+      .then(function(cfg) {
+        if (!cfg || !cfg.broadcast || !cfg.broadcast.message) return;
+        var b = cfg.broadcast;
+        if (b.scope && b.scope !== 'all' && b.scope !== currentToolId) return;
+        var existing = document.getElementById('pixelcraft-broadcast-bar');
+        if (existing) return;
+        var colors = {
+          info: { bg: 'rgba(14, 165, 233, 0.14)', border: 'rgba(56, 189, 248, 0.4)', text: '#38bdf8', icon: '📢' },
+          warning: { bg: 'rgba(245, 158, 11, 0.14)', border: 'rgba(245, 158, 11, 0.45)', text: '#fbbf24', icon: '⚠️' },
+          critical: { bg: 'rgba(239, 68, 68, 0.16)', border: 'rgba(239, 68, 68, 0.5)', text: '#f87171', icon: '🚨' }
+        };
+        var style = colors[b.severity] || colors.info;
+        var bar = document.createElement('div');
+        bar.id = 'pixelcraft-broadcast-bar';
+        bar.style.cssText = 'width:100%;padding:10px 18px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:600;background:' + style.bg + ';border-bottom:1px solid ' + style.border + ';color:' + style.text + ';backdrop-filter:blur(8px);z-index:9999;position:relative;';
+        var span = document.createElement('span');
+        span.textContent = style.icon + ' ' + b.message;
+        var closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.textContent = '×';
+        closeBtn.style.cssText = 'background:transparent;border:none;color:inherit;font-size:18px;cursor:pointer;line-height:1;padding:0 6px;';
+        closeBtn.onclick = function() { bar.remove(); };
+        bar.appendChild(span);
+        bar.appendChild(closeBtn);
+        document.body.insertBefore(bar, document.body.firstChild);
+      })
+      .catch(function() {});
+  });
+
+  return {
+    toolId: currentToolId,
+    toolName: currentToolName,
+    sendEvent: sendEvent,
+    trackFeature: trackFeature,
+    setMode: setMode
+  };
+})();
+
 
 

@@ -112,10 +112,13 @@ The following tools transmit data to the PixelCraft AI backend server or third-p
   * `email`: Primary account email address.
   * `avatar`: Public Google profile photo URL.
   * `toolsUsedCount`: Integer counter.
-  * `loginCount`: Integer counter.
-  * `createdAt`, `lastLogin`: Timestamps.
-  * `isBanned`, `banUntil`, `banReason`: Security controls.
-  * `toolUsageHistory`: Array of `{ toolName, usedAt, durationSeconds }`.
+  * `loginCount`, `logoutCount`: Integer counters.
+  * `totalTimeSpentSeconds`, `activeTimeSpentSeconds`: Engagement duration counters.
+  * `createdAt`, `lastLogin`, `lastActiveAt`, `lastToolUsed`: Timestamps and tool ID.
+  * `isBanned`, `banUntil`, `banReason`, `restrictedTools`, `warningHistory`, `banHistory`: Security and moderation controls.
+  * `toolUsageHistory`: Array of `{ sessionId, toolId, toolName, usedAt, durationSeconds, activeSeconds, idleSeconds, subFeatures, mode, outputFormat, deviceType, browser }`.
+* **Non-Content Feature Telemetry (`models/ToolTelemetryEvent.js`):**
+  * Records non-content feature usage metadata (`toolId`, `eventType`, `subFeature`, `mode`, `outputFormat`, `sizeBucket`, `activeDeltaSeconds`, `idleDeltaSeconds`, `hourIst`, `deviceType`, `browser`, `os`) with a **180-Day** rolling TTL (`expiresAt`). Raw image/PDF bytes, filenames, URLs scanned, QR secrets, and passwords are strictly stripped and never stored.
 * **Fields NEVER Persisted:** Passwords, Google OAuth `accessToken`, Google OAuth `refreshToken`. `[VERIFIED IN CODE]`
 * **Session Cookie:** `connect.sid`. Configured with `maxAge: 30 * 24 * 60 * 60 * 1000` (**30 Days rolling persistent cookie**) in `server.js:L36` and backed by MongoDB `connect-mongo`. `[VERIFIED IN CODE]`
 * **Logout Destruction:** `GET /logout` and `GET /auth/switch-account` call `req.logout()`, `req.session.destroy()`, and `res.clearCookie('connect.sid')`. `[VERIFIED IN CODE]`

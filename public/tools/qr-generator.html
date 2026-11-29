@@ -1661,7 +1661,10 @@
                   <input type="text" id="multi-l3" class="s-input" placeholder="Label 3 (YouTube)" />
                   <input type="url" id="multi-u3" class="s-input" placeholder="https://youtube.com/..." />
                 </div>
-                <div style="font-size:0.72rem; color:#94a3b8; margin-top:6px;">Encodes a zero-server portable link directory directly inside the static QR matrix.</div>
+                <div style="font-size:0.72rem; color:#94a3b8; margin-top:6px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                  <span>Encodes a clickable HTTPS Link Hub (<code>pixelcraftaitools.com/hub.html#...</code>) directly in browser hash — works in Google Lens &amp; iOS/Android Camera with zero database.</span>
+                  <a id="multi-preview-link" href="../hub.html" target="_blank" rel="noopener noreferrer" style="color:#86efac; font-weight:700; text-decoration:underline; white-space:nowrap;">Preview Hub Page &nearr;</a>
+                </div>
               </div>
 
               <!-- 7. App Store Link -->
@@ -2317,7 +2320,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
           6. Multi-URL QR Code Generator
         </h3>
         <p style="color: var(--text-body);">
-          Share up to three destinations—such as your primary website, Instagram profile, and YouTube channel—alongside a custom Hub Title using a single zero-server <strong>Multi-URL QR Code Generator</strong> encoding a self-contained portable link directory without cloud hosting accounts.
+          Share up to three destinations—such as your primary website, Instagram profile, and YouTube channel—alongside a custom Hub Title using a zero-server <strong>Multi-URL QR Code Generator</strong>. Instead of plain text, PixelCraft encodes your links inside a real clickable HTTPS URL hash (<code>pixelcraftaitools.com/hub.html#...</code>), so Google Lens and smartphone cameras open an interactive Links Hub page immediately with zero database storage or expiration.
         </p>
 
         <h3 style="color: var(--text-heading); font-size: 1.22rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 20px; margin-bottom: 6px;">
@@ -2859,14 +2862,27 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
         case 'pdf':
           return ($('in-pdf-url').value || '').trim() || 'https://pixelcraftaitools.com/tools/pdf-to-link.html';
         case 'multi': {
-          const title = ($('multi-title').value || 'Links Hub').trim();
-          const lines = [`=== ${title} ===`];
+          const title = ($('multi-title').value || 'My Links Hub').trim();
+          const hp = new URLSearchParams();
+          hp.set('t', title);
+          let idx = 0;
           for (let i = 1; i <= 3; i++) {
             const lbl = ($(`multi-l${i}`).value || '').trim();
-            const url = ($(`multi-u${i}`).value || '').trim();
-            if (url) lines.push(`${lbl || 'Link ' + i}: ${url}`);
+            let url = ($(`multi-u${i}`).value || '').trim();
+            if (!url) continue;
+            if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(url)) url = 'https://' + url;
+            idx++;
+            hp.set(`l${idx}`, lbl || `Link ${idx}`);
+            hp.set(`u${idx}`, url);
           }
-          return lines.join('\n');
+          if (idx === 0) {
+            hp.set('l1', 'Website');
+            hp.set('u1', 'https://pixelcraftaitools.com/');
+          }
+          const hashStr = hp.toString();
+          const prevEl = $('multi-preview-link');
+          if (prevEl) prevEl.href = '../hub.html#' + hashStr;
+          return `https://pixelcraftaitools.com/hub.html#${hashStr}`;
         }
         case 'app': {
           const st = $('app-store').value;
@@ -4365,17 +4381,45 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       decBox.style.display = 'none';
 
       const flags = [];
-      if (/^https?:\/\//i.test(text)) {
+      const checkUrlRisk = (raw, prefix = '') => {
         try {
-          const u = new URL(text);
-          if (u.hostname.includes('xn--')) flags.push('🚨 Punycode IDN Homograph detected (xn--) — possible spoofing!');
-          if (u.username || u.password) flags.push('⚠️ URL contains embedded @ credentials — classic phishing trick.');
-          if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) flags.push('⚠️ Raw IP address URL instead of trusted domain.');
-          if (/^(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd)$/i.test(u.hostname)) flags.push('⚠️ Opaque URL shortener — destination obscured.');
-          if (u.protocol === 'http:') flags.push('⚠️ Unencrypted HTTP link (no HTTPS TLS).');
+          const u = new URL(raw);
+          if (u.hostname.includes('xn--')) flags.push(`🚨 ${prefix}Punycode IDN Homograph detected (xn--) — possible spoofing!`);
+          if (u.username || u.password) flags.push(`⚠️ ${prefix}URL contains embedded @ credentials — classic phishing trick.`);
+          if (/^\d+\.\d+\.\d+\.\d+$/.test(u.hostname)) flags.push(`⚠️ ${prefix}Raw IP address URL instead of trusted domain.`);
+          if (/^(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd)$/i.test(u.hostname)) flags.push(`⚠️ ${prefix}Opaque URL shortener — destination obscured.`);
+          if (u.protocol === 'http:') flags.push(`⚠️ ${prefix}Unencrypted HTTP link (no HTTPS TLS).`);
         } catch (e) {
-          flags.push('⚠️ Malformed URL structure.');
+          flags.push(`⚠️ ${prefix}Malformed URL structure.`);
         }
+      };
+
+      let hubExtraHtml = '';
+      if (/^https?:\/\//i.test(text)) {
+        checkUrlRisk(text);
+        try {
+          const outerUrl = new URL(text);
+          if (outerUrl.pathname.endsWith('/hub.html') && outerUrl.hash.length > 1) {
+            const hp = new URLSearchParams(outerUrl.hash.slice(1));
+            const hubItems = [];
+            for (let i = 1; i <= 5; i++) {
+              const hu = (hp.get(`u${i}`) || '').trim();
+              if (!hu) continue;
+              const hl = (hp.get(`l${i}`) || `Link ${i}`).trim();
+              if (/^(javascript|data|vbscript):/i.test(hu)) {
+                flags.push(`🚨 Hub Link ${i} uses dangerous executable scheme!`);
+              } else {
+                checkUrlRisk(hu, `Hub Link ${i} (${hl}): `);
+              }
+              const escL = hl.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              const escU = hu.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              hubItems.push(`<li><strong>${escL}:</strong> <code>${escU}</code></li>`);
+            }
+            if (hubItems.length) {
+              hubExtraHtml = `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(96,165,250,0.3);color:#bfdbfe;font-size:0.78rem;"><strong>🔗 Embedded Multi-URL Hub Destinations (${hubItems.length}):</strong><ul style="margin:4px 0 0 18px;padding:0;">${hubItems.join('')}</ul></div>`;
+            }
+          }
+        } catch (e) {}
       } else if (/^(javascript|data|vbscript):/i.test(text)) {
         flags.push('🚨 Dangerous executable URI scheme detected!');
       }
@@ -4387,6 +4431,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
 
       out.innerHTML = `
         <div style="background:rgba(2,6,23,0.65);border:1px solid rgba(255,255,255,0.12);padding:10px;border-radius:10px;word-break:break-word;font-family:monospace;font-size:0.82rem;color:#f8fafc;">${escaped}</div>
+        ${hubExtraHtml}
         ${statusHtml}
         <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
           <button type="button" id="btn-copy-decoded" class="utm-chip">Copy Decoded Text</button>
@@ -4575,6 +4620,9 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
         btn.addEventListener('click', () => {
           state.qrType = btn.dataset.type;
           state.vaultCiphertext = '';
+          if (window.PixelCraftTelemetry && state.qrType) {
+            window.PixelCraftTelemetry.trackFeature('payload:' + state.qrType);
+          }
           document.querySelectorAll('.type-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
           document.querySelectorAll('.type-form').forEach(f => {
             f.style.display = f.dataset.form === state.qrType ? 'block' : 'none';
