@@ -269,13 +269,13 @@ async function resolveIpGeo(rawIp) {
 
       if (!geo.country && !geo.city) {
         try {
-          const res2 = await axios.get(`http://ip-api.com/json/${encodeURIComponent(cleanIp)}?fields=status,country,countryCode,regionName,city,isp`, { timeout: 2000 });
-          if (res2.data && res2.data.status === 'success') {
+          const res2 = await axios.get(`https://ipapi.co/${encodeURIComponent(cleanIp)}/json/`, { timeout: 2000 });
+          if (res2.data && !res2.data.error && (res2.data.country_name || res2.data.city)) {
             geo.city = cleanStr(res2.data.city, 60);
-            geo.region = cleanStr(res2.data.regionName, 60);
-            geo.country = cleanStr(res2.data.country, 60);
-            geo.countryCode = cleanStr(res2.data.countryCode, 8).toUpperCase();
-            geo.isp = cleanStr(res2.data.isp, 80);
+            geo.region = cleanStr(res2.data.region, 60);
+            geo.country = cleanStr(res2.data.country_name, 60);
+            geo.countryCode = cleanStr(res2.data.country_code, 8).toUpperCase();
+            geo.isp = cleanStr(res2.data.org, 80);
           }
         } catch (e2) { }
       }

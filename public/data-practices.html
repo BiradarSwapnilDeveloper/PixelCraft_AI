@@ -413,8 +413,8 @@
  <tr>
  <td><strong>Audio Steganography</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>Web Audio API / PCM LSB</td>
- <td>None (In-memory Float32Array)</td>
+ <td>Web Audio API / PCM Spread-Spectrum + Disclosed <code>PX-AUD-*</code> Integrity Tag</td>
+ <td>None (Audio bytes &amp; secrets stay in RAM; consented security provenance logs non-content session ID only under 180d TTL)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
@@ -422,8 +422,8 @@
  <tr>
  <td><strong>Video Steganography</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas / Frame Analysis</td>
- <td>None (In-memory frame buffers)</td>
+ <td>ISO-BMFF UUID Box / Frame Analysis + Disclosed <code>PX-VID-*</code> Integrity Tag</td>
+ <td>None (Video containers &amp; secrets stay in RAM; consented security provenance logs non-content session ID only under 180d TTL)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
@@ -431,8 +431,8 @@
  <tr>
  <td><strong>Digital Fingerprint Wiper</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas & piexif.js</td>
- <td>None (Metadata stripped client-side)</td>
+ <td>HTML5 Canvas &amp; piexif.js (Zero User-Tracing Watermark)</td>
+ <td>None (Images scrubbed locally in RAM without hidden tracing tags; optional telemetry strictly uses consent-gated <code>/24</code> masked IP under 30d TTL)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
@@ -458,8 +458,8 @@
  <tr>
  <td><strong>Next-Gen QR Code Studio</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>qr-code-styling.js, jsQR, GIF89a/Canvas &amp; Web Crypto AES-256-GCM</td>
- <td>None (0 bytes uploaded; Canvas/SVG/GIF/ZIP/Vault &amp; optional <code>navigator.geolocation</code> GPS fill run strictly in RAM; manual coords allowed without GPS)</td>
+ <td>qr-code-styling.js, jsQR, GIF89a/Canvas, Web Crypto AES-256-GCM &amp; <code>hub.html#</code> Static Gate</td>
+ <td>None (0 bytes uploaded; optional <code>pc_qr_presets</code> in local <code>localStorage</code>; Scheduled Passes sync clock via header-only <code>HEAD /</code> without sending hash URLs; optional <code>navigator.geolocation</code> stays in RAM)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
@@ -629,7 +629,7 @@
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
  <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">What We Store Upon Login &amp; Consented Telemetry</h3>
  <p style="color: var(--text-body); font-size: 0.9rem; margin-bottom: 0;">
- Upon Google OAuth login, we store your Google ID, email, name, avatar, and security <span class="code-chip">lastIp</span>. For non-logged-in guests, zero telemetry runs until explicit banner consent, raw client IPs are masked to <span class="code-chip">/24</span> (<span class="code-chip">/48</span>) subnets before storage with only approximate City/Region/Country saved (<strong>30-day TTL</strong>), and unmasked security IPs (<strong>180-day TTL</strong>) are restricted strictly to authenticated accounts, honeypot traps, and cryptographic forensic provenance signatures. Uploaded files, QR secrets, and scanned URLs are never stored in telemetry logs.
+ Upon Google OAuth login, we store your Google ID, email, name, avatar, security <span class="code-chip">lastIp</span>, and a capped rolling array of up to <strong>250 sessions</strong> (<span class="code-chip">toolUsageHistory</span>) retained until account erasure. For non-logged-in guests, zero telemetry runs until explicit banner consent, raw client IPs are masked to <span class="code-chip">/24</span> (<span class="code-chip">/48</span>) subnets before storage with approximate City/Region/Country resolved transiently over HTTPS (<span class="code-chip">ipwho.is</span> / <span class="code-chip">ipapi.co</span>) under a <strong>30-day TTL</strong>. Unmasked security IPs (<strong>180-day TTL</strong>) apply strictly to authenticated account security, honeypot traps, and explicitly disclosed anti-abuse integrity tags (<span class="code-chip">PX-*</span> on Audio/Video Steganography or HMAC seals on Forensic Sanitizer); Digital Fingerprint Wiper adds zero user-tracing watermarks. Uploaded files, QR secrets, and scanned URLs are never stored.
  </p>
  </div>
 
@@ -643,7 +643,7 @@
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
  <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">Account, DNT/GPC Opt-Out &amp; Erasure</h3>
  <p style="color: var(--text-body); font-size: 0.9rem; margin-bottom: 0;">
- Both client and server automatically honor <strong>Do Not Track (DNT)</strong> and <strong>Global Privacy Control (GPC)</strong> signals. You can also pause activity telemetry anytime in Settings (<span class="code-chip">POST /api/user/telemetry-preference</span>) or by rejecting cookies, and permanently erase your account and telemetry anytime via <span class="code-chip">POST /api/user/delete</span>.
+ Both client and server automatically honor <strong>Do Not Track (DNT)</strong> and <strong>Global Privacy Control (GPC)</strong> signals. Toggling <em>Pause Activity Telemetry</em> in Settings (<span class="code-chip">POST /api/user/telemetry-preference</span>) or rejecting cookies immediately halts future collection, while deleting your account via <span class="code-chip">POST /api/user/delete</span> permanently purges your profile record, IP history, and all past telemetry events.
  </p>
  </div>
  </div>

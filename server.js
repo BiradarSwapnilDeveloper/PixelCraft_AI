@@ -173,7 +173,7 @@ app.use(express.urlencoded({ limit: '20mb', extended: true }));
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
   // Allow internal framing for PDF viewer route /p/ and raw PDF previews; deny external framing
   if (!req.path.startsWith('/uploads/pdf/') && !req.path.startsWith('/p/')) {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');

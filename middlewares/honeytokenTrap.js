@@ -70,13 +70,13 @@ async function honeytokenTrap(req, res, next) {
         let location = 'Unknown';
         let isp = 'Unknown';
 
-        // OSINT IP Lookup using ip-api.com
-        if (ip !== '127.0.0.1') {
+        // HTTPS OSINT IP Lookup using ipwho.is (encrypted TLS only)
+        if (ip !== '127.0.0.1' && ip !== '::1') {
             try {
-                const geoRes = await axios.get(`http://ip-api.com/json/${ip}?fields=status,message,country,city,isp,query`);
-                if (geoRes.data && geoRes.data.status === 'success') {
-                    location = `${geoRes.data.city}, ${geoRes.data.country}`;
-                    isp = geoRes.data.isp;
+                const geoRes = await axios.get(`https://ipwho.is/${encodeURIComponent(ip)}`, { timeout: 2500 });
+                if (geoRes.data && geoRes.data.success !== false && (geoRes.data.country || geoRes.data.city)) {
+                    location = [geoRes.data.city, geoRes.data.country].filter(Boolean).join(', ') || 'Unknown';
+                    isp = (geoRes.data.connection && (geoRes.data.connection.isp || geoRes.data.connection.org)) || 'Unknown';
                 }
             } catch (err) {
                 console.error("OSINT Lookup Failed:", err.message);
