@@ -115,14 +115,14 @@ The following tools transmit data to the PixelCraft AI backend server or third-p
   * `loginCount`, `logoutCount`: Integer counters.
   * `totalTimeSpentSeconds`, `activeTimeSpentSeconds`: Engagement duration counters.
   * `createdAt`, `lastLogin`, `lastActiveAt`, `lastToolUsed`: Timestamps and tool ID.
-  * `isBanned`, `banUntil`, `banReason`, `restrictedTools`, `warningHistory`, `banHistory`: Security and moderation controls.
+  * `isBanned`, `banUntil`, `banReason`, `restrictedTools`, `warningHistory`, `banHistory`, `telemetryOptOut`: Security, moderation, and user privacy opt-out controls.
   * `toolUsageHistory`: Array of `{ sessionId, toolId, toolName, usedAt, durationSeconds, activeSeconds, idleSeconds, subFeatures, mode, outputFormat, deviceType, browser }`.
 * **Non-Content Feature Telemetry (`models/ToolTelemetryEvent.js`):**
-  * Records non-content feature usage metadata (`toolId`, `eventType`, `subFeature`, `mode`, `outputFormat`, `sizeBucket`, `activeDeltaSeconds`, `idleDeltaSeconds`, `hourIst`, `deviceType`, `browser`, `os`) with a **180-Day** rolling TTL (`expiresAt`). Raw image/PDF bytes, filenames, URLs scanned, QR secrets, and passwords are strictly stripped and never stored.
+  * Records non-content feature usage metadata (`toolId`, `eventType`, `subFeature`, `mode`, `outputFormat`, `sizeBucket`, `activeDeltaSeconds`, `idleDeltaSeconds`, `hourIst`, `deviceType`, `browser`, `os`) with a **180-Day** rolling TTL (`expiresAt`). Raw image/PDF bytes, filenames, URLs scanned, QR secrets, and passwords are strictly stripped and never stored. Respects Cookie Consent Rejection (`cookieConsent=rejected` / `pc_consent_v1=false`) and user telemetry pause (`telemetryOptOut` via `POST /api/user/telemetry-preference`).
 * **Fields NEVER Persisted:** Passwords, Google OAuth `accessToken`, Google OAuth `refreshToken`. `[VERIFIED IN CODE]`
 * **Session Cookie:** `connect.sid`. Configured with `maxAge: 30 * 24 * 60 * 60 * 1000` (**30 Days rolling persistent cookie**) in `server.js:L36` and backed by MongoDB `connect-mongo`. `[VERIFIED IN CODE]`
 * **Logout Destruction:** `GET /logout` and `GET /auth/switch-account` call `req.logout()`, `req.session.destroy()`, and `res.clearCookie('connect.sid')`. `[VERIFIED IN CODE]`
-* **Account Deletion:** Administrative endpoint `POST /api/admin/delete-user` calls `User.findByIdAndDelete(userId)`. Self-service deletion is handled via contact form request within 30 days. `[VERIFIED IN CODE]`
+* **Account Deletion:** Both self-service (`POST /api/user/delete`) and administrative (`POST /api/admin/delete-user`) endpoints delete the `User` record via `User.findByIdAndDelete`, cascade-purge associated `ToolTelemetryEvent` documents via `telemetryStore.purgeUserTelemetry`, and terminate any active session. `[VERIFIED IN CODE]`
 
 ### 3.2 Security Honeypots & Active Defense Logs (`models/TrapLog.js`)
 * **Trigger:** Traps requests containing canary API keys or decoy credentials via `middlewares/honeytokenTrap.js`. `[VERIFIED IN CODE]`

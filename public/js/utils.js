@@ -189,6 +189,10 @@ function injectSettingsDrawer() {
         <button class="btn btn-secondary manage-consent-btn" style="width: 100%; justify-content: center; font-size: 0.88rem; gap: 8px; margin-top: 8px;" type="button">
           <span>🍪 Customize Cookie Preferences</span>
         </button>
+        <label style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-top:8px;border-radius:10px;border:1px solid var(--border-color);background:var(--surface-subtle);font-size:0.84rem;font-weight:600;color:var(--text-heading);cursor:pointer;">
+          <span>🛡️ Pause Activity Telemetry</span>
+          <input type="checkbox" id="settings-telemetry-optout" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" />
+        </label>
       </div>
 
       <!-- Quick Navigation & Trust Links -->
@@ -211,6 +215,34 @@ function injectSettingsDrawer() {
   // Bind close events
   overlay.addEventListener('click', closeSettingsDrawer);
   drawer.querySelector('#settings-close-btn').addEventListener('click', closeSettingsDrawer);
+
+  const telemetryToggle = drawer.querySelector('#settings-telemetry-optout');
+  if (telemetryToggle) {
+    try {
+      telemetryToggle.checked = localStorage.getItem('pc_telemetry_optout') === 'true' || !!window.__pcAuthTelemetryOptOut;
+    } catch (e) {}
+    telemetryToggle.addEventListener('change', () => {
+      const optedOut = !!telemetryToggle.checked;
+      try {
+        localStorage.setItem('pc_telemetry_optout', optedOut ? 'true' : 'false');
+      } catch (e) {}
+      if (optedOut && window.PixelCraftTelemetry && typeof window.PixelCraftTelemetry.clearLocalState === 'function') {
+        window.PixelCraftTelemetry.clearLocalState();
+      }
+      if (window.__pcIsAuthenticated) {
+        window.__pcAuthTelemetryOptOut = optedOut;
+        fetch('/api/user/telemetry-preference', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ optOut: optedOut, purgeHistory: false })
+        }).catch(() => {});
+      }
+      if (typeof showToast === 'function') {
+        showToast(optedOut ? 'Activity telemetry paused for this browser & account.' : 'Activity telemetry resumed.', 'default');
+      }
+    });
+  }
 
   // Esc key closes drawer
   document.addEventListener('keydown', (e) => {
@@ -372,9 +404,18 @@ function updateAuthUI(data) {
     if (userCard) {
       actionsEl = document.createElement('div');
       actionsEl.id = 'settings-user-actions';
-      actionsEl.style.cssText = 'margin-top: -6px; margin-bottom: 8px; display: flex; gap: 8px;';
+      actionsEl.style.cssText = 'margin-top: -6px; margin-bottom: 8px; display: flex; flex-wrap: wrap; gap: 8px;';
       userCard.parentNode.insertBefore(actionsEl, userCard.nextSibling);
     }
+  }
+
+  window.__pcIsAuthenticated = isAuthenticated;
+  window.__pcAuthTelemetryOptOut = !!(isAuthenticated && user && user.telemetryOptOut);
+  const drawerOptToggle = document.getElementById('settings-telemetry-optout');
+  if (drawerOptToggle) {
+    try {
+      drawerOptToggle.checked = localStorage.getItem('pc_telemetry_optout') === 'true' || !!window.__pcAuthTelemetryOptOut;
+    } catch (e) {}
   }
 
   if (isAuthenticated) {
@@ -385,7 +426,7 @@ function updateAuthUI(data) {
     if (statusEl) statusEl.innerText = 'Google Enterprise Account • Verified';
     if (actionsEl) {
       actionsEl.innerHTML = `
-        <a href="/logout" class="btn btn-secondary" style="flex: 1; justify-content: center; font-size: 0.82rem; padding: 7px 12px; gap: 6px; color: #ef4444; border-color: rgba(239, 68, 68, 0.35); text-decoration: none;">
+        <a href="/logout" class="btn btn-secondary" style="flex: 1; min-width: 110px; justify-content: center; font-size: 0.82rem; padding: 7px 12px; gap: 6px; color: #ef4444; border-color: rgba(239, 68, 68, 0.35); text-decoration: none;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
             <polyline points="16 17 21 12 16 7"></polyline>
@@ -393,9 +434,12 @@ function updateAuthUI(data) {
           </svg>
           <span style="font-weight: 600;">Sign Out</span>
         </a>
-        <a href="/auth/switch-account" class="btn btn-secondary" style="flex: 1; justify-content: center; font-size: 0.82rem; padding: 7px 12px; gap: 6px; text-decoration: none;">
+        <a href="/auth/switch-account" class="btn btn-secondary" style="flex: 1; min-width: 110px; justify-content: center; font-size: 0.82rem; padding: 7px 12px; gap: 6px; text-decoration: none;">
           <span>Switch Account</span>
         </a>
+        <button type="button" onclick="deleteMyAccountAndData()" class="btn btn-secondary" style="flex-basis: 100%; justify-content: center; font-size: 0.78rem; padding: 6px 10px; color: #f87171; border-color: rgba(239, 68, 68, 0.25);">
+          <span>🗑️ Delete Account & Telemetry Data</span>
+        </button>
       `;
     }
   } else {
@@ -435,10 +479,42 @@ function fetchUserSession() {
 window.purgeLocalSessionData = function() {
   if (confirm('Clear all local session data, recent tool history, and browser cache for PixelCraft AI?')) {
     localStorage.removeItem('pixelcraft_recent_tools');
+    if (window.PixelCraftTelemetry && typeof window.PixelCraftTelemetry.clearLocalState === 'function') {
+      window.PixelCraftTelemetry.clearLocalState();
+    } else {
+      try {
+        sessionStorage.removeItem('pc_telemetry_sid');
+        sessionStorage.removeItem('pc_prev_tool_id');
+        sessionStorage.removeItem('pc_source_blog');
+      } catch (e) {}
+    }
     renderRecentTools();
     if (typeof showToast === 'function') {
       showToast('Local buffers and recent history purged.', 'success');
     }
+  }
+};
+
+window.deleteMyAccountAndData = async function() {
+  if (!confirm('Permanently delete your PixelCraft AI account, login history, and telemetry records? This cannot be undone.')) {
+    return;
+  }
+  try {
+    const res = await fetch('/api/user/delete', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' }
+    });
+    if (!res.ok) throw new Error('Delete failed');
+    localStorage.removeItem('pixelcraft_recent_tools');
+    localStorage.removeItem('pc_telemetry_optout');
+    if (window.PixelCraftTelemetry && typeof window.PixelCraftTelemetry.clearLocalState === 'function') {
+      window.PixelCraftTelemetry.clearLocalState();
+    }
+    if (typeof showToast === 'function') showToast('Account and telemetry permanently deleted.', 'success');
+    setTimeout(() => { window.location.href = '/'; }, 800);
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('Unable to delete account right now.', 'error');
   }
 };
 
@@ -927,7 +1003,7 @@ window.PixelCraftAnalytics = (function() {
         };
         trackEvent('tool_cta_clicked', payload);
         try {
-          if (safeSource && safeType.indexOf('blog') !== -1) {
+          if (safeSource && safeType.indexOf('blog') !== -1 && (!window.PixelCraftTelemetry || window.PixelCraftTelemetry.isAllowed())) {
             sessionStorage.setItem('pc_source_blog', safeSource);
           }
         } catch (se) {}
@@ -1037,7 +1113,18 @@ window.PixelCraftTelemetry = (function() {
   var currentToolId = currentFile ? currentFile.replace('.html', '') : '';
   var currentToolName = currentFile ? TOOL_NAME_MAP[currentFile].name : '';
 
-  function getSessionId() {
+  function isTelemetryAllowed() {
+    try {
+      if (localStorage.getItem('cookieConsent') === 'rejected') return false;
+      if (localStorage.getItem('pc_consent_v1') === 'false') return false;
+      if (localStorage.getItem('pc_telemetry_optout') === 'true') return false;
+    } catch (e) {}
+    if (typeof window !== 'undefined' && window.__pcAuthTelemetryOptOut === true) return false;
+    return true;
+  }
+
+  function ensureSessionId() {
+    if (!isTelemetryAllowed()) return '';
     try {
       var sid = sessionStorage.getItem('pc_telemetry_sid');
       if (!sid) {
@@ -1048,6 +1135,19 @@ window.PixelCraftTelemetry = (function() {
     } catch (e) {
       return 'pcs_' + Date.now().toString(36);
     }
+  }
+
+  function clearLocalState() {
+    pendingActiveSec = 0;
+    pendingIdleSec = 0;
+    previousToolId = '';
+    sourceBlog = '';
+    sessionId = '';
+    try {
+      sessionStorage.removeItem('pc_telemetry_sid');
+      sessionStorage.removeItem('pc_prev_tool_id');
+      sessionStorage.removeItem('pc_source_blog');
+    } catch (e) {}
   }
 
   function getDeviceMeta() {
@@ -1077,7 +1177,7 @@ window.PixelCraftTelemetry = (function() {
     };
   }
 
-  var sessionId = getSessionId();
+  var sessionId = ensureSessionId();
   var deviceMeta = getDeviceMeta();
   var lastActivityMs = Date.now();
   var pendingActiveSec = 0;
@@ -1089,19 +1189,23 @@ window.PixelCraftTelemetry = (function() {
   var sourceBlog = '';
 
   try {
-    previousToolId = sessionStorage.getItem('pc_prev_tool_id') || '';
-    sourceBlog = sessionStorage.getItem('pc_source_blog') || '';
-    if (!sourceBlog && document.referrer && document.referrer.indexOf('/blog/') !== -1) {
-      sourceBlog = document.referrer.split('/blog/').pop().split(/[?#]/)[0] || '';
-    }
-    if (currentToolId) {
-      sessionStorage.setItem('pc_prev_tool_id', currentToolId);
-      if (sourceBlog) sessionStorage.removeItem('pc_source_blog');
+    if (isTelemetryAllowed()) {
+      previousToolId = sessionStorage.getItem('pc_prev_tool_id') || '';
+      sourceBlog = sessionStorage.getItem('pc_source_blog') || '';
+      if (!sourceBlog && document.referrer && document.referrer.indexOf('/blog/') !== -1) {
+        sourceBlog = document.referrer.split('/blog/').pop().split(/[?#]/)[0] || '';
+      }
+      if (currentToolId) {
+        sessionStorage.setItem('pc_prev_tool_id', currentToolId);
+        if (sourceBlog) sessionStorage.removeItem('pc_source_blog');
+      }
     }
   } catch (e) {}
 
   function postPayload(endpoint, bodyObj, useBeacon) {
-    if (!navigator.onLine) return;
+    if (!navigator.onLine || !isTelemetryAllowed()) return;
+    if (!bodyObj.sessionId) bodyObj.sessionId = ensureSessionId();
+    if (!bodyObj.sessionId) return;
     try {
       var json = JSON.stringify(bodyObj);
       if (useBeacon && navigator.sendBeacon) {
@@ -1124,6 +1228,7 @@ window.PixelCraftTelemetry = (function() {
     pendingActiveSec = 0;
     pendingIdleSec = 0;
     var includeSub = (eventType === 'feature_use' || eventType === 'complete' || eventType === 'download');
+    if (!sessionId) sessionId = ensureSessionId();
     return Object.assign({
       sessionId: sessionId,
       toolId: (extra && extra.toolId) || currentToolId,
@@ -1148,6 +1253,7 @@ window.PixelCraftTelemetry = (function() {
   }
 
   function sendEvent(eventType, extra, useBeacon) {
+    if (!isTelemetryAllowed()) return;
     var resolvedName = (extra && extra.toolName) || currentToolName;
     var resolvedId = (extra && extra.toolId) || currentToolId;
     if (!resolvedId && !resolvedName) return;
@@ -1155,6 +1261,7 @@ window.PixelCraftTelemetry = (function() {
   }
 
   function trackFeature(subFeature, extra) {
+    if (!isTelemetryAllowed()) return;
     if (!subFeature || (!currentToolId && !(extra && extra.toolName))) return;
     var now = Date.now();
     if (lastFeatureSent[subFeature] && (now - lastFeatureSent[subFeature] < 800)) return;
@@ -1169,6 +1276,14 @@ window.PixelCraftTelemetry = (function() {
     currentMode = String(modeName);
   }
 
+  function normalizeImgFormat(val) {
+    if (!val) return '';
+    if (val === 'image/jpeg') return 'jpg';
+    if (val === 'image/png') return 'png';
+    if (val === 'image/webp') return 'webp';
+    return String(val).replace(/^image\//, '').toLowerCase();
+  }
+
   if (currentToolId) {
     ['mousemove', 'keydown', 'click', 'scroll', 'input', 'change', 'touchstart'].forEach(function(evName) {
       window.addEventListener(evName, function() {
@@ -1177,6 +1292,7 @@ window.PixelCraftTelemetry = (function() {
     });
 
     setInterval(function() {
+      if (!isTelemetryAllowed()) return;
       if (document.visibilityState === 'visible') {
         if (Date.now() - lastActivityMs < 30000) pendingActiveSec += 1;
         else pendingIdleSec += 1;
@@ -1184,6 +1300,7 @@ window.PixelCraftTelemetry = (function() {
     }, 1000);
 
     setInterval(function() {
+      if (!isTelemetryAllowed()) return;
       if (pendingActiveSec > 0 || pendingIdleSec > 0) {
         postPayload('/api/telemetry/heartbeat', buildBase('heartbeat'));
       }
@@ -1199,7 +1316,8 @@ window.PixelCraftTelemetry = (function() {
 
     // Centralized declarative sub-feature instrumentation across all 15 tools
     document.addEventListener('click', function(e) {
-      var target = e.target && e.target.closest ? e.target.closest('button, a, [data-tab], [data-studio-mode], [data-type], [data-cust-tab], [data-preset-id], [data-frame-id], [data-icon-id], .format-choice-btn, .tab-btn-item, .preset-filter-btn') : null;
+      if (!isTelemetryAllowed()) return;
+      var target = e.target && e.target.closest ? e.target.closest('button, a, [data-tab], [data-studio-mode], [data-type], [data-cust-tab], [data-preset-id], [data-frame-id], [data-icon-id], [data-kv-style], .kv-style-btn, .btn-preset-kb, .download-qr-btn, .format-choice-btn, .tab-btn-item, .preset-filter-btn') : null;
       if (!target) return;
 
       if (currentToolId === 'qr-generator') {
@@ -1216,14 +1334,37 @@ window.PixelCraftTelemetry = (function() {
           trackFeature('frame:' + target.dataset.frameId);
         } else if (target.dataset.iconId) {
           trackFeature('icon:' + target.dataset.iconId);
+        } else if (target.dataset.kvStyle) {
+          trackFeature('kinetic:' + target.dataset.kvStyle);
         } else if (target.id === 'btn-encrypt-vault') {
           setMode('vault');
           trackFeature('action:vault_encrypt', { mode: 'vault' });
+        } else if (target.id === 'btn-decrypt-qr') {
+          setMode('scan');
+          trackFeature('action:vault_decrypt', { mode: 'scan' });
+        } else if (target.id === 'btn-scan-upload') {
+          setMode('scan');
+          trackFeature('action:scan_upload', { mode: 'scan' });
+        } else if (target.id === 'btn-cam-toggle') {
+          setMode('scan');
+          trackFeature('action:scan_camera', { mode: 'scan' });
         } else if (target.id === 'btn-batch-run' || target.id === 'btn-batch-zip-png' || target.id === 'btn-batch-zip-svg') {
           setMode('batch');
           trackFeature('action:' + target.id.replace('btn-', ''), { mode: 'batch' });
         } else if (target.id === 'btn-dl-png' || target.id === 'btn-dl-svg') {
-          trackFeature('export:' + target.id.replace('btn-dl-', ''), { outputFormat: target.id.replace('btn-dl-', '') });
+          trackFeature('export:' + target.id.replace('btn-dl-', ''));
+        } else if (target.id === 'btn-copy-qr') {
+          trackFeature('action:copy_qr');
+        } else if (target.id === 'btn-test-scan') {
+          trackFeature('action:test_scan');
+        } else if (target.id === 'btn-a4-sheet') {
+          trackFeature('export:a4_sheet');
+        } else if (target.id === 'btn-video-export') {
+          trackFeature('export:kinetic_studio');
+        } else if (target.id === 'btn-kv-export-gif') {
+          trackFeature('export:gif');
+        } else if (target.id === 'btn-kv-export-vid') {
+          trackFeature('export:video');
         }
       } else if (currentToolId === 'exif-viewer') {
         if (target.dataset.tab) {
@@ -1263,10 +1404,26 @@ window.PixelCraftTelemetry = (function() {
         if (target.id === 'btnProcess') trackFeature('action:scrub_prnu', { mode: 'prnu_scrub' });
       } else if (currentToolId === 'pdf-to-link') {
         if (target.id === 'copy-btn') trackFeature('action:copy_link');
+        else if (target.classList.contains('download-qr-btn')) trackFeature('action:download_qr');
+      } else if (currentToolId === 'ai-dubbing') {
+        var onclickAttr = target.getAttribute('onclick') || '';
+        if (onclickAttr.indexOf('processDubbing') !== -1) {
+          var langSel = document.getElementById('target-language');
+          var lang = (langSel && langSel.value) ? langSel.value : 'Hindi';
+          setMode(lang);
+          trackFeature('lang:' + lang, { mode: lang });
+        }
+      } else if (currentToolId === 'image-compressor') {
+        if (target.classList.contains('btn-preset-kb') && target.dataset.kb) {
+          var kbVal = target.dataset.kb;
+          var compMode = kbVal === 'auto' ? 'quality_slider' : 'target_kb';
+          setMode(compMode);
+          trackFeature(kbVal === 'auto' ? 'mode:quality_slider' : ('target_kb:' + kbVal), { mode: compMode });
+        }
       } else if (currentToolId === 'format-converter') {
         if (target.classList.contains('format-choice-btn') && target.dataset.ext) {
           setMode(target.dataset.ext);
-          trackFeature('format:' + target.dataset.ext, { mode: target.dataset.ext, outputFormat: target.dataset.ext });
+          trackFeature('format:' + target.dataset.ext, { mode: target.dataset.ext });
         }
       } else if (currentToolId === 'smart-resize') {
         if (target.classList.contains('preset-filter-btn')) {
@@ -1274,33 +1431,52 @@ window.PixelCraftTelemetry = (function() {
           setMode(label);
           trackFeature('preset:' + label, { mode: label });
         } else if (target.id === 'btn-download-all') {
-          trackFeature('export:zip_all', { outputFormat: 'zip' });
+          trackFeature('export:zip_all');
         }
       } else if (currentToolId === 'color-palette') {
-        if (target.id === 'btn-copy-all') trackFeature('export:hex_copy', { outputFormat: 'hex' });
-        else if (target.id === 'btn-export') trackFeature('export:png_card', { outputFormat: 'png' });
+        if (target.id === 'btn-copy-all') trackFeature('export:hex_copy');
+        else if (target.id === 'btn-export') trackFeature('export:png_card');
       } else if (currentToolId === 'images-to-pdf') {
-        if (target.id === 'generate-btn') trackFeature('action:generate_pdf');
+        if (target.id === 'generate-btn') {
+          var psEl = document.getElementById('page-size');
+          var oriEl = document.getElementById('orientation');
+          var pdfMode = ((psEl && psEl.value) || 'a4') + '_' + ((oriEl && oriEl.value) || 'portrait');
+          setMode(pdfMode);
+          trackFeature('action:generate_pdf', { mode: pdfMode });
+        }
       } else if (currentToolId === 'watermark-adder') {
-        if (target.id === 'btn-apply') trackFeature('action:apply_watermark');
+        if (target.id === 'btn-apply') {
+          var posEl = document.getElementById('position');
+          var wmPos = (posEl && posEl.value) ? posEl.value : 'bottom-right';
+          setMode(wmPos);
+          trackFeature('action:apply_watermark', { mode: wmPos });
+        }
       } else if (currentToolId === 'phishing-scanner') {
         if (target.id === 'scan-btn') trackFeature('action:scan_url');
       }
     }, true);
 
     document.addEventListener('change', function(e) {
+      if (!isTelemetryAllowed()) return;
       var el = e.target;
       if (!el || !el.id) return;
-      if (currentToolId === 'ai-dubbing' && el.id === 'target-language') {
+      if (currentToolId === 'pdf-to-link' && el.id === 'file-input' && el.files && el.files.length) {
+        trackFeature('action:upload_pdf');
+      } else if (currentToolId === 'ai-dubbing' && el.id === 'target-language') {
         setMode(el.value);
         trackFeature('lang:' + el.value, { mode: el.value });
       } else if (currentToolId === 'image-compressor' && el.id === 'format-select') {
-        setMode(el.value);
-        trackFeature('format:' + el.value, { mode: el.value, outputFormat: el.value });
+        var fmt = normalizeImgFormat(el.value);
+        if (!currentMode) setMode('quality_slider');
+        trackFeature('format:' + fmt, { mode: currentMode || 'quality_slider' });
+      } else if (currentToolId === 'image-compressor' && el.id === 'quality-slider') {
+        setMode('quality_slider');
+        trackFeature('mode:quality_slider', { mode: 'quality_slider' });
       } else if (currentToolId === 'images-to-pdf' && (el.id === 'page-size' || el.id === 'orientation' || el.id === 'margin')) {
         trackFeature(el.id + ':' + el.value);
       } else if (currentToolId === 'watermark-adder' && (el.id === 'position' || el.id === 'font-style')) {
-        trackFeature(el.id + ':' + el.value);
+        if (el.id === 'position') setMode(el.value);
+        trackFeature(el.id + ':' + el.value, el.id === 'position' ? { mode: el.value } : undefined);
       } else if (currentToolId === 'color-palette' && el.id === 'num-colors') {
         setMode(el.value + '_colors');
         trackFeature('count:' + el.value, { mode: el.value + '_colors' });
@@ -1344,6 +1520,8 @@ window.PixelCraftTelemetry = (function() {
   return {
     toolId: currentToolId,
     toolName: currentToolName,
+    isAllowed: isTelemetryAllowed,
+    clearLocalState: clearLocalState,
     sendEvent: sendEvent,
     trackFeature: trackFeature,
     setMode: setMode

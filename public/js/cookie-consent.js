@@ -126,6 +126,17 @@
     // Clear tracking cookies across path and domain scopes
     clearTrackingCookies();
 
+    // Clear ephemeral first-party telemetry session state if rejected
+    try {
+      if (window.PixelCraftTelemetry && typeof window.PixelCraftTelemetry.clearLocalState === 'function') {
+        window.PixelCraftTelemetry.clearLocalState();
+      } else {
+        sessionStorage.removeItem('pc_telemetry_sid');
+        sessionStorage.removeItem('pc_prev_tool_id');
+        sessionStorage.removeItem('pc_source_blog');
+      }
+    } catch (e) {}
+
     return wasActive;
   }
 

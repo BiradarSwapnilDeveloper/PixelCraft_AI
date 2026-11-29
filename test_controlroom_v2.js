@@ -8,7 +8,7 @@ const http = require('http');
 const { spawn } = require('child_process');
 
 const { TOOLS, resolveToolId } = require('./utils/toolRegistry');
-const { sanitizeTelemetryInput } = require('./utils/telemetryStore');
+const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents } = require('./utils/telemetryStore');
 
 const TEST_PORT = 18947;
 const TEST_ADMIN_KEY = 'TestControlRoomSecret_2026!';
@@ -112,6 +112,35 @@ async function runTests() {
     return { p, existed: fs.existsSync(p), content: fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null };
   });
 
+  await asyncCheck('Telemetry opt-out skips recording and purgeUserTelemetry cascade-deletes user events', async () => {
+    const uidDelete = '507f1f77bcf86cd799439011';
+    const uidKeep = '507f1f77bcf86cd799439022';
+    const optedReq = {
+      isAuthenticated: () => true,
+      user: { _id: uidDelete, email: 'opt@example.com', name: 'Opted', telemetryOptOut: true }
+    };
+    const resOpt = await recordTelemetryEvent({ toolId: 'qr-generator', eventType: 'session_start', sessionId: 'opt_sid_1' }, optedReq);
+    assert.strictEqual(resOpt.optedOut, true, 'Opted-out user must skip recording');
+
+    const delReq = {
+      isAuthenticated: () => true,
+      user: { _id: uidDelete, email: 'del@example.com', name: 'Del', telemetryOptOut: false }
+    };
+    const keepReq = {
+      isAuthenticated: () => true,
+      user: { _id: uidKeep, email: 'keep@example.com', name: 'Keep', telemetryOptOut: false }
+    };
+    await recordTelemetryEvent({ toolId: 'qr-generator', eventType: 'complete', sessionId: 'del_sid_1', outputFormat: 'png' }, delReq);
+    await recordTelemetryEvent({ toolId: 'qr-generator', eventType: 'complete', sessionId: 'keep_sid_1', outputFormat: 'png' }, keepReq);
+
+    await purgeUserTelemetry(uidDelete);
+    const delRemaining = await fetchEvents({ userId: uidDelete }, 'all', 100);
+    const keepRemaining = await fetchEvents({ userId: uidKeep }, 'all', 100);
+    assert.strictEqual(delRemaining.length, 0, 'All events for deleted user must be purged');
+    assert.ok(keepRemaining.length >= 1, 'Other users telemetry must remain intact');
+    await purgeUserTelemetry(uidKeep);
+  });
+
   // Launch isolated server instance
   const serverProc = spawn('node', ['server.js'], {
     cwd: __dirname,
@@ -206,10 +235,48 @@ async function runTests() {
       });
       assert.ok(r2.status === 200 || r2.status === 204, `Expected 200/204, got ${r2.status}`);
 
+      // Additional QR heartbeats + complete + second Compressor heartbeat to test deduping against double-counting
+      await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: sid,
+        toolId: 'qr-generator',
+        eventType: 'complete',
+        mode: 'vault',
+        outputFormat: 'png',
+        sizeBucket: '20KB-50KB',
+        sourceBlog: 'qr-code-security-quishing-and-malicious-redirects.html',
+        activeDeltaSeconds: 3
+      });
+      await httpReq('POST', '/api/telemetry/heartbeat', {}, {
+        sessionId: sid,
+        toolId: 'qr-generator',
+        eventType: 'heartbeat',
+        mode: 'vault',
+        outputFormat: 'png',
+        sizeBucket: '20KB-50KB',
+        sourceBlog: 'qr-code-security-quishing-and-malicious-redirects.html',
+        activeDeltaSeconds: 15
+      });
+      await httpReq('POST', '/api/telemetry/heartbeat', {}, {
+        sessionId: sid,
+        toolId: 'qr-generator',
+        eventType: 'session_end',
+        mode: 'vault',
+        outputFormat: 'png',
+        sizeBucket: '20KB-50KB',
+        activeDeltaSeconds: 2
+      });
+      await httpReq('POST', '/api/telemetry/heartbeat', {}, {
+        sessionId: sid,
+        toolId: 'image-compressor',
+        previousToolId: 'qr-generator',
+        eventType: 'heartbeat',
+        activeDeltaSeconds: 15
+      });
+
       const radar = await httpReq('GET', '/api/admin/live-radar', { Cookie: cookieHeader });
       assert.strictEqual(radar.status, 200);
       const radarJson = JSON.parse(radar.body);
-      assert.ok(radarJson.sessions.some(s => s.sessionId === sid), 'Live radar must detect active session');
+      assert.ok(radarJson.sessions.some(s => s.sessionId === sid && s.toolId === 'image-compressor'), 'Live radar must detect active session');
     });
 
     await asyncCheck('Overview & all 15 per-tool analytics endpoints return 200 with structured metrics', async () => {
@@ -231,6 +298,22 @@ async function runTests() {
       const qrRes = await httpReq('GET', '/api/admin/tools/qr-generator/analytics?range=7d', { Cookie: cookieHeader });
       const qrJson = JSON.parse(qrRes.body);
       assert.ok(qrJson.subFeatures.some(s => s.label === 'payload:upi'), 'QR sub-feature payload:upi must appear');
+      const vaultMode = qrJson.modes.find(m => m.label === 'vault');
+      assert.strictEqual(vaultMode ? vaultMode.count : 0, 1, 'QR mode vault must count once per session (not per heartbeat)');
+      const pngFmt = qrJson.outputFormats.find(f => f.label === 'png');
+      assert.strictEqual(pngFmt ? pngFmt.count : 0, 1, 'PNG format must count only once on complete/download');
+      const sizeBucket = qrJson.sizeBuckets.find(b => b.label === '20KB-50KB');
+      assert.strictEqual(sizeBucket ? sizeBucket.count : 0, 1, 'Size bucket must not double-count heartbeats');
+      const blogHit = qrJson.blogSources.find(b => b.label === 'qr-code-security-quishing-and-malicious-redirects.html');
+      assert.strictEqual(blogHit ? blogHit.count : 0, 1, 'Blog attribution must count once per session');
+      const nextComp = qrJson.nextTools.find(n => n.label === 'Compressor');
+      assert.strictEqual(nextComp ? nextComp.count : 0, 1, 'Next-tool transition must count once per session');
+
+      // Privacy self-service routes require user session
+      const prefUnauth = await httpReq('POST', '/api/user/telemetry-preference', {}, { optOut: true });
+      assert.strictEqual(prefUnauth.status, 401, 'Telemetry preference endpoint requires auth');
+      const delUnauth = await httpReq('POST', '/api/user/delete', {}, {});
+      assert.strictEqual(delUnauth.status, 401, 'Self-service account delete requires auth');
     });
 
     await asyncCheck('Per-tool maintenance policy enforces 503 for guests and CSRF protection on mutation', async () => {
