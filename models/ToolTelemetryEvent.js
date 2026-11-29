@@ -127,6 +127,18 @@ const ToolTelemetryEventSchema = new mongoose.Schema({
     default: '',
     maxlength: 64
   },
+  ipMasked: {
+    type: Boolean,
+    default: false
+  },
+  geo: {
+    city: { type: String, default: '', maxlength: 60 },
+    region: { type: String, default: '', maxlength: 60 },
+    country: { type: String, default: '', maxlength: 60 },
+    countryCode: { type: String, default: '', maxlength: 8 },
+    isp: { type: String, default: '', maxlength: 80 },
+    label: { type: String, default: '', maxlength: 160 }
+  },
   timestamp: {
     type: Date,
     default: Date.now

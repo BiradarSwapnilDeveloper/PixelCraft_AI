@@ -8,7 +8,7 @@ const http = require('http');
 const { spawn } = require('child_process');
 
 const { TOOLS, resolveToolId } = require('./utils/toolRegistry');
-const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents } = require('./utils/telemetryStore');
+const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents, maskIpAddress } = require('./utils/telemetryStore');
 
 const TEST_PORT = 18947;
 const TEST_ADMIN_KEY = 'TestControlRoomSecret_2026!';
@@ -437,6 +437,55 @@ async function runTests() {
       const geoCheck = await httpReq('GET', '/api/admin/geo-lookup?ip=127.0.0.1', { Cookie: cookieHeader });
       assert.strictEqual(geoCheck.status, 200);
       assert.strictEqual(JSON.parse(geoCheck.body).location.city, 'Localhost');
+    });
+
+    await asyncCheck('Privacy-Safe Guest Mode: /24 & /48 IP masking, DNT/GPC suppression, strict consent & 30d TTL', async () => {
+      assert.strictEqual(maskIpAddress('198.51.100.77'), '198.51.100.0/24');
+      assert.strictEqual(maskIpAddress('2001:db8:85a3:1:2:8a2e:370:7334'), '2001:db8:85a3::/48');
+
+      // Server-side Sec-GPC / DNT enforcement skips telemetry storage
+      const gpcRes = await recordTelemetryEvent(
+        { toolId: 'qr-generator', eventType: 'session_start', sessionId: 'gpc_blocked_' + Date.now() },
+        { headers: { 'sec-gpc': '1', 'x-forwarded-for': '198.51.100.88' } }
+      );
+      assert.strictEqual(gpcRes.optedOut, true, 'Sec-GPC: 1 must suppress server telemetry recording');
+
+      // Normal consented guest session without forensicId stores masked /24 IP, transient geo, 30d TTL, and blocks Same-IP account linking
+      const maskedSid = 'masked_guest_' + Date.now();
+      const postMasked = await httpReq('POST', '/api/telemetry/event', {
+        'X-Forwarded-For': '198.51.100.77'
+      }, {
+        sessionId: maskedSid,
+        toolId: 'image-compressor',
+        eventType: 'complete',
+        outputFormat: 'webp',
+        activeDeltaSeconds: 18
+      });
+      assert.strictEqual(postMasked.status, 200);
+
+      const maskedTrace = await httpReq('GET', `/api/admin/guests/trace?sessionId=${encodeURIComponent(maskedSid)}`, { Cookie: cookieHeader });
+      assert.strictEqual(maskedTrace.status, 200);
+      const maskedJson = JSON.parse(maskedTrace.body);
+      assert.strictEqual(maskedJson.summary.ipAddress, '198.51.100.0/24', 'Normal guest IP must be stored as /24 masked subnet');
+      assert.strictEqual(maskedJson.summary.ipMasked, true, 'Normal guest session must set ipMasked=true');
+      assert.strictEqual(maskedJson.summary.correlationRestricted, true, 'Same-IP account correlation must be restricted for normal guests');
+      assert.strictEqual(maskedJson.sameIpUsers.length, 0, 'Normal guests must never cross-link signed-in accounts');
+      assert.ok(maskedJson.summary.location && maskedJson.summary.location.city === 'Test Network', 'Masked guest must still retain transient Geo metadata');
+
+      const directRec = await recordTelemetryEvent(
+        { toolId: 'qr-generator', eventType: 'complete', sessionId: 'ttl_check_' + Date.now() },
+        { headers: { 'x-forwarded-for': '198.51.100.55' } }
+      );
+      assert.strictEqual(directRec.ok, true);
+      const storedMasked = await fetchEvents({ toolId: 'qr-generator' }, 'all', 20);
+      const ttlMatch = storedMasked.find(e => e.ipAddress === '198.51.100.0/24' && e.expiresAt);
+      assert.ok(ttlMatch, 'Normal guest event must persist masked subnet & expiresAt');
+      const ttlDays = (new Date(ttlMatch.expiresAt).getTime() - new Date(ttlMatch.timestamp).getTime()) / 86400000;
+      assert.ok(ttlDays >= 29 && ttlDays <= 31, `Expected 30-day guest TTL, got ${ttlDays.toFixed(1)}d`);
+
+      // Client JS enforces strict opt-in consent and browser DNT/GPC signals before guest tracking
+      const utilsJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'utils.js'), 'utf8');
+      assert.ok(utilsJs.includes('hasExplicitConsent') && utilsJs.includes('hasPrivacyBrowserSignal'), 'Client telemetry must enforce opt-in consent and DNT/GPC');
     });
 
   } finally {

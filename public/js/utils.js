@@ -411,6 +411,9 @@ function updateAuthUI(data) {
 
   window.__pcIsAuthenticated = isAuthenticated;
   window.__pcAuthTelemetryOptOut = !!(isAuthenticated && user && user.telemetryOptOut);
+  if (isAuthenticated && !window.__pcAuthTelemetryOptOut && window.PixelCraftTelemetry && typeof window.PixelCraftTelemetry.startIfAllowed === 'function') {
+    window.PixelCraftTelemetry.startIfAllowed();
+  }
   const drawerOptToggle = document.getElementById('settings-telemetry-optout');
   if (drawerOptToggle) {
     try {
@@ -1006,7 +1009,7 @@ window.PixelCraftAnalytics = (function() {
         };
         trackEvent('tool_cta_clicked', payload);
         try {
-          if (safeSource && safeType.indexOf('blog') !== -1 && (!window.PixelCraftTelemetry || window.PixelCraftTelemetry.isAllowed())) {
+          if (safeSource && safeType.indexOf('blog') !== -1 && window.PixelCraftTelemetry && window.PixelCraftTelemetry.isAllowed()) {
             sessionStorage.setItem('pc_source_blog', safeSource);
           }
         } catch (se) {}
@@ -1116,13 +1119,35 @@ window.PixelCraftTelemetry = (function() {
   var currentToolId = currentFile ? currentFile.replace('.html', '') : '';
   var currentToolName = currentFile ? TOOL_NAME_MAP[currentFile].name : '';
 
+  function hasPrivacyBrowserSignal() {
+    try {
+      if (navigator.globalPrivacyControl === true) return true;
+      if (String(navigator.doNotTrack || window.doNotTrack || '').trim() === '1') return true;
+    } catch (e) {}
+    return false;
+  }
+
+  function hasExplicitConsent() {
+    try {
+      var consent = localStorage.getItem('cookieConsent');
+      var legacy = localStorage.getItem('pc_consent_v1');
+      return consent === 'accepted' || legacy === 'true';
+    } catch (e) {
+      return false;
+    }
+  }
+
   function isTelemetryAllowed() {
+    if (hasPrivacyBrowserSignal()) return false;
     try {
       if (localStorage.getItem('cookieConsent') === 'rejected') return false;
       if (localStorage.getItem('pc_consent_v1') === 'false') return false;
       if (localStorage.getItem('pc_telemetry_optout') === 'true') return false;
     } catch (e) {}
     if (typeof window !== 'undefined' && window.__pcAuthTelemetryOptOut === true) return false;
+    if (!(typeof window !== 'undefined' && window.__pcIsAuthenticated === true) && !hasExplicitConsent()) {
+      return false;
+    }
     return true;
   }
 
@@ -1140,12 +1165,33 @@ window.PixelCraftTelemetry = (function() {
     }
   }
 
+  var sessionStarted = false;
+
+  function hydrateNavigationContext() {
+    try {
+      if (!isTelemetryAllowed()) return;
+      if (!sessionId) sessionId = ensureSessionId();
+      if (!previousToolId) previousToolId = sessionStorage.getItem('pc_prev_tool_id') || '';
+      if (!sourceBlog) {
+        sourceBlog = sessionStorage.getItem('pc_source_blog') || '';
+        if (!sourceBlog && document.referrer && document.referrer.indexOf('/blog/') !== -1) {
+          sourceBlog = document.referrer.split('/blog/').pop().split(/[?#]/)[0] || '';
+        }
+      }
+      if (currentToolId) {
+        sessionStorage.setItem('pc_prev_tool_id', currentToolId);
+        if (sourceBlog) sessionStorage.removeItem('pc_source_blog');
+      }
+    } catch (e) {}
+  }
+
   function clearLocalState() {
     pendingActiveSec = 0;
     pendingIdleSec = 0;
     previousToolId = '';
     sourceBlog = '';
     sessionId = '';
+    sessionStarted = false;
     try {
       sessionStorage.removeItem('pc_telemetry_sid');
       sessionStorage.removeItem('pc_prev_tool_id');
@@ -1191,19 +1237,7 @@ window.PixelCraftTelemetry = (function() {
   var previousToolId = '';
   var sourceBlog = '';
 
-  try {
-    if (isTelemetryAllowed()) {
-      previousToolId = sessionStorage.getItem('pc_prev_tool_id') || '';
-      sourceBlog = sessionStorage.getItem('pc_source_blog') || '';
-      if (!sourceBlog && document.referrer && document.referrer.indexOf('/blog/') !== -1) {
-        sourceBlog = document.referrer.split('/blog/').pop().split(/[?#]/)[0] || '';
-      }
-      if (currentToolId) {
-        sessionStorage.setItem('pc_prev_tool_id', currentToolId);
-        if (sourceBlog) sessionStorage.removeItem('pc_source_blog');
-      }
-    }
-  } catch (e) {}
+  hydrateNavigationContext();
 
   function postPayload(endpoint, bodyObj, useBeacon) {
     if (!navigator.onLine || !isTelemetryAllowed()) return;
@@ -1288,6 +1322,14 @@ window.PixelCraftTelemetry = (function() {
     return String(val).replace(/^image\//, '').toLowerCase();
   }
 
+  function startIfAllowed() {
+    if (!currentToolId || sessionStarted || !isTelemetryAllowed()) return;
+    hydrateNavigationContext();
+    if (!ensureSessionId()) return;
+    sessionStarted = true;
+    sendEvent('session_start');
+  }
+
   if (currentToolId) {
     ['mousemove', 'keydown', 'click', 'scroll', 'input', 'change', 'touchstart'].forEach(function(evName) {
       window.addEventListener(evName, function() {
@@ -1310,11 +1352,11 @@ window.PixelCraftTelemetry = (function() {
       }
     }, 15000);
 
-    document.addEventListener('DOMContentLoaded', function() {
-      sendEvent('session_start');
-    });
+    document.addEventListener('DOMContentLoaded', startIfAllowed);
+    window.addEventListener('pc:consent-accepted', startIfAllowed);
 
     window.addEventListener('pagehide', function() {
+      if (!sessionStarted || !isTelemetryAllowed()) return;
       sendEvent('session_end', null, true);
     });
 
@@ -1525,6 +1567,7 @@ window.PixelCraftTelemetry = (function() {
     toolId: currentToolId,
     toolName: currentToolName,
     isAllowed: isTelemetryAllowed,
+    startIfAllowed: startIfAllowed,
     clearLocalState: clearLocalState,
     sendEvent: sendEvent,
     trackFeature: trackFeature,

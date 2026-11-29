@@ -30,6 +30,8 @@ const recentAnomalies = [];
 const ipGeoCache = new Map();
 const ipGeoInFlight = new Map();
 const IP_GEO_TTL_MS = 6 * 3600000;
+const GUEST_TELEMETRY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const SECURITY_TELEMETRY_TTL_MS = 180 * 24 * 60 * 60 * 1000;
 let fallbackEventsCache = null;
 let fallbackConfigCache = null;
 let fallbackAuditsCache = null;
@@ -102,17 +104,72 @@ function extractClientIp(req) {
   }
 }
 
+function expandIpv6Groups(ip) {
+  const clean = cleanStr(ip, 64).split('%')[0];
+  if (!clean) return null;
+  const halves = clean.split('::');
+  if (halves.length > 2) return null;
+  const left = halves[0] ? halves[0].split(':').filter(Boolean) : [];
+  const right = halves[1] ? halves[1].split(':').filter(Boolean) : [];
+  const missing = 8 - (left.length + right.length);
+  if (missing < 0) return null;
+  const zeros = Array(halves.length === 2 ? missing : 0).fill('0');
+  return [...left, ...zeros, ...right].map(g => g.padStart(4, '0').toLowerCase()).slice(0, 8);
+}
+
+function maskIpAddress(rawIp) {
+  const clean = cleanStr(rawIp, 64).replace(/^::ffff:/i, '');
+  if (!clean) return '';
+  if (/\/(24|48)$/.test(clean)) return clean;
+  if (net.isIPv4(clean)) {
+    const parts = clean.split('.');
+    return parts.length === 4 ? `${parts[0]}.${parts[1]}.${parts[2]}.0/24` : '';
+  }
+  if (net.isIPv6(clean)) {
+    const groups = expandIpv6Groups(clean);
+    if (!groups || groups.length < 3) return '::/48';
+    const prefix = groups.slice(0, 3).map(g => g.replace(/^0+/, '') || '0').join(':');
+    return prefix === '0:0:0' ? '::/48' : `${prefix}::/48`;
+  }
+  return '';
+}
+
+function isPrivacySignalBlocked(req) {
+  if (!req || !req.headers) return false;
+  const gpc = String(req.headers['sec-gpc'] || '').trim();
+  const dnt = String(req.headers['dnt'] || '').trim();
+  return gpc === '1' || dnt === '1';
+}
+
+function pickCompactGeo(geo) {
+  if (!geo || typeof geo !== 'object') {
+    return { city: '', region: '', country: '', countryCode: '', isp: '', label: '' };
+  }
+  return {
+    city: cleanStr(geo.city, 60),
+    region: cleanStr(geo.region, 60),
+    country: cleanStr(geo.country, 60),
+    countryCode: cleanStr(geo.countryCode, 8).toUpperCase(),
+    isp: cleanStr(geo.isp, 80),
+    label: cleanStr(geo.label, 160)
+  };
+}
+
 function classifyLocalOrTestIp(rawIp) {
-  const cleanIp = cleanStr(rawIp, 64).replace(/^::ffff:/i, '');
-  if (!cleanIp || !net.isIP(cleanIp)) {
+  const origIp = cleanStr(rawIp, 64).replace(/^::ffff:/i, '');
+  const isMaskedCidr = /\/(24|48)$/.test(origIp);
+  const baseIp = origIp.replace(/\/(24|48)$/, '');
+  if (!baseIp || (!isMaskedCidr && !net.isIP(baseIp))) {
     return {
       resolved: true,
-      geo: { ip: cleanIp, city: '', region: '', country: '', countryCode: '', isp: '', label: 'Unknown Location', isPrivate: false }
+      geo: { ip: origIp, city: '', region: '', country: '', countryCode: '', isp: '', label: 'Unknown Location', isPrivate: false, masked: isMaskedCidr }
     };
   }
-  const lower = cleanIp.toLowerCase();
+  const lower = baseIp.toLowerCase();
   if (
     lower === '::1' ||
+    lower === '::' ||
+    lower === '0:0:0::' ||
     lower === '127.0.0.1' ||
     lower.startsWith('127.') ||
     lower.startsWith('10.') ||
@@ -126,14 +183,15 @@ function classifyLocalOrTestIp(rawIp) {
     return {
       resolved: true,
       geo: {
-        ip: cleanIp,
+        ip: origIp,
         city: 'Localhost',
         region: 'Private LAN',
         country: 'Local Network',
         countryCode: 'LOCAL',
         isp: 'Loopback / Private Network',
         label: 'Localhost / Private Network',
-        isPrivate: true
+        isPrivate: true,
+        masked: isMaskedCidr
       }
     };
   }
@@ -141,18 +199,35 @@ function classifyLocalOrTestIp(rawIp) {
     return {
       resolved: true,
       geo: {
-        ip: cleanIp,
+        ip: origIp,
         city: 'Test Network',
         region: 'RFC 5737 Lab',
         country: 'Reserved Test Range',
         countryCode: 'TEST',
         isp: 'Documentation / Lab Block',
         label: 'Test Lab Network (RFC 5737)',
-        isPrivate: true
+        isPrivate: true,
+        masked: isMaskedCidr
       }
     };
   }
-  return { resolved: false, cleanIp };
+  if (isMaskedCidr) {
+    return {
+      resolved: true,
+      geo: {
+        ip: origIp,
+        city: '',
+        region: '',
+        country: '',
+        countryCode: '',
+        isp: '',
+        label: 'Masked Subnet',
+        isPrivate: false,
+        masked: true
+      }
+    };
+  }
+  return { resolved: false, cleanIp: baseIp };
 }
 
 async function resolveIpGeo(rawIp) {
@@ -263,12 +338,16 @@ function sanitizeTelemetryInput(raw = {}, req = null) {
   const prevResolved = safe.previousToolId ? resolveToolId(safe.previousToolId) : '';
   const sourceBlog = cleanStr(safe.sourceBlog, 120).replace(/[^a-zA-Z0-9._/-]/g, '');
   const forensicId = cleanStr(safe.forensicId, 120).replace(/[^a-zA-Z0-9._:-]/g, '');
-  const ipAddress = cleanStr(safe.ipAddress || extractClientIp(req), 64);
+  const rawIp = cleanStr(safe.ipAddress || extractClientIp(req), 64);
 
   const isAuth = !!(req && req.isAuthenticated && req.isAuthenticated() && req.user);
   const userId = isAuth ? req.user._id : null;
+  const isSecurityContext = !!(isAuth || forensicId);
+  const ipMasked = Boolean(rawIp && !isSecurityContext);
+  const ipAddress = ipMasked ? (maskIpAddress(rawIp) || '') : rawIp;
+  const geo = pickCompactGeo(safe.geo);
 
-  return {
+  const out = {
     sessionId,
     isAuthenticated: isAuth,
     userId,
@@ -284,6 +363,8 @@ function sanitizeTelemetryInput(raw = {}, req = null) {
     sizeBucket: cleanStr(safe.sizeBucket, 32),
     forensicId,
     ipAddress,
+    ipMasked,
+    geo,
     activeDeltaSeconds,
     idleDeltaSeconds,
     latencyMs,
@@ -299,15 +380,24 @@ function sanitizeTelemetryInput(raw = {}, req = null) {
     isIdle: !!safe.isIdle,
     timestamp: now
   };
+  Object.defineProperty(out, '_rawIp', { value: rawIp, enumerable: false, configurable: true });
+  return out;
 }
 
 // --- Fallback Load/Save Helpers ---
 function loadFallbackEvents() {
-  if (fallbackEventsCache) return fallbackEventsCache;
+  if (fallbackEventsCache) {
+    const nowMs = Date.now();
+    fallbackEventsCache = fallbackEventsCache.filter(ev => !ev.expiresAt || new Date(ev.expiresAt).getTime() > nowMs);
+    return fallbackEventsCache;
+  }
   try {
     if (fs.existsSync(TELEMETRY_FALLBACK_PATH)) {
       const parsed = JSON.parse(fs.readFileSync(TELEMETRY_FALLBACK_PATH, 'utf8'));
-      fallbackEventsCache = Array.isArray(parsed) ? parsed : [];
+      const nowMs = Date.now();
+      fallbackEventsCache = Array.isArray(parsed)
+        ? parsed.filter(ev => !ev.expiresAt || new Date(ev.expiresAt).getTime() > nowMs)
+        : [];
     } else {
       fallbackEventsCache = [];
     }
@@ -548,6 +638,8 @@ function updateLiveRadar(evt) {
         os: evt.os,
         viewport: evt.viewport,
         ipAddress: evt.ipAddress || '',
+        ipMasked: !!evt.ipMasked,
+        location: evt.geo && evt.geo.label ? Object.assign({ ip: evt.ipAddress || '', masked: !!evt.ipMasked }, evt.geo) : null,
         sourceBlog: evt.sourceBlog || '',
         previousToolId: evt.previousToolId || '',
         startedAt: nowMs,
@@ -559,7 +651,15 @@ function updateLiveRadar(evt) {
   if (evt.userId) base.userId = String(evt.userId);
   if (evt.userEmail) base.userEmail = evt.userEmail;
   if (evt.userName) base.userName = evt.userName;
-  if (evt.ipAddress) base.ipAddress = evt.ipAddress;
+  if (evt.ipAddress) {
+    if (!evt.ipMasked || !base.ipAddress || base.ipMasked) {
+      base.ipAddress = evt.ipAddress;
+      base.ipMasked = !!evt.ipMasked;
+    }
+  }
+  if (evt.geo && evt.geo.label) {
+    base.location = Object.assign({ ip: base.ipAddress || '', masked: !!base.ipMasked }, evt.geo);
+  }
   base.priorityTrace = evt.priorityTrace || base.priorityTrace;
   if (evt.subFeature) base.subFeature = evt.subFeature;
   if (evt.mode) base.mode = evt.mode;
@@ -622,6 +722,12 @@ function checkAnomalies(evt, cfg, sendTelegramAlert) {
 
 // --- Main Telemetry Recorder ---
 async function recordTelemetryEvent(rawBody, req, options = {}) {
+  if (isPrivacySignalBlocked(req)) {
+    const optOutSid = rawBody && rawBody.sessionId ? cleanStr(rawBody.sessionId, 80) : '';
+    if (optOutSid) liveToolSessions.delete(optOutSid);
+    return { ok: true, optedOut: true, reason: 'privacy_signal' };
+  }
+
   if (req && req.isAuthenticated && req.isAuthenticated() && req.user && req.user.telemetryOptOut) {
     const optOutSid = rawBody && rawBody.sessionId ? cleanStr(rawBody.sessionId, 80) : '';
     if (optOutSid) liveToolSessions.delete(optOutSid);
@@ -631,7 +737,21 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
   const evt = sanitizeTelemetryInput(rawBody, req);
   if (!evt) return { ok: false, error: 'Invalid or unknown toolId' };
 
+  const rawIpForGeo = evt._rawIp || (!evt.ipMasked ? evt.ipAddress : '');
+  if (rawIpForGeo && !evt.geo?.label) {
+    try {
+      const geoRes = await Promise.race([
+        resolveIpGeo(rawIpForGeo),
+        new Promise(resolve => setTimeout(() => resolve(null), 1200))
+      ]);
+      if (geoRes) evt.geo = pickCompactGeo(geoRes);
+    } catch (e) { }
+  }
+
   updateLiveRadar(evt);
+
+  const ttlMs = (evt.isAuthenticated || evt.forensicId) ? SECURITY_TELEMETRY_TTL_MS : GUEST_TELEMETRY_TTL_MS;
+  const expiresAt = new Date(Date.now() + ttlMs);
 
   const dbDoc = {
     sessionId: evt.sessionId,
@@ -658,7 +778,10 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
     viewport: evt.viewport,
     forensicId: evt.forensicId || '',
     ipAddress: evt.ipAddress || '',
-    timestamp: evt.timestamp
+    ipMasked: !!evt.ipMasked,
+    geo: evt.geo || pickCompactGeo(null),
+    timestamp: evt.timestamp,
+    expiresAt
   };
 
   if (isDbConnected()) {
@@ -900,6 +1023,8 @@ function summarizeSessionGroups(events) {
         browser: ev.browser || 'Unknown',
         os: ev.os || 'Unknown',
         ipAddress: ev.ipAddress || '',
+        ipMasked: !!ev.ipMasked,
+        geo: pickCompactGeo(ev.geo),
         sourceBlog: ev.sourceBlog || '',
         previousToolId: ev.previousToolId || ''
       };
@@ -913,7 +1038,13 @@ function summarizeSessionGroups(events) {
     if (ev.mode) s.modes.add(ev.mode);
     if (ev.outputFormat) s.outputFormats.add(ev.outputFormat);
     if (ev.forensicId) s.forensicIds.add(ev.forensicId);
-    if (ev.ipAddress && !s.ipAddress) s.ipAddress = ev.ipAddress;
+    if (ev.ipAddress && (!s.ipAddress || (s.ipMasked && !ev.ipMasked))) {
+      s.ipAddress = ev.ipAddress;
+      s.ipMasked = !!ev.ipMasked;
+    }
+    if (ev.geo && (ev.geo.label || ev.geo.city || ev.geo.country) && !s.geo.label) {
+      s.geo = pickCompactGeo(ev.geo);
+    }
     if (ev.eventType === 'complete') s.completions++;
     if (ev.eventType === 'download') s.downloads++;
     if (ev.eventType === 'error') s.errors++;
@@ -927,6 +1058,24 @@ function summarizeSessionGroups(events) {
     forensicIds: Array.from(s.forensicIds),
     totalSeconds: s.activeSeconds + s.idleSeconds
   }));
+}
+
+function resolveSessionLocation(s, geoMap) {
+  if (s && s.geo && (s.geo.label || s.geo.city || s.geo.country)) {
+    return {
+      ip: s.ipAddress || '',
+      city: s.geo.city || '',
+      region: s.geo.region || '',
+      country: s.geo.country || '',
+      countryCode: s.geo.countryCode || '',
+      isp: s.geo.isp || '',
+      label: s.geo.label || [s.geo.city, s.geo.region, s.geo.country].filter(Boolean).join(', '),
+      isPrivate: !!(s.ipAddress && classifyLocalOrTestIp(s.ipAddress).geo?.isPrivate),
+      masked: !!s.ipMasked
+    };
+  }
+  const mapped = s && s.ipAddress && geoMap ? (geoMap.get(s.ipAddress) || null) : null;
+  return mapped ? Object.assign({}, mapped, { masked: !!(s && s.ipMasked) || !!mapped.masked }) : null;
 }
 
 function topCounts(mapObj, limit = 15) {
@@ -1111,7 +1260,7 @@ async function computeOverviewAnalytics(range = '7d') {
   });
 
   const geoMap = await buildGeoMap([
-    ...sessions.slice(0, 35).map(s => s.ipAddress),
+    ...sessions.slice(0, 35).filter(s => !s.geo?.label).map(s => s.ipAddress),
     ...users.slice(0, 20).map(u => u.lastIp)
   ]);
 
@@ -1129,7 +1278,8 @@ async function computeOverviewAnalytics(range = '7d') {
         toolName: s.toolName,
         activeSeconds: s.activeSeconds,
         ipAddress: effIp,
-        location: geoMap.get(effIp) || null,
+        ipMasked: !!s.ipMasked,
+        location: resolveSessionLocation({ ...s, ipAddress: effIp }, geoMap),
         subFeatures: s.subFeatures.slice(0, 4),
         endedAt: s.endedAt
       };
@@ -1149,7 +1299,8 @@ async function computeOverviewAnalytics(range = '7d') {
       downloads: s.downloads,
       errors: s.errors,
       ipAddress: s.ipAddress || '',
-      location: geoMap.get(s.ipAddress || '') || null,
+      ipMasked: !!s.ipMasked,
+      location: resolveSessionLocation(s, geoMap),
       forensicIds: s.forensicIds || [],
       subFeatures: (s.subFeatures || []).slice(0, 5),
       deviceType: s.deviceType,
@@ -1317,14 +1468,14 @@ async function computeToolAnalytics(toolId, range = '7d') {
     };
   }).sort((a, b) => b.activeSeconds - a.activeSeconds || b.runs - a.runs).slice(0, 25);
 
-  const recentIpGeoMap = await buildGeoMap(sessions.slice(0, 40).map(s => s.ipAddress));
+  const recentIpGeoMap = await buildGeoMap(sessions.slice(0, 40).filter(s => !s.geo?.label).map(s => s.ipAddress));
   const recentSessions = sessions.slice(0, 40).map(s => {
     const u = s.userId ? usersById.get(s.userId) : null;
     return {
       ...s,
       userName: u ? u.name : (s.isAuthenticated ? 'Signed-In User' : 'Guest Visitor'),
       userEmail: u ? u.email : 'Anonymous',
-      location: s.ipAddress ? (recentIpGeoMap.get(s.ipAddress) || null) : null
+      location: resolveSessionLocation(s, recentIpGeoMap)
     };
   });
 
@@ -1754,8 +1905,14 @@ async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
     .sort((a, b) => new Date(b.endedAt) - new Date(a.endedAt))
     .slice(0, 20);
 
+  const isForensicContext = forensicSet.size > 0;
+  const isMaskedSession = toolBreakdown.length > 0
+    ? toolBreakdown.every(t => !!t.ipMasked) && !isForensicContext
+    : /\/(24|48)$/.test(effectiveIp);
+
+  // Security Privacy Boundary: cross-linking anonymous guest IPs to registered accounts is strictly restricted to unmasked forensic investigations
   let sameIpUsers = [];
-  if (effectiveIp && isDbConnected()) {
+  if (effectiveIp && isForensicContext && !isMaskedSession && isDbConnected()) {
     try {
       sameIpUsers = await User.find({
         $or: [{ lastIp: effectiveIp }, { 'toolUsageHistory.ipAddress': effectiveIp }]
@@ -1763,12 +1920,17 @@ async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
     } catch (e) { }
   }
 
-  const effectiveLocation = effectiveIp ? await resolveIpGeo(effectiveIp) : null;
+  const storedGeoEv = sortedAsc.find(e => e.geo && (e.geo.label || e.geo.city || e.geo.country));
+  const effectiveLocation = storedGeoEv
+    ? resolveSessionLocation({ ipAddress: effectiveIp, ipMasked: isMaskedSession, geo: storedGeoEv.geo }, null)
+    : (effectiveIp ? await resolveIpGeo(effectiveIp) : null);
 
   return {
     summary: {
       sessionId: sid || firstEv.sessionId || '',
       ipAddress: effectiveIp,
+      ipMasked: isMaskedSession,
+      correlationRestricted: !isForensicContext || isMaskedSession,
       location: effectiveLocation,
       firstSeen: firstEv.timestamp || null,
       lastSeen: lastEv.timestamp || null,
@@ -1800,6 +1962,8 @@ module.exports = {
   BY_ID,
   resolveToolId,
   extractClientIp,
+  maskIpAddress,
+  isPrivacySignalBlocked,
   resolveIpGeo,
   buildGeoMap,
   sanitizeTelemetryInput,

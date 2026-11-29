@@ -366,6 +366,9 @@
       sessionStorage.setItem('tc_accepted', 'true');
       closeBanner();
       loadTracking();
+      try {
+        window.dispatchEvent(new CustomEvent('pc:consent-accepted'));
+      } catch (e) {}
       if (typeof showToast === 'function') {
         showToast('Cookie preferences updated: All cookies accepted.', 'success');
       }

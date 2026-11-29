@@ -339,16 +339,15 @@
  </ul>
  <p><em>Legal Basis under GDPR Article 6(1)(b):</em> Performance of a contract (providing requested account services and persistent user preferences).</p>
 
- <h3>4.2 Connection Telemetry &amp; Cyber Threat Intelligence</h3>
- <p>In accordance with global cybersecurity best practices and mandatory statutory directives (specifically <strong>CERT-In Direction 2(iv)</strong> under Section 70B of the Information Technology Act, 2000), our web servers automatically log standard network telemetry when requests hit our endpoints:</p>
+ <h3>4.2 Connection Telemetry, Masked Geo Analytics &amp; Cyber Threat Intelligence</h3>
+ <p>PixelCraft AI strictly separates mandatory cybersecurity logging from optional product telemetry:</p>
  <ul>
- <li><strong>IP Address &amp; Approximate Geographic Location:</strong> Client IP address, reverse-DNS hostname, country, and city (derived via local MaxMind GeoLite databases).</li>
- <li><strong>Device &amp; User Agent Data:</strong> Operating system, browser family, browser version, and device type (Desktop, Mobile, Tablet).</li>
- <li><strong>Request Timestamps &amp; HTTP Method:</strong> Exact timestamp of request, HTTP method (GET, POST), path requested, response status code, and payload byte size.</li>
- <li><strong>Session Identifiers:</strong> Randomly generated, cryptographically signed session IDs (<span style="font-family: monospace;">connect.sid</span>).</li>
- <li><strong>Honeypot Activations &amp; Trap Logs:</strong> Interaction attempts targeting hidden trap endpoints, unauthorized admin routes, SQL injection strings, or automated vulnerability scanners are recorded with full request headers, IP address, and payload parameters for defensive threat isolation.</li>
+ <li><strong>Security, Account &amp; Forensic IP Logs (180-Day Statutory Window):</strong> In accordance with global cybersecurity best practices and statutory directives (specifically <strong>CERT-In Direction 2(iv)</strong> under Section 70B of the Information Technology Act, 2000), firewall/honeypot intrusion logs, authenticated Google OAuth account sessions (<span style="font-family: monospace;">connect.sid</span>), and cryptographic watermark forensic provenance events record client IP addresses and request headers to prevent unauthorized access, fraud, and cyberattacks.</li>
+ <li><strong>Opt-In Non-Content Tool Analytics (30-Day Window, Masked Subnet):</strong> Non-authenticated guest usage telemetry is disabled by default until you explicitly accept analytics via our cookie consent banner, and is automatically suppressed whenever your browser sends a <strong>Global Privacy Control (GPC)</strong> or <strong>Do Not Track (DNT)</strong> signal or when paused in Settings. When consented, client IPs are masked to <strong>/24 (IPv4)</strong> or <strong>/48 (IPv6)</strong> subnets before storage; approximate city, state/region, country, and ISP metadata are resolved transiently via cached geolocation lookup (<span style="font-family: monospace;">ipwho.is</span> / <span style="font-family: monospace;">ip-api.com</span>) or reverse-proxy headers and the exact raw guest IP is discarded immediately. Routine guest sessions are never cross-linked to registered email accounts.</li>
+ <li><strong>Device &amp; Browser Metadata:</strong> High-level browser family, OS family, and device form factor (Desktop, Mobile, Tablet) — zero uploaded files, filenames, QR secrets, or scanned URLs are ever written to telemetry logs.</li>
+ <li><strong>Honeypot Activations &amp; Trap Logs:</strong> Interaction attempts targeting hidden trap endpoints, unauthorized admin routes, SQL injection strings, or automated vulnerability scanners are recorded with full request headers, IP address, and sanitized parameters for defensive threat isolation.</li>
  </ul>
- <p><em>Legal Basis under GDPR Article 6(1)(f) and Statutory Mandate:</em> Legitimate interests in defending server infrastructure against cyberattacks, mitigating DoS attacks, preventing fraud, and fulfilling statutory cybersecurity compliance mandates under applicable cybercrime legislation.</p>
+ <p><em>Legal Basis:</em> Consented usage telemetry operates strictly under <strong>GDPR Article 6(1)(a) Consent</strong>; security, honeypot, and forensic provenance logs operate under <strong>GDPR Article 6(1)(f) Legitimate Interests</strong> (infrastructure defense and fraud/abuse prevention) and applicable statutory compliance.</p>
 
  <h2>5. Strict Data Retention &amp; Automated Lifecycle Purging</h2>
  <p>We maintain an evidence-based, purpose-limited data retention schedule across all platform operations. PixelCraft AI does not practice indefinite data warehousing:</p>
@@ -356,8 +355,9 @@
  <li><strong>Temporary Shared PDF Documents:</strong> Stored on isolated server disk for exactly <strong>24 hours</strong> from the instant of upload. An automated cron daemon executes every 60 minutes to permanently unlink and shred expired PDF documents. Documents are never inserted into MongoDB.</li>
  <li><strong>Volatile Memory Buffers:</strong> All temporary memory allocations for Forensic Sanitizer, Libvips image buffers, and audio transcoding chunks are atomically freed within milliseconds of request completion.</li>
  <li><strong>Active Login Sessions:</strong> User authentication sessions are maintained for a rolling period of <strong>30 days</strong> from your last active request. Logging out immediately destroys the server-side session document in MongoDB and invalidates the browser session cookie.</li>
- <li><strong>Cybersecurity Threat &amp; Honeypot Logs:</strong> In strict alignment with Indian cybersecurity regulations (<strong>CERT-In Direction 2(iv)</strong>), server access logs, firewall telemetry, and honeypot intrusion records are retained securely for a rolling window of <strong>180 days</strong>. After 180 days, records are automatically purged via MongoDB Time-To-Live (TTL) indexes, unless subject to an active legal preservation hold issued by an authorized court or statutory body.</li>
- <li><strong>Account Erasure:</strong> When a user deletes their account or requests permanent erasure under GDPR or DPDPA, their profile record, login history, and personal references are permanently wiped from production databases within 72 hours.</li>
+ <li><strong>Consented Guest Usage Telemetry (Masked IP):</strong> Non-authenticated, opt-in feature metrics store only masked <span style="font-family: monospace;">/24</span> (<span style="font-family: monospace;">/48</span>) subnets and approximate Geo, and auto-expire via MongoDB TTL after <strong>30 days</strong>.</li>
+ <li><strong>Cybersecurity Threat, Forensic Provenance &amp; Honeypot Logs:</strong> In strict alignment with Indian cybersecurity regulations (<strong>CERT-In Direction 2(iv)</strong>), firewall telemetry, forensic attribution records, and honeypot intrusion records are retained securely for a rolling window of <strong>180 days</strong>. After 180 days, records are automatically purged via MongoDB Time-To-Live (TTL) indexes, unless subject to an active legal preservation hold issued by an authorized court or statutory body.</li>
+ <li><strong>Account Erasure:</strong> When a user deletes their account or requests permanent erasure under GDPR or DPDPA, their profile record, login history, associated telemetry events, and personal references are permanently wiped from production databases.</li>
  </ul>
 
  <h2>6. Cookies, LocalStorage &amp; Tracking Technologies</h2>
@@ -368,9 +368,11 @@
  <li><strong>connect.sid:</strong> An encrypted, HttpOnly, SameSite=Lax session identifier used to maintain authenticated user sessions. Lifetime: <strong>30 days (rolling window)</strong>. This cookie contains zero plaintext personal information.</li>
  </ul>
 
- <h3>6.2 Local Browser Storage (LocalStorage)</h3>
+ <h3>6.2 Local Browser Storage (LocalStorage &amp; SessionStorage)</h3>
  <ul>
  <li><strong>cookieConsent / pc_consent_v1:</strong> Stores your explicit cookie preferences (Accepted, Rejected, or Custom). Lifetime: Persistent on your local device until browser storage is cleared.</li>
+ <li><strong>pc_telemetry_optout:</strong> Local browser toggle storing your explicit pause preference for non-content activity telemetry.</li>
+ <li><strong>pc_telemetry_sid:</strong> Ephemeral random session tag stored in <span style="font-family: monospace;">sessionStorage</span> strictly <em>after</em> consent opt-in or login; never reads files or content and clears immediately upon tab close, consent rejection, or telemetry pause.</li>
  <li><strong>theme:</strong> Stores your visual UI preference (<span style="font-family: monospace;">light</span> or <span style="font-family: monospace;">dark</span> mode). Stored locally in your browser only.</li>
  <li><strong>pc_privacy_notice_seen:</strong> Records whether you have acknowledged dismissible informational privacy badges.</li>
  </ul>

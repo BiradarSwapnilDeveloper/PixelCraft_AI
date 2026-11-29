@@ -365,14 +365,14 @@
         <div style="margin-top:18px;" class="grid-2">
           <div class="panel">
             <div class="panel-head">
-              <h3 class="panel-title">🕵️ Recent Guest Activity (Traceable)</h3>
-              <button type="button" class="btn btn-ghost" id="ov-open-guests-btn" style="padding:4px 10px; font-size:11px;">Open IP/Guest Tracer →</button>
+              <h3 class="panel-title">🛡️ Recent Guest Activity (Consent + Masked IP)</h3>
+              <button type="button" class="btn btn-ghost" id="ov-open-guests-btn" style="padding:4px 10px; font-size:11px;">Open Privacy-Safe Geo Tracer →</button>
             </div>
             ${(data.recentGuestActivity && data.recentGuestActivity.length > 0) ? data.recentGuestActivity.slice(0, 8).map(g => `
               <div class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}" style="cursor:pointer; display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12.5px;">
                 <div>
                   <strong style="color:#fbbf24;">Guest • ${esc(g.toolName)}</strong>
-                  <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(g.ipAddress || 'IP unknown')}${fmtLoc(g.location) ? ` • 📍 ${esc(fmtLoc(g.location))}` : ''}</div>
+                  <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(g.ipAddress || 'IP unknown')}${g.ipMasked ? ' (Masked)' : ''}${fmtLoc(g.location) ? ` • 📍 ${esc(fmtLoc(g.location))}` : ''}</div>
                 </div>
                 <div class="mono" style="text-align:right; font-size:11px; color:var(--text-muted);">
                   <div style="color:#34d399;">${fmtDur(g.activeSeconds)}</div>
@@ -525,7 +525,7 @@
       <tr class="clickable" ${s.userId ? `data-live-user="${esc(s.userId)}"` : `data-live-guest-sid="${esc(s.sessionId)}" data-live-guest-ip="${esc(s.ipAddress || '')}"`}>
         <td>
           <strong style="color:${s.priorityTrace ? 'var(--warning)' : '#fff'}">${esc(s.userName)}</strong>
-          <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}${s.ipAddress ? ` • ${esc(s.ipAddress)}` : ''}</div>
+          <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}${s.ipAddress ? ` • ${esc(s.ipAddress)}${s.ipMasked ? ' (Masked)' : ''}` : ''}</div>
           ${fmtLoc(s.location) ? `<div class="mono" style="font-size:10.5px; color:var(--accent);">📍 ${esc(fmtLoc(s.location))}</div>` : ''}
         </td>
         <td><strong>${TOOL_BY_ID[s.toolId]?.icon || '🔧'} ${esc(s.toolName)}</strong></td>
@@ -2625,35 +2625,35 @@
       stage.innerHTML = `
         <div class="stage-header">
           <div class="stage-title-group">
-            <h2>🕵️ Guest Sessions &amp; IP Forensics Tracer</h2>
-            <p class="stage-sub">Trace every anonymous / non-logged-in visitor by Guest Session ID or IP Address across all 15 tools</p>
+            <h2>🛡️ Guest Sessions &amp; Privacy-Safe Geo Tracer</h2>
+            <p class="stage-sub">Consent-gated guest analytics: normal guests store masked /24 (/48) subnets + approximate Geo only (30d TTL). Full IP &amp; account correlation apply strictly to Forensic Watermark / Security events.</p>
           </div>
         </div>
 
         <div class="panel" style="margin-bottom:18px;">
-          <div class="panel-head"><h3 class="panel-title">🔎 Trace Any Guest Session ID or IP Address</h3></div>
+          <div class="panel-head"><h3 class="panel-title">🔎 Trace Guest Session ID, Masked Subnet, or Forensic IP</h3></div>
           <div style="display:flex; gap:10px; flex-wrap:wrap;">
             <input id="guest-trace-sid-in" class="input" style="flex:1; min-width:200px;" placeholder="Guest Session ID (e.g. pcs_...)">
-            <input id="guest-trace-ip-in" class="input" style="flex:1; min-width:180px;" placeholder="IP Address (e.g. 203.0.113.77)">
-            <button type="button" class="btn" id="guest-trace-go-btn">🕵️ Run Deep Guest Trace</button>
+            <input id="guest-trace-ip-in" class="input" style="flex:1; min-width:180px;" placeholder="Masked Subnet or Forensic IP (e.g. 203.0.113.0/24)">
+            <button type="button" class="btn" id="guest-trace-go-btn">🔎 Run Privacy-Safe Trace</button>
           </div>
         </div>
 
         <div class="panel">
           <div class="panel-head">
-            <h3 class="panel-title">Anonymous Guest Sessions (${guests.length} in ${esc(state.range.toUpperCase())})</h3>
-            <span class="badge badge-amber">Click any row for complete journey &amp; IP correlation</span>
+            <h3 class="panel-title">Consented Guest Sessions (${guests.length} in ${esc(state.range.toUpperCase())})</h3>
+            <span class="badge badge-indigo">Click any row for Geo &amp; session summary (/24 masked unless Forensic)</span>
           </div>
           <div class="table-wrap">
             <table class="mc-table">
-              <thead><tr><th>Session ID</th><th>Tool</th><th>IP Address &amp; Location</th><th>Active Watch</th><th>Sub-Features / Forensic ID</th><th>Device</th><th>Ended (IST)</th></tr></thead>
+              <thead><tr><th>Session ID</th><th>Tool</th><th>Masked Subnet / IP &amp; Location</th><th>Active Watch</th><th>Sub-Features / Forensic ID</th><th>Device</th><th>Ended (IST)</th></tr></thead>
               <tbody>
                 ${guests.length ? guests.map(g => `
                   <tr class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}">
                     <td class="mono" style="color:#fbbf24; font-size:11.5px;">${esc(g.sessionId)}</td>
                     <td><strong>${TOOL_BY_ID[g.toolId]?.icon || '🔧'} ${esc(g.toolName)}</strong></td>
                     <td>
-                      <div class="mono" style="color:var(--accent); font-size:11.5px;">${esc(g.ipAddress || 'Unknown')}</div>
+                      <div class="mono" style="color:var(--accent); font-size:11.5px;">${esc(g.ipAddress || 'Unknown')}${g.ipMasked ? ' <span class="badge badge-indigo" style="font-size:9px; padding:1px 5px; margin-left:4px;">MASKED</span>' : ((g.forensicIds && g.forensicIds.length) ? ' <span class="badge badge-amber" style="font-size:9px; padding:1px 5px; margin-left:4px;">FORENSIC</span>' : '')}</div>
                       ${fmtLoc(g.location) ? `<div style="font-size:11.5px; color:#e2e8f0; margin-top:2px;">📍 ${esc(fmtLoc(g.location))}</div>` : ''}
                       ${g.location?.isp ? `<div class="mono" style="font-size:10px; color:var(--text-dim);">${esc(g.location.isp)}</div>` : ''}
                     </td>
@@ -2708,6 +2708,8 @@
       const data = await apiJson(`/api/admin/guests/trace?${qs.toString()}`);
       const s = data.summary || {};
       const locText = fmtLoc(s.location);
+      badge.className = s.ipMasked ? 'badge badge-indigo' : (data.forensicIds?.length ? 'badge badge-amber' : 'badge badge-amber');
+      badge.textContent = s.ipMasked ? 'CONSENTED GUEST • MASKED /24' : (data.forensicIds?.length ? 'FORENSIC SECURITY TRACE' : 'ANONYMOUS VISITOR');
       document.getElementById('dos-email').textContent = `${s.sessionId || sessionId || 'IP Lookup'} • ${s.ipAddress || 'Unknown'}${locText ? ` • 📍 ${locText}` : ''}`;
 
       const maxToolSec = Math.max(1, ...(data.toolBreakdown || []).map(t => t.activeSeconds));
@@ -2725,11 +2727,16 @@
             <div><span style="color:var(--text-muted)">🏙️ City / State / Country:</span> ${esc(s.location?.city || '-')} / ${esc(s.location?.region || '-')} / ${esc(s.location?.country || '-')}</div>
             ${s.location?.isp ? `<div><span style="color:var(--text-muted)">🏢 ISP / Network:</span> ${esc(s.location.isp)}</div>` : ''}
             <div><span style="color:var(--text-muted)">Guest Session ID:</span> ${esc(s.sessionId || '-')}</div>
-            <div><span style="color:var(--text-muted)">IP Address:</span> <strong style="color:var(--accent);">${esc(s.ipAddress || 'Not captured')}</strong></div>
+            <div><span style="color:var(--text-muted)">IP Address:</span> <strong style="color:var(--accent);">${esc(s.ipAddress || 'Not captured')}</strong> ${s.ipMasked ? '<span class="badge badge-indigo" style="font-size:9px; margin-left:4px;">MASKED SUBNET</span>' : (data.forensicIds?.length ? '<span class="badge badge-amber" style="font-size:9px; margin-left:4px;">FORENSIC FULL IP</span>' : '')}</div>
             <div><span style="color:var(--text-muted)">First / Last Seen:</span> ${fmtDateIst(s.firstSeen)} → ${fmtDateIst(s.lastSeen)}</div>
             <div><span style="color:var(--text-muted)">Device / Browser / OS:</span> ${esc(s.deviceType)} • ${esc(s.browser)} / ${esc(s.os)} ${s.viewport ? `(${esc(s.viewport)})` : ''}</div>
             ${s.sourceBlog ? `<div><span style="color:var(--text-muted)">Blog Referral:</span> ${esc(s.sourceBlog)}</div>` : ''}
           </div>
+          ${s.correlationRestricted ? `
+            <div style="margin-top:10px; padding:8px 10px; border-radius:8px; background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); font-size:11px; color:#6ee7b7;">
+              🛡️ <strong>Privacy-Safe Mode Active:</strong> Only consent-gated /24 (/48) masked subnet &amp; approximate Geo retained (30d TTL). Same-IP account cross-linking is restricted strictly to Forensic / Security incidents.
+            </div>
+          ` : ''}
           ${(data.forensicIds && data.forensicIds.length) ? `
             <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
               <div class="mono" style="font-size:10.5px; color:var(--text-muted); margin-bottom:4px;">GENERATED FORENSIC IDs:</div>
@@ -2740,7 +2747,7 @@
 
         ${(data.sameIpUsers && data.sameIpUsers.length) ? `
           <div class="panel" style="margin-bottom:14px; border-color:rgba(0,242,254,0.35);">
-            <div class="panel-head"><h3 class="panel-title">🔗 Signed-In Accounts Seen on Same IP</h3></div>
+            <div class="panel-head"><h3 class="panel-title">🔗 Signed-In Accounts Seen on Same IP (Forensic Security Match)</h3></div>
             ${data.sameIpUsers.map(u => `
               <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12px;">
                 <div>

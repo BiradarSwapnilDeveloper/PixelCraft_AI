@@ -627,23 +627,23 @@
 
  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px;">
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
- <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">What We Store Upon Login &amp; Telemetry</h3>
+ <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">What We Store Upon Login &amp; Consented Telemetry</h3>
  <p style="color: var(--text-body); font-size: 0.9rem; margin-bottom: 0;">
- We store your Google ID, primary email address, full name, profile picture URL, last login/session security IP, login/logout counters, and non-content tool engagement telemetry (tool ID, sub-feature mode, output format, forensic session tag, active/idle duration, and device/browser type). We never store your Google password, uploaded files, QR secrets, or scanned URLs in telemetry logs.
+ Upon Google OAuth login, we store your Google ID, email, name, avatar, and security <span class="code-chip">lastIp</span>. For non-logged-in guests, zero telemetry runs until explicit banner consent, raw client IPs are masked to <span class="code-chip">/24</span> (<span class="code-chip">/48</span>) subnets before storage with only approximate City/Region/Country saved (<strong>30-day TTL</strong>), and unmasked security IPs (<strong>180-day TTL</strong>) are restricted strictly to authenticated accounts, honeypot traps, and cryptographic forensic provenance signatures. Uploaded files, QR secrets, and scanned URLs are never stored in telemetry logs.
  </p>
  </div>
 
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
- <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">Session Cookies & Duration</h3>
+ <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">Session Cookies &amp; Duration</h3>
  <p style="color: var(--text-body); font-size: 0.9rem; margin-bottom: 0;">
  Authentication utilizes an HTTP-only, secure session cookie (<span class="code-chip">connect.sid</span>) with a rolling expiration window of <strong>30 days</strong>. Logging out immediately destroys the server session and invalidates the cookie.
  </p>
  </div>
 
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px;">
- <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">Account, Telemetry Opt-Out &amp; Erasure</h3>
+ <h3 style="color: var(--text-heading); margin-top: 0; margin-bottom: 10px;">Account, DNT/GPC Opt-Out &amp; Erasure</h3>
  <p style="color: var(--text-body); font-size: 0.9rem; margin-bottom: 0;">
- You can pause activity telemetry anytime in the Settings drawer (<span class="code-chip">POST /api/user/telemetry-preference</span>) or by rejecting cookies, and you can delete your account and associated telemetry at any time through our verified <span class="code-chip">POST /api/user/delete</span> endpoint. Both your profile record and telemetry events are permanently purged immediately.
+ Both client and server automatically honor <strong>Do Not Track (DNT)</strong> and <strong>Global Privacy Control (GPC)</strong> signals. You can also pause activity telemetry anytime in Settings (<span class="code-chip">POST /api/user/telemetry-preference</span>) or by rejecting cookies, and permanently erase your account and telemetry anytime via <span class="code-chip">POST /api/user/delete</span>.
  </p>
  </div>
  </div>

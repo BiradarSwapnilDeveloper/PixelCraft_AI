@@ -366,6 +366,18 @@
  <td>Registers a unique ID that is used to generate statistical data.</td>
  <td>24 hours</td>
  </tr>
+ <tr>
+ <td><code>pc_telemetry_sid</code></td>
+ <td>PixelCraft (First-Party)</td>
+ <td>Opt-in ephemeral <code>sessionStorage</code> key created only after consent (and cleared on reject/tab close) for non-content tool metrics using <code>/24</code> masked IP subnets. Blocked automatically when DNT/GPC or telemetry pause is active.</td>
+ <td>Session only (<code>sessionStorage</code>)</td>
+ </tr>
+ <tr>
+ <td><code>pc_telemetry_optout</code></td>
+ <td>PixelCraft (First-Party)</td>
+ <td>Browser <code>localStorage</code> flag preserving your telemetry pause choice across visits.</td>
+ <td>Persistent until cleared</td>
+ </tr>
  </tbody>
  </table>
  <p style="margin-top:14px; font-size:0.85rem;">Provider privacy policy: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener" style="color:#60a5fa;">Google Privacy Policy ↗</a></p>
