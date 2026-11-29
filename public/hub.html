@@ -80,6 +80,70 @@
       border: 1px solid rgba(16, 185, 129, 0.32);
       white-space: nowrap;
     }
+    .hub-pill.sched {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.38);
+    }
+    .hub-pill.expired {
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      border-color: rgba(239, 68, 68, 0.38);
+    }
+    .hub-timer-card {
+      margin-bottom: 16px;
+      padding: 16px 14px;
+      border-radius: 16px;
+      background: rgba(2, 6, 23, 0.65);
+      border: 1px solid rgba(99, 102, 241, 0.32);
+      text-align: center;
+      display: none;
+    }
+    .hub-timer-card.active-win {
+      border-color: rgba(16, 185, 129, 0.38);
+      background: rgba(16, 185, 129, 0.08);
+      padding: 10px 14px;
+    }
+    .hub-timer-card.expired-win {
+      border-color: rgba(239, 68, 68, 0.42);
+      background: rgba(239, 68, 68, 0.10);
+    }
+    .hub-countdown-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0 8px;
+    }
+    .hub-cd-cell {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      padding: 8px 4px;
+    }
+    .hub-cd-num {
+      display: block;
+      font-size: 1.25rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: #f8fafc;
+    }
+    .hub-cd-lbl {
+      display: block;
+      font-size: 0.64rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .hub-custom-msg {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      word-break: break-word;
+    }
     h1 {
       font-size: clamp(1.32rem, 4.5vw, 1.65rem);
       font-weight: 800;
@@ -198,11 +262,13 @@
         <img src="/logo.jpg?v=5" alt="PixelCraft AI Logo" />
         <span>PixelCraft QR Hub</span>
       </a>
-      <span class="hub-pill">Zero-Server Static Hub</span>
+      <span class="hub-pill" id="hub-status-pill">Zero-Server Static Hub</span>
     </div>
 
     <h1 id="hub-title">My Links Hub</h1>
     <p class="hub-sub" id="hub-sub">Verify each destination domain below before opening any link.</p>
+
+    <div class="hub-timer-card" id="hub-timer-card" aria-live="polite"></div>
 
     <section aria-label="Shared Destination Links">
       <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Links Directory</h2>
@@ -210,25 +276,180 @@
     </section>
 
     <footer class="hub-footer">
-      <a href="/tools/qr-generator.html" class="hub-cta">Create Your Own Free Multi-URL QR &rarr;</a>
-      <p class="hub-note">All links in this hub live strictly inside your QR code URL hash (<code>#</code>) with zero server storage or tracking redirects.</p>
+      <a href="/tools/qr-generator.html" class="hub-cta">Create Your Own Free Multi-URL &amp; Scheduled QR &rarr;</a>
+      <p class="hub-note">All links &amp; schedule rules live strictly inside your QR code URL hash (<code>#</code>) with zero server storage or tracking redirects.</p>
     </footer>
   </main>
 
   <script>
   (function () {
     'use strict';
+    let clockOffsetMs = 0;
+    let tickTimer = null;
+
+    function parseEpochParam(raw) {
+      if (!raw) return null;
+      const trimmed = String(raw).trim();
+      if (!trimmed) return null;
+      if (/^\d+$/.test(trimmed)) {
+        const n = Number(trimmed);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      }
+      const p = Date.parse(trimmed);
+      return Number.isFinite(p) ? p : null;
+    }
+
+    function formatRemaining(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      return {
+        d: String(d).padStart(2, '0'),
+        h: String(h).padStart(2, '0'),
+        m: String(m).padStart(2, '0'),
+        s: String(sec).padStart(2, '0')
+      };
+    }
+
+    function buildCountdownGrid(parts) {
+      const grid = document.createElement('div');
+      grid.className = 'hub-countdown-grid';
+      [
+        ['Days', parts.d],
+        ['Hours', parts.h],
+        ['Mins', parts.m],
+        ['Secs', parts.s]
+      ].forEach(([lbl, val]) => {
+        const cell = document.createElement('div');
+        cell.className = 'hub-cd-cell';
+        const num = document.createElement('span');
+        num.className = 'hub-cd-num';
+        num.textContent = val;
+        const cap = document.createElement('span');
+        cap.className = 'hub-cd-lbl';
+        cap.textContent = lbl;
+        cell.appendChild(num);
+        cell.appendChild(cap);
+        grid.appendChild(cell);
+      });
+      return grid;
+    }
+
     function renderHub() {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+
       const rawHash = window.location.hash ? window.location.hash.slice(1) : '';
       const params = new URLSearchParams(rawHash);
       const titleEl = document.getElementById('hub-title');
       const subEl = document.getElementById('hub-sub');
+      const pillEl = document.getElementById('hub-status-pill');
+      const timerCard = document.getElementById('hub-timer-card');
       const listEl = document.getElementById('hub-links-list');
       listEl.innerHTML = '';
+      timerCard.innerHTML = '';
+      timerCard.className = 'hub-timer-card';
+      timerCard.style.display = 'none';
 
-      const titleText = (params.get('t') || 'My Links Hub').trim().slice(0, 80) || 'My Links Hub';
+      const startMs = parseEpochParam(params.get('s'));
+      const endMs = parseEpochParam(params.get('e'));
+      const customMsg = (params.get('m') || '').trim().slice(0, 240);
+      const defaultTitle = (startMs || endMs) ? 'Timed Access QR Pass' : 'My Links Hub';
+      const titleText = (params.get('t') || defaultTitle).trim().slice(0, 80) || defaultTitle;
       titleEl.textContent = titleText;
       document.title = titleText.slice(0, 38) + ' | PixelCraft QR Hub';
+
+      const getNow = () => Date.now() + clockOffsetMs;
+      const now = getNow();
+      const hasSchedule = startMs !== null || endMs !== null;
+      const beforeStart = startMs !== null && now < startMs;
+      const afterEnd = endMs !== null && now > endMs;
+
+      if (!hasSchedule) {
+        pillEl.className = 'hub-pill';
+        pillEl.textContent = 'Zero-Server Static Hub';
+      } else if (beforeStart) {
+        pillEl.className = 'hub-pill sched';
+        pillEl.textContent = '⏳ Scheduled Pass';
+        subEl.textContent = `Opens on ${new Date(startMs).toLocaleString()}`;
+        timerCard.style.display = 'block';
+
+        const heading = document.createElement('div');
+        heading.style.cssText = 'font-size:0.86rem;font-weight:700;color:#fde68a;';
+        heading.textContent = 'Access unlocks automatically in:';
+        timerCard.appendChild(heading);
+
+        const gridSlot = document.createElement('div');
+        timerCard.appendChild(gridSlot);
+
+        if (customMsg) {
+          const msgDiv = document.createElement('div');
+          msgDiv.className = 'hub-custom-msg';
+          msgDiv.textContent = customMsg;
+          timerCard.appendChild(msgDiv);
+        }
+
+        const updateWait = () => {
+          const left = startMs - getNow();
+          if (left <= 0) {
+            renderHub();
+            return;
+          }
+          gridSlot.innerHTML = '';
+          gridSlot.appendChild(buildCountdownGrid(formatRemaining(left)));
+        };
+        updateWait();
+        tickTimer = setInterval(updateWait, 1000);
+        return;
+      } else if (afterEnd) {
+        pillEl.className = 'hub-pill expired';
+        pillEl.textContent = '⛔ Expired QR';
+        subEl.textContent = `This QR access window closed on ${new Date(endMs).toLocaleString()}.`;
+        timerCard.style.display = 'block';
+        timerCard.classList.add('expired-win');
+
+        const heading = document.createElement('div');
+        heading.style.cssText = 'font-size:0.95rem;font-weight:800;color:#fca5a5;margin-bottom:4px;';
+        heading.textContent = '⏱️ Scheduled Validity Ended';
+        timerCard.appendChild(heading);
+
+        const detail = document.createElement('div');
+        detail.style.cssText = 'font-size:0.8rem;color:#cbd5e1;';
+        detail.textContent = 'The creator set an automatic expiration window for this link. Destination access is now closed.';
+        timerCard.appendChild(detail);
+
+        if (customMsg) {
+          const msgDiv = document.createElement('div');
+          msgDiv.className = 'hub-custom-msg';
+          msgDiv.textContent = customMsg;
+          timerCard.appendChild(msgDiv);
+        }
+        return;
+      } else {
+        pillEl.className = 'hub-pill';
+        pillEl.textContent = '✅ Active Timed Pass';
+        if (endMs !== null) {
+          timerCard.style.display = 'block';
+          timerCard.classList.add('active-win');
+          const statusLine = document.createElement('div');
+          statusLine.style.cssText = 'font-size:0.8rem;font-weight:700;color:#6ee7b7;';
+          timerCard.appendChild(statusLine);
+          const updateExp = () => {
+            const left = endMs - getNow();
+            if (left <= 0) {
+              renderHub();
+              return;
+            }
+            const p = formatRemaining(left);
+            const dayTxt = Number(p.d) > 0 ? `${Number(p.d)}d ` : '';
+            statusLine.textContent = `⏱️ Active Window • Closes in ${dayTxt}${p.h}h ${p.m}m ${p.s}s (on ${new Date(endMs).toLocaleString()})`;
+          };
+          updateExp();
+          tickTimer = setInterval(updateExp, 1000);
+        }
+      }
+
       subEl.textContent = 'Verify each destination domain below before opening any link.';
 
       let validCount = 0;
@@ -291,12 +512,27 @@
         subEl.textContent = 'No encoded links found in this URL hash.';
         const empty = document.createElement('div');
         empty.className = 'hub-empty';
-        empty.textContent = 'Scan a valid PixelCraft Multi-URL QR code to open its embedded links here, or build one in the QR Studio below.';
+        empty.textContent = 'Scan a valid PixelCraft Multi-URL or Scheduled QR code to open its embedded links here.';
         listEl.appendChild(empty);
       }
     }
 
-    renderHub();
+    async function syncClockAndRender() {
+      renderHub();
+      try {
+        const res = await fetch('/', { method: 'HEAD', cache: 'no-store' });
+        const dStr = res.headers.get('date');
+        if (dStr) {
+          const serverNow = Date.parse(dStr);
+          if (Number.isFinite(serverNow)) {
+            clockOffsetMs = serverNow - Date.now();
+            renderHub();
+          }
+        }
+      } catch (e) {}
+    }
+
+    syncClockAndRender();
     window.addEventListener('hashchange', renderHub);
   })();
   </script>
