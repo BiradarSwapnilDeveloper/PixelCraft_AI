@@ -632,7 +632,7 @@
  btnDownload.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
  }
  if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackCompletion('Forensic Image Sanitizer', 'png', currentFile ? currentFile.size : 0);
+ window.PixelCraftAnalytics.trackCompletion('Forensic Image Sanitizer', 'png', currentFile ? currentFile.size : 0, { mode: 'sanitize', forensicId: data.sealHash || '' });
  }
  
  } catch (err) {

@@ -354,9 +354,14 @@
             `).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No signed-in tool activity recorded in this window yet.</div>'}
           </div>
         </div>
+
+        <div style="margin-top:18px;">
+          ${buildForensicDecoderHtml('ov', '🔍 Media Origin & Creator Forensics (Photo / Video / Audio Scanner)')}
+        </div>
       `;
 
       document.getElementById('ov-refresh-btn').onclick = () => renderOverviewView();
+      initForensicDecoderModule('ov');
       document.querySelectorAll('[data-jump-tool]').forEach(el => {
         el.onclick = () => switchView(`tool:${el.dataset.jumpTool}`);
       });
@@ -1014,45 +1019,33 @@
       };
     } else if (meta.opsPanel === 'seal_verifier') {
       slot.innerHTML = `
-        <div class="panel">
+        <div class="panel" style="margin-bottom:18px;">
           <div class="panel-head"><h3 class="panel-title">🛡️ Cryptographic HMAC-SHA256 Seal &amp; Hash Inspector</h3></div>
           <div class="grid-2" style="margin-bottom:10px;">
             <div>
               <div class="dropzone-box" id="mc-seal-drop">
                 <div style="font-size:24px;">🛡️</div>
                 <strong>Drop Sanitized Image Here</strong>
-                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Verifies Dual-Anchor EXIF + Pixel-Domain Seal (/api/tools/verify-seal)</div>
+                <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Verifies Dual-Anchor EXIF + Pixel-Domain Seal &amp; Traces Creator</div>
               </div>
               <input type="file" id="mc-seal-file" accept="image/*" style="display:none;">
             </div>
             <div>
               <div class="mono" style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">MANUAL 64-HEX HASH / PIXELCRAFT_VERIFIED AUDIT</div>
               <input id="mc-seal-hash-in" class="input" style="width:100%;" placeholder="Paste 64-char SHA-256 HMAC or Pixelcraft_Verified_...">
-              <button class="btn" id="mc-seal-hash-btn" style="margin-top:10px;">Audit Hash Signature</button>
+              <button class="btn" id="mc-seal-hash-btn" style="margin-top:10px;">Audit Hash &amp; Lookup Creator</button>
             </div>
           </div>
           <div id="mc-seal-term" class="terminal-box" style="height:170px;">
             <div class="sys">> Cryptographic Seal Inspector ready.</div>
           </div>
+          <div id="mc-seal-attr-card" style="margin-top:12px;"></div>
         </div>
       `;
       initSealVerifierModule();
     } else if (meta.opsPanel === 'forensic_decoder') {
-      slot.innerHTML = `
-        <div class="panel">
-          <div class="panel-head"><h3 class="panel-title">🔍 Blind QIM / Audio / Decoy Watermark Forensic Decoder</h3></div>
-          <div class="dropzone-box" id="mc-forensic-drop">
-            <strong>Click or Drop Media to Extract Embedded Session / Forensic ID</strong>
-            <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Supports JPG, PNG, WEBP, MP4, WEBM, WAV, MP3</div>
-          </div>
-          <input type="file" id="mc-forensic-file" accept="image/*,video/*,audio/*" style="display:none;">
-          <canvas id="mc-forensic-canvas" style="display:none;"></canvas>
-          <div id="mc-forensic-term" class="terminal-box" style="height:170px; margin-top:12px;">
-            <div class="sys">> PixelCraft Blind Forensic Decoder ready.</div>
-          </div>
-        </div>
-      `;
-      initForensicDecoderModule();
+      slot.innerHTML = buildForensicDecoderHtml('mc', '🔍 Blind QIM / Audio / Video / Decoy Forensic Origin & Creator Decoder');
+      initForensicDecoderModule('mc');
     } else if (meta.opsPanel === 'ai_dubbing_ops') {
       slot.innerHTML = `
         <div class="panel">
@@ -1078,11 +1071,494 @@
     }
   }
 
-  // --- Seal Verifier & QIM Forensic Helpers ---
+  // --- Unified Forensic Provenance, Multi-Engine Decoder & Creator Attribution ---
+  function buildForensicDecoderHtml(prefix, headingText) {
+    const title = headingText || '🔍 Blind QIM / Audio / Video / Decoy Forensic Origin & Creator Decoder';
+    return `
+      <div class="panel">
+        <div class="panel-head">
+          <h3 class="panel-title">${esc(title)}</h3>
+          <span class="badge badge-cyan">Photo • Video • Audio • Zip Armor</span>
+        </div>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div>
+            <div class="dropzone-box" id="${prefix}-forensic-drop">
+              <strong>Click or Drag &amp; Drop Media to Check PixelCraft Origin &amp; Creator</strong>
+              <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">Scans QIM Block Watermark, MP4 UUID Box (PXCRAFT-STEGO-V1), Audio DSSS, Decoy Grid, LSB &amp; HMAC Seal</div>
+            </div>
+            <input type="file" id="${prefix}-forensic-file" accept="image/*,video/*,audio/*,.zip" style="display:none;">
+          </div>
+          <div>
+            <div class="mono" style="font-size:11px; color:var(--text-muted); margin-bottom:6px;">MANUAL FORENSIC SESSION ID / SEAL HASH LOOKUP</div>
+            <div style="display:flex; gap:8px;">
+              <input id="${prefix}-forensic-id-in" class="input" style="flex:1;" placeholder="e.g. PX-VID-..., PX-FNG-..., PX-AUD-... or 64-hex Seal">
+              <button type="button" class="btn" id="${prefix}-forensic-id-btn">Trace Creator</button>
+            </div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-top:8px; line-height:1.5;">
+              Extracts embedded PixelCraft tags without user passwords and matches signed-in creator Name, Email, Last IP, Generation IP, Time (IST) &amp; Device.
+            </div>
+          </div>
+        </div>
+        <canvas id="${prefix}-forensic-canvas" style="display:none;"></canvas>
+        <div id="${prefix}-forensic-term" class="terminal-box" style="height:175px; margin-top:8px;">
+          <div class="sys">> Unified Forensic Provenance Engine ready (Photo QIM/HMAC/Decoy + Video UUID + Audio DSSS).</div>
+        </div>
+        <div id="${prefix}-forensic-attr-card" style="margin-top:12px;"></div>
+      </div>
+    `;
+  }
+
+  function forensicHashStr(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) hash = Math.imul(31, hash) + str.charCodeAt(i) | 0;
+    return hash;
+  }
+
+  function forensicMulberry32(a) {
+    return function () {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ t >>> 15, t | 1);
+      t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+      return ((t ^ t >>> 14) >>> 0) / 4294967296;
+    };
+  }
+
+  function forensicGcd(a, b) {
+    while (b) { const t = b; b = a % b; a = t; }
+    return a;
+  }
+
+  function forensicGetCoprime(L, prng) {
+    let stride = Math.floor(prng() * (L - 2)) + 1;
+    while (forensicGcd(stride, L) !== 1) {
+      stride = (stride + 1) % L || 1;
+    }
+    return stride;
+  }
+
+  async function unwrapArmorZipIfNeeded(bytes, origName) {
+    if (!bytes || bytes.length < 30) return { bytes, innerName: origName };
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    if (dv.getUint32(0, true) !== 0x04034b50) return { bytes, innerName: origName };
+    const compression = dv.getUint16(8, true);
+    const compressedSize = dv.getUint32(18, true);
+    const uncompressedSize = dv.getUint32(22, true);
+    const fnLen = dv.getUint16(26, true);
+    const extraLen = dv.getUint16(28, true);
+    const fn = new TextDecoder().decode(bytes.subarray(30, 30 + fnLen));
+    const dataOffset = 30 + fnLen + extraLen;
+    if (compression === 0) {
+      return { bytes: bytes.subarray(dataOffset, dataOffset + uncompressedSize), innerName: fn || origName, wasZip: true };
+    }
+    if (compression === 8 && typeof DecompressionStream !== 'undefined') {
+      try {
+        const compSlice = bytes.subarray(dataOffset, dataOffset + compressedSize);
+        const ds = new DecompressionStream('deflate-raw');
+        const writer = ds.writable.getWriter();
+        writer.write(compSlice);
+        writer.close();
+        const reader = ds.readable.getReader();
+        const chunks = [];
+        let total = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          total += value.length;
+        }
+        const out = new Uint8Array(total);
+        let off = 0;
+        for (const c of chunks) { out.set(c, off); off += c.length; }
+        return { bytes: out, innerName: fn || origName, wasZip: true };
+      } catch (e) { }
+    }
+    return { bytes, innerName: origName };
+  }
+
+  function extractPxcVideoPayload(bytes) {
+    if (!bytes || bytes.length < 44) return null;
+    const findSeq = (seq, startAt = 0) => {
+      outer: for (let i = startAt; i <= bytes.length - seq.length; i++) {
+        for (let j = 0; j < seq.length; j++) {
+          if (bytes[i + j] !== seq[j]) continue outer;
+        }
+        return i;
+      }
+      return -1;
+    };
+
+    const magic = [0x50, 0x58, 0x43, 0x53, 0x54, 0x45, 0x47, 0x4f, 0x56, 0x49, 0x44, 0x45, 0x4f, 0x58, 0x58, 0x02];
+    const uuidSeq = [0x50, 0x58, 0x43, 0x52, 0x41, 0x46, 0x54, 0x2d, 0x53, 0x54, 0x45, 0x47, 0x4f, 0x2d, 0x56, 0x31];
+
+    // Fast path: magic trailer near EOF (last 20 bytes)
+    let jsonObj = null;
+    const tailIdx = bytes.length - 20;
+    let tailMatch = tailIdx > 24;
+    if (tailMatch) {
+      for (let j = 0; j < 16; j++) {
+        if (bytes[tailIdx + j] !== magic[j]) { tailMatch = false; break; }
+      }
+    }
+    if (tailMatch) {
+      const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+      const len = dv.getUint32(bytes.length - 4, false);
+      const start = tailIdx - len;
+      if (len > 0 && start >= 24 && len < 1000000) {
+        try { jsonObj = JSON.parse(new TextDecoder().decode(bytes.subarray(start, tailIdx))); } catch (e) { }
+      }
+    }
+
+    // Deep scan fallback anywhere in file for PXCRAFT-STEGO-V1 uuid atom
+    if (!jsonObj) {
+      const uPos = findSeq(uuidSeq);
+      if (uPos !== -1 && uPos >= 8) {
+        const mPos = findSeq(magic, uPos + 16);
+        if (mPos !== -1) {
+          try { jsonObj = JSON.parse(new TextDecoder().decode(bytes.subarray(uPos + 16, mPos))); } catch (e) { }
+        }
+      }
+    }
+    return jsonObj;
+  }
+
+  function decodeAdminAudioSpreadSpectrum(audioBuffer) {
+    try {
+      const prng = forensicMulberry32(forensicHashStr('PIXELCRAFT_ADMIN_KEY'));
+      const channelData = audioBuffer.getChannelData(0);
+      const Q_STEP = 0.008;
+      const REDUNDANCY = 5;
+      const L = channelData.length;
+      if (L < 500) return null;
+
+      const seed = Math.floor(prng() * L);
+      const stride = forensicGetCoprime(L, prng);
+      const extractBit = (idx) => {
+        const val = channelData[idx];
+        const v0 = Math.round(val / Q_STEP) * Q_STEP;
+        const v1 = Math.round((val - Q_STEP / 2) / Q_STEP) * Q_STEP + Q_STEP / 2;
+        return Math.abs(val - v1) < Math.abs(val - v0) ? 1 : 0;
+      };
+
+      let step = 0;
+      let len16 = 0;
+      for (let b = 15; b >= 0; b--) {
+        let votes = 0;
+        for (let r = 0; r < REDUNDANCY; r++) {
+          const idx = (seed + step * stride) % L;
+          step++;
+          votes += extractBit(idx) ? 1 : -1;
+        }
+        if (votes > 0) len16 |= (1 << b);
+      }
+      if (len16 <= 10 || len16 > 256 || (16 + len16 * 8) * REDUNDANCY > L) return null;
+      const bytes = [];
+      for (let i = 0; i < len16; i++) {
+        let cur = 0;
+        for (let b = 7; b >= 0; b--) {
+          let votes = 0;
+          for (let r = 0; r < REDUNDANCY; r++) {
+            const idx = (seed + step * stride) % L;
+            step++;
+            votes += extractBit(idx) ? 1 : -1;
+          }
+          if (votes > 0) cur |= (1 << b);
+        }
+        bytes.push(cur);
+      }
+      const txt = new TextDecoder().decode(new Uint8Array(bytes));
+      const idx = txt.indexOf('PXCADMIN|');
+      if (idx !== -1 && txt.indexOf('|END', idx) !== -1) {
+        return txt.substring(idx + 9, txt.indexOf('|END', idx));
+      }
+    } catch (e) { }
+    return null;
+  }
+
+  function decodeDigitalFingerprintQimImage(data, width, height) {
+    const blockSize = 8;
+    const qStep = 32;
+    const blocksX = Math.floor(width / blockSize);
+    const blocksY = Math.floor(height / blockSize);
+    const totalBlocks = blocksX * blocksY;
+    if (totalBlocks < 160) return null;
+
+    const prng = forensicMulberry32(forensicHashStr('PIXELCRAFT_ADMIN'));
+    const blockIndices = new Uint32Array(totalBlocks);
+    for (let i = 0; i < totalBlocks; i++) blockIndices[i] = i;
+    for (let i = totalBlocks - 1; i > 0; i--) {
+      const j = Math.floor(prng() * (i + 1));
+      const tmp = blockIndices[i];
+      blockIndices[i] = blockIndices[j];
+      blockIndices[j] = tmp;
+    }
+
+    const readBlockBit = (blockIndex) => {
+      const bx = blockIndex % blocksX;
+      const by = Math.floor(blockIndex / blocksX);
+      const startX = bx * blockSize;
+      const startY = by * blockSize;
+      let sum = 0;
+      let count = 0;
+      for (let y = startY; y < startY + blockSize; y++) {
+        for (let x = startX; x < startX + blockSize; x++) {
+          sum += data[(y * width + x) * 4 + 2];
+          count++;
+        }
+      }
+      const avg = sum / (count || 1);
+      const v0 = Math.round(avg / qStep) * qStep;
+      const v1 = Math.round((avg - qStep / 2) / qStep) * qStep + (qStep / 2);
+      return Math.abs(avg - v1) < Math.abs(avg - v0) ? 1 : 0;
+    };
+
+    const tryDecodeForLength = (payloadLen) => {
+      if (payloadLen < 14 || payloadLen > 80) return null;
+      const bitLen = 16 + payloadLen * 8;
+      const rc = Math.min(Math.floor(totalBlocks / bitLen), 25);
+      if (rc < 1) return null;
+      const bytes = new Uint8Array(payloadLen);
+      for (let byteIdx = 0; byteIdx < payloadLen; byteIdx++) {
+        let cur = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const i = 16 + byteIdx * 8 + bit;
+          let votes = 0;
+          for (let r = 0; r < rc; r++) {
+            votes += readBlockBit(blockIndices[r * bitLen + i]) ? 1 : -1;
+          }
+          cur = (cur << 1) | (votes > 0 ? 1 : 0);
+        }
+        bytes[byteIdx] = cur;
+      }
+      try {
+        const txt = String.fromCharCode.apply(null, Array.from(bytes));
+        const sIdx = txt.indexOf('PXCADMIN|');
+        const eIdx = sIdx !== -1 ? txt.indexOf('|END', sIdx) : -1;
+        if (sIdx !== -1 && eIdx !== -1) {
+          return txt.substring(sIdx + 9, eIdx);
+        }
+      } catch (e) { }
+      return null;
+    };
+
+    // Read copy-0 length first
+    let len0 = 0;
+    for (let i = 0; i < 16; i++) {
+      len0 = (len0 << 1) | readBlockBit(blockIndices[i]);
+    }
+    const direct = tryDecodeForLength(len0);
+    if (direct) return direct;
+
+    // Fallback scan across standard sessionId lengths (PX-FNG-XXXXXXXXX => 29 chars, legacy PX-XXXXXXXXX => 25 chars)
+    for (const candidateLen of [29, 25, 28, 30, 24, 26, 27, 31, 32]) {
+      if (candidateLen === len0) continue;
+      const hit = tryDecodeForLength(candidateLen);
+      if (hit) return hit;
+    }
+    return null;
+  }
+
+  function detectDecoySignaturesInImage(data, width, height) {
+    // 1. Spatial LSB Admin tag + Decoy ET Base64 slot 0 check
+    const totalPixels = data.length / 4;
+    const lsbBytes = [];
+    let cur = 0;
+    let bc = 0;
+    for (let i = 0; i < Math.min(8000, data.length); i += 4) {
+      const bit = ((data[i] & 1) + (data[i + 1] & 1) + (data[i + 2] & 1) >= 2) ? 1 : 0;
+      cur = (cur << 1) | bit;
+      bc++;
+      if (bc === 8) { lsbBytes.push(cur); cur = 0; bc = 0; }
+    }
+    const lsbTxt = new TextDecoder('latin1').decode(new Uint8Array(lsbBytes));
+    const pxcIdx = lsbTxt.indexOf('PXCADMIN|');
+    if (pxcIdx !== -1 && lsbTxt.indexOf('|END', pxcIdx) !== -1) {
+      return { kind: 'lsb_pxcadmin', forensicId: lsbTxt.substring(pxcIdx + 9, lsbTxt.indexOf('|END', pxcIdx)) };
+    }
+
+    // Decoy Lossless Slot 0 check (even pixels: p = 0, 2, 4...)
+    if (totalPixels > 80) {
+      const slotBits = [];
+      for (let p = 0; p < totalPixels && slotBits.length < 160; p += 2) {
+        const off = p * 4;
+        for (let c = 0; c < 3 && slotBits.length < 160; c++) slotBits.push(data[off + c] & 1);
+      }
+      if (slotBits.length >= 64) {
+        let len = 0;
+        for (let i = 0; i < 32; i++) len = (len * 2) + slotBits[i];
+        if (len >= 24 && len <= 500000) {
+          const previewChars = [];
+          for (let i = 32; i + 8 <= slotBits.length; i += 8) {
+            let b = 0;
+            for (let bit = 0; bit < 8; bit++) b = (b << 1) | slotBits[i + bit];
+            previewChars.push(String.fromCharCode(b));
+          }
+          const preview = previewChars.join('');
+          if (/^RV[A-Za-z0-9+/]{8,}$/.test(preview)) {
+            return { kind: 'decoy_lossless_et', forensicId: '' };
+          }
+        }
+      }
+    }
+
+    // 2. Social Safe WhatsApp 80x80 Macro-Grid check (0x5055 / 0x5053 / 0x5058)
+    if (width >= 80 && height >= 80) {
+      const WA_COLS = 80;
+      const WA_ROWS = 80;
+      const WA_STRIDE = 521;
+      const configs = {
+        5: { magic: 0x5055, offsets: [0, 640, 1280, 1920, 2560] },
+        3: { magic: 0x5053, offsets: [0, 1067, 2134] },
+        1: { magic: 0x5058, offsets: [0] }
+      };
+      const extractCell = (cellIdx) => {
+        const r = Math.floor(cellIdx / WA_COLS);
+        const c = cellIdx % WA_COLS;
+        const x0 = Math.floor(c * width / WA_COLS);
+        const x1 = Math.floor((c + 1) * width / WA_COLS);
+        const y0 = Math.floor(r * height / WA_ROWS);
+        const y1 = Math.floor((r + 1) * height / WA_ROWS);
+        const xMid = Math.floor((x0 + x1) / 2);
+        let sumA = 0, countA = 0, sumB = 0, countB = 0;
+        for (let y = y0; y < y1; y++) {
+          for (let x = x0; x < x1; x++) {
+            const off = (y * width + x) * 4;
+            const lum = 0.299 * data[off] + 0.587 * data[off + 1] + 0.114 * data[off + 2];
+            if (x < xMid) { sumA += lum; countA++; } else { sumB += lum; countB++; }
+          }
+        }
+        return (sumA / (countA || 1) > sumB / (countB || 1)) ? 0 : 1;
+      };
+      const readWaBit = (bitIdx, reps) => {
+        const cfg = configs[reps];
+        if (reps === 1) {
+          const cellSlot = ((bitIdx % 3200) * WA_STRIDE) % 3200;
+          return extractCell(cellSlot * 2);
+        }
+        let v0 = 0, v1 = 0;
+        for (let rep = 0; rep < reps; rep++) {
+          const pos = (bitIdx + cfg.offsets[rep]) % 3200;
+          const cellSlot = (pos * WA_STRIDE) % 3200;
+          if (extractCell(cellSlot * 2) === 0) v0++; else v1++;
+        }
+        return v0 > v1 ? 0 : 1;
+      };
+      for (const reps of [5, 3, 1]) {
+        let magic = 0;
+        for (let i = 0; i < 16; i++) magic = (magic << 1) | readWaBit(i, reps);
+        if (magic === configs[reps].magic) {
+          let len = 0;
+          for (let i = 16; i < 32; i++) len = (len << 1) | readWaBit(i, reps);
+          if (len >= 24 && len <= 1000) {
+            return { kind: 'decoy_social_grid', reps, payloadBytes: len, forensicId: '' };
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function renderAttributionCard(targetEl, info) {
+    if (!targetEl) return;
+    const {
+      isPixelCraft,
+      detectedToolName,
+      detectionMethod,
+      forensicId,
+      fileTimestamp,
+      extraBadges = [],
+      lookup = null
+    } = info;
+
+    const u = lookup && lookup.user;
+    const ev = lookup && lookup.event;
+    const candidates = (lookup && lookup.probableCandidates) || [];
+
+    const verdictBg = isPixelCraft ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.10)';
+    const verdictBorder = isPixelCraft ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.35)';
+
+    let creatorBlock = '';
+    if (u) {
+      creatorBlock = `
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-top:12px; padding:12px; border-radius:10px; background:rgba(4,9,20,0.65); border:1px solid var(--border);">
+          <div style="display:flex; align-items:center; gap:12px;">
+            <img src="${esc(u.avatar || defaultAvatarSvg())}" class="avatar-sm" style="width:42px; height:42px;" onerror="this.src='${defaultAvatarSvg()}'">
+            <div>
+              <div style="font-size:14px; font-weight:700; color:#fff;">${esc(u.name || 'Signed-In User')} ${u.isBanned ? '<span class="badge badge-red">BANNED</span>' : '<span class="badge badge-green">VERIFIED ACCOUNT</span>'}</div>
+              <div class="mono" style="font-size:12px; color:var(--accent);">${esc(u.email)}</div>
+              <div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:3px;">
+                Last Known IP: <strong style="color:#f8fafc;">${esc(u.lastIp || ev?.ipAddress || 'Not recorded')}</strong>
+                ${ev?.ipAddress ? ` • IP During Creation: <strong style="color:#34d399;">${esc(ev.ipAddress)}</strong>` : ''}
+              </div>
+              <div class="mono" style="font-size:11px; color:var(--text-dim); margin-top:2px;">
+                Last Active: ${fmtDateIst(u.lastActiveAt || u.lastLogin)} • Logins: ${u.loginCount || 1} • ${esc(ev?.deviceType || u.lastDeviceSummary?.deviceType || 'desktop')} / ${esc(ev?.browser || u.lastDeviceSummary?.browser || '-')} / ${esc(ev?.os || u.lastDeviceSummary?.os || '-')}
+              </div>
+            </div>
+          </div>
+          <button type="button" class="btn open-attr-dossier-btn" data-uid="${esc(u._id)}">👤 Open Full 360° User Dossier</button>
+        </div>
+      `;
+    } else if (ev) {
+      creatorBlock = `
+        <div style="margin-top:12px; padding:12px; border-radius:10px; background:rgba(4,9,20,0.65); border:1px solid var(--border); font-size:12.5px;">
+          <strong style="color:#fbbf24;">👤 Anonymous / Guest Session (No Google Login)</strong>
+          <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
+            Tool Run Time: ${fmtDateIst(ev.timestamp)} • Session IP: <strong style="color:#f8fafc;">${esc(ev.ipAddress || 'Not recorded')}</strong> • Device: ${esc(ev.deviceType)} / ${esc(ev.browser)} (${esc(ev.os)})
+          </div>
+          <div style="font-size:11.5px; color:var(--text-dim); margin-top:4px;">Email and Name are only stored when the user signs in with Google.</div>
+        </div>
+      `;
+    } else if (candidates.length > 0) {
+      creatorBlock = `
+        <div style="margin-top:12px; padding:12px; border-radius:10px; background:rgba(4,9,20,0.65); border:1px solid var(--border);">
+          <div style="font-size:12px; font-weight:700; color:#fbbf24; margin-bottom:8px;">🕒 No exact forensic ID in telemetry DB — Probable Sessions within ±3 min of embedded timestamp (${fmtDateIst(fileTimestamp)}):</div>
+          ${candidates.map(c => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid rgba(148,163,184,0.1); font-size:12px;">
+              <div>
+                <strong style="color:#fff;">${c.user ? esc(c.user.name + ' (' + c.user.email + ')') : 'Guest Visitor'}</strong>
+                <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(c.toolName)} • IP: ${esc(c.ipAddress || c.user?.lastIp || '-')} • ${fmtDateIst(c.endedAt || c.startedAt)}</div>
+              </div>
+              ${c.user ? `<button type="button" class="btn btn-ghost open-attr-dossier-btn" data-uid="${esc(c.user._id)}">Open Dossier</button>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (isPixelCraft) {
+      creatorBlock = `
+        <div style="margin-top:10px; font-size:12px; color:var(--text-muted);">
+          No linked user telemetry row found for this file (likely generated by an anonymous visitor before creator ID linking, or by a user who paused telemetry).
+        </div>
+      `;
+    }
+
+    targetEl.innerHTML = `
+      <div style="padding:14px 16px; border-radius:12px; background:${verdictBg}; border:1px solid ${verdictBorder};">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+          <div>
+            <div style="font-size:14px; font-weight:800; color:${isPixelCraft ? '#34d399' : '#fbbf24'};">
+              ${isPixelCraft ? `✅ MADE WITH PIXELCRAFT AI — ${esc(detectedToolName)}` : '⚠️ NO PIXELCRAFT WATERMARK / SIGNATURE DETECTED'}
+            </div>
+            <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">
+              Detection Engine: ${esc(detectionMethod || 'All Scans Complete')}
+              ${forensicId ? ` • Forensic ID: <strong style="color:#fff;">${esc(forensicId)}</strong>` : ''}
+              ${fileTimestamp ? ` • Embedded Time: <strong style="color:#fff;">${fmtDateIst(fileTimestamp)}</strong>` : ''}
+            </div>
+          </div>
+          <div class="chip-wrap">${extraBadges.map(b => `<span class="badge badge-cyan">${esc(b)}</span>`).join('')}</div>
+        </div>
+        ${creatorBlock}
+      </div>
+    `;
+
+    targetEl.querySelectorAll('.open-attr-dossier-btn').forEach(btn => {
+      btn.onclick = () => openUserDossier(btn.dataset.uid);
+    });
+  }
+
   function initSealVerifierModule() {
     const drop = document.getElementById('mc-seal-drop');
     const fileIn = document.getElementById('mc-seal-file');
     const term = document.getElementById('mc-seal-term');
+    const card = document.getElementById('mc-seal-attr-card');
     const log = (m, c = '') => {
       if (!term) return;
       const d = document.createElement('div');
@@ -1091,42 +1567,75 @@
       term.appendChild(d);
       term.scrollTop = term.scrollHeight;
     };
+    const lookupHash = async (sealHash, sealSource) => {
+      try {
+        const attr = await apiJson('/api/admin/forensic/lookup', {
+          method: 'POST',
+          headers: csrfHeaders(),
+          body: JSON.stringify({ forensicId: sealHash, toolHint: 'forensic-sanitizer' })
+        });
+        renderAttributionCard(card, {
+          isPixelCraft: true,
+          detectedToolName: 'Forensic Image Sanitizer',
+          detectionMethod: sealSource || 'HMAC-SHA256 Seal',
+          forensicId: sealHash,
+          extraBadges: ['HMAC-SHA256', sealSource || 'VERIFIED'],
+          lookup: attr
+        });
+      } catch (e) { }
+    };
+    const runFile = async (f) => {
+      if (!f) return;
+      log(`Inspecting ${f.name} (${Math.round(f.size / 1024)} KB)...`, 'sys');
+      const fd = new FormData();
+      fd.append('image', f);
+      try {
+        const r = await fetch('/api/tools/verify-seal', { method: 'POST', body: fd });
+        const data = await r.json();
+        if (data.verified) {
+          log(`VERIFIED AUTHENTIC (${data.sealSource || 'HMAC-SHA256'})`, 'success');
+          log(`SEAL HASH: ${data.sealHash}`, 'success');
+          await lookupHash(data.sealHash, data.sealSource);
+        } else {
+          log(`UNVERIFIED: ${data.message || 'No valid PixelCraft seal found'}`, 'error');
+          renderAttributionCard(card, { isPixelCraft: false, detectionMethod: 'Forensic Sanitizer Seal Verify' });
+        }
+      } catch (err) { log(`Network error: ${err.message}`, 'error'); }
+    };
     if (drop && fileIn) {
       drop.onclick = () => fileIn.click();
-      fileIn.onchange = async (e) => {
-        const f = e.target.files[0];
-        if (!f) return;
-        log(`Inspecting ${f.name} (${Math.round(f.size / 1024)} KB)...`, 'sys');
-        const fd = new FormData();
-        fd.append('image', f);
-        try {
-          const r = await fetch('/api/tools/verify-seal', { method: 'POST', body: fd });
-          const data = await r.json();
-          if (data.verified) {
-            log(`VERIFIED AUTHENTIC (${data.sealSource || 'HMAC-SHA256'})`, 'success');
-            log(`SEAL HASH: ${data.sealHash}`, 'success');
-          } else {
-            log(`UNVERIFIED: ${data.message || 'No valid PixelCraft seal found'}`, 'error');
-          }
-        } catch (err) { log(`Network error: ${err.message}`, 'error'); }
+      drop.ondragover = (e) => { e.preventDefault(); drop.style.borderColor = '#00f2fe'; };
+      drop.ondragleave = () => { drop.style.borderColor = ''; };
+      drop.ondrop = (e) => {
+        e.preventDefault();
+        drop.style.borderColor = '';
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) runFile(e.dataTransfer.files[0]);
       };
+      fileIn.onchange = (e) => runFile(e.target.files[0]);
     }
     const btn = document.getElementById('mc-seal-hash-btn');
     if (btn) {
-      btn.onclick = () => {
+      btn.onclick = async () => {
         const raw = (document.getElementById('mc-seal-hash-in').value || '').trim();
         const hash = raw.replace(/^Pixelcraft_Verified_/i, '').trim();
-        if (/^[a-f0-9]{64}$/i.test(hash)) log(`VALID 256-bit HMAC hex signature: ${hash}`, 'success');
-        else log(`MALFORMED HASH (${hash.length} chars, expected 64 hex)`, 'error');
+        if (/^[a-f0-9]{64}$/i.test(hash)) {
+          log(`VALID 256-bit HMAC hex signature: ${hash}`, 'success');
+          await lookupHash(hash, 'Manual 64-Hex Seal Lookup');
+        } else {
+          log(`MALFORMED HASH (${hash.length} chars, expected 64 hex)`, 'error');
+        }
       };
     }
   }
 
-  function initForensicDecoderModule() {
-    const drop = document.getElementById('mc-forensic-drop');
-    const fileIn = document.getElementById('mc-forensic-file');
-    const term = document.getElementById('mc-forensic-term');
-    const canvas = document.getElementById('mc-forensic-canvas');
+  function initForensicDecoderModule(prefix = 'mc') {
+    const drop = document.getElementById(`${prefix}-forensic-drop`);
+    const fileIn = document.getElementById(`${prefix}-forensic-file`);
+    const term = document.getElementById(`${prefix}-forensic-term`);
+    const canvas = document.getElementById(`${prefix}-forensic-canvas`);
+    const card = document.getElementById(`${prefix}-forensic-attr-card`);
+    const manualIn = document.getElementById(`${prefix}-forensic-id-in`);
+    const manualBtn = document.getElementById(`${prefix}-forensic-id-btn`);
     if (!drop || !fileIn || !canvas) return;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     const log = (m, c = '') => {
@@ -1136,36 +1645,249 @@
       term.appendChild(d);
       term.scrollTop = term.scrollHeight;
     };
-    drop.onclick = () => fileIn.click();
-    fileIn.onchange = (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      log(`Decoding ${file.name}...`, 'sys');
-      if (file.type.startsWith('image/')) {
-        const img = new Image();
-        img.onload = () => {
-          canvas.width = img.width; canvas.height = img.height;
-          ctx.drawImage(img, 0, 0);
-          const data = ctx.getImageData(0, 0, img.width, img.height).data;
-          const bytes = []; let cur = 0; let bc = 0;
-          for (let i = 0; i < Math.min(1200, data.length); i += 4) {
-            const bit = ((data[i] & 1) + (data[i + 1] & 1) + (data[i + 2] & 1) >= 2) ? 1 : 0;
-            cur = (cur << 1) | bit; bc++;
-            if (bc === 8) { bytes.push(cur); cur = 0; bc = 0; }
-          }
-          const txt = new TextDecoder().decode(new Uint8Array(bytes));
-          const idx = txt.indexOf('PXCADMIN|');
-          if (idx !== -1 && txt.indexOf('|END', idx) !== -1) {
-            log(`CRITICAL MATCH DECOY ID: ${txt.substring(idx + 9, txt.indexOf('|END', idx))}`, 'success');
+
+    const runAttributionLookup = async (forensicId, toolHint, fileTimestamp, detectSummary) => {
+      let lookup = null;
+      if (forensicId || fileTimestamp) {
+        try {
+          log(`Querying server telemetry & user attribution database...`, 'sys');
+          lookup = await apiJson('/api/admin/forensic/lookup', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ forensicId: forensicId || '', toolHint: toolHint || '', fileTimestamp: fileTimestamp || null })
+          });
+          if (lookup.found && lookup.user) {
+            log(`ATTRIBUTION MATCH: ${lookup.user.name} <${lookup.user.email}> | IP: ${lookup.user.lastIp || lookup.event?.ipAddress || '-'}`, 'success');
+          } else if (lookup.found && lookup.event) {
+            log(`SESSION MATCH (Guest): Tool=${lookup.event.toolName} | IP=${lookup.event.ipAddress || '-'} | Time=${fmtDateIst(lookup.event.timestamp)}`, 'warning');
+          } else if (lookup.probableCandidates && lookup.probableCandidates.length > 0) {
+            log(`Found ${lookup.probableCandidates.length} probable session(s) near embedded timestamp.`, 'warning');
           } else {
-            log('Scanned LSB decoy header: no PXCADMIN tag found.', 'warning');
+            log('No signed-in creator telemetry entry linked to this forensic ID.', 'warning');
           }
-        };
-        img.src = URL.createObjectURL(file);
-      } else {
-        log('Media queued — audio/video QIM scan ready.', 'sys');
+        } catch (err) {
+          log(`Attribution lookup error: ${err.message}`, 'error');
+        }
+      }
+      renderAttributionCard(card, Object.assign({}, detectSummary, { forensicId, fileTimestamp, lookup }));
+    };
+
+    if (manualBtn && manualIn) {
+      manualBtn.onclick = async () => {
+        const fid = manualIn.value.trim().replace(/^Pixelcraft_Verified_/i, '');
+        if (!fid) return;
+        log(`Looking up forensic ID "${fid}"...`, 'sys');
+        await runAttributionLookup(fid, '', null, {
+          isPixelCraft: true,
+          detectedToolName: 'Manual Forensic ID Lookup',
+          detectionMethod: 'Direct Telemetry ID Query',
+          extraBadges: ['Manual Query']
+        });
+      };
+    }
+
+    const inspectFile = async (origFile) => {
+      if (!origFile) return;
+      if (card) card.innerHTML = '';
+      log(`Inspecting ${origFile.name} (${(origFile.size / 1024).toFixed(1)} KB)...`, 'sys');
+
+      try {
+        const rawBuf = await origFile.arrayBuffer();
+        let bytes = new Uint8Array(rawBuf);
+        let workName = origFile.name;
+
+        const unzipped = await unwrapArmorZipIfNeeded(bytes, workName);
+        if (unzipped.wasZip) {
+          bytes = unzipped.bytes;
+          workName = unzipped.innerName;
+          log(`Unpacked WhatsApp Armor ZIP -> ${workName} (${(bytes.length / 1024).toFixed(1)} KB)`, 'success');
+        }
+
+        // 1. Check Video ISO-BMFF PXCRAFT-STEGO-V1 UUID Container
+        const vidPayload = extractPxcVideoPayload(bytes);
+        if (vidPayload && (vidPayload.sid || vidPayload.adm || vidPayload.real)) {
+          const engLabel = vidPayload.engine === 'avr-shield' ? 'AVR-SHIELD' : (vidPayload.engine === 'wctse' ? 'WCTSE' : 'ISO-BMFF Stego Container');
+          log(`PIXELCRAFT VIDEO DETECTED [${engLabel}]`, 'success');
+          if (vidPayload.sid) log(`Extracted Forensic Session ID: ${vidPayload.sid}`, 'success');
+          if (vidPayload.ts) log(`Embedded Creation Timestamp: ${fmtDateIst(vidPayload.ts)}`, 'sys');
+          const badges = [engLabel, vidPayload.hasDecoy ? 'Decoy Layer Present' : 'Single Channel', vidPayload.hmac ? 'HMAC Sealed' : 'Container v' + (vidPayload.v || 2)];
+          await runAttributionLookup(vidPayload.sid || '', 'audio-steganography', vidPayload.ts || null, {
+            isPixelCraft: true,
+            detectedToolName: 'Audio & Video Steganography',
+            detectionMethod: engLabel + ' (PXCRAFT-STEGO-V1)',
+            extraBadges: badges
+          });
+          return;
+        }
+
+        // 2. Scan ASCII/Binary Chunk Headers (head + tail slices)
+        const headSlice = bytes.subarray(0, Math.min(bytes.length, 131072));
+        const tailSlice = bytes.length > 131072 ? bytes.subarray(Math.max(0, bytes.length - 131072)) : new Uint8Array(0);
+        const textHead = new TextDecoder('latin1').decode(headSlice);
+        const textTail = tailSlice.length ? new TextDecoder('latin1').decode(tailSlice) : '';
+        const combinedMeta = textHead + '\n' + textTail;
+
+        const rawAdmMatch = combinedMeta.match(/PXCADMIN\|([A-Za-z0-9_-]{4,64})\|END/);
+        const rawSealMatch = combinedMeta.match(/Pixelcraft_Verified_([a-f0-9]{64})/i);
+        if (rawAdmMatch) {
+          log(`Binary Metadata Match: PXCADMIN tag -> ${rawAdmMatch[1]}`, 'success');
+          await runAttributionLookup(rawAdmMatch[1], '', null, {
+            isPixelCraft: true,
+            detectedToolName: rawAdmMatch[1].startsWith('PX-FNG-') ? 'Digital Fingerprint Wiper' : 'PixelCraft Steganography',
+            detectionMethod: 'Binary Chunk / Metadata PXCADMIN Tag',
+            extraBadges: ['PXCADMIN Header']
+          });
+          return;
+        }
+        if (rawSealMatch) {
+          log(`EXIF Seal Header Detected: Pixelcraft_Verified_${rawSealMatch[1].slice(0, 12)}...`, 'success');
+          await runAttributionLookup(rawSealMatch[1], 'forensic-sanitizer', null, {
+            isPixelCraft: true,
+            detectedToolName: 'Forensic Image Sanitizer',
+            detectionMethod: 'EXIF ImageDescription HMAC-SHA256 Seal',
+            extraBadges: ['HMAC-SHA256', 'EXIF Anchor']
+          });
+          return;
+        }
+
+        const lowerName = workName.toLowerCase();
+        const isImg = (origFile.type && origFile.type.startsWith('image/')) || /\.(png|jpe?g|webp|gif|bmp)$/i.test(lowerName);
+        const isAud = (origFile.type && origFile.type.startsWith('audio/')) || /\.(wav|mp3|ogg|flac|m4a)$/i.test(lowerName);
+
+        // 3. Audio Spread-Spectrum QIM Scan (PIXELCRAFT_ADMIN_KEY)
+        if (isAud) {
+          log('Decoding PCM stream for spread-spectrum QIM admin carrier...', 'sys');
+          try {
+            const ac = new (window.AudioContext || window.webkitAudioContext)();
+            const buf = await ac.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
+            const audId = decodeAdminAudioSpreadSpectrum(buf);
+            try { ac.close(); } catch (ce) {}
+            if (audId) {
+              log(`PIXELCRAFT AUDIO DETECTED: Forensic ID = ${audId}`, 'success');
+              await runAttributionLookup(audId, 'audio-steganography', null, {
+                isPixelCraft: true,
+                detectedToolName: 'Audio & Video Steganography (Audio QIM)',
+                detectionMethod: 'Spread-Spectrum QIM (PIXELCRAFT_ADMIN_KEY)',
+                extraBadges: ['WAV DSSS QIM']
+              });
+              return;
+            }
+            log('No PIXELCRAFT_ADMIN_KEY spread-spectrum tag found in audio stream.', 'warning');
+          } catch (audErr) {
+            log(`Audio decode error: ${audErr.message}`, 'error');
+          }
+          renderAttributionCard(card, { isPixelCraft: false, detectionMethod: 'Audio Spread-Spectrum Scan' });
+          return;
+        }
+
+        // 4. Image Multi-Layer Pixel + Server HMAC Seal Scan
+        if (isImg) {
+          log('Running 8x8 QIM, LSB, Macro-Grid & Server HMAC Seal checks on image...', 'sys');
+          const imgBlob = new Blob([bytes], { type: origFile.type || 'image/png' });
+          const objUrl = URL.createObjectURL(imgBlob);
+          await new Promise((resolve) => {
+            const img = new Image();
+            img.onload = async () => {
+              URL.revokeObjectURL(objUrl);
+              canvas.width = img.width;
+              canvas.height = img.height;
+              ctx.drawImage(img, 0, 0);
+              const pxData = ctx.getImageData(0, 0, img.width, img.height).data;
+
+              // 4a. Digital Fingerprint Wiper 8x8 Spatial Block QIM
+              const qimSid = decodeDigitalFingerprintQimImage(pxData, img.width, img.height);
+              if (qimSid) {
+                log(`8x8 SPATIAL BLOCK QIM MATCH: ${qimSid}`, 'success');
+                await runAttributionLookup(qimSid, 'digital-fingerprint-wiper', null, {
+                  isPixelCraft: true,
+                  detectedToolName: 'Digital Fingerprint Wiper',
+                  detectionMethod: '8x8 Spatial Block QIM Watermark (qStep=32)',
+                  extraBadges: ['PRNU Camouflage', '8x8 Block QIM']
+                });
+                resolve();
+                return;
+              }
+
+              // 4b. LSB + Decoy Stego Signatures
+              const decoyHit = detectDecoySignaturesInImage(pxData, img.width, img.height);
+              if (decoyHit && decoyHit.kind === 'lsb_pxcadmin') {
+                log(`Spatial LSB Match: ${decoyHit.forensicId}`, 'success');
+                await runAttributionLookup(decoyHit.forensicId, '', null, {
+                  isPixelCraft: true,
+                  detectedToolName: 'PixelCraft Spatial LSB Watermark',
+                  detectionMethod: 'Spatial LSB Header',
+                  extraBadges: ['Spatial LSB']
+                });
+                resolve();
+                return;
+              }
+
+              // 4c. Forensic Image Sanitizer HMAC Seal (/api/tools/verify-seal)
+              try {
+                const fd = new FormData();
+                fd.append('image', new File([bytes], workName, { type: origFile.type || 'image/png' }));
+                const sealRes = await fetch('/api/tools/verify-seal', { method: 'POST', body: fd });
+                const sealJson = await sealRes.json();
+                if (sealJson && sealJson.verified && sealJson.sealHash) {
+                  log(`SERVER HMAC SEAL VERIFIED (${sealJson.sealSource}): ${sealJson.sealHash}`, 'success');
+                  await runAttributionLookup(sealJson.sealHash, 'forensic-sanitizer', null, {
+                    isPixelCraft: true,
+                    detectedToolName: 'Forensic Image Sanitizer',
+                    detectionMethod: `Server HMAC-SHA256 (${sealJson.sealSource})`,
+                    extraBadges: ['HMAC-SHA256 Seal', sealJson.sealSource]
+                  });
+                  resolve();
+                  return;
+                }
+              } catch (se) { }
+
+              // 4d. Decoy Social-Safe Grid / Lossless ET Base64 report (no password needed!)
+              if (decoyHit && (decoyHit.kind === 'decoy_social_grid' || decoyHit.kind === 'decoy_lossless_et')) {
+                const modeLbl = decoyHit.kind === 'decoy_social_grid'
+                  ? `Social Safe 80x80 Macro-Grid (R=${decoyHit.reps})`
+                  : 'Ultra-HD Lossless Spatial LSB (Encrypt-then-MAC ET Header)';
+                log(`PIXELCRAFT DECOY STEGO DETECTED: ${modeLbl}`, 'success');
+                renderAttributionCard(card, {
+                  isPixelCraft: true,
+                  detectedToolName: 'Decoy Steganography',
+                  detectionMethod: modeLbl,
+                  extraBadges: ['AES-256-CBC + HMAC', decoyHit.kind === 'decoy_social_grid' ? 'WhatsApp Safe' : 'Lossless LSB']
+                });
+                resolve();
+                return;
+              }
+
+              log('All image detectors finished: no PixelCraft forensic marker found.', 'warning');
+              renderAttributionCard(card, { isPixelCraft: false, detectionMethod: '8x8 QIM + LSB + Decoy Grid + Server HMAC Seal' });
+              resolve();
+            };
+            img.onerror = () => {
+              URL.revokeObjectURL(objUrl);
+              log('Failed to render image into pixel canvas.', 'error');
+              resolve();
+            };
+            img.src = objUrl;
+          });
+          return;
+        }
+
+        // 5. Fallback for non-PXC video formats (re-encoded WhatsApp MP4/WebM etc.)
+        log('No PXCRAFT-STEGO-V1 UUID container found (may be ordinary video or stripped by re-encoding).', 'warning');
+        renderAttributionCard(card, { isPixelCraft: false, detectionMethod: 'Video ISO-BMFF Container & Binary Metadata Scan' });
+      } catch (err) {
+        log(`Decode error: ${err.message}`, 'error');
       }
     };
+
+    drop.onclick = () => fileIn.click();
+    drop.ondragover = (e) => { e.preventDefault(); drop.style.borderColor = '#00f2fe'; };
+    drop.ondragleave = () => { drop.style.borderColor = ''; };
+    drop.ondrop = (e) => {
+      e.preventDefault();
+      drop.style.borderColor = '';
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) inspectFile(e.dataTransfer.files[0]);
+    };
+    fileIn.onchange = (e) => inspectFile(e.target.files[0]);
   }
 
   // --- 5. ACCESS CONTROLS, BROADCASTS & TELEGRAM RULES ---
@@ -1865,6 +2587,7 @@
             <div><span style="color:var(--text-muted)">Google ID:</span> ${esc(u.googleId)}</div>
             <div><span style="color:var(--text-muted)">Created:</span> ${fmtDateIst(u.createdAt)}</div>
             <div><span style="color:var(--text-muted)">Last Login:</span> ${fmtDateIst(u.lastLogin)}</div>
+            <div><span style="color:var(--text-muted)">Last Known IP:</span> <strong style="color:#f8fafc;">${esc(u.lastIp || 'Not recorded')}</strong></div>
             <div><span style="color:var(--text-muted)">Last Device:</span> ${esc(u.lastDeviceSummary?.deviceType || '-')} • ${esc(u.lastDeviceSummary?.browser || '-')} / ${esc(u.lastDeviceSummary?.os || '-')}</div>
           </div>
         </div>
@@ -1918,7 +2641,8 @@
                 <strong style="color:var(--accent);">${esc(s.toolName)}</strong>
                 <span class="mono" style="color:#34d399;">${fmtDur(s.activeSeconds ?? s.durationSeconds ?? 0)}</span>
               </div>
-              <div class="mono" style="color:var(--text-muted); font-size:11px; margin-top:3px;">${fmtDateIst(s.endedAt || s.usedAt)} • ${esc(s.deviceType || 'desktop')} ${esc(s.browser || '')}</div>
+              <div class="mono" style="color:var(--text-muted); font-size:11px; margin-top:3px;">${fmtDateIst(s.endedAt || s.usedAt)} • ${esc(s.deviceType || 'desktop')} ${esc(s.browser || '')}${s.ipAddress ? ` • IP: ${esc(s.ipAddress)}` : ''}</div>
+              ${((s.forensicIds && s.forensicIds.length) || s.forensicId) ? `<div class="mono" style="color:var(--accent); font-size:10.5px; margin-top:3px;">Forensic ID: ${esc((s.forensicIds && s.forensicIds.join(', ')) || s.forensicId)}</div>` : ''}
               ${(s.subFeatures && s.subFeatures.length) ? `<div class="chip-wrap" style="margin-top:6px;">${s.subFeatures.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>` : ''}
             </div>
           `).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No session logs recorded yet.</div>'}

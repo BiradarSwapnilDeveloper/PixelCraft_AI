@@ -55,6 +55,24 @@ function cleanStr(val, maxLen = 64) {
   return String(val).replace(/[\r\n\0]/g, ' ').trim().slice(0, maxLen);
 }
 
+function extractClientIp(req) {
+  if (!req) return '';
+  try {
+    const xff = req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip']);
+    let raw = '';
+    if (typeof xff === 'string' && xff.trim()) {
+      raw = xff.split(',')[0].trim();
+    } else if (req.ip) {
+      raw = String(req.ip);
+    } else if (req.socket && req.socket.remoteAddress) {
+      raw = String(req.socket.remoteAddress);
+    }
+    return raw.replace(/^::ffff:/i, '').trim().slice(0, 64);
+  } catch (e) {
+    return '';
+  }
+}
+
 function sanitizeTelemetryInput(raw = {}, req = null) {
   const safe = {};
   for (const [k, v] of Object.entries(raw || {})) {
@@ -79,6 +97,8 @@ function sanitizeTelemetryInput(raw = {}, req = null) {
 
   const prevResolved = safe.previousToolId ? resolveToolId(safe.previousToolId) : '';
   const sourceBlog = cleanStr(safe.sourceBlog, 120).replace(/[^a-zA-Z0-9._/-]/g, '');
+  const forensicId = cleanStr(safe.forensicId, 120).replace(/[^a-zA-Z0-9._:-]/g, '');
+  const ipAddress = cleanStr(safe.ipAddress || extractClientIp(req), 64);
 
   const isAuth = !!(req && req.isAuthenticated && req.isAuthenticated() && req.user);
   const userId = isAuth ? req.user._id : null;
@@ -97,6 +117,8 @@ function sanitizeTelemetryInput(raw = {}, req = null) {
     mode: cleanStr(safe.mode, 64),
     outputFormat: cleanStr(safe.outputFormat, 32).toLowerCase(),
     sizeBucket: cleanStr(safe.sizeBucket, 32),
+    forensicId,
+    ipAddress,
     activeDeltaSeconds,
     idleDeltaSeconds,
     latencyMs,
@@ -467,6 +489,8 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
     browser: evt.browser,
     os: evt.os,
     viewport: evt.viewport,
+    forensicId: evt.forensicId || '',
+    ipAddress: evt.ipAddress || '',
     timestamp: evt.timestamp
   };
 
@@ -490,6 +514,7 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
         user.activeTimeSpentSeconds = (user.activeTimeSpentSeconds || 0) + evt.activeDeltaSeconds;
         user.lastActiveAt = evt.timestamp;
         user.lastToolUsed = evt.toolName;
+        if (evt.ipAddress) user.lastIp = evt.ipAddress;
         user.lastDeviceSummary = {
           deviceType: evt.deviceType,
           browser: evt.browser,
@@ -519,6 +544,8 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
             subFeatures: evt.subFeature ? [evt.subFeature] : [],
             mode: evt.mode || '',
             outputFormat: evt.outputFormat || '',
+            forensicId: evt.forensicId || '',
+            ipAddress: evt.ipAddress || '',
             completedCount: evt.eventType === 'complete' ? 1 : 0,
             downloadCount: evt.eventType === 'download' ? 1 : 0,
             errorCount: evt.eventType === 'error' ? 1 : 0,
@@ -543,6 +570,8 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
           }
           if (evt.mode) entry.mode = evt.mode;
           if (evt.outputFormat) entry.outputFormat = evt.outputFormat;
+          if (evt.forensicId) entry.forensicId = evt.forensicId;
+          if (evt.ipAddress) entry.ipAddress = evt.ipAddress;
           if (evt.eventType === 'complete') entry.completedCount = (entry.completedCount || 0) + 1;
           if (evt.eventType === 'download') entry.downloadCount = (entry.downloadCount || 0) + 1;
           if (evt.eventType === 'error') entry.errorCount = (entry.errorCount || 0) + 1;
@@ -671,6 +700,7 @@ async function fetchEvents(filter = {}, range = '7d', limit = 15000) {
     if (cutoff && new Date(ev.timestamp) < cutoff) return false;
     if (filter.toolId && ev.toolId !== filter.toolId) return false;
     if (filter.userId && String(ev.userId) !== String(filter.userId)) return false;
+    if (filter.forensicId && String(ev.forensicId || '') !== String(filter.forensicId)) return false;
     return true;
   }).slice(-limit).reverse();
 }
@@ -695,12 +725,14 @@ function summarizeSessionGroups(events) {
         subFeatures: new Set(),
         modes: new Set(),
         outputFormats: new Set(),
+        forensicIds: new Set(),
         completions: 0,
         downloads: 0,
         errors: 0,
         deviceType: ev.deviceType || 'desktop',
         browser: ev.browser || 'Unknown',
         os: ev.os || 'Unknown',
+        ipAddress: ev.ipAddress || '',
         sourceBlog: ev.sourceBlog || '',
         previousToolId: ev.previousToolId || ''
       };
@@ -713,6 +745,8 @@ function summarizeSessionGroups(events) {
     if (ev.subFeature) s.subFeatures.add(ev.subFeature);
     if (ev.mode) s.modes.add(ev.mode);
     if (ev.outputFormat) s.outputFormats.add(ev.outputFormat);
+    if (ev.forensicId) s.forensicIds.add(ev.forensicId);
+    if (ev.ipAddress && !s.ipAddress) s.ipAddress = ev.ipAddress;
     if (ev.eventType === 'complete') s.completions++;
     if (ev.eventType === 'download') s.downloads++;
     if (ev.eventType === 'error') s.errors++;
@@ -723,6 +757,7 @@ function summarizeSessionGroups(events) {
     subFeatures: Array.from(s.subFeatures),
     modes: Array.from(s.modes),
     outputFormats: Array.from(s.outputFormats),
+    forensicIds: Array.from(s.forensicIds),
     totalSeconds: s.activeSeconds + s.idleSeconds
   }));
 }
@@ -1274,13 +1309,153 @@ async function purgeUserTelemetry(userId) {
   return { deletedDocs, scrubbedFallback };
 }
 
+async function lookupForensicAttribution({ forensicId = '', toolHint = '', fileTimestamp = null } = {}) {
+  const cleanId = cleanStr(forensicId, 120).replace(/[^a-zA-Z0-9._:-]/g, '');
+  const resolvedHint = toolHint ? resolveToolId(toolHint) : null;
+  let matchedEvent = null;
+  let matchedBy = 'none';
+  let userDoc = null;
+  let probableCandidates = [];
+
+  const hydrateUser = async (uid) => {
+    if (!isDbConnected() || !uid || !/^[a-fA-F0-9]{24}$/.test(String(uid))) return null;
+    try {
+      return await User.findById(uid).select('_id name email avatar lastIp lastLogin lastActiveAt lastToolUsed loginCount logoutCount isBanned priorityTrace lastDeviceSummary createdAt').lean();
+    } catch (e) {
+      return null;
+    }
+  };
+
+  if (cleanId) {
+    const events = await fetchEvents({ forensicId: cleanId }, 'all', 20);
+    if (events.length > 0) {
+      // Prefer authenticated event or complete/download event if multiple exist
+      matchedEvent = events.find(e => e.isAuthenticated && e.userId) || events[0];
+      matchedBy = 'exact_forensic_id';
+      if (matchedEvent.userId) {
+        userDoc = await hydrateUser(matchedEvent.userId);
+      }
+    }
+
+    // Fallback check inside User.toolUsageHistory
+    if (!matchedEvent && isDbConnected()) {
+      try {
+        const u = await User.findOne({ 'toolUsageHistory.forensicId': cleanId })
+          .select('_id name email avatar lastIp lastLogin lastActiveAt lastToolUsed loginCount logoutCount isBanned priorityTrace lastDeviceSummary createdAt toolUsageHistory')
+          .lean();
+        if (u) {
+          const hist = (u.toolUsageHistory || []).find(h => h.forensicId === cleanId);
+          matchedBy = 'user_history_forensic_id';
+          matchedEvent = hist ? {
+            forensicId: cleanId,
+            toolId: hist.toolId,
+            toolName: hist.toolName,
+            timestamp: hist.endedAt || hist.usedAt,
+            sessionId: hist.sessionId,
+            ipAddress: hist.ipAddress || u.lastIp || '',
+            deviceType: hist.deviceType || 'desktop',
+            browser: hist.browser || 'Unknown',
+            os: hist.os || 'Unknown',
+            isAuthenticated: true,
+            userId: u._id
+          } : null;
+          userDoc = {
+            _id: u._id,
+            name: u.name,
+            email: u.email,
+            avatar: u.avatar,
+            lastIp: u.lastIp || '',
+            lastLogin: u.lastLogin,
+            lastActiveAt: u.lastActiveAt,
+            lastToolUsed: u.lastToolUsed,
+            loginCount: u.loginCount,
+            logoutCount: u.logoutCount,
+            isBanned: u.isBanned,
+            priorityTrace: u.priorityTrace,
+            lastDeviceSummary: u.lastDeviceSummary,
+            createdAt: u.createdAt
+          };
+        }
+      } catch (e) { }
+    }
+  }
+
+  // Fallback window match by embedded creation timestamp (if file had embedded ts but pre-upgrade DB had no forensicId)
+  if (!matchedEvent && fileTimestamp) {
+    const tsMs = Number(fileTimestamp);
+    if (!Number.isNaN(tsMs) && tsMs > 1000000000000) {
+      const from = new Date(tsMs - 180000);
+      const to = new Date(tsMs + 180000);
+      let pool = [];
+      if (isDbConnected()) {
+        try {
+          const q = { timestamp: { $gte: from, $lte: to } };
+          if (resolvedHint) q.toolId = resolvedHint;
+          pool = await ToolTelemetryEvent.find(q).sort({ timestamp: -1 }).limit(30).lean();
+        } catch (e) { }
+      } else {
+        pool = loadFallbackEvents().filter(ev => {
+          const t = new Date(ev.timestamp).getTime();
+          if (t < from.getTime() || t > to.getTime()) return false;
+          if (resolvedHint && ev.toolId !== resolvedHint) return false;
+          return true;
+        });
+      }
+
+      const grouped = summarizeSessionGroups(pool);
+      for (const s of grouped.slice(0, 5)) {
+        const u = s.userId ? await hydrateUser(s.userId) : null;
+        probableCandidates.push({
+          sessionId: s.sessionId,
+          toolId: s.toolId,
+          toolName: s.toolName,
+          startedAt: s.startedAt,
+          endedAt: s.endedAt,
+          ipAddress: s.ipAddress || (u && u.lastIp) || '',
+          deviceType: s.deviceType,
+          browser: s.browser,
+          os: s.os,
+          isAuthenticated: s.isAuthenticated,
+          user: u
+        });
+      }
+      if (probableCandidates.length > 0 && matchedBy === 'none') {
+        matchedBy = 'timestamp_window';
+      }
+    }
+  }
+
+  return {
+    found: !!matchedEvent,
+    matchedBy,
+    forensicId: cleanId,
+    event: matchedEvent ? {
+      forensicId: matchedEvent.forensicId || cleanId,
+      toolId: matchedEvent.toolId,
+      toolName: matchedEvent.toolName,
+      timestamp: matchedEvent.timestamp,
+      sessionId: matchedEvent.sessionId,
+      ipAddress: matchedEvent.ipAddress || (userDoc && userDoc.lastIp) || '',
+      deviceType: matchedEvent.deviceType || 'desktop',
+      browser: matchedEvent.browser || 'Unknown',
+      os: matchedEvent.os || 'Unknown',
+      viewport: matchedEvent.viewport || '',
+      isAuthenticated: !!matchedEvent.isAuthenticated
+    } : null,
+    user: userDoc,
+    probableCandidates
+  };
+}
+
 module.exports = {
   TOOLS,
   BY_ID,
   resolveToolId,
+  extractClientIp,
   sanitizeTelemetryInput,
   recordTelemetryEvent,
   purgeUserTelemetry,
+  lookupForensicAttribution,
   getConfig,
   updateConfig,
   addSseClient,

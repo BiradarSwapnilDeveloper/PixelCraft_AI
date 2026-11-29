@@ -924,7 +924,8 @@ window.PixelCraftAnalytics = (function() {
             outputFormat: payload.output_format,
             sizeBucket: payload.file_size_bucket,
             subFeature: derivedSub,
-            mode: extraParams && extraParams.mode ? extraParams.mode : ''
+            mode: extraParams && extraParams.mode ? extraParams.mode : '',
+            forensicId: extraParams && extraParams.forensicId ? extraParams.forensicId : ''
           });
         }
       } catch (e) {}
@@ -938,7 +939,7 @@ window.PixelCraftAnalytics = (function() {
       });
     },
 
-    trackDownload: function(toolName, format, byteSize) {
+    trackDownload: function(toolName, format, byteSize, extraParams) {
       try {
         var payload = {
           tool_name: toolName,
@@ -951,7 +952,9 @@ window.PixelCraftAnalytics = (function() {
           window.PixelCraftTelemetry.sendEvent('download', {
             toolName: toolName,
             outputFormat: payload.output_format,
-            sizeBucket: payload.file_size_bucket
+            sizeBucket: payload.file_size_bucket,
+            mode: extraParams && extraParams.mode ? extraParams.mode : '',
+            forensicId: extraParams && extraParams.forensicId ? extraParams.forensicId : ''
           });
         }
       } catch (e) {}
@@ -1238,6 +1241,7 @@ window.PixelCraftTelemetry = (function() {
       mode: (extra && extra.mode) || currentMode || '',
       outputFormat: (extra && extra.outputFormat) || '',
       sizeBucket: (extra && extra.sizeBucket) || '',
+      forensicId: (extra && extra.forensicId) || '',
       errorCategory: (extra && extra.errorCategory) || '',
       latencyMs: (extra && extra.latencyMs) || 0,
       activeDeltaSeconds: activeDelta,

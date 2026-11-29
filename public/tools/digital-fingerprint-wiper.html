@@ -812,7 +812,7 @@
  logTerminal('File download initiated.', 'sys');
  showToast('Secured image downloaded!', 'success');
  if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackDownload('Digital Fingerprint Wiper', 'jpg', 0);
+ window.PixelCraftAnalytics.trackDownload('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub', forensicId: sessionId });
  }
  };
  btnDownload.style.display = 'block';
@@ -820,7 +820,7 @@
  btnDownload.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
  }
  if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackCompletion('Digital Fingerprint Wiper', 'jpg', 0);
+ window.PixelCraftAnalytics.trackCompletion('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub', forensicId: sessionId });
  }
  
  }, 1000);

@@ -477,6 +477,8 @@ passport.use(new GoogleStrategy({
       // Update tracking data on every login
       user.lastLogin = Date.now();
       user.loginCount = (user.loginCount || 0) + 1;
+      const loginIp = telemetryStore.extractClientIp(req);
+      if (loginIp) user.lastIp = loginIp;
 
       await user.save();
       return done(null, user);
@@ -3389,6 +3391,21 @@ function runAvrShieldCommand(args, timeoutMs = 60000) {
   });
 }
 
+function appendPixelCraftVideoStegoUuidBox(mp4Path, payloadObj) {
+  const payloadJson = JSON.stringify(payloadObj);
+  const payloadBytes = Buffer.from(payloadJson, 'utf8');
+  const boxSize = 4 + 4 + 16 + payloadBytes.length + 16 + 4;
+  const stegoBox = Buffer.alloc(boxSize);
+  stegoBox.writeUInt32BE(boxSize, 0);
+  stegoBox.write('uuid', 4, 'ascii');
+  Buffer.from('PXCRAFT-STEGO-V1', 'ascii').copy(stegoBox, 8);
+  payloadBytes.copy(stegoBox, 24);
+  const magicOffset = 24 + payloadBytes.length;
+  Buffer.from([0x50, 0x58, 0x43, 0x53, 0x54, 0x45, 0x47, 0x4f, 0x56, 0x49, 0x44, 0x45, 0x4f, 0x58, 0x58, 0x02]).copy(stegoBox, magicOffset);
+  stegoBox.writeUInt32BE(payloadBytes.length, magicOffset + 16);
+  fs.appendFileSync(mp4Path, stegoBox);
+}
+
 function runWctseCommand(args, timeoutMs = 60000) {
   let avrArgs = [...args];
   if (avrArgs[0] === 'embed' && avrArgs.length >= 6) {
@@ -3446,10 +3463,29 @@ app.post('/api/tools/wctse/embed', wctseUpload.single('video'), async (req, res)
       throw new Error(embedResult.error || 'Embedding failed.');
     }
 
+    const wctseSessionId = (embedResult.session_id && /^PX-/i.test(embedResult.session_id))
+      ? embedResult.session_id
+      : ('PX-WCT-' + crypto.randomBytes(5).toString('hex').toUpperCase());
+    appendPixelCraftVideoStegoUuidBox(outputPath, {
+      v: 2,
+      sid: wctseSessionId,
+      ts: Date.now(),
+      engine: 'wctse',
+      hasDecoy: decoyText !== 'null'
+    });
+    telemetryStore.recordTelemetryEvent({
+      toolId: 'audio-steganography',
+      eventType: 'complete',
+      subFeature: 'engine:wctse',
+      mode: 'video',
+      outputFormat: 'mp4',
+      forensicId: wctseSessionId
+    }, req).catch(() => {});
+
     const downloadFileName = `pixelcraft_wctse_${profileId === '4' ? 'document' : 'stego'}.mp4`;
     res.setHeader('Content-Disposition', `attachment; filename="${downloadFileName}"`);
     res.setHeader('Content-Type', 'video/mp4');
-    res.setHeader('X-WCTSE-Session', embedResult.session_id || 'PX-WCTSE');
+    res.setHeader('X-WCTSE-Session', wctseSessionId);
     res.setHeader('X-WCTSE-Mode', embedResult.mode || 'MODE_A');
 
     const readStream = fs.createReadStream(outputPath);
@@ -3569,10 +3605,28 @@ app.post('/api/tools/avr-shield/embed', avrUpload.single('video'), async (req, r
       throw new Error(embedResult.error || 'Embedding failed.');
     }
 
+    const avrSessionId = 'PX-AVR-' + crypto.randomBytes(5).toString('hex').toUpperCase();
+    appendPixelCraftVideoStegoUuidBox(outputPath, {
+      v: 2,
+      sid: avrSessionId,
+      ts: Date.now(),
+      engine: 'avr-shield',
+      hasDecoy: decoyText !== 'null'
+    });
+    telemetryStore.recordTelemetryEvent({
+      toolId: 'audio-steganography',
+      eventType: 'complete',
+      subFeature: 'engine:avr_shield',
+      mode: 'video',
+      outputFormat: 'mp4',
+      forensicId: avrSessionId
+    }, req).catch(() => {});
+
     const downloadFileName = 'pixelcraft_avr_stego.mp4';
     res.setHeader('Content-Disposition', `attachment; filename="${downloadFileName}"`);
     res.setHeader('Content-Type', 'video/mp4');
     res.setHeader('X-AVR-Engine', 'AVR-SHIELD-V1');
+    res.setHeader('X-AVR-Session', avrSessionId);
 
     const readStream = fs.createReadStream(outputPath);
     readStream.pipe(res);

@@ -15,6 +15,8 @@ const ToolSessionSchema = new mongoose.Schema({
   subFeatures: { type: [String], default: [] },
   mode: { type: String, default: '' },
   outputFormat: { type: String, default: '' },
+  forensicId: { type: String, default: '' },
+  ipAddress: { type: String, default: '' },
   completedCount: { type: Number, default: 0 },
   downloadCount: { type: Number, default: 0 },
   errorCount: { type: Number, default: 0 },
@@ -74,6 +76,10 @@ const UserSchema = new mongoose.Schema({
     default: null
   },
   lastToolUsed: {
+    type: String,
+    default: ''
+  },
+  lastIp: {
     type: String,
     default: ''
   },

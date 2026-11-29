@@ -384,6 +384,44 @@ async function runTests() {
       assert.ok(csv.body.includes('toolId,toolName,eventType'));
     });
 
+    await asyncCheck('Forensic attribution API resolves forensicId, IP address, and timestamp window', async () => {
+      const fid = 'PX-VID-TEST' + Date.now().toString(36).toUpperCase();
+      const postRes = await httpReq('POST', '/api/telemetry/event', {
+        'X-Forwarded-For': '203.0.113.42'
+      }, {
+        sessionId: 'forensic_sess_' + Date.now(),
+        toolId: 'audio-steganography',
+        eventType: 'complete',
+        mode: 'video',
+        outputFormat: 'mp4',
+        forensicId: fid,
+        activeDeltaSeconds: 12
+      });
+      assert.strictEqual(postRes.status, 200);
+
+      const lookupExact = await httpReq('POST', '/api/admin/forensic/lookup', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, { forensicId: fid, toolHint: 'audio-steganography' });
+      assert.strictEqual(lookupExact.status, 200);
+      const exactJson = JSON.parse(lookupExact.body);
+      assert.strictEqual(exactJson.found, true, 'Exact forensicId must match telemetry event');
+      assert.strictEqual(exactJson.matchedBy, 'exact_forensic_id');
+      assert.strictEqual(exactJson.event.forensicId, fid);
+      assert.strictEqual(exactJson.event.ipAddress, '203.0.113.42', 'Recorded client IP must match');
+
+      const lookupWindow = await httpReq('POST', '/api/admin/forensic/lookup', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, { forensicId: 'PX-VID-NONEXISTENT99', toolHint: 'audio-steganography', fileTimestamp: Date.now() });
+      assert.strictEqual(lookupWindow.status, 200);
+      const winJson = JSON.parse(lookupWindow.body);
+      assert.strictEqual(winJson.matchedBy, 'timestamp_window');
+      assert.ok(Array.isArray(winJson.probableCandidates) && winJson.probableCandidates.length >= 1, 'Timestamp window fallback must list probable session');
+    });
+
   } finally {
     try { serverProc.kill(); } catch (e) {}
     // Restore original data directory state

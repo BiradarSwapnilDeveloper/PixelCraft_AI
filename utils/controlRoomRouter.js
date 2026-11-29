@@ -671,7 +671,30 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 15. Telemetry Export (JSON / CSV)
+  // 15. Forensic Media Origin & Creator Attribution Lookup
+  router.post('/forensic/lookup', async (req, res) => {
+    try {
+      const { forensicId = '', toolHint = '', fileTimestamp = null } = req.body || {};
+      if (!forensicId && !fileTimestamp) {
+        return res.status(400).json({ error: 'Provide a forensicId or embedded fileTimestamp to look up.' });
+      }
+      const result = await telemetryStore.lookupForensicAttribution({ forensicId, toolHint, fileTimestamp });
+      if (result.found) {
+        await telemetryStore.logAdminAudit({
+          action: 'FORENSIC_ATTRIBUTION_LOOKUP',
+          targetType: 'media',
+          targetId: result.forensicId || String(fileTimestamp),
+          summary: `Matched media signature to ${result.user ? result.user.email : 'Guest Session'} (${result.event?.toolName || toolHint || 'unknown tool'})`,
+          ipAddress: telemetryStore.extractClientIp(req)
+        });
+      }
+      res.json({ success: true, ...result });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to look up forensic attribution: ' + err.message });
+    }
+  });
+
+  // 16. Telemetry Export (JSON / CSV)
   router.get('/export/telemetry', async (req, res) => {
     try {
       const toolId = req.query.toolId ? resolveToolId(req.query.toolId) : null;

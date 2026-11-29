@@ -117,6 +117,16 @@ const ToolTelemetryEventSchema = new mongoose.Schema({
     default: '',
     maxlength: 24
   },
+  forensicId: {
+    type: String,
+    default: '',
+    maxlength: 120
+  },
+  ipAddress: {
+    type: String,
+    default: '',
+    maxlength: 64
+  },
   timestamp: {
     type: Date,
     default: Date.now
@@ -130,6 +140,7 @@ const ToolTelemetryEventSchema = new mongoose.Schema({
 ToolTelemetryEventSchema.index({ toolId: 1, timestamp: -1 });
 ToolTelemetryEventSchema.index({ userId: 1, timestamp: -1 });
 ToolTelemetryEventSchema.index({ sessionId: 1, toolId: 1 });
+ToolTelemetryEventSchema.index({ forensicId: 1, timestamp: -1 });
 ToolTelemetryEventSchema.index({ hourIst: 1, toolId: 1 });
 ToolTelemetryEventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, background: true });
 
