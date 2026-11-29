@@ -54,6 +54,12 @@
     } catch (e) { return String(d); }
   }
 
+  function fmtLoc(loc) {
+    if (!loc) return '';
+    if (loc.label) return loc.label;
+    return [loc.city, loc.region, loc.country].filter(Boolean).join(', ');
+  }
+
   function csrfHeaders(extra = {}) {
     return Object.assign({
       'Content-Type': 'application/json',
@@ -345,7 +351,7 @@
               <div class="clickable" data-open-user="${esc(r.userId)}" style="cursor:pointer; display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12.5px;">
                 <div>
                   <strong style="color:#fff;">${esc(r.userName)}</strong>
-                  <div class="mono" style="font-size:10.5px; color:var(--accent);">${esc(r.toolName)}</div>
+                  <div class="mono" style="font-size:10.5px; color:var(--accent);">${esc(r.toolName)}${fmtLoc(r.location) ? ` • 📍 ${esc(fmtLoc(r.location))}` : ''}</div>
                 </div>
                 <div class="mono" style="text-align:right; font-size:11px; color:var(--text-muted);">
                   <div style="color:#34d399;">${fmtDur(r.activeSeconds)}</div>
@@ -366,7 +372,7 @@
               <div class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}" style="cursor:pointer; display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12.5px;">
                 <div>
                   <strong style="color:#fbbf24;">Guest • ${esc(g.toolName)}</strong>
-                  <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(g.ipAddress || 'IP unknown')} • ${esc(g.sessionId.slice(0, 18))}</div>
+                  <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(g.ipAddress || 'IP unknown')}${fmtLoc(g.location) ? ` • 📍 ${esc(fmtLoc(g.location))}` : ''}</div>
                 </div>
                 <div class="mono" style="text-align:right; font-size:11px; color:var(--text-muted);">
                   <div style="color:#34d399;">${fmtDur(g.activeSeconds)}</div>
@@ -520,6 +526,7 @@
         <td>
           <strong style="color:${s.priorityTrace ? 'var(--warning)' : '#fff'}">${esc(s.userName)}</strong>
           <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}${s.ipAddress ? ` • ${esc(s.ipAddress)}` : ''}</div>
+          ${fmtLoc(s.location) ? `<div class="mono" style="font-size:10.5px; color:var(--accent);">📍 ${esc(fmtLoc(s.location))}</div>` : ''}
         </td>
         <td><strong>${TOOL_BY_ID[s.toolId]?.icon || '🔧'} ${esc(s.toolName)}</strong></td>
         <td><span class="chip">${esc(s.subFeature || s.mode || 'browsing')}</span></td>
@@ -528,8 +535,8 @@
         <td class="mono" style="font-size:11.5px; color:var(--text-muted);">${esc(s.deviceType)} • ${esc(s.browser)}/${esc(s.os)}</td>
         <td>
           ${s.userId
-            ? `<button class="btn btn-danger" style="padding:4px 9px; font-size:10.5px;" data-kill-user="${esc(s.userId)}">Kill Session</button>`
-            : `<button class="btn btn-ghost" style="padding:4px 9px; font-size:10.5px;" data-trace-guest-btn="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}">🕵️ Trace Guest</button>`}
+            ? `<button class="btn btn-danger" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-kill-user="${esc(s.userId)}">Kill Session</button>`
+            : `<button class="btn btn-ghost" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-trace-guest-btn="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}">🕵️ Trace Guest</button>`}
         </td>
       </tr>
     `).join('');
@@ -819,7 +826,11 @@
                 <tbody>
                   ${(data.recentSessions && data.recentSessions.length) ? data.recentSessions.map(s => `
                     <tr class="clickable" ${s.userId ? `data-open-user="${esc(s.userId)}"` : `data-trace-guest-sid="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}"`}>
-                      <td><strong>${esc(s.userName)}</strong><div class="mono" style="font-size:10.5px; color:var(--text-dim);">${esc(s.deviceType)} • ${esc(s.browser)}${s.ipAddress ? ` • ${esc(s.ipAddress)}` : ''}</div></td>
+                      <td>
+                        <strong>${esc(s.userName)}</strong>
+                        <div class="mono" style="font-size:10.5px; color:var(--text-dim);">${esc(s.deviceType)} • ${esc(s.browser)}${s.ipAddress ? ` • ${esc(s.ipAddress)}` : ''}</div>
+                        ${fmtLoc(s.location) ? `<div class="mono" style="font-size:10px; color:var(--accent);">📍 ${esc(fmtLoc(s.location))}</div>` : ''}
+                      </td>
                       <td class="mono" style="font-size:11px;">${fmtDateIst(s.endedAt)}</td>
                       <td class="mono" style="color:#34d399;">${fmtDur(s.activeSeconds)}</td>
                       <td><div class="chip-wrap">${(s.subFeatures || []).slice(0, 3).map(f => `<span class="chip">${esc(f)}</span>`).join('') || '-'}</div></td>
@@ -1530,6 +1541,7 @@
                 Last Known IP: <strong style="color:#f8fafc;">${esc(u.lastIp || ev?.ipAddress || 'Not recorded')}</strong>
                 ${ev?.ipAddress ? ` • IP During Creation: <strong style="color:#34d399;">${esc(ev.ipAddress)}</strong>` : ''}
               </div>
+              ${(fmtLoc(u.lastLocation || ev?.location)) ? `<div class="mono" style="font-size:11px; color:var(--accent); margin-top:2px;">📍 Location: <strong>${esc(fmtLoc(u.lastLocation || ev?.location))}</strong>${(u.lastLocation?.isp || ev?.location?.isp) ? ` • ISP: ${esc(u.lastLocation?.isp || ev?.location?.isp)}` : ''}</div>` : ''}
               <div class="mono" style="font-size:11px; color:var(--text-dim); margin-top:2px;">
                 Last Active: ${fmtDateIst(u.lastActiveAt || u.lastLogin)} • Logins: ${u.loginCount || 1} • ${esc(ev?.deviceType || u.lastDeviceSummary?.deviceType || 'desktop')} / ${esc(ev?.browser || u.lastDeviceSummary?.browser || '-')} / ${esc(ev?.os || u.lastDeviceSummary?.os || '-')}
               </div>
@@ -1547,6 +1559,7 @@
               <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:4px;">
                 Tool Run Time: ${fmtDateIst(ev.timestamp)} • Session IP: <strong style="color:#f8fafc;">${esc(ev.ipAddress || 'Not recorded')}</strong> • Session: ${esc(ev.sessionId || '-')}
               </div>
+              ${fmtLoc(ev.location) ? `<div class="mono" style="font-size:11.5px; color:var(--accent); margin-top:3px;">📍 Location: <strong>${esc(fmtLoc(ev.location))}</strong>${ev.location?.isp ? ` • ISP: ${esc(ev.location.isp)}` : ''}</div>` : ''}
               <div class="mono" style="font-size:11px; color:var(--text-dim); margin-top:2px;">
                 Device: ${esc(ev.deviceType)} / ${esc(ev.browser)} (${esc(ev.os)}) • Email/Name only exist when signed in with Google.
               </div>
@@ -1574,7 +1587,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid rgba(148,163,184,0.1); font-size:12px;">
               <div>
                 <strong style="color:#fff;">${c.user ? esc(c.user.name + ' (' + c.user.email + ')') : 'Guest Visitor'}</strong>
-                <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(c.toolName)} • IP: ${esc(c.ipAddress || c.user?.lastIp || '-')} • ${fmtDateIst(c.endedAt || c.startedAt)}</div>
+                <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(c.toolName)} • IP: ${esc(c.ipAddress || c.user?.lastIp || '-')}${fmtLoc(c.location) ? ` • 📍 ${esc(fmtLoc(c.location))}` : ''} • ${fmtDateIst(c.endedAt || c.startedAt)}</div>
               </div>
               ${c.user ? `<button type="button" class="btn btn-ghost open-attr-dossier-btn" data-uid="${esc(c.user._id)}">Open Dossier</button>` : ''}
             </div>
@@ -2633,13 +2646,17 @@
           </div>
           <div class="table-wrap">
             <table class="mc-table">
-              <thead><tr><th>Session ID</th><th>Tool</th><th>IP Address</th><th>Active Watch</th><th>Sub-Features / Forensic ID</th><th>Device</th><th>Ended (IST)</th></tr></thead>
+              <thead><tr><th>Session ID</th><th>Tool</th><th>IP Address &amp; Location</th><th>Active Watch</th><th>Sub-Features / Forensic ID</th><th>Device</th><th>Ended (IST)</th></tr></thead>
               <tbody>
                 ${guests.length ? guests.map(g => `
                   <tr class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}">
                     <td class="mono" style="color:#fbbf24; font-size:11.5px;">${esc(g.sessionId)}</td>
                     <td><strong>${TOOL_BY_ID[g.toolId]?.icon || '🔧'} ${esc(g.toolName)}</strong></td>
-                    <td class="mono" style="color:var(--accent);">${esc(g.ipAddress || 'Unknown')}</td>
+                    <td>
+                      <div class="mono" style="color:var(--accent); font-size:11.5px;">${esc(g.ipAddress || 'Unknown')}</div>
+                      ${fmtLoc(g.location) ? `<div style="font-size:11.5px; color:#e2e8f0; margin-top:2px;">📍 ${esc(fmtLoc(g.location))}</div>` : ''}
+                      ${g.location?.isp ? `<div class="mono" style="font-size:10px; color:var(--text-dim);">${esc(g.location.isp)}</div>` : ''}
+                    </td>
                     <td class="mono" style="color:#34d399; font-weight:700;">${fmtDur(g.activeSeconds)} <span style="color:var(--text-dim);">(${g.completions}✓)</span></td>
                     <td>
                       <div class="chip-wrap">${(g.subFeatures || []).slice(0, 3).map(f => `<span class="chip">${esc(f)}</span>`).join('') || '-'}</div>
@@ -2690,7 +2707,8 @@
       if (ipAddress) qs.set('ip', ipAddress);
       const data = await apiJson(`/api/admin/guests/trace?${qs.toString()}`);
       const s = data.summary || {};
-      document.getElementById('dos-email').textContent = `${s.sessionId || sessionId || 'IP Lookup'} • IP: ${s.ipAddress || 'Unknown'}`;
+      const locText = fmtLoc(s.location);
+      document.getElementById('dos-email').textContent = `${s.sessionId || sessionId || 'IP Lookup'} • ${s.ipAddress || 'Unknown'}${locText ? ` • 📍 ${locText}` : ''}`;
 
       const maxToolSec = Math.max(1, ...(data.toolBreakdown || []).map(t => t.activeSeconds));
       body.innerHTML = `
@@ -2701,8 +2719,11 @@
         </div>
 
         <div class="panel" style="margin-bottom:14px;">
-          <div class="panel-head"><h3 class="panel-title">🌐 Network &amp; Device Fingerprint</h3></div>
+          <div class="panel-head"><h3 class="panel-title">🌐 Location, Network &amp; Device Fingerprint</h3></div>
           <div class="mono" style="font-size:11.5px; display:grid; gap:6px;">
+            <div><span style="color:var(--text-muted)">📍 Location:</span> <strong style="color:#34d399;">${esc(locText || 'Unknown Location')}</strong></div>
+            <div><span style="color:var(--text-muted)">🏙️ City / State / Country:</span> ${esc(s.location?.city || '-')} / ${esc(s.location?.region || '-')} / ${esc(s.location?.country || '-')}</div>
+            ${s.location?.isp ? `<div><span style="color:var(--text-muted)">🏢 ISP / Network:</span> ${esc(s.location.isp)}</div>` : ''}
             <div><span style="color:var(--text-muted)">Guest Session ID:</span> ${esc(s.sessionId || '-')}</div>
             <div><span style="color:var(--text-muted)">IP Address:</span> <strong style="color:var(--accent);">${esc(s.ipAddress || 'Not captured')}</strong></div>
             <div><span style="color:var(--text-muted)">First / Last Seen:</span> ${fmtDateIst(s.firstSeen)} → ${fmtDateIst(s.lastSeen)}</div>
@@ -2836,6 +2857,7 @@
             <div><span style="color:var(--text-muted)">Created:</span> ${fmtDateIst(u.createdAt)}</div>
             <div><span style="color:var(--text-muted)">Last Login:</span> ${fmtDateIst(u.lastLogin)}</div>
             <div><span style="color:var(--text-muted)">Last Known IP:</span> <strong style="color:#f8fafc;">${esc(u.lastIp || 'Not recorded')}</strong></div>
+            ${fmtLoc(d.lastLocation) ? `<div><span style="color:var(--text-muted)">📍 Location:</span> <strong style="color:#34d399;">${esc(fmtLoc(d.lastLocation))}</strong>${d.lastLocation?.isp ? ` (${esc(d.lastLocation.isp)})` : ''}</div>` : ''}
             <div><span style="color:var(--text-muted)">Last Device:</span> ${esc(u.lastDeviceSummary?.deviceType || '-')} • ${esc(u.lastDeviceSummary?.browser || '-')} / ${esc(u.lastDeviceSummary?.os || '-')}</div>
           </div>
         </div>
@@ -2889,7 +2911,7 @@
                 <strong style="color:var(--accent);">${esc(s.toolName)}</strong>
                 <span class="mono" style="color:#34d399;">${fmtDur(s.activeSeconds ?? s.durationSeconds ?? 0)}</span>
               </div>
-              <div class="mono" style="color:var(--text-muted); font-size:11px; margin-top:3px;">${fmtDateIst(s.endedAt || s.usedAt)} • ${esc(s.deviceType || 'desktop')} ${esc(s.browser || '')}${s.ipAddress ? ` • IP: ${esc(s.ipAddress)}` : ''}</div>
+              <div class="mono" style="color:var(--text-muted); font-size:11px; margin-top:3px;">${fmtDateIst(s.endedAt || s.usedAt)} • ${esc(s.deviceType || 'desktop')} ${esc(s.browser || '')}${s.ipAddress ? ` • IP: ${esc(s.ipAddress)}` : ''}${fmtLoc(s.location) ? ` • 📍 ${esc(fmtLoc(s.location))}` : ''}</div>
               ${((s.forensicIds && s.forensicIds.length) || s.forensicId) ? `<div class="mono" style="color:var(--accent); font-size:10.5px; margin-top:3px;">Forensic ID: ${esc((s.forensicIds && s.forensicIds.join(', ')) || s.forensicId)}</div>` : ''}
               ${(s.subFeatures && s.subFeatures.length) ? `<div class="chip-wrap" style="margin-top:6px;">${s.subFeatures.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>` : ''}
             </div>

@@ -88,13 +88,38 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 3. Live Active Radar
-  router.get('/live-radar', (req, res) => {
-    res.json({
-      success: true,
-      timestamp: Date.now(),
-      sessions: telemetryStore.getLiveSessions()
-    });
+  // 3. Live Active Radar (with cached IP Geo location)
+  router.get('/live-radar', async (req, res) => {
+    try {
+      const liveSessions = telemetryStore.getLiveSessions();
+      const geoMap = await telemetryStore.buildGeoMap(liveSessions.map(s => s.ipAddress));
+      const enriched = liveSessions.map(s => Object.assign({}, s, {
+        location: s.ipAddress ? (geoMap.get(s.ipAddress) || null) : null
+      }));
+      res.json({
+        success: true,
+        timestamp: Date.now(),
+        sessions: enriched
+      });
+    } catch (err) {
+      res.json({
+        success: true,
+        timestamp: Date.now(),
+        sessions: telemetryStore.getLiveSessions()
+      });
+    }
+  });
+
+  // 3b. On-demand IP Geolocation Lookup (City / Region / Country / ISP)
+  router.get('/geo-lookup', async (req, res) => {
+    try {
+      const ip = String(req.query.ip || '').trim();
+      if (!ip) return res.status(400).json({ error: 'ip query parameter required' });
+      const location = await telemetryStore.resolveIpGeo(ip);
+      res.json({ success: true, location });
+    } catch (err) {
+      res.status(500).json({ error: 'Geo lookup failed' });
+    }
   });
 
   // 4. Dedicated Single-Tool Analytics

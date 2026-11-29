@@ -1,5 +1,7 @@
 const fs = require('fs');
 const path = require('path');
+const net = require('net');
+const axios = require('axios');
 const mongoose = require('mongoose');
 const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
 const ToolTelemetryEvent = require('../models/ToolTelemetryEvent');
@@ -25,6 +27,9 @@ const ALLOWED_EVENT_TYPES = new Set([
 const liveToolSessions = new Map();
 const sseClients = new Set();
 const recentAnomalies = [];
+const ipGeoCache = new Map();
+const ipGeoInFlight = new Map();
+const IP_GEO_TTL_MS = 6 * 3600000;
 let fallbackEventsCache = null;
 let fallbackConfigCache = null;
 let fallbackAuditsCache = null;
@@ -67,10 +72,170 @@ function extractClientIp(req) {
     } else if (req.socket && req.socket.remoteAddress) {
       raw = String(req.socket.remoteAddress);
     }
-    return raw.replace(/^::ffff:/i, '').trim().slice(0, 64);
+    const clean = raw.replace(/^::ffff:/i, '').trim().slice(0, 64);
+
+    // Cache proxy-supplied geo headers (zero external call) if provided
+    if (clean && net.isIP(clean) && req.headers) {
+      const cfCity = cleanStr(req.headers['cf-ipcity'] || req.headers['x-vercel-ip-city'] || req.headers['x-geo-city'], 60);
+      const cfRegion = cleanStr(req.headers['cf-region'] || req.headers['x-vercel-ip-country-region'], 60);
+      const cfCountry = cleanStr(req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'], 60);
+      if ((cfCity || cfCountry) && !ipGeoCache.has(clean)) {
+        const parts = [cfCity, cfRegion, cfCountry].filter(Boolean);
+        ipGeoCache.set(clean, {
+          expiresAt: Date.now() + IP_GEO_TTL_MS,
+          geo: {
+            ip: clean,
+            city: cfCity,
+            region: cfRegion,
+            country: cfCountry,
+            countryCode: cfCountry.length === 2 ? cfCountry.toUpperCase() : '',
+            isp: '',
+            label: parts.join(', '),
+            isPrivate: false
+          }
+        });
+      }
+    }
+    return clean;
   } catch (e) {
     return '';
   }
+}
+
+function classifyLocalOrTestIp(rawIp) {
+  const cleanIp = cleanStr(rawIp, 64).replace(/^::ffff:/i, '');
+  if (!cleanIp || !net.isIP(cleanIp)) {
+    return {
+      resolved: true,
+      geo: { ip: cleanIp, city: '', region: '', country: '', countryCode: '', isp: '', label: 'Unknown Location', isPrivate: false }
+    };
+  }
+  const lower = cleanIp.toLowerCase();
+  if (
+    lower === '::1' ||
+    lower === '127.0.0.1' ||
+    lower.startsWith('127.') ||
+    lower.startsWith('10.') ||
+    lower.startsWith('192.168.') ||
+    lower.startsWith('169.254.') ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(lower) ||
+    lower.startsWith('fc') ||
+    lower.startsWith('fd') ||
+    lower.startsWith('fe80:')
+  ) {
+    return {
+      resolved: true,
+      geo: {
+        ip: cleanIp,
+        city: 'Localhost',
+        region: 'Private LAN',
+        country: 'Local Network',
+        countryCode: 'LOCAL',
+        isp: 'Loopback / Private Network',
+        label: 'Localhost / Private Network',
+        isPrivate: true
+      }
+    };
+  }
+  if (/^(203\.0\.113\.|198\.51\.100\.|192\.0\.2\.)/.test(lower)) {
+    return {
+      resolved: true,
+      geo: {
+        ip: cleanIp,
+        city: 'Test Network',
+        region: 'RFC 5737 Lab',
+        country: 'Reserved Test Range',
+        countryCode: 'TEST',
+        isp: 'Documentation / Lab Block',
+        label: 'Test Lab Network (RFC 5737)',
+        isPrivate: true
+      }
+    };
+  }
+  return { resolved: false, cleanIp };
+}
+
+async function resolveIpGeo(rawIp) {
+  const pre = classifyLocalOrTestIp(rawIp);
+  if (pre.resolved) return pre.geo;
+  const cleanIp = pre.cleanIp;
+
+  const cached = ipGeoCache.get(cleanIp);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.geo;
+  }
+  if (ipGeoInFlight.has(cleanIp)) {
+    return ipGeoInFlight.get(cleanIp);
+  }
+
+  const job = (async () => {
+    let geo = {
+      ip: cleanIp,
+      city: '',
+      region: '',
+      country: '',
+      countryCode: '',
+      isp: '',
+      label: cleanIp,
+      isPrivate: false
+    };
+
+    if (process.env.NODE_ENV !== 'test') {
+      try {
+        const res = await axios.get(`https://ipwho.is/${encodeURIComponent(cleanIp)}`, { timeout: 2000 });
+        if (res.data && res.data.success !== false && (res.data.country || res.data.city)) {
+          geo.city = cleanStr(res.data.city, 60);
+          geo.region = cleanStr(res.data.region, 60);
+          geo.country = cleanStr(res.data.country, 60);
+          geo.countryCode = cleanStr(res.data.country_code, 8).toUpperCase();
+          geo.isp = cleanStr(res.data.connection && (res.data.connection.isp || res.data.connection.org), 80);
+        }
+      } catch (e) { }
+
+      if (!geo.country && !geo.city) {
+        try {
+          const res2 = await axios.get(`http://ip-api.com/json/${encodeURIComponent(cleanIp)}?fields=status,country,countryCode,regionName,city,isp`, { timeout: 2000 });
+          if (res2.data && res2.data.status === 'success') {
+            geo.city = cleanStr(res2.data.city, 60);
+            geo.region = cleanStr(res2.data.regionName, 60);
+            geo.country = cleanStr(res2.data.country, 60);
+            geo.countryCode = cleanStr(res2.data.countryCode, 8).toUpperCase();
+            geo.isp = cleanStr(res2.data.isp, 80);
+          }
+        } catch (e2) { }
+      }
+    }
+
+    const parts = [geo.city, geo.region, geo.country].filter(Boolean);
+    if (parts.length > 0) {
+      geo.label = parts.join(', ');
+    } else {
+      geo.label = process.env.NODE_ENV === 'test' ? 'Test Mode Geo Skipped' : 'Location Unavailable';
+    }
+
+    if (ipGeoCache.size > 2000) {
+      const firstKey = ipGeoCache.keys().next().value;
+      if (firstKey) ipGeoCache.delete(firstKey);
+    }
+    ipGeoCache.set(cleanIp, { expiresAt: Date.now() + IP_GEO_TTL_MS, geo });
+    return geo;
+  })();
+
+  ipGeoInFlight.set(cleanIp, job);
+  try {
+    return await job;
+  } finally {
+    ipGeoInFlight.delete(cleanIp);
+  }
+}
+
+async function buildGeoMap(ipList = []) {
+  const unique = [...new Set(ipList.map(x => cleanStr(x, 64)).filter(Boolean))].slice(0, 25);
+  const map = new Map();
+  await Promise.all(unique.map(async ip => {
+    map.set(ip, await resolveIpGeo(ip));
+  }));
+  return map;
 }
 
 function sanitizeTelemetryInput(raw = {}, req = null) {
@@ -945,11 +1110,17 @@ async function computeOverviewAnalytics(range = '7d') {
     };
   });
 
+  const geoMap = await buildGeoMap([
+    ...sessions.slice(0, 35).map(s => s.ipAddress),
+    ...users.slice(0, 20).map(u => u.lastIp)
+  ]);
+
   const recentSignedInActivity = sessions
     .filter(s => s.isAuthenticated && s.userId && userMap.has(s.userId))
     .slice(0, 20)
     .map(s => {
       const u = userMap.get(s.userId);
+      const effIp = s.ipAddress || u.lastIp || '';
       return {
         userId: s.userId,
         userName: u.name,
@@ -957,7 +1128,8 @@ async function computeOverviewAnalytics(range = '7d') {
         toolId: s.toolId,
         toolName: s.toolName,
         activeSeconds: s.activeSeconds,
-        ipAddress: s.ipAddress || u.lastIp || '',
+        ipAddress: effIp,
+        location: geoMap.get(effIp) || null,
         subFeatures: s.subFeatures.slice(0, 4),
         endedAt: s.endedAt
       };
@@ -977,6 +1149,7 @@ async function computeOverviewAnalytics(range = '7d') {
       downloads: s.downloads,
       errors: s.errors,
       ipAddress: s.ipAddress || '',
+      location: geoMap.get(s.ipAddress || '') || null,
       forensicIds: s.forensicIds || [],
       subFeatures: (s.subFeatures || []).slice(0, 5),
       deviceType: s.deviceType,
@@ -1144,12 +1317,14 @@ async function computeToolAnalytics(toolId, range = '7d') {
     };
   }).sort((a, b) => b.activeSeconds - a.activeSeconds || b.runs - a.runs).slice(0, 25);
 
+  const recentIpGeoMap = await buildGeoMap(sessions.slice(0, 40).map(s => s.ipAddress));
   const recentSessions = sessions.slice(0, 40).map(s => {
     const u = s.userId ? usersById.get(s.userId) : null;
     return {
       ...s,
       userName: u ? u.name : (s.isAuthenticated ? 'Signed-In User' : 'Guest Visitor'),
-      userEmail: u ? u.email : 'Anonymous'
+      userEmail: u ? u.email : 'Anonymous',
+      location: s.ipAddress ? (recentIpGeoMap.get(s.ipAddress) || null) : null
     };
   });
 
@@ -1294,15 +1469,22 @@ async function computeUserDossier(userId) {
     Math.min(15, (user.toolsUsedCount || 0) * 1.5)
   ));
 
+  const recentDosList = sessions.length > 0 ? sessions.slice(0, 60) : (user.toolUsageHistory || []).slice(-60).reverse();
+  const dosGeoMap = await buildGeoMap([user.lastIp || '', ...recentDosList.map(s => s.ipAddress || '')]);
+  const enrichedDosRecent = recentDosList.map(s => Object.assign({}, s, {
+    location: s.ipAddress ? (dosGeoMap.get(s.ipAddress) || null) : null
+  }));
+
   return {
     user,
+    lastLocation: user.lastIp ? (dosGeoMap.get(user.lastIp) || null) : null,
     powerScore,
     liveSession,
     hourlyActivity,
     toolBreakdown,
     topSubFeatures: topCounts(subFeatureMap, 25),
     journeyChains: journeyChains.slice(0, 20),
-    recentSessions: sessions.length > 0 ? sessions.slice(0, 60) : (user.toolUsageHistory || []).slice(-60).reverse()
+    recentSessions: enrichedDosRecent
   };
 }
 
@@ -1465,6 +1647,12 @@ async function lookupForensicAttribution({ forensicId = '', toolHint = '', fileT
     } catch (e) { }
   }
 
+  const attrGeoMap = await buildGeoMap([
+    targetIp,
+    (userDoc && userDoc.lastIp) || '',
+    ...probableCandidates.map(c => c.ipAddress || '')
+  ]);
+
   return {
     found: !!matchedEvent,
     matchedBy,
@@ -1476,15 +1664,22 @@ async function lookupForensicAttribution({ forensicId = '', toolHint = '', fileT
       timestamp: matchedEvent.timestamp,
       sessionId: matchedEvent.sessionId,
       ipAddress: matchedEvent.ipAddress || (userDoc && userDoc.lastIp) || '',
+      location: (matchedEvent.ipAddress || (userDoc && userDoc.lastIp)) ? (attrGeoMap.get(matchedEvent.ipAddress || userDoc.lastIp) || null) : null,
       deviceType: matchedEvent.deviceType || 'desktop',
       browser: matchedEvent.browser || 'Unknown',
       os: matchedEvent.os || 'Unknown',
       viewport: matchedEvent.viewport || '',
       isAuthenticated: !!matchedEvent.isAuthenticated
     } : null,
-    user: userDoc,
-    sameIpUsers,
-    probableCandidates
+    user: userDoc ? Object.assign({}, userDoc, {
+      lastLocation: userDoc.lastIp ? (attrGeoMap.get(userDoc.lastIp) || null) : null
+    }) : null,
+    sameIpUsers: sameIpUsers.map(su => Object.assign({}, su, {
+      lastLocation: su.lastIp ? (attrGeoMap.get(su.lastIp) || null) : null
+    })),
+    probableCandidates: probableCandidates.map(c => Object.assign({}, c, {
+      location: c.ipAddress ? (attrGeoMap.get(c.ipAddress) || null) : null
+    }))
   };
 }
 
@@ -1568,10 +1763,13 @@ async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
     } catch (e) { }
   }
 
+  const effectiveLocation = effectiveIp ? await resolveIpGeo(effectiveIp) : null;
+
   return {
     summary: {
       sessionId: sid || firstEv.sessionId || '',
       ipAddress: effectiveIp,
+      location: effectiveLocation,
       firstSeen: firstEv.timestamp || null,
       lastSeen: lastEv.timestamp || null,
       totalActiveSeconds: totalActive,
@@ -1587,7 +1785,7 @@ async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
       viewport: lastEv.viewport || firstEv.viewport || '',
       sourceBlog: sortedAsc.find(e => e.sourceBlog)?.sourceBlog || ''
     },
-    liveSession: liveMatch,
+    liveSession: liveMatch ? Object.assign({}, liveMatch, { location: effectiveLocation }) : null,
     forensicIds: Array.from(forensicSet),
     topSubFeatures: topCounts(subFeatureCounts, 25),
     toolBreakdown,
@@ -1602,6 +1800,8 @@ module.exports = {
   BY_ID,
   resolveToolId,
   extractClientIp,
+  resolveIpGeo,
+  buildGeoMap,
   sanitizeTelemetryInput,
   recordTelemetryEvent,
   purgeUserTelemetry,

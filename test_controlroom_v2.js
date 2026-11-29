@@ -430,8 +430,13 @@ async function runTests() {
       assert.strictEqual(traceRes.status, 200);
       const traceJson = JSON.parse(traceRes.body);
       assert.strictEqual(traceJson.summary.ipAddress, '203.0.113.42');
+      assert.ok(traceJson.summary.location && traceJson.summary.location.city && traceJson.summary.location.country, 'Guest trace summary must include resolved Geo location object');
       assert.ok(traceJson.forensicIds.includes(fid), 'Guest trace must list forensicIds created in session');
       assert.ok(traceJson.timeline.length >= 1, 'Guest trace must include chronological timeline');
+
+      const geoCheck = await httpReq('GET', '/api/admin/geo-lookup?ip=127.0.0.1', { Cookie: cookieHeader });
+      assert.strictEqual(geoCheck.status, 200);
+      assert.strictEqual(JSON.parse(geoCheck.body).location.city, 'Localhost');
     });
 
   } finally {
