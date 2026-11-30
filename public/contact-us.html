@@ -178,6 +178,14 @@
  gap: 8px;
  margin-top: 2px;
  }
+ #turnstileMount:empty, #turnstileMount[style*="display: none"] {
+ display: none !important;
+ visibility: hidden !important;
+ height: 0 !important;
+ margin: 0 !important;
+ padding: 0 !important;
+ overflow: hidden !important;
+ }
  .contact-shield-bar {
  display: flex;
  align-items: center;
@@ -664,8 +672,8 @@
  </div>
 </footer>
 
- <script src="js/utils.js"></script>
- <script src="js/email-intelligence.js"></script>
+ <script src="js/utils.js?v=7"></script>
+ <script src="js/email-intelligence.js?v=7"></script>
  <script>
  (() => {
  const form = document.getElementById('contactForm');
@@ -769,17 +777,32 @@
 
  function mountTurnstileWidget(siteKey) {
  if (!turnstileMount || !siteKey) return;
+ const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname === '';
+ const isCloudflareTestKey = siteKey === '1x00000000000000000000AA';
+
+ // Cloudflare Turnstile blocks localhost without official testing keys, triggering "Invalid sitekey".
+ // In local dev without official test keys, keep Turnstile strictly off to eliminate the error widget.
+ if (isLocalHost && !isCloudflareTestKey) {
+ securityState.turnstileEnabled = false;
+ turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
+ return;
+ }
+
  const theme = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light' ? 'light' : 'dark';
 
  const renderWidget = () => {
  if (!window.turnstile || securityState.turnstileWidgetId !== null) return;
  try {
- turnstileMount.style.display = 'block';
  securityState.turnstileWidgetId = window.turnstile.render(turnstileMount, {
  sitekey: siteKey,
  theme: theme,
  callback: (token) => {
  securityState.turnstileToken = token || '';
+ turnstileMount.style.display = 'block';
+ if (shieldStatusText) {
+ shieldStatusText.textContent = '🛡️ Cloudflare Turnstile Verified';
+ }
  },
  'expired-callback': () => {
  securityState.turnstileToken = '';
@@ -795,6 +818,7 @@
  });
  } catch (e) {
  turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
  }
  };
 
@@ -811,6 +835,7 @@
  script.onerror = () => {
  securityState.turnstileFailed = true;
  turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
  };
  document.head.appendChild(script);
  }
@@ -897,17 +922,18 @@
  ${deadDomainNote}
  ${gibberishHint}
  <div class="email-intel-actions">
- ${suggested ? `<button type="button" id="fixEmailTypoBtn" class="email-fix-btn">Fix to ${escapeHtml(suggested)}</button>` : ''}
+ ${suggested ? `<button type="button" id="fixEmailTypoBtn" class="email-fix-btn">✨ Fix to ${escapeHtml(suggested)}</button>` : ''}
  ${keepBtnHtml}
  </div>
  `;
 
  const fixBtn = document.getElementById('fixEmailTypoBtn');
  if (fixBtn && suggested) {
- fixBtn.onclick = () => {
+ fixBtn.onclick = (e) => {
+ if (e) { e.preventDefault(); e.stopPropagation(); }
  emailInput.value = suggested;
  emailInput.focus();
- runEmailIntelligence({ immediate: true });
+ runEmailIntelligence({ immediate: true, trigger: 'fix_click' });
  };
  }
 
@@ -933,6 +959,17 @@
 
  function showVerifiedState(mxResult) {
  if (!emailWarning || !emailBadge) return;
+ const currentVal = emailInput ? emailInput.value.trim() : '';
+ const intel = emailIntel || window.PixelCraftEmailIntelligence;
+ const currentCheck = intel ? intel.analyzeEmail(currentVal) : { valid: false };
+ if (currentCheck.isTypo) {
+ showTypoBanner(currentCheck, currentVal);
+ return;
+ }
+ if (!currentCheck.valid) {
+ showErrorBanner(currentCheck.error || 'Invalid email address.', '✗ Invalid Email');
+ return;
+ }
  setInputVisualState(emailInput, 'success');
  if (mxResult && mxResult.mxVerified === true) {
  const providerTag = mxResult.mxProvider ? ` (${mxResult.mxProvider})` : '';
@@ -971,7 +1008,9 @@
  }
 
  async function runEmailIntelligence({ immediate = false, trigger = 'input' } = {}) {
- if (!emailInput || !emailWarning || !emailBadge || !emailIntel) return;
+ if (!emailInput || !emailWarning || !emailBadge) return;
+ const intel = emailIntel || window.PixelCraftEmailIntelligence;
+ if (!intel) return;
 
  const val = emailInput.value.trim();
  lastVerifiedMxResult = null;
@@ -996,18 +1035,26 @@
  return;
  }
 
- // Wait calmly while user is halfway through typing domain (e.g. "name@gma") unless blurred
- const afterAt = val.includes('@') ? val.split('@')[1] || '' : '';
- if (val.includes('@') && !afterAt.includes('.') && trigger === 'input' && afterAt.length < 12) {
+ const localCheck = intel.analyzeEmail(val);
+ const domainLower = (localCheck.domain || '').toLowerCase();
+ const isOverridden = Boolean(domainLower && overriddenDomains.has(domainLower));
+
+ // Real-time typing intelligence:
+ // If user typed '@' and domain matches a known typo (even in-progress like 'sfdf@gmaif' or 'sfdf@gmaif.c'):
+ // Immediately show the typo suggestion card!
+ const afterAt = val.includes('@') ? val.slice(val.indexOf('@') + 1).toLowerCase() : '';
+ if (val.includes('@') && (trigger === 'input' || trigger === 'keyup')) {
+ if (localCheck.isTypo) {
+ showTypoBanner(localCheck, val);
+ return;
+ }
+ if (!afterAt.includes('.') && afterAt.length < 10) {
  setBadge(emailBadge, 'Typing domain...', 'var(--text-muted, #94a3b8)', 'rgba(148, 163, 184, 0.12)');
  emailWarning.style.display = 'none';
  setInputVisualState(emailInput, 'neutral');
  return;
  }
-
- const localCheck = emailIntel.analyzeEmail(val);
- const domainLower = (localCheck.domain || '').toLowerCase();
- const isOverridden = Boolean(domainLower && overriddenDomains.has(domainLower));
+ }
 
  // If user explicitly confirmed a medium-confidence custom domain, verify it via backend MX
  if (!localCheck.valid) {
@@ -1080,9 +1127,18 @@
 
  if (emailInput) {
  emailInput.addEventListener('input', () => runEmailIntelligence({ immediate: false, trigger: 'input' }));
+ emailInput.addEventListener('keyup', (e) => {
+ if (e.key !== 'Tab' && e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt') {
+ runEmailIntelligence({ immediate: false, trigger: 'keyup' });
+ }
+ });
  emailInput.addEventListener('blur', () => runEmailIntelligence({ immediate: true, trigger: 'blur' }));
  emailInput.addEventListener('change', () => runEmailIntelligence({ immediate: true, trigger: 'change' }));
- emailInput.addEventListener('paste', () => setTimeout(() => runEmailIntelligence({ immediate: true, trigger: 'paste' }), 20));
+ emailInput.addEventListener('paste', () => setTimeout(() => runEmailIntelligence({ immediate: true, trigger: 'paste' }), 10));
+
+ if (emailInput.value.trim()) {
+ runEmailIntelligence({ immediate: true, trigger: 'init' });
+ }
  }
 
  function displayStatus(msg, isSuccess) {

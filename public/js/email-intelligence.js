@@ -52,6 +52,78 @@
     { domain: 'outlook.in', sld: 'outlook', tld: 'in', rank: 55 }
   ];
 
+  // Authoritative dictionary of provider SLD typos (catches any TLD or in-progress typing)
+  const PROVIDER_SLD_TYPOS = {
+    // Gmail variants
+    gmaif: 'gmail.com',
+    gamil: 'gmail.com',
+    gmial: 'gmail.com',
+    gmai: 'gmail.com',
+    gmaill: 'gmail.com',
+    gmeil: 'gmail.com',
+    gmaik: 'gmail.com',
+    gmaip: 'gmail.com',
+    gmaio: 'gmail.com',
+    gmaol: 'gmail.com',
+    gmaul: 'gmail.com',
+    gmal: 'gmail.com',
+    gmali: 'gmail.com',
+    gmil: 'gmail.com',
+    gnail: 'gmail.com',
+    gemail: 'gmail.com',
+    gimail: 'gmail.com',
+    gmqil: 'gmail.com',
+    ggmail: 'gmail.com',
+    hmail: 'gmail.com',
+    'g-mail': 'gmail.com',
+    'g.mail': 'gmail.com',
+    // Yahoo variants
+    yaho: 'yahoo.com',
+    yahooo: 'yahoo.com',
+    yahho: 'yahoo.com',
+    yhoo: 'yahoo.com',
+    yaoo: 'yahoo.com',
+    yhaoo: 'yahoo.com',
+    yahool: 'yahoo.com',
+    // Outlook variants
+    outlok: 'outlook.com',
+    outloo: 'outlook.com',
+    outllok: 'outlook.com',
+    outloook: 'outlook.com',
+    otulook: 'outlook.com',
+    oultook: 'outlook.com',
+    outlookk: 'outlook.com',
+    // Hotmail variants
+    hotmial: 'hotmail.com',
+    hotmaill: 'hotmail.com',
+    hotmal: 'hotmail.com',
+    homtail: 'hotmail.com',
+    htmail: 'hotmail.com',
+    hotmeil: 'hotmail.com',
+    hitmail: 'hotmail.com',
+    hotamil: 'hotmail.com',
+    // iCloud variants
+    iclud: 'icloud.com',
+    icoud: 'icloud.com',
+    iclod: 'icloud.com',
+    icluod: 'icloud.com',
+    iclouds: 'icloud.com',
+    // Proton variants
+    protonmal: 'protonmail.com',
+    prtonmail: 'protonmail.com',
+    protonmial: 'protonmail.com',
+    protonmaill: 'protonmail.com',
+    prton: 'proton.me',
+    protom: 'proton.me',
+    // Rediff variants
+    rediffmal: 'rediffmail.com',
+    redifmail: 'rediffmail.com',
+    rediffmial: 'rediffmail.com',
+    // Zoho variants
+    zohoo: 'zoho.com',
+    zohomai: 'zohomail.com'
+  };
+
   // Comprehensive disposable / burner email domains (plus subdomain check)
   const DISPOSABLE_DOMAINS = new Set([
     'mailinator.com', 'mailinater.com', 'mailin8r.com', 'mailnator.com', 'notmailinator.com',
@@ -328,8 +400,8 @@
       };
     }
 
-    // 2. 4+ alpha chars with ZERO vowels (including 'y') all mashed on a single keyboard row (e.g. "sfdf", "hjkl", "zxcv", "qwrp")
-    if (clean.length >= 4 && vowelYCount === 0) {
+    // 2. 6+ alpha chars with ZERO vowels (including 'y') all mashed on a single keyboard row
+    if (clean.length >= 6 && vowelYCount === 0) {
       const chars = clean.split('');
       const sameRow = KEYBOARD_ROWS.some((row) => chars.every((c) => row.has(c)));
       if (sameRow) {
@@ -502,6 +574,15 @@
     const tldWasRepaired = repairedTld !== tld;
     const domainWithRepairedTld = `${sld}.${repairedTld}`;
 
+    // Direct check against PROVIDER_SLD_TYPOS (handles gmaif, gmaif.c, gmaif.co, gmaif.con, yaho, etc.)
+    if (PROVIDER_SLD_TYPOS[sld]) {
+      return {
+        suggestedDomain: PROVIDER_SLD_TYPOS[sld],
+        confidence: 'high',
+        reason: 'provider_sld_typo'
+      };
+    }
+
     // If repairing TLD produces a known valid provider (e.g. gmail.con -> gmail.com)
     if (tldWasRepaired && KNOWN_VALID_PROVIDERS.has(domainWithRepairedTld)) {
       return {
@@ -576,12 +657,13 @@
     }
 
     // 8. Algorithmic Damerau-Levenshtein + Keyboard Proximity against FUZZY_TARGET_PROVIDERS
-    // Only compare SLD when TLD matches target TLD (or is a common .com/.co/.in slip)
     let bestMatch = null;
     for (const target of FUZZY_TARGET_PROVIDERS) {
       const sameTld = repairedTld === target.tld;
-      const closeTld = tld === 'co' || damerauLevenshtein(repairedTld, target.tld) <= 1;
-      if (!sameTld && !closeTld) continue;
+      const isComTarget = target.tld === 'com';
+      const isPartialOrComTld = !tld || tld === 'com' || tld === 'co' || tld === 'c' || tld === 'cm' || tld === 'con';
+      const closeTld = sameTld || (isComTarget && isPartialOrComTld) || tld === 'co' || damerauLevenshtein(repairedTld, target.tld) <= 1;
+      if (!closeTld) continue;
 
       // Avoid false positives on very short custom domains like "aol", "zoho", "live" unless TLD was also broken
       const minLenForFuzzy = tldWasRepaired ? 3 : 5;
@@ -997,6 +1079,7 @@
     damerauLevenshtein,
     isDisposableDomain,
     checkGibberishUsername,
+    PROVIDER_SLD_TYPOS,
     findSmartDomainSuggestion,
     analyzeEmail
   };
