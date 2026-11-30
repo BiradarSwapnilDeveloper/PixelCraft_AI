@@ -1479,7 +1479,6 @@
           <button type="button" class="studio-mode-btn" data-studio-mode="vault" role="tab" aria-selected="false">🔐 AES-256 Secret QR</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-          <button type="button" class="pc-pro-pill-btn" id="studio-pro-pill" onclick="window.PixelCraftPro && window.PixelCraftPro.openModal()">👑 Upgrade Pro</button>
           <div class="studio-status-chip" id="studio-matrix-chip">Matrix v2 • ECC H • Local RAM</div>
         </div>
       </div>
@@ -2048,8 +2047,8 @@
             <!-- Ultra Export Strip -->
             <div class="studio-sub-exports">
               <button type="button" class="sub-exp-btn" id="btn-test-scan">🔍 Test Scan</button>
-              <button type="button" class="sub-exp-btn" id="btn-a4-sheet">🖨️ A4 Sticker Sheet <span class="pc-pro-badge" data-pro-badge>PRO 👑</span></button>
-              <button type="button" class="sub-exp-btn" id="btn-video-export">🎬 Kinetic Video <span class="pc-pro-badge" data-pro-badge>PRO 👑</span></button>
+              <button type="button" class="sub-exp-btn" id="btn-a4-sheet">🖨️ A4 Sticker Sheet</button>
+              <button type="button" class="sub-exp-btn" id="btn-video-export">🎬 Kinetic Video</button>
             </div>
 
             <div class="next-step-hint" style="font-size:0.75rem;color:#94a3b8;text-align:center;line-height:1.45;">
@@ -2103,8 +2102,8 @@
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" id="btn-batch-run" class="act-primary-btn" style="padding:8px 14px;font-size:0.8rem;">Generate Preview</button>
-              <button type="button" id="btn-batch-zip-png" class="act-icon-btn" style="padding:8px 12px;font-size:0.78rem;">📦 ZIP (PNG) <span class="pc-pro-badge" data-pro-badge>PRO 👑</span></button>
-              <button type="button" id="btn-batch-zip-svg" class="act-icon-btn" style="padding:8px 12px;font-size:0.78rem;">📦 ZIP (SVG) <span class="pc-pro-badge" data-pro-badge>PRO 👑</span></button>
+              <button type="button" id="btn-batch-zip-png" class="act-icon-btn" style="padding:8px 12px;font-size:0.78rem;">📦 ZIP (PNG)</button>
+              <button type="button" id="btn-batch-zip-svg" class="act-icon-btn" style="padding:8px 12px;font-size:0.78rem;">📦 ZIP (SVG)</button>
             </div>
           </div>
           <textarea id="batch-input" class="s-textarea" rows="4" placeholder="Paste one item per line, or Label,URL:&#10;Table 1, https://pixelcraftaitools.com/?table=1&#10;Table 2, https://pixelcraftaitools.com/?table=2&#10;WiFi Guest, WIFI:T:WPA;S:GuestNet;P:Welcome2026;;">Home Page, https://pixelcraftaitools.com/
@@ -2542,7 +2541,6 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
   </footer>
 
   <script src="../js/utils.js"></script>
-  <script src="../js/pro-modal.js"></script>
   <script src="../js/cookie-consent.js"></script>
   <script>
   (function() {
@@ -5051,18 +5049,11 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       });
 
       // Exports + Kinetic Studio Modal
-      const runWithPro = (label, fn) => {
-        if (window.PixelCraftPro && typeof window.PixelCraftPro.requirePro === 'function') {
-          window.PixelCraftPro.requirePro(label, fn);
-        } else {
-          fn();
-        }
-      };
       $('btn-dl-png').addEventListener('click', exportPng);
       $('btn-dl-svg').addEventListener('click', exportVectorSvg);
       $('btn-copy-qr').addEventListener('click', copyQrClipboard);
-      $('btn-a4-sheet').addEventListener('click', () => runWithPro('A4 Print Sticker Sheet', generateA4StickerSheet));
-      $('btn-video-export').addEventListener('click', () => runWithPro('Kinetic Video & GIF Export', openKineticModal));
+      $('btn-a4-sheet').addEventListener('click', generateA4StickerSheet);
+      $('btn-video-export').addEventListener('click', openKineticModal);
       $('btn-close-kv').addEventListener('click', () => { $('kinetic-modal').classList.remove('open'); cancelAnimationFrame(kvRaf); });
       $('kinetic-modal').addEventListener('click', e => { if (e.target.id === 'kinetic-modal') { $('kinetic-modal').classList.remove('open'); cancelAnimationFrame(kvRaf); } });
       document.querySelectorAll('.kv-style-btn').forEach(b => {
@@ -5107,8 +5098,8 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
 
       // Batch Listeners
       $('btn-batch-run').addEventListener('click', runBatchPreview);
-      $('btn-batch-zip-png').addEventListener('click', () => runWithPro('Bulk Batch ZIP (PNG)', () => downloadBatchZip('png')));
-      $('btn-batch-zip-svg').addEventListener('click', () => runWithPro('Bulk Batch ZIP (SVG)', () => downloadBatchZip('svg')));
+      $('btn-batch-zip-png').addEventListener('click', () => downloadBatchZip('png'));
+      $('btn-batch-zip-svg').addEventListener('click', () => downloadBatchZip('svg'));
 
       // Fixed Inline AES-256 Vault Listeners
       $('btn-encrypt-vault').addEventListener('click', async () => {

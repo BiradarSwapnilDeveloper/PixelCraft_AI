@@ -110,23 +110,6 @@ const UserSchema = new mongoose.Schema({
     type: Boolean,
     default: false
   },
-  isPro: {
-    type: Boolean,
-    default: false
-  },
-  proPlan: {
-    type: String,
-    enum: ['free', 'monthly', 'yearly', 'lifetime'],
-    default: 'free'
-  },
-  proStartedAt: {
-    type: Date,
-    default: null
-  },
-  proExpiresAt: {
-    type: Date,
-    default: null
-  },
   isBanned: {
     type: Boolean,
     default: false

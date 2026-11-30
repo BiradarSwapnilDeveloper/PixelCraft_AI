@@ -217,41 +217,6 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // Grant or revoke Pro access directly from Control Room
-  router.post('/users/:id/pro', async (req, res) => {
-    try {
-      if (mongoose.connection.readyState !== 1) {
-        return res.status(503).json({ error: 'MongoDB not connected' });
-      }
-      const user = await User.findById(req.params.id);
-      if (!user) return res.status(404).json({ error: 'User not found' });
-
-      const { isPro, proPlan } = req.body || {};
-      const nextPro = isPro !== undefined ? !!isPro : !user.isPro;
-      const validPlan = ['free', 'monthly', 'yearly', 'lifetime'].includes(proPlan) ? proPlan : (nextPro ? 'lifetime' : 'free');
-
-      user.isPro = nextPro;
-      user.proPlan = nextPro ? validPlan : 'free';
-      user.proStartedAt = nextPro ? new Date() : null;
-      user.proExpiresAt = nextPro && validPlan !== 'lifetime'
-        ? new Date(Date.now() + (validPlan === 'yearly' ? 365 : 30) * 24 * 3600 * 1000)
-        : null;
-
-      await user.save();
-      await telemetryStore.logAdminAudit({
-        action: nextPro ? 'GRANT_USER_PRO' : 'REVOKE_USER_PRO',
-        targetType: 'user',
-        targetId: user.email,
-        summary: `${nextPro ? 'Granted' : 'Revoked'} Pro membership (${user.proPlan}) for ${user.email}`,
-        details: { isPro: user.isPro, proPlan: user.proPlan },
-        ipAddress: req.ip
-      });
-      res.json({ success: true, user });
-    } catch (err) {
-      res.status(500).json({ error: 'Failed to update Pro membership' });
-    }
-  });
-
   router.post('/users/:id/force-logout', async (req, res) => {
     try {
       const targetUserId = String(req.params.id || '');
