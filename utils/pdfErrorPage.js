@@ -146,7 +146,7 @@ const GOVERNANCE_DOCS = [
     tone: 'rose',
     title: 'Disclaimer & Contact',
     href: '/contact-us.html',
-    desc: 'Need to report an abusive link, ask a technical question, or read service disclaimers? Reach our team (< 24–48h SLA).',
+    desc: 'Need to report an abusive link, ask a technical question, or read service disclaimers? Reach our team (< 24-48h SLA).',
     cta: 'Contact Support',
     secondaryHref: '/disclaimer.html',
     secondaryLabel: 'Disclaimer',
@@ -160,7 +160,7 @@ const BLOG_ARTICLES = [
     readTime: '9 Min Read',
     title: 'The Ultimate PDF Security Guide: True Redaction vs Black Boxes',
     href: '/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html',
-    desc: 'Why drawing black boxes fails to protect sensitive text—and how true byte-level redaction & metadata stripping work.'
+    desc: 'Why drawing black boxes fails to protect sensitive text-and how true byte-level redaction & metadata stripping work.'
   },
   {
     badge: 'Zero-Knowledge',
@@ -239,12 +239,12 @@ function renderPdfUnavailablePage(options = {}) {
     statusCode = 404,
     reasonType = 'expired',
     fileId = '',
-    headline = '404 — PDF Link Expired or Not Found',
+    headline = '404 - PDF Link Expired or Not Found',
     message = 'This PDF link is invalid, expired, or has been removed.'
   } = options;
 
   const isBadFormat = statusCode === 400 || reasonType === 'invalid';
-  const safeIdDisplay = fileId ? `/p/${escapeHtml(fileId)}` : (isBadFormat ? 'Malformed Link Token' : '/p/—');
+  const safeIdDisplay = fileId ? `/p/${escapeHtml(fileId)}` : (isBadFormat ? 'Malformed Link Token' : '/p/-');
   const statusPillText = isBadFormat
     ? 'HTTP 400 • INVALID LINK FORMAT'
     : 'HTTP 404 • EPHEMERAL LINK EXPIRED OR PURGED';

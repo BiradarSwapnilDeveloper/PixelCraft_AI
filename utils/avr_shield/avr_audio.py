@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Audio Psychoacoustic Spread-Spectrum Watermark Engine
+AVR-SHIELD - Audio Psychoacoustic Spread-Spectrum Watermark Engine
 Features:
 - Keyed pseudo-random Direct Sequence Spread Spectrum (DSSS)
 - Broadband pseudo-random synchronization pilot for sub-sample blind alignment

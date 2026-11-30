@@ -5,7 +5,7 @@ from urllib.parse import urlparse
 
 def run_audit():
     print("==================================================================")
-    print("PIXELCRAFT AI — GSC INDEXING & TECHNICAL SEO DEEP AUDIT")
+    print("PIXELCRAFT AI - GSC INDEXING & TECHNICAL SEO DEEP AUDIT")
     print("==================================================================")
     
     # 1. Sitemap check

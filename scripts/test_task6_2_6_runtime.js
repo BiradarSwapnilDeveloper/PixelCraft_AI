@@ -1,5 +1,5 @@
 /**
- * PixelCraft AI — SEO Task 6.2.6 Runtime Refinements & Accuracy Test Suite
+ * PixelCraft AI - SEO Task 6.2.6 Runtime Refinements & Accuracy Test Suite
  * Validates:
  * 1. Smart Resize 'resize_previews_generated' renaming and two-stage funnel.
  * 2. Format Converter concurrent conversion lock and control disablement.
@@ -12,7 +12,7 @@ const path = require('path');
 const assert = require('assert');
 
 console.log('================================================================');
-console.log('PIXELCRAFT AI — TASK 6.2.6 GA4 ACCURACY & REFINEMENT TEST SUITE');
+console.log('PIXELCRAFT AI - TASK 6.2.6 GA4 ACCURACY & REFINEMENT TEST SUITE');
 console.log('================================================================\n');
 
 let passedTests = 0;

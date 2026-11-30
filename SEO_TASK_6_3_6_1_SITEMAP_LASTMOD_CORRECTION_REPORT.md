@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.3.6.1: Sitemap Lastmod Accuracy Correction Report
+# PixelCraft AI - SEO Task 6.3.6.1: Sitemap Lastmod Accuracy Correction Report
 
 **Website:** `https://pixelcraftaitools.com/`  
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
@@ -46,7 +46,7 @@ All 10 inaccurate dates have been corrected to their true, verifiable Git modifi
 The following 31 URLs were verified to have genuine, substantive content and UX modifications committed on **2026-11-19** and therefore accurately retain `<lastmod>2026-11-19</lastmod>`:
 
 ### 3.1 Homepage (1 URL)
-- `https://pixelcraftaitools.com/` — Substantive UI & content updates: Tool card discovery tracking (`956cd2d`) and expansion of the blog grid from 6 to 15 articles (`e8abbce`).
+- `https://pixelcraftaitools.com/` - Substantive UI & content updates: Tool card discovery tracking (`956cd2d`) and expansion of the blog grid from 6 to 15 articles (`e8abbce`).
 
 ### 3.2 15 In-Depth Technical Blog Articles (15 URLs)
 All 15 articles received mid-article contextual CTA cards (`.blog-tool-cta-card`) and 3-card related tool discovery grids (`.blog-related-grid`) in Task 6.3.4 (commit `956cd2d`, Nov 19, 2026):
@@ -126,7 +126,7 @@ All automated regression suites were executed locally and passed with zero error
 ## 7. Exact Modified Files
 
 Only two files were modified or created for Task 6.3.6.1:
-1. `public/sitemap.xml` — Corrected 10 `<lastmod>` values to reflect actual Git history.
-2. `SEO_TASK_6_3_6_1_SITEMAP_LASTMOD_CORRECTION_REPORT.md` — This verification report.
+1. `public/sitemap.xml` - Corrected 10 `<lastmod>` values to reflect actual Git history.
+2. `SEO_TASK_6_3_6_1_SITEMAP_LASTMOD_CORRECTION_REPORT.md` - This verification report.
 
 No tool pages, blog articles, scripts, stylesheets, or server configurations were modified.

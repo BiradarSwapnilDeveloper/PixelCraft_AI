@@ -117,7 +117,7 @@ def verify_non_tool(nt_file):
 
 if __name__ == '__main__':
     print("=" * 80)
-    print("PIXELCRAFT AI — PHASE 2 PRODUCTION AUDIT REPORT")
+    print("PIXELCRAFT AI - PHASE 2 PRODUCTION AUDIT REPORT")
     print("=" * 80)
     
     all_tools_pass = True

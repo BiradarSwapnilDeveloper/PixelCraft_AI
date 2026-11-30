@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.3.5: Independent Tool Runtime & Cross-Tool Regression Audit Report
+# PixelCraft AI - SEO Task 6.3.5: Independent Tool Runtime & Cross-Tool Regression Audit Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Active Branch:** `feature/seo-development`  

@@ -9,7 +9,7 @@ const path = require('path');
 const assert = require('assert');
 
 console.log('================================================================');
-console.log('PIXELCRAFT AI — GA4 CUSTOM TOOL EVENT INSTRUMENTATION TEST SUITE');
+console.log('PIXELCRAFT AI - GA4 CUSTOM TOOL EVENT INSTRUMENTATION TEST SUITE');
 console.log('================================================================\n');
 
 let passedTests = 0;

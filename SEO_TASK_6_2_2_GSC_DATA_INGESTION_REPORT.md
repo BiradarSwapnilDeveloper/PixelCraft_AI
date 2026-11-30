@@ -1,10 +1,10 @@
-# PixelCraft AI — SEO Task 6.2.2: Google Search Console Data Ingestion & Validation Report
+# PixelCraft AI - SEO Task 6.2.2: Google Search Console Data Ingestion & Validation Report
 
 **Website:** [https://pixelcraftaitools.com/](https://pixelcraftaitools.com/)  
 **Active Branch:** `feature/seo-development`  
 **Base Commit:** `2f52871`  
 **Task Type:** Read-only Data Ingestion, Integrity Validation & Checklist Deliverable  
-**Current Audit Timestamp:** November 14, 2026 — 12:30 IST  
+**Current Audit Timestamp:** November 14, 2026 - 12:30 IST  
 
 ---
 
@@ -79,10 +79,10 @@ The ingestion pipeline will validate:
 
 | Metric | Last 28 Days | Preceding 28 Days | Change ($\Delta$) | Trend |
 |---|---|---|---|---|
-| **Total Organic Clicks** | *Awaiting CSV* | *Awaiting CSV* | — | — |
-| **Total Organic Impressions** | *Awaiting CSV* | *Awaiting CSV* | — | — |
-| **Average CTR** | *Awaiting CSV* | *Awaiting CSV* | — | — |
-| **Average Position** | *Awaiting CSV* | *Awaiting CSV* | — | — |
+| **Total Organic Clicks** | *Awaiting CSV* | *Awaiting CSV* | - | - |
+| **Total Organic Impressions** | *Awaiting CSV* | *Awaiting CSV* | - | - |
+| **Average CTR** | *Awaiting CSV* | *Awaiting CSV* | - | - |
+| **Average Position** | *Awaiting CSV* | *Awaiting CSV* | - | - |
 
 ---
 

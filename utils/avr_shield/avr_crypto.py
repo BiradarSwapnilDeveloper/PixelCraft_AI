@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Payload Encryption Manager
+AVR-SHIELD - Payload Encryption Manager
 Implements AES-256-GCM Authenticated Encryption with Associated Data (AEAD),
 Argon2id / PBKDF2-HMAC-SHA256 key derivation, dual-vault plausible deniability,
 and strict cryptographic verification.

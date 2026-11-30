@@ -1,5 +1,5 @@
 /**
- * PixelCraft AI — Client-Side Forensic EXIF, Binary, Astronomical & AI Provenance Engine
+ * PixelCraft AI - Client-Side Forensic EXIF, Binary, Astronomical & AI Provenance Engine
  * 100% browser-local execution (zero server uploads).
  */
 (function (global) {
@@ -1361,7 +1361,7 @@
   }
 
   // =========================================================================
-  // 12. PRIVACY "DOXX RISK SCORE" (0–100)
+  // 12. PRIVACY "DOXX RISK SCORE" (0-100)
   // =========================================================================
   function computePrivacyRisk({ exifrData, hwTelemetry, thumbDiff, embeddedMedia, binaryInfo, xmpInfo }) {
     let score = 0;
@@ -1557,7 +1557,7 @@
           return { blob: await res.blob(), ext: 'jpg', note: 'Surgical scrub: Camera & exposure kept; GPS, Serials, Owner, MakerNote & Thumbnail wiped!' };
         } catch (_) {
           // Fallback to lossless-all if piexif couldn't parse exotic IFD
-          return { blob: jpgBase, ext: 'jpg', note: 'Exotic EXIF layout detected — fell back to full lossless metadata strip.' };
+          return { blob: jpgBase, ext: 'jpg', note: 'Exotic EXIF layout detected - fell back to full lossless metadata strip.' };
         }
       }
     }
@@ -1593,7 +1593,7 @@
     const keys = Array.from(new Set([...Object.keys(mapA), ...Object.keys(mapB)])).sort();
     const rows = [];
     const fmt = (v) => {
-      if (v === undefined || v === null) return '—';
+      if (v === undefined || v === null) return '-';
       if (v instanceof Date) return v.toISOString();
       if (v instanceof Uint8Array) return `[Binary ${v.length} B]`;
       if (typeof v === 'object') return JSON.stringify(v);
@@ -1603,8 +1603,8 @@
       const va = fmt(mapA[k]);
       const vb = fmt(mapB[k]);
       let status = 'same';
-      if (va === '—' && vb !== '—') status = 'added';
-      else if (va !== '—' && vb === '—') status = 'removed';
+      if (va === '-' && vb !== '-') status = 'added';
+      else if (va !== '-' && vb === '-') status = 'removed';
       else if (va !== vb) status = 'changed';
       rows.push({ key: k, a: va, b: vb, status });
     });

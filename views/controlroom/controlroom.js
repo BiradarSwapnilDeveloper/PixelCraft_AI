@@ -932,7 +932,7 @@
       slot.innerHTML = `
         <div class="panel">
           <div class="panel-head">
-            <h3 class="panel-title">🔗 Live Hosted PDF Vault (public/uploads/pdf — 24h Auto-Purge)</h3>
+            <h3 class="panel-title">🔗 Live Hosted PDF Vault (public/uploads/pdf - 24h Auto-Purge)</h3>
             <button class="btn btn-green" id="pdf-vault-refresh">↻ Refresh Vault</button>
           </div>
           <div class="table-wrap">
@@ -1510,7 +1510,7 @@
     } else if (candidates.length > 0) {
       creatorBlock = `
         <div style="margin-top:12px; padding:12px; border-radius:10px; background:rgba(4,9,20,0.65); border:1px solid var(--border);">
-          <div style="font-size:12px; font-weight:700; color:#fbbf24; margin-bottom:8px;">🕒 No exact forensic ID in telemetry DB — Probable Sessions within ±3 min of embedded timestamp (${fmtDateIst(fileTimestamp)}):</div>
+          <div style="font-size:12px; font-weight:700; color:#fbbf24; margin-bottom:8px;">🕒 No exact forensic ID in telemetry DB - Probable Sessions within ±3 min of embedded timestamp (${fmtDateIst(fileTimestamp)}):</div>
           ${candidates.map(c => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid rgba(148,163,184,0.1); font-size:12px;">
               <div>
@@ -1535,7 +1535,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
           <div>
             <div style="font-size:14px; font-weight:800; color:${isPixelCraft ? '#34d399' : '#fbbf24'};">
-              ${isPixelCraft ? `✅ MADE WITH PIXELCRAFT AI — ${esc(detectedToolName)}` : '⚠️ NO PIXELCRAFT WATERMARK / SIGNATURE DETECTED'}
+              ${isPixelCraft ? `✅ MADE WITH PIXELCRAFT AI - ${esc(detectedToolName)}` : '⚠️ NO PIXELCRAFT WATERMARK / SIGNATURE DETECTED'}
             </div>
             <div class="mono" style="font-size:11.5px; color:var(--text-muted); margin-top:3px;">
               Detection Engine: ${esc(detectionMethod || 'All Scans Complete')}
@@ -2423,7 +2423,7 @@
       box.innerHTML = `<div class="sys">> Running diagnostics...</div>`;
       const res = await apiJson('/api/admin/run-diagnostics', { method: 'POST', headers: csrfHeaders(), body: JSON.stringify({}) });
       box.innerHTML = Object.entries(res.checks || {}).map(([name, c]) =>
-        `<div class="${c.ok ? 'success' : 'error'}">> ${esc(name.toUpperCase())}: ${c.ok ? 'OK' : 'FAIL'} — ${esc(c.detail)} ${c.latencyMs ? `(${c.latencyMs}ms)` : ''}</div>`
+        `<div class="${c.ok ? 'success' : 'error'}">> ${esc(name.toUpperCase())}: ${c.ok ? 'OK' : 'FAIL'} - ${esc(c.detail)} ${c.latencyMs ? `(${c.latencyMs}ms)` : ''}</div>`
       ).join('');
     };
 

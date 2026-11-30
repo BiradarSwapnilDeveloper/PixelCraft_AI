@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Perceptual Quality and Bit Error Rate (BER) Evaluator
+AVR-SHIELD - Perceptual Quality and Bit Error Rate (BER) Evaluator
 Calculates:
 - Audio Signal-to-Noise Ratio (SNR) and Audio PSNR
 - Video Peak Signal-to-Noise Ratio (PSNR)

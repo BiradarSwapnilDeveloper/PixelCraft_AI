@@ -8,7 +8,7 @@ DATA = {
         'title': 'Compress Image Size in KB Online Free | PixelCraft AI',
         'desc': 'Compress JPG, PNG & WebP images to exact target KB online. Fast in-browser compression with zero server uploads and real-time preview. Free & private.',
         'h1_target': '<h1>Image Compressor</h1>',
-        'h1_replace': '<h1>Image Compressor — Reduce Image Size in KB Online</h1>',
+        'h1_replace': '<h1>Image Compressor - Reduce Image Size in KB Online</h1>',
         'hero_old': 'Reduce image file size without visible quality loss. See real-time before/after size comparison. Fast & secure. All processing happens locally on your device ensuring enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Compress JPG, PNG, and WebP images to exact KB targets without visible quality loss. Use one-click presets for IBPS, SSC, and UPSC application photos (50KB) and signatures (20KB), or adjust the quality slider with real-time before/after comparison. All processing runs locally in browser memory with zero server uploads.'
     },
@@ -16,7 +16,7 @@ DATA = {
         'title': 'Image Format Converter: PNG, JPG & WebP | PixelCraft AI',
         'desc': 'Convert images between PNG, JPG, WebP, AVIF & HEIC online for free. Instant batch conversion directly in your browser with zero server uploads. Free & fast.',
         'h1_target': '<h1>Image Format Converter</h1>',
-        'h1_replace': '<h1>Image Format Converter — Batch Convert PNG, JPG & WebP</h1>',
+        'h1_replace': '<h1>Image Format Converter - Batch Convert PNG, JPG & WebP</h1>',
         'hero_old': 'Convert images between PNG, JPG, WebP and AVIF formats instantly in your browser. Fast & secure. All processing happens locally on your device ensuring enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Convert images seamlessly between PNG, JPG, WebP, AVIF, and HEIC formats directly in your browser. Batch transcode multiple files at once for web performance, digital publishing, or document submission. Fast client-side conversion with zero server uploads and zero data retention.'
     },
@@ -40,7 +40,7 @@ DATA = {
         'title': 'Images to PDF Converter: Merge Photos to PDF | PixelCraft AI',
         'desc': 'Convert JPG, PNG & photos into a single clean PDF online. Drag to reorder pages, customize margins, and export with zero watermarks. Private in-browser tool.',
         'h1_target': '<h1>Images to PDF Converter</h1>',
-        'h1_replace': '<h1>Images to PDF Converter — Merge Multiple Photos to PDF</h1>',
+        'h1_replace': '<h1>Images to PDF Converter - Merge Multiple Photos to PDF</h1>',
         'hero_old': 'Convert multiple images into a secure, high-quality PDF. Drag to reorder, set page sizes, and add password protection. Fast & secure. All processing happens locally on your device ensuring enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Merge multiple JPG, PNG, and WebP images into a clean, single PDF document in seconds. Drag and drop thumbnails to reorder pages, adjust page layout and margins, and export high-resolution PDFs with zero watermarks. Executes 100% client-side for maximum privacy.'
     },
@@ -48,7 +48,7 @@ DATA = {
         'title': 'EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft',
         'desc': 'Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos. 100% private in-browser inspection.',
         'h1_target': '<h1>EXIF Data Viewer</h1>',
-        'h1_replace': '<h1>EXIF Data Viewer — Inspect Camera Settings &amp; Geolocation</h1>',
+        'h1_replace': '<h1>EXIF Data Viewer - Inspect Camera Settings &amp; Geolocation</h1>',
         'hero_old': 'View hidden metadata inside your photos: camera, date, GPS coordinates, exposure settings and more. Fast & secure. All processing happens locally on your device ensuring enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Inspect hidden metadata inside photos: camera manufacturer, lens model, shutter speed, ISO, timestamp, and embedded GPS coordinates. Verify what private telemetry is stored in your images before sharing online. Runs entirely on your device with complete privacy.'
     },
@@ -64,7 +64,7 @@ DATA = {
         'title': 'AI Voice & Video Dubbing: Multi-Language Speech | PixelCraft',
         'desc': 'Translate and dub audio & video speech into Hindi, English, Spanish, and French. Neural voice translation with synchronized preview and audio export.',
         'h1_target': '<h1>AI Audio &amp; Video Dubbing</h1>',
-        'h1_replace': '<h1>AI Audio &amp; Video Dubbing — Neural Speech Localization</h1>',
+        'h1_replace': '<h1>AI Audio &amp; Video Dubbing - Neural Speech Localization</h1>',
         'hero_old': 'Upload a media file to automatically transcribe, translate, and synthesize speech in your target language.',
         'hero_new': 'Translate and dub spoken audio and video recordings into Hindi, English, Spanish, French, and other global languages. Uses neural speech recognition and voice synthesis to generate synchronized translated speech with real-time playback and audio download.'
     },
@@ -72,7 +72,7 @@ DATA = {
         'title': 'PDF to Link Converter: Share PDF via Web Link | PixelCraft',
         'desc': 'Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge.',
         'h1_target': '<h1 style="background: linear-gradient(to right, #3b82f6, #8b5cf6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">PDF to Link Converter</h1>',
-        'h1_replace': '<h1 style="background: linear-gradient(to right, #3b82f6, #8b5cf6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">PDF to Link Converter — Share Documents via Secure URL</h1>',
+        'h1_replace': '<h1 style="background: linear-gradient(to right, #3b82f6, #8b5cf6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">PDF to Link Converter - Share Documents via Secure URL</h1>',
         'hero_old': 'Upload any PDF document and instantly get a beautiful, shareable link and QR code.100% Free, secure, and blazing fast. Fast & secure. Temporarily uploads to our secure servers and deletes after 24 hours for enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Turn PDF documents, portfolios, and reports into clean, shareable web links and scannable QR codes instantly. Share documents easily across messaging platforms and social channels with automatic 24-hour privacy destruction and zero permanent storage.'
     },
@@ -80,7 +80,7 @@ DATA = {
         'title': 'Audio & Video Steganography: Hide Secret Data | PixelCraft',
         'desc': 'Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing.',
         'h1_target': '<h1>Audio &amp; Video Steganography</h1>',
-        'h1_replace': '<h1>Audio &amp; Video Steganography — Hide Secret Payloads in Media</h1>',
+        'h1_replace': '<h1>Audio &amp; Video Steganography - Hide Secret Payloads in Media</h1>',
         'hero_old': 'Embed encrypted classified payloads into media files with Quantization Index Modulation and AES-256 cryptography.',
         'hero_new': 'Embed encrypted confidential messages and files inside WAV audio tracks and MP4 video containers without audible distortion. Utilizes AES-256 encryption and client-side container multiplexing so your hidden payload remains secure and undetectable.'
     },
@@ -88,7 +88,7 @@ DATA = {
         'title': 'Watermark Adder: Add Text & Copyright to Photos | PixelCraft',
         'desc': 'Add custom text and copyright watermarks to photos online for free. Customize font, opacity, rotation, and position directly in your browser. 100% private.',
         'h1_target': '<h1>Watermark Adder</h1>',
-        'h1_replace': '<h1>Watermark Adder — Protect Photos with Custom Text Watermarks</h1>',
+        'h1_replace': '<h1>Watermark Adder - Protect Photos with Custom Text Watermarks</h1>',
         'hero_old': 'Protect your images with a custom text watermark. Control position, opacity, and font. Fast & secure. All processing happens locally on your device ensuring enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Protect your creative photography and digital artwork with customized text and copyright watermarks. Adjust font family, size, color, opacity, rotation angle, and position with live canvas preview. Batch watermarking executes entirely on your device.'
     },
@@ -96,7 +96,7 @@ DATA = {
         'title': 'Color Palette Extractor: Extract HEX Codes | PixelCraft AI',
         'desc': 'Extract dominant color palettes, HEX, and RGB codes from photos and graphics instantly. Features one-click HEX copying and PNG palette export for designers.',
         'h1_target': '<h1>Color Palette Extractor</h1>',
-        'h1_replace': '<h1>Color Palette Extractor — Extract HEX &amp; RGB Codes from Images</h1>',
+        'h1_replace': '<h1>Color Palette Extractor - Extract HEX &amp; RGB Codes from Images</h1>',
         'hero_old': 'Upload any image and instantly extract its dominant colors with HEX and RGB codes. Fast & secure. All processing happens locally on your device ensuring enhanced privacy. Enjoy premium features instantly, completely free and without any registration.',
         'hero_new': 'Extract dominant color palettes, HEX codes, RGB values, and CSS tokens from any image or brand graphic. Features median-cut color clustering, one-click HEX clipboard copying, and PNG palette exports tailored for UI/UX designers, developers, and artists.'
     },
@@ -104,7 +104,7 @@ DATA = {
         'title': 'Digital Fingerprint Wiper: Scrub Camera Noise | PixelCraft',
         'desc': 'Disrupt PRNU sensor signatures and camera hardware fingerprints using frequency noise perturbation. Anonymize photos before sharing online with zero uploads.',
         'h1_target': '<h1 class="tool-header">\n          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>\n          Digital Fingerprint Wiper\n        </h1>',
-        'h1_replace': '<h1 class="tool-header">\n          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>\n          Digital Fingerprint Wiper — Scrub Sensor Noise &amp; PRNU Signatures\n        </h1>',
+        'h1_replace': '<h1 class="tool-header">\n          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>\n          Digital Fingerprint Wiper - Scrub Sensor Noise &amp; PRNU Signatures\n        </h1>',
         'hero_old': 'Securely remove sensitive metadata (EXIF) and anonymize your images. This tool adds an invisible protective layer to help prevent unauthorized tracking while keeping your photos looking exactly the same.',
         'hero_new': 'Disrupt PRNU (Photo-Response Non-Uniformity) camera sensor fingerprints and physical device tracking signatures. Injects controlled frequency noise perturbation to scrub hardware forensic identifiers while preserving visible image clarity.'
     },
@@ -112,7 +112,7 @@ DATA = {
         'title': 'Forensic Image Sanitizer: Strip Hidden Metadata | PixelCraft',
         'desc': 'Deep sanitize images by stripping embedded metadata, polyglot payloads, and ICC tracking markers. Sealed cryptographic verification with zero data retention.',
         'h1_target': '<h1>Forensic Image Sanitizer</h1>',
-        'h1_replace': '<h1>Forensic Image Sanitizer — Strip Hidden Payloads &amp; Metadata</h1>',
+        'h1_replace': '<h1>Forensic Image Sanitizer - Strip Hidden Payloads &amp; Metadata</h1>',
         'hero_old': 'Analyze structural hex payloads, scrub EXIF/IPTC/XMP tracking coordinates, and embed a verifiable cryptographic seal.',
         'hero_new': 'Deep sanitize digital media files by stripping hidden hex payloads, polyglot scripts, ICC color profile trackers, and metadata structures. Generates a verifiable cryptographic SHA-256 seal confirming file integrity with zero server data retention.'
     },
@@ -120,7 +120,7 @@ DATA = {
         'title': 'Decoy Steganography: Dual Encryption & Canaries | PixelCraft',
         'desc': 'Embed confidential secrets and innocent decoy payloads inside images with dual-password encryption and canary token detection. Private client-side execution.',
         'h1_target': '<h1>Advanced Decoy Steganography</h1>',
-        'h1_replace': '<h1>Advanced Decoy Steganography — Dual-Payload Plausible Deniability</h1>',
+        'h1_replace': '<h1>Advanced Decoy Steganography - Dual-Payload Plausible Deniability</h1>',
         'hero_old': 'Plausible deniability encryption with dual-channel payload injection using Quantization Index Modulation.',
         'hero_new': 'Implement plausible deniability steganography by embedding dual-channel payloads inside images: an innocent decoy message under one password and your true confidential payload under another. Includes canary token triggers to detect unauthorized inspection.'
     }
@@ -140,7 +140,7 @@ IMAGE_COMPRESSOR_FAQS = [
     "name": "Online form ke liye signature ka size 20KB kaise banaye?",
     "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Signature ka size 10KB–20KB karne ke liye: signature photo upload kare aur \"20KB (Signature)\" preset select kare. Agar photo mobile se li gayi badi file hai, toh pehle Smart Resizer me jakar dimensions ko 140×60px crop kare, fir yaha compress kare taaki portal par bina error upload ho sake."
+      "text": "Signature ka size 10KB-20KB karne ke liye: signature photo upload kare aur \"20KB (Signature)\" preset select kare. Agar photo mobile se li gayi badi file hai, toh pehle Smart Resizer me jakar dimensions ko 140×60px crop kare, fir yaha compress kare taaki portal par bina error upload ho sake."
     }
   },
   {
@@ -164,7 +164,7 @@ IMAGE_COMPRESSOR_FAQS = [
     "name": "What is the recommended compression quality for web hero banners?",
     "acceptedAnswer": {
       "@type": "Answer",
-      "text": "For high-impact full-width hero backgrounds, set the quality slider between 72% and 78%. At this level, visual differences are imperceptible to users on standard and Retina displays, while file weight is reduced by 70–80% compared to uncompressed camera exports."
+      "text": "For high-impact full-width hero backgrounds, set the quality slider between 72% and 78%. At this level, visual differences are imperceptible to users on standard and Retina displays, while file weight is reduced by 70-80% compared to uncompressed camera exports."
     }
   },
   {

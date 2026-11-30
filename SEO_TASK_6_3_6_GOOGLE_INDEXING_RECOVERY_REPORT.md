@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.3.6: Google Indexing Recovery & URL-Level Technical Optimization Report
+# PixelCraft AI - SEO Task 6.3.6: Google Indexing Recovery & URL-Level Technical Optimization Report
 
 **Website:** `https://pixelcraftaitools.com/`  
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
@@ -18,8 +18,8 @@ This report delivers the technical investigation and full codebase remediation f
 Google Search Console (GSC) data read on **November 19, 2026** revealed:
 - **Total Sitemap Discovered URLs:** 41 (matching exactly the 41 URLs in `public/sitemap.xml`)
 - **Indexed:** 3 URLs
-- **Discovered – currently not indexed:** 33 URLs
-- **Crawled – currently not indexed:** 1 URL
+- **Discovered - currently not indexed:** 33 URLs
+- **Crawled - currently not indexed:** 1 URL
 - **Page with redirect:** 3 URLs
 - **Alternate page with proper canonical:** 1 URL
 - **Total Math:** $3 + 33 + 1 + 3 + 1 = 41$ URLs.
@@ -78,7 +78,7 @@ The table below lists all **41 Sitemap URLs** plus **2 non-sitemap static endpoi
 | **33** | `/blog/understanding-ai-prompt-injection-attacks.html` | Blog | `https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Discovered.** Lastmod refreshed to 2026-11-19; direct homepage link in `#blog`. |
 | **34** | `/blog/what-is-prnu-sensor-fingerprinting.html` | Blog | `https://pixelcraftaitools.com/blog/what-is-prnu-sensor-fingerprinting.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Discovered.** Lastmod refreshed to 2026-11-19; direct homepage link in `#blog`. |
 | **35** | `/blog/how-honeypots-and-canary-tokens-detect-breaches.html` | Blog | `https://pixelcraftaitools.com/blog/how-honeypots-and-canary-tokens-detect-breaches.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Discovered.** Lastmod refreshed to 2026-11-19; direct homepage link in `#blog`. |
-| **36** | `/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html` | Blog | `https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Crawled – not indexed.** Refreshed lastmod; enriched with CTA cards and related tools in 6.3.4. Direct link in `#blog`. |
+| **36** | `/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html` | Blog | `https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Crawled - not indexed.** Refreshed lastmod; enriched with CTA cards and related tools in 6.3.4. Direct link in `#blog`. |
 | **37** | `/blog/passport-and-exam-photo-resizing-guide.html` | Blog | `https://pixelcraftaitools.com/blog/passport-and-exam-photo-resizing-guide.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Discovered.** Added in Task 6.3.3. Lastmod set to 2026-11-19; direct homepage link in `#blog`. |
 | **38** | `/blog/image-watermarking-and-copyright-protection.html` | Blog | `https://pixelcraftaitools.com/blog/image-watermarking-and-copyright-protection.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Discovered.** Added in Task 6.3.3. Lastmod set to 2026-11-19; direct homepage link in `#blog`. |
 | **39** | `/blog/color-palette-extraction-and-design-systems.html` | Blog | `https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html` | 200 OK | `index, follow` | 0.8 (monthly) | **Discovered.** Added in Task 6.3.3. Lastmod set to 2026-11-19; direct homepage link in `#blog`. |
@@ -128,7 +128,7 @@ We executed an automated codebase-wide sweep (`scripts/apply_canonical_link_norm
 Previously, the homepage featured only 6 articles in `.blog-grid`, leaving 9 articles without direct homepage links.
 - Expanded the homepage `.blog-grid` to include cards for **all 15 research guides**, complete with descriptive titles, excerpts, tags, and canonical links.
 - Updated the section CTA to: `"Explore All 15 In-Depth Research Articles →"`.
-- This provides direct PageRank crawl equity from the homepage (`/`) to all 15 articles, directly unblocking the 33 "Discovered – currently not indexed" pages.
+- This provides direct PageRank crawl equity from the homepage (`/`) to all 15 articles, directly unblocking the 33 "Discovered - currently not indexed" pages.
 
 ### 3.5 Directive Normalization on `public/login.html` & `public/blog.html`
 - Removed conflicting `googlebot: index, follow` tag from `public/login.html`.
@@ -197,10 +197,10 @@ Once these changes are deployed to production, take the following steps in GSC:
    - Resubmit `https://pixelcraftaitools.com/sitemap.xml`. Google will read the updated `<lastmod>` timestamps (`2026-11-19`).
 2. **Inspect & Request Priority Re-Indexing (Top 5 Priority Pages):**
    - Open **URL Inspection** in GSC for:
-     1. `https://pixelcraftaitools.com/` (Homepage — to crawl updated `#blog` grid with 15 links).
+     1. `https://pixelcraftaitools.com/` (Homepage - to crawl updated `#blog` grid with 15 links).
      2. `https://pixelcraftaitools.com/blog/index.html` (Research hub).
      3. `https://pixelcraftaitools.com/tools/image-compressor.html` (Flagship tool).
-     4. `https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html` (Crawled – currently not indexed page).
+     4. `https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html` (Crawled - currently not indexed page).
      5. `https://pixelcraftaitools.com/tools/qr-generator.html` (High-demand tool).
    - Click **"Test Live URL"** followed by **"Request Indexing"**.
 3. **Validate Fixes in GSC Page Indexing Reports:**

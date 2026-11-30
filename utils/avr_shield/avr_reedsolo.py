@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Reed-Solomon Forward Error Correction (FEC)
+AVR-SHIELD - Reed-Solomon Forward Error Correction (FEC)
 Field: GF(2^8), Primitive Polynomial: x^8 + x^4 + x^3 + x^2 + 1 (0x11D)
 Provides systematic RS(n, k) block encoding/decoding and multi-block stream framing.
 """

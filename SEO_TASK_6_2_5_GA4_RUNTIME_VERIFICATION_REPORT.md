@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.2.5: GA4 Runtime Event & Consent Verification Report
+# PixelCraft AI - SEO Task 6.2.5: GA4 Runtime Event & Consent Verification Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Branch:** `feature/seo-development`  

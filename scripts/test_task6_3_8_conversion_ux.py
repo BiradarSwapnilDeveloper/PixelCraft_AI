@@ -1,5 +1,5 @@
 """
-PixelCraft AI — Task 6.3.8 Verification Suite
+PixelCraft AI - Task 6.3.8 Verification Suite
 Validates:
 1. Complete User-Journey & Discovery across all 15 tools.
 2. Next-Step Guidance CTAs presence on all 15 tools.
@@ -28,7 +28,7 @@ def check(condition, message):
         all_passed = False
 
 print("=" * 80)
-print("PIXELCRAFT AI — TASK 6.3.8 CONVERSION & UX VERIFICATION SUITE")
+print("PIXELCRAFT AI - TASK 6.3.8 CONVERSION & UX VERIFICATION SUITE")
 print("=" * 80)
 
 tools = [

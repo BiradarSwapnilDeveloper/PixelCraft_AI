@@ -8,7 +8,7 @@ import io
 sys.stdout.reconfigure(encoding='utf-8')
 
 print("=" * 80)
-print("PIXELCRAFT AI — TASK 6.1 FUNCTIONAL & DECODING VERIFICATION SUITE")
+print("PIXELCRAFT AI - TASK 6.1 FUNCTIONAL & DECODING VERIFICATION SUITE")
 print("=" * 80)
 
 # ==============================================================================

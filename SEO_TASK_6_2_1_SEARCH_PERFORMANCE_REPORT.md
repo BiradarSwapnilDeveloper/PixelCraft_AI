@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.2.1: Search Performance Analysis & Organic Growth Opportunities
+# PixelCraft AI - SEO Task 6.2.1: Search Performance Analysis & Organic Growth Opportunities
 
 **Website:** [https://pixelcraftaitools.com/](https://pixelcraftaitools.com/)  
 **Active Branch:** `feature/seo-development`  
@@ -14,7 +14,7 @@ This report establishes the organic search performance audit, landing page oppor
 
 ### Key Audit Highlights:
 1. **Google Search Console Data Access Limitation:**  
-   Direct API connection credentials, service account tokens, and exported performance CSV files are not currently present in the repository or local filesystem. In strict compliance with Task 6.2.1 instructions (*"Do not invent or estimate Search Console metrics... Accuracy is more important than producing impressive-looking numbers"*), all live GSC performance figures (Clicks, Impressions, CTR, Average Position) are formally documented as **DATA UNAVAILABLE — GSC EXPORT REQUIRED** rather than being guessed or approximated. Exact export instructions are provided in Section 11.
+   Direct API connection credentials, service account tokens, and exported performance CSV files are not currently present in the repository or local filesystem. In strict compliance with Task 6.2.1 instructions (*"Do not invent or estimate Search Console metrics... Accuracy is more important than producing impressive-looking numbers"*), all live GSC performance figures (Clicks, Impressions, CTR, Average Position) are formally documented as **DATA UNAVAILABLE - GSC EXPORT REQUIRED** rather than being guessed or approximated. Exact export instructions are provided in Section 11.
 2. **Repository Technical & On-Page Health (38 Public Pages):**  
    All 38 public HTML pages pass 100% of technical SEO criteria:
    - 0 Title length violations ($<60\text{ characters}$)
@@ -54,12 +54,12 @@ This report establishes the organic search performance audit, landing page oppor
 
 | Metric | Last 28 Days | Preceding 28 Days | Absolute Change | % Trend | Data Source Status |
 |---|---|---|---|---|---|
-| **Total Organic Clicks** | *Pending Export* | *Pending Export* | — | — | Requires GSC `Performance-Search.csv` |
-| **Total Organic Impressions** | *Pending Export* | *Pending Export* | — | — | Requires GSC `Performance-Search.csv` |
-| **Average Click-Through Rate (CTR)** | *Pending Export* | *Pending Export* | — | — | Requires GSC `Performance-Search.csv` |
-| **Average Organic Position** | *Pending Export* | *Pending Export* | — | — | Requires GSC `Performance-Search.csv` |
-| **Indexed Pages (Coverage)** | 37 URLs submitted | *Pending Export* | — | — | Verified via `public/sitemap.xml` |
-| **Valid Rich Result Enhancements** | 4 Priority Tools | *Pending Export* | — | — | Verified via on-page `FAQPage` JSON-LD |
+| **Total Organic Clicks** | *Pending Export* | *Pending Export* | - | - | Requires GSC `Performance-Search.csv` |
+| **Total Organic Impressions** | *Pending Export* | *Pending Export* | - | - | Requires GSC `Performance-Search.csv` |
+| **Average Click-Through Rate (CTR)** | *Pending Export* | *Pending Export* | - | - | Requires GSC `Performance-Search.csv` |
+| **Average Organic Position** | *Pending Export* | *Pending Export* | - | - | Requires GSC `Performance-Search.csv` |
+| **Indexed Pages (Coverage)** | 37 URLs submitted | *Pending Export* | - | - | Verified via `public/sitemap.xml` |
+| **Valid Rich Result Enhancements** | 4 Priority Tools | *Pending Export* | - | - | Verified via on-page `FAQPage` JSON-LD |
 
 ---
 
@@ -106,11 +106,11 @@ Based on the quantitative research established in SEO Task 4 and mapped in SEO T
 
 | Query Cluster | Core Search Terms | India Vol/Mo | Difficulty (KD) | Intent Category | Primary Landing Page |
 |---|---|---|---|---|---|
-| **Cluster 1: Target KB Compression** | `compress image to 50kb`<br>`compress image to 20kb`<br>`compress image to 100kb`<br>`compress image to 200kb` | 90,500<br>49,500<br>90,500<br>27,100 | 0–15<br>0<br>Low<br>0 | Transactional / Urgent | [`image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html) |
+| **Cluster 1: Target KB Compression** | `compress image to 50kb`<br>`compress image to 20kb`<br>`compress image to 100kb`<br>`compress image to 200kb` | 90,500<br>49,500<br>90,500<br>27,100 | 0-15<br>0<br>Low<br>0 | Transactional / Urgent | [`image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html) |
 | **Cluster 2: Format Transcoding** | `png to jpg`<br>`avif to jpg`<br>`heic to jpg`<br>`webp to png` | 368,000<br>110,000<br>High<br>High | 20<br>0<br>Moderate<br>Low | Transactional / Utility | [`format-converter.html`](file:///d:/AI%20tools%20Website/public/tools/format-converter.html) |
 | **Cluster 3: Government Photo Specs** | `passport size photo maker`<br>`signature resizer online`<br>`35mm x 45mm photo resize`<br>`ibps signature resize 140x60` | High<br>High<br>Moderate<br>High | Low<br>Low<br>Low<br>Low | Transactional / Compliance | [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) |
 | **Cluster 4: Free Website QR Creation** | `qr code generator with logo`<br>`free website qr code generator`<br>`url to qr code generator free`<br>`vector svg qr code maker` | High<br>High<br>Moderate<br>Low | Moderate<br>Moderate<br>Low<br>Low | Transactional / Commercial | [`qr-generator.html`](file:///d:/AI%20tools%20Website/public/tools/qr-generator.html) |
-| **Cluster 5: Conversational Hinglish** | `photo ka size 50kb kaise kare`<br>`signature size 20kb kaise banaye`<br>`png ko jpg me kaise badle mobile me`<br>`mobile se passport photo kaise banaye` | Significant Long-tail | 0–5 | Informational / Action-oriented | All 4 Priority Tools |
+| **Cluster 5: Conversational Hinglish** | `photo ka size 50kb kaise kare`<br>`signature size 20kb kaise banaye`<br>`png ko jpg me kaise badle mobile me`<br>`mobile se passport photo kaise banaye` | Significant Long-tail | 0-5 | Informational / Action-oriented | All 4 Priority Tools |
 
 ---
 
@@ -144,8 +144,8 @@ public/
 ### 7.1 Image Compressor ([`public/tools/image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html))
 
 - **URL:** `https://pixelcraftaitools.com/tools/image-compressor.html`
-- **Page Title:** `Image Compressor - Reduce Image Size in KB | PixelCraft AI` (58 chars — Optimal)
-- **Meta Description:** `Compress JPG, PNG & WebP images in KB online. Reduce photo file size up to 90% without losing visual quality. Fast, free, and 100% private in-browser tool.` (155 chars — Optimal)
+- **Page Title:** `Image Compressor - Reduce Image Size in KB | PixelCraft AI` (58 chars - Optimal)
+- **Meta Description:** `Compress JPG, PNG & WebP images in KB online. Reduce photo file size up to 90% without losing visual quality. Fast, free, and 100% private in-browser tool.` (155 chars - Optimal)
 - **Primary H1:** `Image Compressor`
 - **GSC Performance Metrics:** *Pending GSC Data Export*
 - **Main Search Queries Targeted:**
@@ -157,15 +157,15 @@ public/
   - Includes adaptive binary search quantization that intelligently scales quality down to hit the selected byte ceiling.
   - Features an explicit native resolution overflow advisory for large phone captures ($4000\times 3000\text{ px}$), directing users to [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) to adjust pixel dimensions before compressing.
   - JSON-LD `@graph` contains `WebPage`, `SoftwareApplication`, and a 7-question `FAQPage` schema in full parity with visible content.
-- **Recommended Action:** Once GSC data is imported, check CTR on target-size queries (e.g., "50kb"). If CTR is $<3\%$ despite page 1–2 rankings, refine title tag to lead with `"Compress Image to 20KB, 50KB, 100KB Online"`.
+- **Recommended Action:** Once GSC data is imported, check CTR on target-size queries (e.g., "50kb"). If CTR is $<3\%$ despite page 1-2 rankings, refine title tag to lead with `"Compress Image to 20KB, 50KB, 100KB Online"`.
 
 ---
 
 ### 7.2 Image Format Converter ([`public/tools/format-converter.html`](file:///d:/AI%20tools%20Website/public/tools/format-converter.html))
 
 - **URL:** `https://pixelcraftaitools.com/tools/format-converter.html`
-- **Page Title:** `Image Format Converter - PNG, JPG & WebP | PixelCraft AI` (56 chars — Optimal)
-- **Meta Description:** `Convert images between JPG, PNG, WebP, SVG and HEIC online for free. Fast, high-quality batch conversion with zero loss. Runs securely in your browser.` (151 chars — Optimal)
+- **Page Title:** `Image Format Converter - PNG, JPG & WebP | PixelCraft AI` (56 chars - Optimal)
+- **Meta Description:** `Convert images between JPG, PNG, WebP, SVG and HEIC online for free. Fast, high-quality batch conversion with zero loss. Runs securely in your browser.` (151 chars - Optimal)
 - **Primary H1:** `Image Format Converter`
 - **GSC Performance Metrics:** *Pending GSC Data Export*
 - **Main Search Queries Targeted:**
@@ -183,8 +183,8 @@ public/
 ### 7.3 QR Generator ([`public/tools/qr-generator.html`](file:///d:/AI%20tools%20Website/public/tools/qr-generator.html))
 
 - **URL:** `https://pixelcraftaitools.com/tools/qr-generator.html`
-- **Page Title:** `Free Website QR Code Generator - Custom Logo | PixelCraft AI` (60 chars — Optimal)
-- **Meta Description:** `Create custom QR codes from website URLs & links with custom colors and logos. Download high-resolution PNG & vector SVG free instantly. 100% browser-based.` (156 chars — Optimal)
+- **Page Title:** `Free Website QR Code Generator - Custom Logo | PixelCraft AI` (60 chars - Optimal)
+- **Meta Description:** `Create custom QR codes from website URLs & links with custom colors and logos. Download high-resolution PNG & vector SVG free instantly. 100% browser-based.` (156 chars - Optimal)
 - **Primary H1:** `Free Website QR Code Generator`
 - **GSC Performance Metrics:** *Pending GSC Data Export*
 - **Main Search Queries Targeted:**
@@ -193,7 +193,7 @@ public/
 - **Search Intent:** Commercial / Transactional. Users want to generate high-resolution QR codes for websites, portfolios, flyers, business cards, or event links.
 - **Factual & Functional Accuracy:**
   - **No UPI Claims:** Accurately scoped strictly as a website URL and link QR generator. It does not advertise UPI or payment QR generation.
-  - **Scientifically Grounded Scannability:** Visible educational content and FAQ Q3 clarify that ISO Error Correction Level H guarantees ~30% recovery of mathematical data codewords, but does not permit 30% physical area occlusion. UI constrains center logo size to 10%–15% area to maintain reliable scannability.
+  - **Scientifically Grounded Scannability:** Visible educational content and FAQ Q3 clarify that ISO Error Correction Level H guarantees ~30% recovery of mathematical data codewords, but does not permit 30% physical area occlusion. UI constrains center logo size to 10%-15% area to maintain reliable scannability.
 - **Technical & Content Cross-Check:**
   - Generates high-density PNG and lossless vector SVG without intermediate redirect tracking domains.
   - JSON-LD `@graph` includes `WebPage`, `SoftwareApplication`, and a 9-question `FAQPage` schema.
@@ -204,8 +204,8 @@ public/
 ### 7.4 Smart Resize ([`public/tools/smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html))
 
 - **URL:** `https://pixelcraftaitools.com/tools/smart-resize.html`
-- **Page Title:** `Photo Resizer - Resize Images in Pixels & KB | PixelCraft AI` (60 chars — Optimal)
-- **Meta Description:** `Resize images by width, height, aspect ratio or file size in KB. Ideal for passport photos, SSC/UPSC exam application forms, signatures & social media.` (151 chars — Optimal)
+- **Page Title:** `Photo Resizer - Resize Images in Pixels & KB | PixelCraft AI` (60 chars - Optimal)
+- **Meta Description:** `Resize images by width, height, aspect ratio or file size in KB. Ideal for passport photos, SSC/UPSC exam application forms, signatures & social media.` (151 chars - Optimal)
 - **Primary H1:** `Smart Social Media Resizer`
 - **GSC Performance Metrics:** *Pending GSC Data Export*
 - **Main Search Queries Targeted:**
@@ -309,9 +309,9 @@ To transition this diagnostic framework into an empirical performance tracking a
    `data/gsc/last-3-months/`
 
 ### Required CSV Files Within the Export:
-- `Queries.csv` — Full query inventory with Clicks, Impressions, CTR, and Position.
-- `Pages.csv` — Landing page performance breakdown.
-- `Countries.csv` — Geographic distribution (India vs. US, UK, etc.).
-- `Devices.csv` — Mobile vs. Desktop share.
-- `Search Appearance.csv` — Rich snippets, FAQ results, and Web Light visibility.
-- `Dates.csv` — Day-by-day time series data.
+- `Queries.csv` - Full query inventory with Clicks, Impressions, CTR, and Position.
+- `Pages.csv` - Landing page performance breakdown.
+- `Countries.csv` - Geographic distribution (India vs. US, UK, etc.).
+- `Devices.csv` - Mobile vs. Desktop share.
+- `Search Appearance.csv` - Rich snippets, FAQ results, and Web Light visibility.
+- `Dates.csv` - Day-by-day time series data.
