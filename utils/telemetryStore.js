@@ -3,7 +3,7 @@ const path = require('path');
 const net = require('net');
 const axios = require('axios');
 const mongoose = require('mongoose');
-const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
+const { TOOLS, SITE_PAGES, ALL_PAGES, BY_ID, resolveToolId, isSitePage } = require('./toolRegistry');
 const ToolTelemetryEvent = require('../models/ToolTelemetryEvent');
 const ControlRoomConfig = require('../models/ControlRoomConfig');
 const AdminAuditLog = require('../models/AdminAuditLog');
@@ -324,6 +324,7 @@ function sanitizeTelemetryInput(raw = {}, req = null) {
   const toolId = resolveToolId(safe.toolId || safe.toolName || safe.tool);
   if (!toolId || !BY_ID[toolId]) return null;
   const toolDef = BY_ID[toolId];
+  const isPageVisit = !!(toolDef && toolDef.isSitePage);
 
   const eventType = ALLOWED_EVENT_TYPES.has(safe.eventType) ? safe.eventType : 'feature_use';
   const sessionId = cleanStr(safe.sessionId, 80) || `anon_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -684,12 +685,25 @@ function getLiveSessions() {
       liveToolSessions.delete(sid);
     } else {
       active.push(Object.assign({}, s, {
-        secondsAgo: Math.max(0, Math.round((Date.now() - s.lastPingAt) / 1000))
+        secondsAgo: Math.max(0, Math.round((Date.now() - s.lastPingAt) / 1000)),
+        isSitePage: !!(BY_ID[s.toolId] && BY_ID[s.toolId].isSitePage)
       }));
     }
   }
   active.sort((a, b) => b.lastPingAt - a.lastPingAt);
   return active;
+}
+
+function getLiveSessionStats() {
+  const all = getLiveSessions();
+  const toolSessions = all.filter(s => !s.isSitePage);
+  const siteSessions = all.filter(s => s.isSitePage);
+  return {
+    total: all.length,
+    tools: toolSessions.length,
+    website: siteSessions.length,
+    sessions: all
+  };
 }
 
 // --- Anomaly Detection ---
@@ -1092,6 +1106,8 @@ async function computeOverviewAnalytics(range = '7d') {
     getConfig()
   ]);
   const liveSessions = getLiveSessions();
+  const liveToolSessions_ = liveSessions.filter(s => !s.isSitePage);
+  const liveWebsiteSessions = liveSessions.filter(s => s.isSitePage);
   const sessions = summarizeSessionGroups(events);
 
   let users = [];
@@ -1136,6 +1152,12 @@ async function computeOverviewAnalytics(range = '7d') {
 
   liveSessions.forEach(ls => {
     if (toolStatsMap[ls.toolId]) toolStatsMap[ls.toolId].liveUsers++;
+  });
+
+  // Build site-page live session breakdown for overview card
+  const sitePageLiveCounts = {};
+  liveWebsiteSessions.forEach(ls => {
+    sitePageLiveCounts[ls.toolId] = (sitePageLiveCounts[ls.toolId] || 0) + 1;
   });
 
   let totalActiveSec = 0;
@@ -1318,6 +1340,8 @@ async function computeOverviewAnalytics(range = '7d') {
       registeredUsers: users.length,
       bannedUsers: users.filter(u => u.isBanned).length,
       liveUsersNow: liveSessions.length,
+      liveToolsNow: liveToolSessions_.length,
+      liveWebsiteNow: liveWebsiteSessions.length,
       totalSessions: sessions.length,
       signedInSessions,
       guestSessions,
@@ -1342,7 +1366,8 @@ async function computeOverviewAnalytics(range = '7d') {
     recentSignedInActivity,
     recentGuestActivity,
     users: enrichedUsers,
-    gscSummary: cfg.gscSummary || null
+    gscSummary: cfg.gscSummary || null,
+    sitePageLiveCounts
   };
 }
 
@@ -1976,10 +2001,12 @@ module.exports = {
   addSseClient,
   broadcastSseEvent,
   getLiveSessions,
+  getLiveSessionStats,
   logAdminAudit,
   getAuditLogs,
   computeOverviewAnalytics,
   computeToolAnalytics,
   computeUserDossier,
-  fetchEvents
+  fetchEvents,
+  isSitePage
 };

@@ -1119,6 +1119,34 @@ window.PixelCraftTelemetry = (function() {
   var currentToolId = currentFile ? currentFile.replace('.html', '') : '';
   var currentToolName = currentFile ? TOOL_NAME_MAP[currentFile].name : '';
 
+  // If NOT a known tool page, resolve to a site-wide page ID so telemetry fires everywhere
+  if (!currentToolId) {
+    var _siteId = '';
+    var _siteName = '';
+    if (path === '/' || path === '' || path === '/index.html') {
+      _siteId = 'site-homepage'; _siteName = 'PixelCraft Homepage';
+    } else if (path === '/hub.html' || path === '/hub') {
+      _siteId = 'site-hub'; _siteName = 'Decentralized Tools Hub';
+    } else if (path.indexOf('/blog') === 0) {
+      _siteId = 'site-blog'; _siteName = 'Research & Blog Hub';
+    } else if (path === '/contact-us.html' || path === '/contact-us') {
+      _siteId = 'site-contact'; _siteName = 'Contact & Inquiries';
+    } else if (path === '/about-us.html' || path === '/about-us') {
+      _siteId = 'site-about'; _siteName = 'About PixelCraft AI';
+    } else if (path === '/login.html' || path === '/login') {
+      _siteId = 'site-auth'; _siteName = 'Account & Login Portal';
+    } else if (
+      path === '/privacy-policy.html' || path === '/terms-conditions.html' ||
+      path === '/data-practices.html' || path === '/cookies-policy.html' ||
+      path === '/disclaimer.html' || path === '/security-whitepaper.html'
+    ) {
+      _siteId = 'site-legal'; _siteName = 'Legal, Privacy & Compliance';
+    } else if (path !== '') {
+      _siteId = 'site-general'; _siteName = 'Website Browsing';
+    }
+    if (_siteId) { currentToolId = _siteId; currentToolName = _siteName; }
+  }
+
   function hasPrivacyBrowserSignal() {
     try {
       if (navigator.globalPrivacyControl === true) return true;
@@ -1352,7 +1380,11 @@ window.PixelCraftTelemetry = (function() {
       }
     }, 15000);
 
-    document.addEventListener('DOMContentLoaded', startIfAllowed);
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      startIfAllowed();
+    } else {
+      document.addEventListener('DOMContentLoaded', startIfAllowed);
+    }
     window.addEventListener('pc:consent-accepted', startIfAllowed);
 
     window.addEventListener('pagehide', function() {

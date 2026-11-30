@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixelcraft-ai-cache-v7';
+const CACHE_NAME = 'pixelcraft-ai-cache-v8';
 const urlsToCache = [
   '/',
   '/index.html',

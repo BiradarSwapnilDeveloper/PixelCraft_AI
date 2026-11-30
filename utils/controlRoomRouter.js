@@ -97,16 +97,29 @@ function createControlRoomRouter(deps) {
       const enriched = liveSessions.map(s => Object.assign({}, s, {
         location: s.location || (s.ipAddress ? (geoMap.get(s.ipAddress) || null) : null)
       }));
+      const toolSessions = enriched.filter(s => !s.isSitePage);
+      const websiteSessions = enriched.filter(s => s.isSitePage);
       res.json({
         success: true,
         timestamp: Date.now(),
-        sessions: enriched
+        sessions: enriched,
+        stats: {
+          total: enriched.length,
+          tools: toolSessions.length,
+          website: websiteSessions.length
+        }
       });
     } catch (err) {
+      const fallback = telemetryStore.getLiveSessions();
       res.json({
         success: true,
         timestamp: Date.now(),
-        sessions: telemetryStore.getLiveSessions()
+        sessions: fallback,
+        stats: {
+          total: fallback.length,
+          tools: fallback.filter(s => !s.isSitePage).length,
+          website: fallback.filter(s => s.isSitePage).length
+        }
       });
     }
   });

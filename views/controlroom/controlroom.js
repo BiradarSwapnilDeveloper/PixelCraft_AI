@@ -231,7 +231,7 @@
           <div class="kpi-card emerald">
             <div class="kpi-label">Live Right Now</div>
             <div class="kpi-val">${k.liveUsersNow || 0}</div>
-            <div class="kpi-sub">Returning Rate: ${c.returningRate || 0}%</div>
+            <div class="kpi-sub">🔧 Tools: ${k.liveToolsNow || 0} • 🌐 Website: ${k.liveWebsiteNow || 0} • Returning: ${c.returningRate || 0}%</div>
           </div>
           <div class="kpi-card indigo">
             <div class="kpi-label">Active Watch Time</div>
@@ -449,11 +449,13 @@
       <div class="stage-header">
         <div class="stage-title-group">
           <h2>🟢 Live Active Radar &amp; SSE Telemetry Matrix</h2>
-          <p class="stage-sub">Real-time view of users currently active on all 15 tools + zero-latency Server-Sent Event feed</p>
+          <p class="stage-sub">Real-time view of users currently active on all 15 tools + website pages (Homepage, Blog, Hub, Contact, Legal) + zero-latency Server-Sent Event feed</p>
         </div>
         <div class="stage-actions">
           <select id="sse-filter-tool" class="select">
-            <option value="all">All 15 Tools</option>
+            <option value="all">All Tools & Pages</option>
+            <option value="tools-only" ${state.sseFilterTool === 'tools-only' ? 'selected' : ''}>🔧 Tools Only</option>
+            <option value="website-only" ${state.sseFilterTool === 'website-only' ? 'selected' : ''}>🌐 Website Only</option>
             ${TOOLS.map(t => `<option value="${esc(t.toolId)}" ${state.sseFilterTool === t.toolId ? 'selected' : ''}>${esc(t.shortName)}</option>`).join('')}
           </select>
           <button class="btn ${state.ssePaused ? 'btn-green' : 'btn-amber'}" id="sse-pause-btn">${state.ssePaused ? '▶ Resume Stream' : '⏸ Pause Stream'}</button>
@@ -463,7 +465,7 @@
 
       <div class="panel" style="margin-bottom:18px;">
         <div class="panel-head">
-          <h3 class="panel-title">📡 Active Tool Sessions Right Now (<span id="live-radar-count">0</span>)</h3>
+          <h3 class="panel-title">📡 Live Active Sessions Right Now (<span id="live-radar-count">0</span> total — <span id="live-radar-tools-count" style="color:#34d399;">0</span> on tools, <span id="live-radar-website-count" style="color:#818cf8;">0</span> browsing website)</h3>
           <span class="badge badge-green">Auto-Syncing</span>
         </div>
         <div class="table-wrap">
@@ -513,22 +515,36 @@
   function renderLiveRadarTable() {
     const tbody = document.getElementById('live-radar-tbody');
     const countEl = document.getElementById('live-radar-count');
+    const toolsCountEl = document.getElementById('live-radar-tools-count');
+    const websiteCountEl = document.getElementById('live-radar-website-count');
+    const toolCount = state.liveSessions.filter(s => !s.isSitePage).length;
+    const webCount = state.liveSessions.filter(s => s.isSitePage).length;
     if (countEl) countEl.textContent = state.liveSessions.length;
+    if (toolsCountEl) toolsCountEl.textContent = toolCount;
+    if (websiteCountEl) websiteCountEl.textContent = webCount;
     if (!tbody) return;
 
     if (state.liveSessions.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:26px;">No active tool sessions detected in the last 60 seconds.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:26px;">No active sessions detected in the last 60 seconds — neither tools nor website pages.</td></tr>`;
       return;
     }
 
-    tbody.innerHTML = state.liveSessions.map(s => `
+    // Site page icon lookup
+    const SITE_PAGE_ICONS = { 'site-homepage': '🌐', 'site-hub': '🚀', 'site-blog': '📚', 'site-contact': '✉️', 'site-legal': '📜', 'site-about': 'ℹ️', 'site-auth': '🔐', 'site-general': '🌐' };
+
+    tbody.innerHTML = state.liveSessions.map(s => {
+      const icon = TOOL_BY_ID[s.toolId]?.icon || SITE_PAGE_ICONS[s.toolId] || '🔧';
+      const typeBadge = s.isSitePage
+        ? '<span class="badge badge-indigo" style="font-size:9px; margin-left:6px;">WEBSITE</span>'
+        : '';
+      return `
       <tr class="clickable" ${s.userId ? `data-live-user="${esc(s.userId)}"` : `data-live-guest-sid="${esc(s.sessionId)}" data-live-guest-ip="${esc(s.ipAddress || '')}"`}>
         <td>
           <strong style="color:${s.priorityTrace ? 'var(--warning)' : '#fff'}">${esc(s.userName)}</strong>
           <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}${s.ipAddress ? ` • ${esc(s.ipAddress)}${s.ipMasked ? ' (Masked)' : ''}` : ''}</div>
           ${fmtLoc(s.location) ? `<div class="mono" style="font-size:10.5px; color:var(--accent);">📍 ${esc(fmtLoc(s.location))}</div>` : ''}
         </td>
-        <td><strong>${TOOL_BY_ID[s.toolId]?.icon || '🔧'} ${esc(s.toolName)}</strong></td>
+        <td><strong>${icon} ${esc(s.toolName)}</strong>${typeBadge}</td>
         <td><span class="chip">${esc(s.subFeature || s.mode || 'browsing')}</span></td>
         <td class="mono" style="color:var(--accent); font-weight:700;">${fmtDur(s.activeSeconds)}</td>
         <td>${s.isIdle ? '<span class="badge badge-amber">IDLE</span>' : '<span class="badge badge-green">ACTIVE</span>'}</td>
@@ -538,8 +554,8 @@
             ? `<button class="btn btn-danger" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-kill-user="${esc(s.userId)}">Kill Session</button>`
             : `<button class="btn btn-ghost" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-trace-guest-btn="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}">🕵️ Trace Guest</button>`}
         </td>
-      </tr>
-    `).join('');
+      </tr>`;
+    }).join('');
 
     tbody.querySelectorAll('[data-live-user]').forEach(row => {
       row.onclick = (e) => {
@@ -564,9 +580,14 @@
   function renderSseLogBuffer() {
     const term = document.getElementById('sse-terminal');
     if (!term) return;
-    const filtered = state.sseLogs.filter(l => state.sseFilterTool === 'all' || l.toolId === state.sseFilterTool);
+    const filtered = state.sseLogs.filter(l => {
+      if (state.sseFilterTool === 'all') return true;
+      if (state.sseFilterTool === 'tools-only') return !l.toolId || !l.toolId.startsWith('site-');
+      if (state.sseFilterTool === 'website-only') return l.toolId && l.toolId.startsWith('site-');
+      return l.toolId === state.sseFilterTool;
+    });
     if (filtered.length === 0) {
-      term.innerHTML = `<div class="sys">> Listening for real-time telemetry events across all 15 tools...</div>`;
+      term.innerHTML = `<div class="sys">> Listening for real-time telemetry events across all tools & website pages...</div>`;
       return;
     }
     term.innerHTML = filtered.map(l => `<div class="${esc(l.cls || '')}">${esc(l.line)}</div>`).join('');
@@ -3116,8 +3137,17 @@
     try {
       const res = await apiJson('/api/admin/live-radar');
       state.liveSessions = res.sessions || [];
+      const stats = res.stats || { total: state.liveSessions.length, tools: 0, website: 0 };
       const pill = document.getElementById('topbar-live-count');
-      if (pill) pill.textContent = `${state.liveSessions.length} LIVE`;
+      if (pill) {
+        if (stats.tools > 0 || stats.website > 0) {
+          pill.textContent = `${stats.total} LIVE`;
+          pill.title = `🔧 Tools: ${stats.tools}  |  🌐 Website: ${stats.website}`;
+        } else {
+          pill.textContent = `${stats.total} LIVE`;
+          pill.title = 'Real-time active sessions across tools and website pages';
+        }
+      }
       renderRail(document.getElementById('rail-search-input')?.value || '');
       if (state.activeView === 'live') renderLiveRadarTable();
     } catch (e) {}

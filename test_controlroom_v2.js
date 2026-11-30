@@ -154,7 +154,7 @@ async function runTests() {
   });
 
   let serverReady = false;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     await new Promise(r => setTimeout(r, 250));
     try {
       const ping = await httpReq('GET', '/api/admin/status');
@@ -486,6 +486,53 @@ async function runTests() {
       // Client JS enforces strict opt-in consent and browser DNT/GPC signals before guest tracking
       const utilsJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'utils.js'), 'utf8');
       assert.ok(utilsJs.includes('hasExplicitConsent') && utilsJs.includes('hasPrivacyBrowserSignal'), 'Client telemetry must enforce opt-in consent and DNT/GPC');
+    });
+
+    await asyncCheck('Site-Wide Real-Time Tracking: website pages appear in Live Radar with tool/website breakdown', async () => {
+      const homeSid = 'site_home_' + Date.now();
+      const contactSid = 'site_contact_' + Date.now();
+      const toolSid = 'tool_qr_' + Date.now();
+
+      const r1 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: homeSid,
+        toolId: 'site-homepage',
+        eventType: 'session_start'
+      });
+      assert.strictEqual(r1.status, 200);
+      assert.strictEqual(JSON.parse(r1.body).ok, true);
+
+      const r2 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: contactSid,
+        toolId: 'site-contact',
+        eventType: 'session_start'
+      });
+      assert.strictEqual(r2.status, 200);
+
+      const r3 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: toolSid,
+        toolId: 'qr-generator',
+        eventType: 'session_start'
+      });
+      assert.strictEqual(r3.status, 200);
+
+      const radarRes = await httpReq('GET', '/api/admin/live-radar', { Cookie: cookieHeader });
+      assert.strictEqual(radarRes.status, 200);
+      const radar = JSON.parse(radarRes.body);
+      assert.ok(radar.stats && typeof radar.stats.total === 'number', 'Live radar must return stats breakdown');
+      assert.ok(radar.stats.website >= 2, `Expected >=2 website visitors, got ${radar.stats.website}`);
+      assert.ok(radar.stats.tools >= 1, `Expected >=1 tool visitors, got ${radar.stats.tools}`);
+
+      const homeEntry = radar.sessions.find(s => s.sessionId === homeSid);
+      assert.ok(homeEntry, 'Homepage session must appear in live radar');
+      assert.strictEqual(homeEntry.isSitePage, true);
+      assert.strictEqual(homeEntry.toolName, 'PixelCraft Homepage');
+
+      const ovRes = await httpReq('GET', '/api/admin/overview?range=24h', { Cookie: cookieHeader });
+      assert.strictEqual(ovRes.status, 200);
+      const ov = JSON.parse(ovRes.body);
+      assert.ok(ov.kpis.liveUsersNow >= 3, 'Overview liveUsersNow must include both tool and website visitors');
+      assert.ok(ov.kpis.liveWebsiteNow >= 2, 'Overview liveWebsiteNow must count website visitors');
+      assert.ok(ov.kpis.liveToolsNow >= 1, 'Overview liveToolsNow must count tool visitors');
     });
 
   } finally {

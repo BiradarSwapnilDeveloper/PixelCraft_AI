@@ -278,6 +278,129 @@
     }
   ];
 
+  const SITE_PAGES = [
+    {
+      toolId: 'site-homepage',
+      name: 'PixelCraft Homepage',
+      shortName: 'Homepage',
+      file: 'index.html',
+      icon: '🌐',
+      category: 'Website Core',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: [],
+      gscPagePath: '/',
+      aliases: ['homepage', 'home', 'index', 'index.html', 'site-homepage', 'site-home', 'home page', 'main', 'site'],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-hub',
+      name: 'Decentralized Tools Hub',
+      shortName: 'Tools Hub',
+      file: 'hub.html',
+      icon: '🚀',
+      category: 'Website Core',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: [],
+      gscPagePath: '/hub.html',
+      aliases: ['hub', 'hub.html', 'tools-hub', 'site-hub'],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-blog',
+      name: 'Research & Blog Hub',
+      shortName: 'Blog & Articles',
+      file: 'blog.html',
+      icon: '📚',
+      category: 'Website Content',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: [],
+      gscPagePath: '/blog.html',
+      aliases: ['blog', 'blog.html', 'site-blog', 'articles', 'research-blog', 'blog/index.html'],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-contact',
+      name: 'Contact & Inquiries',
+      shortName: 'Contact Us',
+      file: 'contact-us.html',
+      icon: '✉️',
+      category: 'Website Core',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: ['/api/contact-us'],
+      gscPagePath: '/contact-us.html',
+      aliases: ['contact', 'contact-us', 'contact-us.html', 'site-contact'],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-legal',
+      name: 'Legal, Privacy & Compliance',
+      shortName: 'Legal & Privacy',
+      file: 'privacy-policy.html',
+      icon: '📜',
+      category: 'Website Legal',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: [],
+      gscPagePath: '/privacy-policy.html',
+      aliases: [
+        'privacy', 'privacy-policy', 'privacy-policy.html',
+        'terms', 'terms-conditions', 'terms-conditions.html',
+        'data-practices', 'data-practices.html',
+        'cookies-policy', 'cookies-policy.html',
+        'disclaimer', 'disclaimer.html',
+        'security-whitepaper', 'security-whitepaper.html',
+        'legal', 'site-legal'
+      ],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-about',
+      name: 'About PixelCraft AI',
+      shortName: 'About Us',
+      file: 'about-us.html',
+      icon: 'ℹ️',
+      category: 'Website Core',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: [],
+      gscPagePath: '/about-us.html',
+      aliases: ['about', 'about-us', 'about-us.html', 'site-about'],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-auth',
+      name: 'Account & Login Portal',
+      shortName: 'Login Portal',
+      file: 'login.html',
+      icon: '🔐',
+      category: 'Website Core',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: ['/auth/google'],
+      gscPagePath: '/login.html',
+      aliases: ['login', 'login.html', 'auth', 'site-auth'],
+      isSitePage: true
+    },
+    {
+      toolId: 'site-general',
+      name: 'Website Browsing',
+      shortName: 'Website Browsing',
+      file: 'index.html',
+      icon: '🌐',
+      category: 'Website Core',
+      executionMode: 'website',
+      executionLabel: 'Website Page',
+      apiEndpoints: [],
+      gscPagePath: '/',
+      aliases: ['site-general', 'site-wide', 'general-website'],
+      isSitePage: true
+    }
+  ];
+
   const BY_ID = {};
   const ALIAS_MAP = {};
 
@@ -291,12 +414,25 @@
     });
   });
 
+  SITE_PAGES.forEach(sp => {
+    BY_ID[sp.toolId] = sp;
+    ALIAS_MAP[sp.toolId.toLowerCase()] = sp.toolId;
+    ALIAS_MAP[sp.file.toLowerCase()] = sp.toolId;
+    ALIAS_MAP[sp.name.toLowerCase()] = sp.toolId;
+    (sp.aliases || []).forEach(a => {
+      ALIAS_MAP[String(a).toLowerCase()] = sp.toolId;
+    });
+  });
+
   function resolveToolId(input) {
     if (!input || typeof input !== 'string') return null;
     const clean = input.trim().toLowerCase().replace(/^\/?tools\//, '').replace(/[?#].*$/, '');
     if (ALIAS_MAP[clean]) return ALIAS_MAP[clean];
     const noHtml = clean.replace(/\.html$/, '');
     if (ALIAS_MAP[noHtml]) return ALIAS_MAP[noHtml];
+    if (clean === '' || clean === '/') return 'site-homepage';
+    if (clean.indexOf('blog/') === 0 || clean.indexOf('/blog/') === 0) return 'site-blog';
+    if (clean.indexOf('site-') === 0 && BY_ID[clean]) return clean;
     return null;
   }
 
@@ -305,10 +441,18 @@
     return id ? BY_ID[id] : null;
   }
 
+  function isSitePage(input) {
+    const id = resolveToolId(input);
+    return !!(id && BY_ID[id] && BY_ID[id].isSitePage);
+  }
+
   return {
     TOOLS,
+    SITE_PAGES,
+    ALL_PAGES: [...TOOLS, ...SITE_PAGES],
     BY_ID,
     resolveToolId,
-    getToolById
+    getToolById,
+    isSitePage
   };
 }));
