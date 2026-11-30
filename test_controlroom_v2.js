@@ -535,6 +535,30 @@ async function runTests() {
       assert.ok(ov.kpis.liveToolsNow >= 1, 'Overview liveToolsNow must count tool visitors');
     });
 
+    await asyncCheck('Pro Membership API (/api/pro/status & /api/pro/toggle-demo) toggles cleanly per session', async () => {
+      const s1 = await httpReq('GET', '/api/pro/status');
+      assert.strictEqual(s1.status, 200);
+      const j1 = JSON.parse(s1.body);
+      assert.strictEqual(j1.isPro, false, 'Fresh guest session must start on Free tier');
+
+      const t1 = await httpReq('POST', '/api/pro/toggle-demo', {}, { plan: 'lifetime' });
+      assert.strictEqual(t1.status, 200);
+      const jt1 = JSON.parse(t1.body);
+      assert.strictEqual(jt1.isPro, true, 'Demo Pro toggle must activate Pro');
+      const setCookies = t1.headers['set-cookie'] || [];
+      assert.ok(setCookies.length > 0, 'Session cookie must be issued when Demo Pro activates');
+      const guestCookie = setCookies.map(c => c.split(';')[0]).join('; ');
+
+      const s2 = await httpReq('GET', '/api/pro/status', { Cookie: guestCookie });
+      assert.strictEqual(JSON.parse(s2.body).isPro, true, 'Subsequent /api/pro/status with session cookie must remain Pro');
+
+      const t2 = await httpReq('POST', '/api/pro/toggle-demo', { Cookie: guestCookie }, {});
+      assert.strictEqual(JSON.parse(t2.body).isPro, false, 'Second toggle must revert cleanly to Free tier');
+
+      const qrHtml = fs.readFileSync(path.join(__dirname, 'public', 'tools', 'qr-generator.html'), 'utf8');
+      assert.ok(qrHtml.includes('pro-modal.js') && qrHtml.includes('studio-pro-pill'), 'QR Studio must load pro-modal.js and render Pro pill');
+    });
+
   } finally {
     try { serverProc.kill(); } catch (e) {}
     // Restore original data directory state

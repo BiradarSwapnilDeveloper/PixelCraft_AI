@@ -885,6 +885,61 @@ app.get(['/api/auth/status', '/auth/status'], (req, res) => {
   }
 });
 
+// Pro Membership & Demo Status API
+app.get('/api/pro/status', (req, res) => {
+  const isAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
+  const isPro = isAuth ? !!req.user.isPro : !!(req.session && req.session.demoPro);
+  const plan = isAuth ? (req.user.proPlan || 'free') : (req.session && req.session.demoPro ? 'demo_pro' : 'free');
+  const expiresAt = isAuth ? req.user.proExpiresAt : null;
+  res.json({
+    success: true,
+    authenticated: isAuth,
+    isPro,
+    plan,
+    expiresAt,
+    user: isAuth ? { id: req.user._id, name: req.user.name, email: req.user.email } : null
+  });
+});
+
+// Toggle Demo Pro for Instant Local Testing (Zero Payment Gateway required)
+app.post('/api/pro/toggle-demo', async (req, res) => {
+  const isAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
+  if (isAuth) {
+    const nextPro = !req.user.isPro;
+    req.user.isPro = nextPro;
+    req.user.proPlan = nextPro ? (req.body.plan || 'monthly') : 'free';
+    req.user.proStartedAt = nextPro ? new Date() : null;
+    req.user.proExpiresAt = nextPro ? new Date(Date.now() + 30 * 24 * 3600 * 1000) : null;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        await User.findByIdAndUpdate(req.user._id, {
+          $set: {
+            isPro: req.user.isPro,
+            proPlan: req.user.proPlan,
+            proStartedAt: req.user.proStartedAt,
+            proExpiresAt: req.user.proExpiresAt
+          }
+        });
+      } catch (err) { }
+    }
+    return res.json({
+      success: true,
+      isPro: req.user.isPro,
+      plan: req.user.proPlan,
+      message: req.user.isPro ? '🎉 PixelCraft Pro Membership Activated!' : 'PixelCraft Pro deactivated (reverted to Free tier).'
+    });
+  } else {
+    if (!req.session) req.session = {};
+    req.session.demoPro = !req.session.demoPro;
+    return res.json({
+      success: true,
+      isPro: req.session.demoPro,
+      plan: req.session.demoPro ? 'demo_pro' : 'free',
+      message: req.session.demoPro ? '🎉 Demo Pro Mode Activated on your browser!' : 'Demo Pro Mode deactivated (reverted to Free tier).'
+    });
+  }
+});
+
 // Public non-PII site broadcast & active tool maintenance metadata
 app.get('/api/site-config/public', async (req, res) => {
   try {

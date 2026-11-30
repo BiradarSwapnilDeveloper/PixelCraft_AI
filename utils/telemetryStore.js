@@ -1113,7 +1113,7 @@ async function computeOverviewAnalytics(range = '7d') {
   let users = [];
   if (isDbConnected()) {
     try {
-      users = await User.find({}).select('_id name email avatar loginCount logoutCount toolsUsedCount totalTimeSpentSeconds activeTimeSpentSeconds isBanned lastLogin lastActiveAt lastToolUsed lastIp createdAt priorityTrace restrictedTools tags toolUsageHistory').lean();
+      users = await User.find({}).select('_id name email avatar loginCount logoutCount toolsUsedCount totalTimeSpentSeconds activeTimeSpentSeconds isBanned isPro proPlan proExpiresAt lastLogin lastActiveAt lastToolUsed lastIp createdAt priorityTrace restrictedTools tags toolUsageHistory').lean();
     } catch (e) { users = []; }
   }
 
@@ -1274,6 +1274,9 @@ async function computeOverviewAnalytics(range = '7d') {
       lastActiveAt: u.lastActiveAt,
       lastToolUsed: u.lastToolUsed || '',
       isBanned: !!u.isBanned,
+      isPro: !!u.isPro,
+      proPlan: u.proPlan || 'free',
+      proExpiresAt: u.proExpiresAt || null,
       priorityTrace: !!u.priorityTrace,
       tags: u.tags || [],
       restrictedTools: u.restrictedTools || [],
@@ -1338,6 +1341,7 @@ async function computeOverviewAnalytics(range = '7d') {
     range,
     kpis: {
       registeredUsers: users.length,
+      proUsers: users.filter(u => u.isPro).length,
       bannedUsers: users.filter(u => u.isBanned).length,
       liveUsersNow: liveSessions.length,
       liveToolsNow: liveToolSessions_.length,
@@ -1707,7 +1711,7 @@ async function lookupForensicAttribution({ forensicId = '', toolHint = '', fileT
   const hydrateUser = async (uid) => {
     if (!isDbConnected() || !uid || !/^[a-fA-F0-9]{24}$/.test(String(uid))) return null;
     try {
-      return await User.findById(uid).select('_id name email avatar lastIp lastLogin lastActiveAt lastToolUsed loginCount logoutCount isBanned priorityTrace lastDeviceSummary createdAt').lean();
+      return await User.findById(uid).select('_id name email avatar lastIp lastLogin lastActiveAt lastToolUsed loginCount logoutCount isBanned isPro proPlan proExpiresAt priorityTrace lastDeviceSummary createdAt').lean();
     } catch (e) {
       return null;
     }

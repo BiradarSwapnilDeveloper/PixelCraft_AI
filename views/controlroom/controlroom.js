@@ -226,7 +226,7 @@
           <div class="kpi-card">
             <div class="kpi-label">Registered Users</div>
             <div class="kpi-val">${k.registeredUsers || 0}</div>
-            <div class="kpi-sub">Banned: ${k.bannedUsers || 0} • 24h Active: ${c.activeLast24h || 0}</div>
+            <div class="kpi-sub">👑 Pro: ${k.proUsers || 0} • Banned: ${k.bannedUsers || 0} • 24h Active: ${c.activeLast24h || 0}</div>
           </div>
           <div class="kpi-card emerald">
             <div class="kpi-label">Live Right Now</div>
@@ -612,6 +612,7 @@
           <input type="text" id="users-search" class="input" placeholder="Search name, email, tag..." style="min-width:240px;">
           <select id="users-filter" class="select">
             <option value="all">All Users</option>
+            <option value="pro">👑 Pro Members</option>
             <option value="active">Active Only</option>
             <option value="banned">Banned Only</option>
             <option value="priority">Priority Trace</option>
@@ -643,6 +644,7 @@
       const q = (document.getElementById('users-search').value || '').toLowerCase().trim();
       const mode = document.getElementById('users-filter').value;
       const filtered = state.users.filter(u => {
+        if (mode === 'pro' && !u.isPro) return false;
         if (mode === 'active' && u.isBanned) return false;
         if (mode === 'banned' && !u.isBanned) return false;
         if (mode === 'priority' && !u.priorityTrace) return false;
@@ -684,6 +686,7 @@
             <div class="mono" style="font-size:11px; color:var(--text-dim);">${fmtDateIst(u.lastActiveAt || u.lastLogin)}</div>
           </td>
           <td>
+            ${u.isPro ? `<span class="badge" style="background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;font-weight:700;">👑 PRO (${esc((u.proPlan || 'PRO').toUpperCase())})</span> ` : ''}
             ${u.isBanned ? '<span class="badge badge-red">BANNED</span>' : '<span class="badge badge-green">ACTIVE</span>'}
             ${u.priorityTrace ? ' <span class="badge badge-amber">TRACE</span>' : ''}
             ${(u.tags || []).map(t => ` <span class="chip">${esc(t)}</span>`).join('')}
@@ -2850,7 +2853,7 @@
       document.getElementById('dos-email').textContent = u.email || '';
       const badge = document.getElementById('dos-status');
       badge.className = `badge ${u.isBanned ? 'badge-red' : 'badge-green'}`;
-      badge.textContent = `${u.isBanned ? 'BANNED' : 'ACTIVE'} • POWER ${d.powerScore}/100`;
+      badge.textContent = `${u.isPro ? '👑 PRO • ' : ''}${u.isBanned ? 'BANNED' : 'ACTIVE'} • POWER ${d.powerScore}/100`;
 
       renderDossierTab('overview');
     } catch (err) {
@@ -2966,6 +2969,9 @@
         <div class="panel" style="margin-bottom:14px;">
           <div class="panel-head"><h3 class="panel-title">⚡ Enforcement Actions</h3></div>
           <div style="display:grid; gap:8px;">
+            <button class="btn ${u.isPro ? 'btn-ghost' : 'btn-green'}" id="dos-toggle-pro-btn" style="justify-content:center; ${u.isPro ? 'border:1px solid rgba(245,158,11,0.5);color:#fbbf24;' : 'background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;border:none;'}">
+              ${u.isPro ? `👑 Revoke Pro Access (${esc((u.proPlan || 'lifetime').toUpperCase())})` : '👑 Grant Lifetime Pro Access (Free)'}
+            </button>
             <button class="btn btn-amber" id="dos-force-logout" style="justify-content:center;">🔌 Force Logout (Kill Active Sessions)</button>
             <button class="btn btn-amber" id="dos-warn-btn" style="justify-content:center;">⚠️ Send Official Warning Email</button>
             ${u.isBanned
@@ -2998,6 +3004,19 @@
         });
         toast('User metadata saved');
         openUserDossier(u._id);
+      };
+
+      document.getElementById('dos-toggle-pro-btn').onclick = async () => {
+        try {
+          const nextPro = !u.isPro;
+          await apiJson(`/api/admin/users/${u._id}/pro`, {
+            method: 'POST', headers: csrfHeaders(),
+            body: JSON.stringify({ isPro: nextPro, proPlan: nextPro ? 'lifetime' : 'free' })
+          });
+          toast(nextPro ? '👑 Pro Lifetime Access Granted!' : 'Pro Access Revoked');
+          openUserDossier(u._id);
+          if (state.activeView === 'users') switchView('users');
+        } catch (err) { toast(err.message || 'Failed to update Pro access', false); }
       };
 
       document.getElementById('dos-force-logout').onclick = () => forceLogoutUser(u._id);

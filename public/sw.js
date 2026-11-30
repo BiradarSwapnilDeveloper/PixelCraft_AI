@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixelcraft-ai-cache-v8';
+const CACHE_NAME = 'pixelcraft-ai-cache-v9';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -6,6 +6,7 @@ const urlsToCache = [
   '/tools/qr-generator.html',
   '/css/style.css',
   '/js/utils.js',
+  '/js/pro-modal.js',
   '/js/vendor/qr-code-styling.js',
   '/js/vendor/jsQR.min.js',
   '/js/vendor/jszip.min.js',
