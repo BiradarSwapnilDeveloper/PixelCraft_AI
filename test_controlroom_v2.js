@@ -8,7 +8,7 @@ const http = require('http');
 const { spawn } = require('child_process');
 
 const { TOOLS, resolveToolId } = require('./utils/toolRegistry');
-const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents } = require('./utils/telemetryStore');
+const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents, maskIpAddress } = require('./utils/telemetryStore');
 
 const TEST_PORT = 18947;
 const TEST_ADMIN_KEY = 'TestControlRoomSecret_2026!';
@@ -154,7 +154,7 @@ async function runTests() {
   });
 
   let serverReady = false;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 80; i++) {
     await new Promise(r => setTimeout(r, 250));
     try {
       const ping = await httpReq('GET', '/api/admin/status');
@@ -420,7 +420,121 @@ async function runTests() {
       const winJson = JSON.parse(lookupWindow.body);
       assert.strictEqual(winJson.matchedBy, 'timestamp_window');
       assert.ok(Array.isArray(winJson.probableCandidates) && winJson.probableCandidates.length >= 1, 'Timestamp window fallback must list probable session');
+
+      // Verify Guest Session & IP 360 Trace endpoint + overview recentGuestActivity
+      const ov2 = JSON.parse((await httpReq('GET', '/api/admin/overview?range=7d', { Cookie: cookieHeader })).body);
+      assert.ok(Array.isArray(ov2.recentGuestActivity) && ov2.recentGuestActivity.length >= 1, 'Overview must return recentGuestActivity');
+
+      const guestSid = exactJson.event.sessionId;
+      const traceRes = await httpReq('GET', `/api/admin/guests/trace?sessionId=${encodeURIComponent(guestSid)}`, { Cookie: cookieHeader });
+      assert.strictEqual(traceRes.status, 200);
+      const traceJson = JSON.parse(traceRes.body);
+      assert.strictEqual(traceJson.summary.ipAddress, '203.0.113.42');
+      assert.ok(traceJson.summary.location && traceJson.summary.location.city && traceJson.summary.location.country, 'Guest trace summary must include resolved Geo location object');
+      assert.ok(traceJson.forensicIds.includes(fid), 'Guest trace must list forensicIds created in session');
+      assert.ok(traceJson.timeline.length >= 1, 'Guest trace must include chronological timeline');
+
+      const geoCheck = await httpReq('GET', '/api/admin/geo-lookup?ip=127.0.0.1', { Cookie: cookieHeader });
+      assert.strictEqual(geoCheck.status, 200);
+      assert.strictEqual(JSON.parse(geoCheck.body).location.city, 'Localhost');
     });
+
+    await asyncCheck('Privacy-Safe Guest Mode: /24 & /48 IP masking, DNT/GPC suppression, strict consent & 30d TTL', async () => {
+      assert.strictEqual(maskIpAddress('198.51.100.77'), '198.51.100.0/24');
+      assert.strictEqual(maskIpAddress('2001:db8:85a3:1:2:8a2e:370:7334'), '2001:db8:85a3::/48');
+
+      // Server-side Sec-GPC / DNT enforcement skips telemetry storage
+      const gpcRes = await recordTelemetryEvent(
+        { toolId: 'qr-generator', eventType: 'session_start', sessionId: 'gpc_blocked_' + Date.now() },
+        { headers: { 'sec-gpc': '1', 'x-forwarded-for': '198.51.100.88' } }
+      );
+      assert.strictEqual(gpcRes.optedOut, true, 'Sec-GPC: 1 must suppress server telemetry recording');
+
+      // Normal consented guest session without forensicId stores masked /24 IP, transient geo, 30d TTL, and blocks Same-IP account linking
+      const maskedSid = 'masked_guest_' + Date.now();
+      const postMasked = await httpReq('POST', '/api/telemetry/event', {
+        'X-Forwarded-For': '198.51.100.77'
+      }, {
+        sessionId: maskedSid,
+        toolId: 'image-compressor',
+        eventType: 'complete',
+        outputFormat: 'webp',
+        activeDeltaSeconds: 18
+      });
+      assert.strictEqual(postMasked.status, 200);
+
+      const maskedTrace = await httpReq('GET', `/api/admin/guests/trace?sessionId=${encodeURIComponent(maskedSid)}`, { Cookie: cookieHeader });
+      assert.strictEqual(maskedTrace.status, 200);
+      const maskedJson = JSON.parse(maskedTrace.body);
+      assert.strictEqual(maskedJson.summary.ipAddress, '198.51.100.0/24', 'Normal guest IP must be stored as /24 masked subnet');
+      assert.strictEqual(maskedJson.summary.ipMasked, true, 'Normal guest session must set ipMasked=true');
+      assert.strictEqual(maskedJson.summary.correlationRestricted, true, 'Same-IP account correlation must be restricted for normal guests');
+      assert.strictEqual(maskedJson.sameIpUsers.length, 0, 'Normal guests must never cross-link signed-in accounts');
+      assert.ok(maskedJson.summary.location && maskedJson.summary.location.city === 'Test Network', 'Masked guest must still retain transient Geo metadata');
+
+      const directRec = await recordTelemetryEvent(
+        { toolId: 'qr-generator', eventType: 'complete', sessionId: 'ttl_check_' + Date.now() },
+        { headers: { 'x-forwarded-for': '198.51.100.55' } }
+      );
+      assert.strictEqual(directRec.ok, true);
+      const storedMasked = await fetchEvents({ toolId: 'qr-generator' }, 'all', 20);
+      const ttlMatch = storedMasked.find(e => e.ipAddress === '198.51.100.0/24' && e.expiresAt);
+      assert.ok(ttlMatch, 'Normal guest event must persist masked subnet & expiresAt');
+      const ttlDays = (new Date(ttlMatch.expiresAt).getTime() - new Date(ttlMatch.timestamp).getTime()) / 86400000;
+      assert.ok(ttlDays >= 29 && ttlDays <= 31, `Expected 30-day guest TTL, got ${ttlDays.toFixed(1)}d`);
+
+      // Client JS enforces strict opt-in consent and browser DNT/GPC signals before guest tracking
+      const utilsJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'utils.js'), 'utf8');
+      assert.ok(utilsJs.includes('hasExplicitConsent') && utilsJs.includes('hasPrivacyBrowserSignal'), 'Client telemetry must enforce opt-in consent and DNT/GPC');
+    });
+
+    await asyncCheck('Site-Wide Real-Time Tracking: website pages appear in Live Radar with tool/website breakdown', async () => {
+      const homeSid = 'site_home_' + Date.now();
+      const contactSid = 'site_contact_' + Date.now();
+      const toolSid = 'tool_qr_' + Date.now();
+
+      const r1 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: homeSid,
+        toolId: 'site-homepage',
+        eventType: 'session_start'
+      });
+      assert.strictEqual(r1.status, 200);
+      assert.strictEqual(JSON.parse(r1.body).ok, true);
+
+      const r2 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: contactSid,
+        toolId: 'site-contact',
+        eventType: 'session_start'
+      });
+      assert.strictEqual(r2.status, 200);
+
+      const r3 = await httpReq('POST', '/api/telemetry/event', {}, {
+        sessionId: toolSid,
+        toolId: 'qr-generator',
+        eventType: 'session_start'
+      });
+      assert.strictEqual(r3.status, 200);
+
+      const radarRes = await httpReq('GET', '/api/admin/live-radar', { Cookie: cookieHeader });
+      assert.strictEqual(radarRes.status, 200);
+      const radar = JSON.parse(radarRes.body);
+      assert.ok(radar.stats && typeof radar.stats.total === 'number', 'Live radar must return stats breakdown');
+      assert.ok(radar.stats.website >= 2, `Expected >=2 website visitors, got ${radar.stats.website}`);
+      assert.ok(radar.stats.tools >= 1, `Expected >=1 tool visitors, got ${radar.stats.tools}`);
+
+      const homeEntry = radar.sessions.find(s => s.sessionId === homeSid);
+      assert.ok(homeEntry, 'Homepage session must appear in live radar');
+      assert.strictEqual(homeEntry.isSitePage, true);
+      assert.strictEqual(homeEntry.toolName, 'PixelCraft Homepage');
+
+      const ovRes = await httpReq('GET', '/api/admin/overview?range=24h', { Cookie: cookieHeader });
+      assert.strictEqual(ovRes.status, 200);
+      const ov = JSON.parse(ovRes.body);
+      assert.ok(ov.kpis.liveUsersNow >= 3, 'Overview liveUsersNow must include both tool and website visitors');
+      assert.ok(ov.kpis.liveWebsiteNow >= 2, 'Overview liveWebsiteNow must count website visitors');
+      assert.ok(ov.kpis.liveToolsNow >= 1, 'Overview liveToolsNow must count tool visitors');
+    });
+
 
   } finally {
     try { serverProc.kill(); } catch (e) {}

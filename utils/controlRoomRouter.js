@@ -88,13 +88,52 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 3. Live Active Radar
-  router.get('/live-radar', (req, res) => {
-    res.json({
-      success: true,
-      timestamp: Date.now(),
-      sessions: telemetryStore.getLiveSessions()
-    });
+  // 3. Live Active Radar (with cached IP Geo location)
+  router.get('/live-radar', async (req, res) => {
+    try {
+      const liveSessions = telemetryStore.getLiveSessions();
+      const missingGeoIps = liveSessions.filter(s => !s.location && s.ipAddress).map(s => s.ipAddress);
+      const geoMap = missingGeoIps.length ? await telemetryStore.buildGeoMap(missingGeoIps) : new Map();
+      const enriched = liveSessions.map(s => Object.assign({}, s, {
+        location: s.location || (s.ipAddress ? (geoMap.get(s.ipAddress) || null) : null)
+      }));
+      const toolSessions = enriched.filter(s => !s.isSitePage);
+      const websiteSessions = enriched.filter(s => s.isSitePage);
+      res.json({
+        success: true,
+        timestamp: Date.now(),
+        sessions: enriched,
+        stats: {
+          total: enriched.length,
+          tools: toolSessions.length,
+          website: websiteSessions.length
+        }
+      });
+    } catch (err) {
+      const fallback = telemetryStore.getLiveSessions();
+      res.json({
+        success: true,
+        timestamp: Date.now(),
+        sessions: fallback,
+        stats: {
+          total: fallback.length,
+          tools: fallback.filter(s => !s.isSitePage).length,
+          website: fallback.filter(s => s.isSitePage).length
+        }
+      });
+    }
+  });
+
+  // 3b. On-demand IP Geolocation Lookup (City / Region / Country / ISP)
+  router.get('/geo-lookup', async (req, res) => {
+    try {
+      const ip = String(req.query.ip || '').trim();
+      if (!ip) return res.status(400).json({ error: 'ip query parameter required' });
+      const location = await telemetryStore.resolveIpGeo(ip);
+      res.json({ success: true, location });
+    } catch (err) {
+      res.status(500).json({ error: 'Geo lookup failed' });
+    }
   });
 
   // 4. Dedicated Single-Tool Analytics
@@ -671,7 +710,22 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 15. Forensic Media Origin & Creator Attribution Lookup
+  // 15. Guest Session & IP 360° Tracer
+  router.get('/guests/trace', async (req, res) => {
+    try {
+      const sessionId = String(req.query.sessionId || '').trim();
+      const ipAddress = String(req.query.ip || '').trim();
+      if (!sessionId && !ipAddress) {
+        return res.status(400).json({ error: 'Provide sessionId or ip query parameter' });
+      }
+      const trace = await telemetryStore.computeGuestTrace({ sessionId, ipAddress });
+      res.json({ success: true, ...trace });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to trace guest session: ' + err.message });
+    }
+  });
+
+  // 16. Forensic Media Origin & Creator Attribution Lookup
   router.post('/forensic/lookup', async (req, res) => {
     try {
       const { forensicId = '', toolHint = '', fileTimestamp = null } = req.body || {};

@@ -68,10 +68,145 @@
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="css/style.css" />
-
- <!-- Cloudflare Turnstile Invisible Bot Protection -->
- <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
  <style>
+ .contact-field-input {
+ width: 100%;
+ border: 1px solid var(--glass-border);
+ background: var(--bg-dark, #0b0f19);
+ color: var(--text-main, #f8fafc);
+ padding: 14px 16px;
+ border-radius: 12px;
+ font-family: inherit;
+ font-size: 0.95rem;
+ outline: none;
+ transition: border-color 0.2s, box-shadow 0.2s, background-color 0.2s;
+ box-sizing: border-box;
+ }
+ .contact-field-input:focus {
+ border-color: var(--primary, #2563eb);
+ box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+ }
+ .contact-field-input::placeholder {
+ color: var(--text-muted, #94a3b8);
+ opacity: 0.8;
+ }
+ .contact-honeypot {
+ position: absolute !important;
+ left: -9999px !important;
+ top: -9999px !important;
+ width: 1px !important;
+ height: 1px !important;
+ opacity: 0 !important;
+ pointer-events: none !important;
+ overflow: hidden !important;
+ }
+ .field-label-row {
+ display: flex;
+ justify-content: space-between;
+ align-items: center;
+ gap: 10px;
+ flex-wrap: wrap;
+ }
+ .field-badge {
+ font-size: 0.76rem;
+ font-weight: 600;
+ display: inline-flex;
+ align-items: center;
+ gap: 5px;
+ padding: 2px 9px;
+ border-radius: 999px;
+ transition: all 0.2s ease;
+ }
+ .email-intel-card {
+ display: none;
+ font-size: 0.85rem;
+ padding: 11px 13px;
+ border-radius: 10px;
+ line-height: 1.5;
+ transition: all 0.2s ease;
+ }
+ .email-intel-actions {
+ display: flex;
+ flex-wrap: wrap;
+ align-items: center;
+ gap: 8px;
+ margin-top: 8px;
+ }
+ .email-fix-btn {
+ background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+ color: #ffffff;
+ border: none;
+ border-radius: 8px;
+ padding: 6px 12px;
+ font-size: 0.8rem;
+ font-weight: 700;
+ cursor: pointer;
+ transition: transform 0.15s ease, box-shadow 0.15s ease;
+ box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
+ }
+ .email-fix-btn:hover {
+ transform: translateY(-1px);
+ box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45);
+ }
+ .email-keep-btn {
+ background: transparent;
+ color: var(--text-muted, #94a3b8);
+ border: 1px solid var(--glass-border);
+ border-radius: 8px;
+ padding: 5px 10px;
+ font-size: 0.78rem;
+ font-weight: 600;
+ cursor: pointer;
+ }
+ .email-keep-btn:hover {
+ color: var(--text-main, #f8fafc);
+ border-color: var(--text-muted, #94a3b8);
+ }
+ .email-typo-diff {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ font-size: 0.82rem;
+ padding: 2px 7px;
+ border-radius: 6px;
+ background: rgba(0, 0, 0, 0.18);
+ }
+ .contact-security-container {
+ display: flex;
+ flex-direction: column;
+ gap: 8px;
+ margin-top: 2px;
+ }
+ #turnstileMount:empty, #turnstileMount[style*="display: none"] {
+ display: none !important;
+ visibility: hidden !important;
+ height: 0 !important;
+ margin: 0 !important;
+ padding: 0 !important;
+ overflow: hidden !important;
+ }
+ .contact-shield-bar {
+ display: flex;
+ align-items: center;
+ justify-content: space-between;
+ gap: 10px;
+ padding: 10px 14px;
+ border-radius: 10px;
+ background: rgba(16, 185, 129, 0.08);
+ border: 1px solid rgba(16, 185, 129, 0.24);
+ color: var(--text-muted, #94a3b8);
+ font-size: 0.8rem;
+ font-weight: 500;
+ flex-wrap: wrap;
+ }
+ .contact-shield-status {
+ display: inline-flex;
+ align-items: center;
+ gap: 7px;
+ color: #10b981;
+ font-weight: 600;
+ }
  .legal-content h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; margin-bottom: 24px; text-align: center; }
  .legal-content p.subtitle { font-size: 1.1rem; color: var(--text-muted); line-height: 1.8; text-align: center; max-width: 600px; margin: 0 auto 40px; }
  .contact-wrapper {
@@ -368,7 +503,8 @@
 
  <!-- Direct Message Form -->
  <div style="width: 100%; max-width: 680px; margin-top: 15px;">
- <form class="contact-form" id="contactForm" style="
+ <form class="contact-form" id="contactForm" novalidate style="
+ position: relative;
  background: rgba(255, 255, 255, 0.03);
  backdrop-filter: blur(20px);
  -webkit-backdrop-filter: blur(20px);
@@ -380,32 +516,47 @@
  gap: 20px;
  box-shadow: 0 10px 30px rgba(0,0,0,0.2);
  ">
+ <!-- Anti-Bot Honeypot Field (Invisible to real users) -->
+ <input type="text" id="contactWebsite" name="companyWebsite" class="contact-honeypot" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
  <div>
  <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.6rem; color: var(--text-main, #fff); font-weight: 700; margin-bottom: 6px;">Send a Message</h2>
  <p style="color: var(--text-muted, #94a3b8); font-size: 0.95rem; margin: 0; line-height: 1.5;">Have questions, feedback, or need direct support? Fill out the form below.</p>
  </div>
 
  <div style="display: flex; flex-direction: column; gap: 8px;">
+ <div class="field-label-row">
  <label for="contactName" style="color: var(--text-main, #fff); font-weight: 600; font-size: 0.95rem;">Your Name <span style="color: #ef4444;">*</span></label>
- <input type="text" id="contactName" name="name" required maxlength="100" placeholder="John Doe" style="width: 100%; border: 1px solid var(--glass-border); background: var(--bg-dark, #0b0f19); color: #fff; padding: 14px 16px; border-radius: 12px; font-family: inherit; font-size: 0.95rem; outline: none; transition: border-color 0.2s; box-sizing: border-box;" onfocus="this.style.borderColor='var(--primary, #2563eb)'" onblur="this.style.borderColor='var(--glass-border)'" />
+ <span id="nameVerifyBadge" class="field-badge" style="display: none;"></span>
+ </div>
+ <input type="text" id="contactName" name="name" required maxlength="100" placeholder="John Doe" class="contact-field-input" autocomplete="name" />
  </div>
 
  <div style="display: flex; flex-direction: column; gap: 8px;">
- <div style="display: flex; justify-content: space-between; align-items: center;">
+ <div class="field-label-row">
  <label for="contactEmail" style="color: var(--text-main, #fff); font-weight: 600; font-size: 0.95rem;">Your Email <span style="color: #ef4444;">*</span></label>
- <span id="emailVerifyBadge" style="font-size: 0.76rem; font-weight: 600; display: none;"></span>
+ <span id="emailVerifyBadge" class="field-badge" style="display: none;"></span>
  </div>
- <input type="email" id="contactEmail" name="email" required maxlength="120" placeholder="john@example.com" autocomplete="email" style="width: 100%; border: 1px solid var(--glass-border); background: var(--bg-dark, #0b0f19); color: #fff; padding: 14px 16px; border-radius: 12px; font-family: inherit; font-size: 0.95rem; outline: none; transition: border-color 0.2s, box-shadow 0.2s; box-sizing: border-box;" />
- <div id="contactEmailWarning" style="display: none; font-size: 0.85rem; padding: 8px 12px; border-radius: 8px; line-height: 1.45; transition: all 0.2s ease;"></div>
+ <input type="email" id="contactEmail" name="email" required maxlength="120" placeholder="john@gmail.com" autocomplete="email" spellcheck="false" autocapitalize="none" aria-describedby="contactEmailWarning" class="contact-field-input" />
+ <div id="contactEmailWarning" class="email-intel-card" role="status" aria-live="polite"></div>
  </div>
 
  <div style="display: flex; flex-direction: column; gap: 8px;">
+ <div class="field-label-row">
  <label for="contactMessage" style="color: var(--text-main, #fff); font-weight: 600; font-size: 0.95rem;">Message <span style="color: #ef4444;">*</span></label>
- <textarea id="contactMessage" name="message" required rows="5" maxlength="5000" placeholder="How can we assist you today?" style="width: 100%; border: 1px solid var(--glass-border); background: var(--bg-dark, #0b0f19); color: #fff; padding: 14px 16px; border-radius: 12px; font-family: inherit; font-size: 0.95rem; outline: none; resize: vertical; transition: border-color 0.2s; box-sizing: border-box;" onfocus="this.style.borderColor='var(--primary, #2563eb)'" onblur="this.style.borderColor='var(--glass-border)'"></textarea>
+ <span id="messageCharCounter" class="field-badge" style="color: var(--text-muted, #94a3b8);">0 / 5000</span>
+ </div>
+ <textarea id="contactMessage" name="message" required rows="5" maxlength="5000" placeholder="How can we assist you today?" class="contact-field-input" style="resize: vertical;"></textarea>
  </div>
 
- <!-- Cloudflare Turnstile Invisible Bot Check -->
- <div class="cf-turnstile" data-sitekey="0x4AAAAAAAxE43kK4z5oYkYw" data-theme="dark" style="margin-top: 4px; margin-bottom: 4px;"></div>
+ <!-- Adaptive Anti-Bot Shield & Optional Turnstile Container -->
+ <div id="contactSecurityContainer" class="contact-security-container">
+ <div id="turnstileMount" style="display: none;"></div>
+ <div id="contactShieldBar" class="contact-shield-bar">
+ <span class="contact-shield-status" id="contactShieldStatusText">🛡️ PixelCraft Anti-Bot Shield Active</span>
+ <span style="font-size: 0.74rem; opacity: 0.85;">Live Typo &amp; DNS MX Check</span>
+ </div>
+ </div>
 
  <button type="submit" class="btn-primary" style="width: 100%; justify-content: center; border-radius: 12px; padding: 14px 24px; font-size: 1rem; font-weight: 600; cursor: pointer; transition: all 0.2s ease; margin-top: 6px;" id="contactSubmitBtn">
  Send Message 🚀
@@ -521,186 +672,473 @@
  </div>
 </footer>
 
- <script src="js/utils.js"></script>
+ <script src="js/utils.js?v=7"></script>
+ <script src="js/email-intelligence.js?v=7"></script>
  <script>
+ (() => {
  const form = document.getElementById('contactForm');
  const submitBtn = document.getElementById('contactSubmitBtn');
  const statusMsg = document.getElementById('contactStatusMsg');
+ const nameInput = document.getElementById('contactName');
+ const nameBadge = document.getElementById('nameVerifyBadge');
  const emailInput = document.getElementById('contactEmail');
  const emailWarning = document.getElementById('contactEmailWarning');
  const emailBadge = document.getElementById('emailVerifyBadge');
+ const messageInput = document.getElementById('contactMessage');
+ const messageCounter = document.getElementById('messageCharCounter');
+ const honeypotInput = document.getElementById('contactWebsite');
+ const turnstileMount = document.getElementById('turnstileMount');
+ const shieldStatusText = document.getElementById('contactShieldStatusText');
 
- // Disposable domains
- const DISPOSABLE_DOMAINS = new Set([
- 'mailinator.com', 'tempmail.com', '10minutemail.com', 'guerrillamail.com',
- 'yopmail.com', 'trashmail.com', 'sharklasers.com', 'dispostable.com',
- 'getairmail.com', 'throwawaymail.com', 'temp-mail.org', 'fakeinbox.com',
- 'fakemailgenerator.com', 'emailondeck.com', 'mohmal.com', 'mytemp.email',
- 'crazymailing.com', 'generator.email', 'dropmail.me', 'inboxkitten.com',
- 'burnermail.io', 'trashmail.net', 'tempmailo.com', 'getnada.com',
- 'maildrop.cc', 'disposablemail.com', 'tempr.email', 'discard.email'
- ]);
+ const emailIntel = window.PixelCraftEmailIntelligence;
+ const dnsVerificationCache = new Map(); // emailLower -> server result
+ const overriddenDomains = new Set(); // medium-confidence custom domains explicitly kept by user
 
- // Common domain typos with corrections
- const DOMAIN_TYPOS = {
- 'gamil.com': 'gmail.com',
- 'gmaill.com': 'gmail.com',
- 'gmial.com': 'gmail.com',
- 'gmai.com': 'gmail.com',
- 'gmeil.com': 'gmail.com',
- 'yaho.com': 'yahoo.com',
- 'yahooo.com': 'yahoo.com',
- 'hotmial.com': 'hotmail.com',
- 'hotmaill.com': 'hotmail.com',
- 'outlok.com': 'outlook.com',
- 'outloo.com': 'outlook.com',
- 'iclud.com': 'icloud.com'
+ let securityState = {
+ shieldToken: '',
+ shieldFetchedAt: Date.now(),
+ minSubmitMs: 1200,
+ turnstileEnabled: false,
+ turnstileSiteKey: null,
+ turnstileWidgetId: null,
+ turnstileToken: '',
+ turnstileFailed: false
  };
 
- // Client-side gibberish & keyboard mash detection
- function isGibberish(username) {
- const clean = username.toLowerCase().replace(/[^a-z]/g, '');
- if (clean.length < 3) return false;
+ let emailVerifyDebounce = null;
+ let emailVerifyAbort = null;
+ let lastVerifiedMxResult = null;
 
- const vowels = new Set(['a', 'e', 'i', 'o', 'u']);
- let maxConsonants = 0;
- let currentConsonants = 0;
+ function escapeHtml(str) {
+ return String(str || '')
+ .replace(/&/g, '&amp;')
+ .replace(/</g, '&lt;')
+ .replace(/>/g, '&gt;')
+ .replace(/"/g, '&quot;')
+ .replace(/'/g, '&#39;');
+ }
 
- for (const ch of clean) {
- if (!vowels.has(ch)) {
- currentConsonants++;
- if (currentConsonants > maxConsonants) maxConsonants = currentConsonants;
+ function setInputVisualState(inputEl, tone) {
+ if (!inputEl) return;
+ if (tone === 'success') {
+ inputEl.style.borderColor = '#10b981';
+ inputEl.style.boxShadow = '0 0 0 1px rgba(16, 185, 129, 0.35)';
+ } else if (tone === 'warning') {
+ inputEl.style.borderColor = '#f59e0b';
+ inputEl.style.boxShadow = '0 0 0 1px rgba(245, 158, 11, 0.35)';
+ } else if (tone === 'error') {
+ inputEl.style.borderColor = '#ef4444';
+ inputEl.style.boxShadow = '0 0 0 1px rgba(239, 68, 68, 0.35)';
+ } else if (tone === 'pending') {
+ inputEl.style.borderColor = '#38bdf8';
+ inputEl.style.boxShadow = '0 0 0 1px rgba(56, 189, 248, 0.25)';
  } else {
- currentConsonants = 0;
+ inputEl.style.borderColor = 'var(--glass-border)';
+ inputEl.style.boxShadow = 'none';
  }
  }
 
- // 5+ consecutive consonants (e.g., "adkfhkdsh", "qwrtyp")
- if (maxConsonants >= 5) return true;
-
- // Low vowel ratio for longer strings
- if (clean.length >= 6) {
- let vowelCount = 0;
- for (const ch of clean) {
- if (vowels.has(ch)) vowelCount++;
+ function setBadge(badgeEl, text, color, bg) {
+ if (!badgeEl) return;
+ if (!text) {
+ badgeEl.style.display = 'none';
+ return;
  }
- if ((vowelCount / clean.length) < 0.15) return true;
- }
-
- // 4+ repeated identical characters
- if (/(.)\1{3,}/.test(clean)) return true;
-
- // Keyboard walk
- const walks = ['asdfgh', 'sdfghj', 'dfghjk', 'qwert', 'werty', 'zxcvb', 'xcvbn', '123456'];
- for (const w of walks) {
- if (clean.includes(w)) return true;
+ badgeEl.style.display = 'inline-flex';
+ badgeEl.style.color = color;
+ badgeEl.style.background = bg || 'transparent';
+ badgeEl.textContent = text;
  }
 
- return false;
+ // ---- 1. Adaptive Anti-Bot Security & Optional Turnstile Loader ----
+ async function fetchSecurityConfig() {
+ try {
+ const res = await fetch('/api/contact/security-config', { cache: 'no-store' });
+ if (!res.ok) return null;
+ const cfg = await res.json();
+ if (cfg && cfg.success) {
+ securityState.shieldToken = cfg.shieldToken || '';
+ securityState.shieldFetchedAt = Date.now();
+ securityState.minSubmitMs = typeof cfg.minSubmitMs === 'number' ? cfg.minSubmitMs : 1200;
+ securityState.turnstileEnabled = Boolean(cfg.turnstileEnabled && cfg.turnstileSiteKey);
+ securityState.turnstileSiteKey = cfg.turnstileSiteKey || null;
+ if (securityState.turnstileEnabled && !securityState.turnstileWidgetId && !securityState.turnstileFailed) {
+ mountTurnstileWidget(securityState.turnstileSiteKey);
+ }
+ }
+ return cfg;
+ } catch (err) {
+ if (shieldStatusText) {
+ shieldStatusText.textContent = '🛡️ Local Anti-Spam Protection Active';
+ }
+ return null;
+ }
  }
 
- function validateClientEmail(email) {
- if (!email || !email.trim()) {
- return { valid: false, error: 'Email address is required.' };
- }
- const trimmed = email.trim().toLowerCase();
- const rfcRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/;
- 
- if (!rfcRegex.test(trimmed)) {
- return { valid: false, error: 'Please enter a complete, valid email (e.g. name@gmail.com).' };
- }
+ function mountTurnstileWidget(siteKey) {
+ if (!turnstileMount || !siteKey) return;
+ const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.hostname === '';
+ const isCloudflareTestKey = siteKey === '1x00000000000000000000AA';
 
- const parts = trimmed.split('@');
- if (parts.length !== 2) return { valid: false, error: 'Invalid email structure.' };
- const [user, domain] = parts;
-
- if (user.length < 2) {
- return { valid: false, error: 'Email username is too short.' };
+ // Cloudflare Turnstile blocks localhost without official testing keys, triggering "Invalid sitekey".
+ // In local dev without official test keys, keep Turnstile strictly off to eliminate the error widget.
+ if (isLocalHost && !isCloudflareTestKey) {
+ securityState.turnstileEnabled = false;
+ turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
+ return;
  }
 
- if (DOMAIN_TYPOS[domain]) {
- return {
- valid: false,
- isTypo: true,
- suggestedEmail: `${user}@${DOMAIN_TYPOS[domain]}`,
- error: `Did you mean @${DOMAIN_TYPOS[domain]} instead of @${domain}?`
+ const theme = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light' ? 'light' : 'dark';
+
+ const renderWidget = () => {
+ if (!window.turnstile || securityState.turnstileWidgetId !== null) return;
+ try {
+ securityState.turnstileWidgetId = window.turnstile.render(turnstileMount, {
+ sitekey: siteKey,
+ theme: theme,
+ callback: (token) => {
+ securityState.turnstileToken = token || '';
+ turnstileMount.style.display = 'block';
+ if (shieldStatusText) {
+ shieldStatusText.textContent = '🛡️ Cloudflare Turnstile Verified';
+ }
+ },
+ 'expired-callback': () => {
+ securityState.turnstileToken = '';
+ },
+ 'error-callback': () => {
+ // Gracefully hide widget if domain/sitekey fails instead of displaying a broken error box
+ securityState.turnstileFailed = true;
+ securityState.turnstileToken = '';
+ turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
+ return true;
+ }
+ });
+ } catch (e) {
+ turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
+ }
  };
- }
 
- if (DISPOSABLE_DOMAINS.has(domain)) {
- return { valid: false, error: 'Temporary or disposable email addresses are not permitted. Please use your permanent email.' };
- }
-
- if (isGibberish(user)) {
- return { valid: false, error: 'Unnatural or keyboard-mashed email detected. Please enter a real, active email address so we can reply.' };
- }
-
- return { valid: true };
- }
-
- // Real-time live email validation feedback
- if (emailInput && emailWarning && emailBadge) {
- function checkLiveEmail() {
- const val = emailInput.value.trim();
- if (!val) {
- emailWarning.style.display = 'none';
- emailBadge.style.display = 'none';
- emailInput.style.borderColor = 'var(--glass-border)';
- emailInput.style.boxShadow = 'none';
+ if (window.turnstile) {
+ renderWidget();
  return;
  }
 
- // Only validate if user typed an '@' or blurred
- if (!val.includes('@') && val.length < 8) {
- emailWarning.style.display = 'none';
- emailBadge.style.display = 'none';
- return;
+ const script = document.createElement('script');
+ script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+ script.async = true;
+ script.defer = true;
+ script.onload = renderWidget;
+ script.onerror = () => {
+ securityState.turnstileFailed = true;
+ turnstileMount.style.display = 'none';
+ turnstileMount.innerHTML = '';
+ };
+ document.head.appendChild(script);
  }
 
- const check = validateClientEmail(val);
- if (check.valid) {
- emailWarning.style.display = 'none';
- emailBadge.style.display = 'inline-block';
- emailBadge.style.color = '#10b981';
- emailBadge.innerHTML = '✓ Format Valid';
- emailInput.style.borderColor = '#10b981';
- emailInput.style.boxShadow = '0 0 0 1px rgba(16, 185, 129, 0.3)';
- } else if (check.isTypo) {
- emailBadge.style.display = 'inline-block';
- emailBadge.style.color = '#f59e0b';
- emailBadge.innerHTML = '⚠️ Possible Typo';
+ const securityConfigPromise = fetchSecurityConfig();
+
+ // ---- 2. Live Name & Message Feedback ----
+ if (nameInput && nameBadge) {
+ const updateNameState = () => {
+ const v = nameInput.value.trim();
+ if (!v) {
+ setBadge(nameBadge, '', '');
+ return;
+ }
+ if (v.length < 2) {
+ setBadge(nameBadge, 'Min 2 chars', '#f59e0b', 'rgba(245, 158, 11, 0.12)');
+ } else {
+ setBadge(nameBadge, '✓ Looks good', '#10b981', 'rgba(16, 185, 129, 0.12)');
+ }
+ };
+ nameInput.addEventListener('input', updateNameState);
+ nameInput.addEventListener('blur', updateNameState);
+ }
+
+ if (messageInput && messageCounter) {
+ const updateMessageCounter = () => {
+ const len = messageInput.value.trim().length;
+ const rawLen = messageInput.value.length;
+ if (rawLen === 0) {
+ messageCounter.textContent = '0 / 5000';
+ messageCounter.style.color = 'var(--text-muted, #94a3b8)';
+ messageCounter.style.background = 'transparent';
+ } else if (len < 10) {
+ messageCounter.textContent = `${rawLen} / 5000 (min 10)`;
+ messageCounter.style.color = '#f59e0b';
+ messageCounter.style.background = 'rgba(245, 158, 11, 0.12)';
+ } else {
+ messageCounter.textContent = `✓ ${rawLen} / 5000`;
+ messageCounter.style.color = '#10b981';
+ messageCounter.style.background = 'rgba(16, 185, 129, 0.12)';
+ }
+ };
+ messageInput.addEventListener('input', updateMessageCounter);
+ messageInput.addEventListener('blur', updateMessageCounter);
+ }
+
+ // ---- 3. Advanced Email Intelligence UI + Live Backend DNS MX Check ----
+ function showTypoBanner(data, baseEmail) {
+ if (!emailWarning || !emailBadge) return;
+ const suggested = data.suggestedEmail || '';
+ const currentDomain = (baseEmail.split('@')[1] || '').toLowerCase();
+ const suggestedDomain = (suggested.split('@')[1] || '').toLowerCase();
+ const canKeep = Boolean(data.canOverride && data.mxVerified);
+
+ setBadge(emailBadge, '⚠️ Possible Typo', '#f59e0b', 'rgba(245, 158, 11, 0.14)');
+ setInputVisualState(emailInput, 'warning');
+
  emailWarning.style.display = 'block';
- emailWarning.style.background = 'rgba(245, 158, 11, 0.12)';
+ emailWarning.style.background = 'rgba(245, 158, 11, 0.10)';
  emailWarning.style.border = '1px solid rgba(245, 158, 11, 0.35)';
  emailWarning.style.color = '#fbbf24';
- emailWarning.innerHTML = `💡 ${check.error} <button type="button" id="fixEmailTypoBtn" style="background:none;border:none;color:#38bdf8;text-decoration:underline;cursor:pointer;font-weight:700;padding:0 4px;font-size:inherit;">Fix to ${check.suggestedEmail}</button>`;
- emailInput.style.borderColor = '#f59e0b';
- emailInput.style.boxShadow = '0 0 0 1px rgba(245, 158, 11, 0.3)';
+
+ const diffMarkup = (currentDomain && suggestedDomain && currentDomain !== suggestedDomain)
+ ? `<span class="email-typo-diff"><span style="color:#f87171;text-decoration:line-through;">@${escapeHtml(currentDomain)}</span> <span>→</span> <span style="color:#34d399;font-weight:700;">@${escapeHtml(suggestedDomain)}</span></span>`
+ : '';
+
+ const deadDomainNote = (data.mxVerified === false && currentDomain)
+ ? `<div style="margin-top:4px;font-size:0.79rem;color:#fca5a5;">Domain <strong>@${escapeHtml(currentDomain)}</strong> has no active mail server and cannot receive replies.</div>`
+ : '';
+
+ const gibberishHint = data.gibberishWarning
+ ? `<div style="margin-top:4px;font-size:0.78rem;color:#fcd34d;opacity:0.9;">Note: ${escapeHtml(data.gibberishWarning)}</div>`
+ : '';
+
+ const keepBtnHtml = canKeep
+ ? `<button type="button" id="keepEmailDomainBtn" class="email-keep-btn">Keep @${escapeHtml(currentDomain)} (MX verified)</button>`
+ : '';
+
+ emailWarning.innerHTML = `
+ <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+ <span>💡 ${escapeHtml(data.error || 'Possible email typo detected.')}</span>
+ ${diffMarkup}
+ </div>
+ ${deadDomainNote}
+ ${gibberishHint}
+ <div class="email-intel-actions">
+ ${suggested ? `<button type="button" id="fixEmailTypoBtn" class="email-fix-btn">✨ Fix to ${escapeHtml(suggested)}</button>` : ''}
+ ${keepBtnHtml}
+ </div>
+ `;
 
  const fixBtn = document.getElementById('fixEmailTypoBtn');
- if (fixBtn) {
- fixBtn.onclick = () => {
- emailInput.value = check.suggestedEmail;
- checkLiveEmail();
+ if (fixBtn && suggested) {
+ fixBtn.onclick = (e) => {
+ if (e) { e.preventDefault(); e.stopPropagation(); }
+ emailInput.value = suggested;
+ emailInput.focus();
+ runEmailIntelligence({ immediate: true, trigger: 'fix_click' });
  };
  }
- } else {
- emailBadge.style.display = 'inline-block';
- emailBadge.style.color = '#ef4444';
- emailBadge.innerHTML = '✗ Invalid Email';
- emailWarning.style.display = 'block';
- emailWarning.style.background = 'rgba(239, 68, 68, 0.12)';
- emailWarning.style.border = '1px solid rgba(239, 68, 68, 0.35)';
- emailWarning.style.color = '#f87171';
- emailWarning.innerHTML = `⚠️ ${check.error}`;
- emailInput.style.borderColor = '#ef4444';
- emailInput.style.boxShadow = '0 0 0 1px rgba(239, 68, 68, 0.3)';
+
+ const keepBtn = document.getElementById('keepEmailDomainBtn');
+ if (keepBtn && currentDomain) {
+ keepBtn.onclick = () => {
+ overriddenDomains.add(currentDomain);
+ runEmailIntelligence({ immediate: true });
+ };
  }
  }
 
- emailInput.addEventListener('input', checkLiveEmail);
- emailInput.addEventListener('blur', checkLiveEmail);
- emailInput.addEventListener('change', checkLiveEmail);
+ function showErrorBanner(message, toneText) {
+ if (!emailWarning || !emailBadge) return;
+ setBadge(emailBadge, toneText || '✗ Invalid Email', '#ef4444', 'rgba(239, 68, 68, 0.14)');
+ setInputVisualState(emailInput, 'error');
+ emailWarning.style.display = 'block';
+ emailWarning.style.background = 'rgba(239, 68, 68, 0.11)';
+ emailWarning.style.border = '1px solid rgba(239, 68, 68, 0.35)';
+ emailWarning.style.color = '#f87171';
+ emailWarning.innerHTML = `⚠️ ${escapeHtml(message)}`;
+ }
+
+ function showVerifiedState(mxResult) {
+ if (!emailWarning || !emailBadge) return;
+ const currentVal = emailInput ? emailInput.value.trim() : '';
+ const intel = emailIntel || window.PixelCraftEmailIntelligence;
+ const currentCheck = intel ? intel.analyzeEmail(currentVal) : { valid: false };
+ if (currentCheck.isTypo) {
+ showTypoBanner(currentCheck, currentVal);
+ return;
+ }
+ if (!currentCheck.valid) {
+ showErrorBanner(currentCheck.error || 'Invalid email address.', '✗ Invalid Email');
+ return;
+ }
+ setInputVisualState(emailInput, 'success');
+ if (mxResult && mxResult.mxVerified === true) {
+ const providerTag = mxResult.mxProvider ? ` (${mxResult.mxProvider})` : '';
+ setBadge(emailBadge, `✓ Verified & Deliverable`, '#10b981', 'rgba(16, 185, 129, 0.14)');
+ emailWarning.style.display = 'block';
+ emailWarning.style.background = 'rgba(16, 185, 129, 0.08)';
+ emailWarning.style.border = '1px solid rgba(16, 185, 129, 0.28)';
+ emailWarning.style.color = '#34d399';
+ emailWarning.innerHTML = `✓ Active mail server verified${escapeHtml(providerTag)} - replies can be delivered here.`;
+ } else {
+ setBadge(emailBadge, '✓ Format Valid', '#10b981', 'rgba(16, 185, 129, 0.14)');
+ emailWarning.style.display = 'none';
+ }
+ }
+
+ async function queryBackendEmailCheck(emailVal, confirmOverride) {
+ const cacheKey = `${emailVal.toLowerCase()}|${confirmOverride ? '1' : '0'}`;
+ if (dnsVerificationCache.has(cacheKey)) {
+ return dnsVerificationCache.get(cacheKey);
+ }
+
+ if (emailVerifyAbort) emailVerifyAbort.abort();
+ emailVerifyAbort = new AbortController();
+
+ const res = await fetch('/api/contact/validate-email', {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({ email: emailVal, confirmDomainOverride: Boolean(confirmOverride) }),
+ signal: emailVerifyAbort.signal
+ });
+
+ if (!res.ok) return null;
+ const data = await res.json();
+ dnsVerificationCache.set(cacheKey, data);
+ return data;
+ }
+
+ async function runEmailIntelligence({ immediate = false, trigger = 'input' } = {}) {
+ if (!emailInput || !emailWarning || !emailBadge) return;
+ const intel = emailIntel || window.PixelCraftEmailIntelligence;
+ if (!intel) return;
+
+ const val = emailInput.value.trim();
+ lastVerifiedMxResult = null;
+
+ if (emailVerifyDebounce) {
+ clearTimeout(emailVerifyDebounce);
+ emailVerifyDebounce = null;
+ }
+
+ if (!val) {
+ emailWarning.style.display = 'none';
+ setBadge(emailBadge, '', '');
+ setInputVisualState(emailInput, 'neutral');
+ return;
+ }
+
+ // Wait calmly while user is typing the username before '@'
+ if (!val.includes('@') && trigger === 'input' && val.length < 10) {
+ emailWarning.style.display = 'none';
+ setBadge(emailBadge, '', '');
+ setInputVisualState(emailInput, 'neutral');
+ return;
+ }
+
+ const localCheck = intel.analyzeEmail(val);
+ const domainLower = (localCheck.domain || '').toLowerCase();
+ const isOverridden = Boolean(domainLower && overriddenDomains.has(domainLower));
+
+ // Real-time typing intelligence:
+ // If user typed '@' and domain matches a known typo (even in-progress like 'sfdf@gmaif' or 'sfdf@gmaif.c'):
+ // Immediately show the typo suggestion card!
+ const afterAt = val.includes('@') ? val.slice(val.indexOf('@') + 1).toLowerCase() : '';
+ if (val.includes('@') && (trigger === 'input' || trigger === 'keyup')) {
+ if (localCheck.isTypo) {
+ showTypoBanner(localCheck, val);
+ return;
+ }
+ if (!afterAt.includes('.') && afterAt.length < 10) {
+ setBadge(emailBadge, 'Typing domain...', 'var(--text-muted, #94a3b8)', 'rgba(148, 163, 184, 0.12)');
+ emailWarning.style.display = 'none';
+ setInputVisualState(emailInput, 'neutral');
+ return;
+ }
+ }
+
+ // If user explicitly confirmed a medium-confidence custom domain, verify it via backend MX
+ if (!localCheck.valid) {
+ if (localCheck.isTypo && !(localCheck.confidence === 'medium' && isOverridden)) {
+ showTypoBanner(localCheck, val);
+ // If medium confidence, also check MX in background to see whether override is allowed
+ if (localCheck.confidence === 'medium') {
+ const delay = immediate ? 20 : 280;
+ emailVerifyDebounce = setTimeout(async () => {
+ try {
+ const mxData = await queryBackendEmailCheck(val, false);
+ if (emailInput.value.trim() !== val || !mxData) return;
+ lastVerifiedMxResult = mxData;
+ if (mxData.valid) {
+ showVerifiedState(mxData);
+ } else if (mxData.isTypo) {
+ showTypoBanner(mxData, val);
+ } else {
+ showErrorBanner(mxData.error, '✗ Undeliverable Domain');
+ }
+ } catch (e) { /* Ignore aborted lookups */ }
+ }, delay);
+ }
+ return;
+ }
+
+ if (!(localCheck.isTypo && localCheck.confidence === 'medium' && isOverridden)) {
+ const label = localCheck.status === 'disposable'
+ ? '✗ Disposable Blocked'
+ : localCheck.status === 'gibberish'
+ ? '✗ Fake / Gibberish'
+ : '✗ Invalid Email';
+ showErrorBanner(localCheck.error, label);
+ return;
+ }
+ }
+
+ // Client syntax & intelligence passed -> trigger live DNS MX check on backend
+ setBadge(emailBadge, '⏳ Checking MX...', '#38bdf8', 'rgba(56, 189, 248, 0.14)');
+ setInputVisualState(emailInput, 'pending');
+
+ const delay = immediate ? 10 : 320;
+ emailVerifyDebounce = setTimeout(async () => {
+ try {
+ const mxData = await queryBackendEmailCheck(val, isOverridden);
+ if (emailInput.value.trim() !== val) return;
+ if (!mxData) {
+ showVerifiedState(null);
+ return;
+ }
+ lastVerifiedMxResult = mxData;
+ if (mxData.valid) {
+ showVerifiedState(mxData);
+ } else if (mxData.isTypo) {
+ showTypoBanner(mxData, val);
+ } else {
+ const badgeText = mxData.status === 'disposable'
+ ? '✗ Disposable Blocked'
+ : mxData.mxVerified === false
+ ? '✗ Undeliverable Domain'
+ : '✗ Invalid Email';
+ showErrorBanner(mxData.error || 'Email verification failed.', badgeText);
+ }
+ } catch (err) {
+ if (err && err.name === 'AbortError') return;
+ showVerifiedState(null);
+ }
+ }, delay);
+ }
+
+ if (emailInput) {
+ emailInput.addEventListener('input', () => runEmailIntelligence({ immediate: false, trigger: 'input' }));
+ emailInput.addEventListener('keyup', (e) => {
+ if (e.key !== 'Tab' && e.key !== 'Shift' && e.key !== 'Control' && e.key !== 'Alt') {
+ runEmailIntelligence({ immediate: false, trigger: 'keyup' });
+ }
+ });
+ emailInput.addEventListener('blur', () => runEmailIntelligence({ immediate: true, trigger: 'blur' }));
+ emailInput.addEventListener('change', () => runEmailIntelligence({ immediate: true, trigger: 'change' }));
+ emailInput.addEventListener('paste', () => setTimeout(() => runEmailIntelligence({ immediate: true, trigger: 'paste' }), 10));
+
+ if (emailInput.value.trim()) {
+ runEmailIntelligence({ immediate: true, trigger: 'init' });
+ }
  }
 
  function displayStatus(msg, isSuccess) {
@@ -710,29 +1148,25 @@
  statusMsg.style.background = 'rgba(16, 185, 129, 0.15)';
  statusMsg.style.border = '1px solid rgba(16, 185, 129, 0.4)';
  statusMsg.style.color = '#10b981';
- statusMsg.innerHTML = '✓ ' + msg;
+ statusMsg.textContent = '✓ ' + msg;
  } else {
  statusMsg.style.background = 'rgba(239, 68, 68, 0.15)';
  statusMsg.style.border = '1px solid rgba(239, 68, 68, 0.4)';
  statusMsg.style.color = '#ef4444';
- statusMsg.innerHTML = '✗ ' + msg;
+ statusMsg.textContent = '✗ ' + msg;
  }
  }
 
  if (form) {
  form.addEventListener('submit', async (e) => {
  e.preventDefault();
-
  if (statusMsg) statusMsg.style.display = 'none';
-
- const nameInput = document.getElementById('contactName');
- const messageInput = document.getElementById('contactMessage');
 
  const name = nameInput ? nameInput.value.trim() : '';
  const email = emailInput ? emailInput.value.trim() : '';
  const message = messageInput ? messageInput.value.trim() : '';
+ const companyWebsite = honeypotInput ? honeypotInput.value : '';
 
- // Client-side validation
  if (!name || name.length < 2) {
  displayStatus('Please provide your name (at least 2 characters).', false);
  if (typeof showToast === 'function') showToast('Please provide your name (at least 2 characters).', 'error');
@@ -740,14 +1174,25 @@
  return;
  }
 
- const emailCheck = validateClientEmail(email);
- if (!emailCheck.valid) {
+ const emailCheck = emailIntel ? emailIntel.analyzeEmail(email) : { valid: true };
+ const domainLower = (emailCheck.domain || '').toLowerCase();
+ const confirmDomainOverride = Boolean(domainLower && overriddenDomains.has(domainLower));
+
+ if (!emailCheck.valid && !(emailCheck.isTypo && emailCheck.confidence === 'medium' && confirmDomainOverride)) {
+ if (emailCheck.isTypo) {
+ showTypoBanner(emailCheck, email);
+ } else {
+ showErrorBanner(emailCheck.error, '✗ Invalid Email');
+ }
  displayStatus(emailCheck.error, false);
  if (typeof showToast === 'function') showToast(emailCheck.error, 'error');
- if (emailInput) {
- emailInput.focus();
- emailInput.style.borderColor = '#ef4444';
+ if (emailInput) emailInput.focus();
+ return;
  }
+
+ if (lastVerifiedMxResult && lastVerifiedMxResult.valid === false && lastVerifiedMxResult.email === email && !confirmDomainOverride) {
+ displayStatus(lastVerifiedMxResult.error || 'Please fix your email address before sending.', false);
+ if (emailInput) emailInput.focus();
  return;
  }
 
@@ -762,70 +1207,121 @@
  submitBtn.innerHTML = 'Verifying & Sending... ⏳';
  submitBtn.disabled = true;
 
+ try {
+ // Ensure security token is ready & minimum human dwell time has elapsed
+ await securityConfigPromise;
+ if (!securityState.shieldToken) {
+ await fetchSecurityConfig();
+ }
+ const elapsedMs = Date.now() - securityState.shieldFetchedAt;
+ if (elapsedMs < securityState.minSubmitMs) {
+ await new Promise((resolve) => setTimeout(resolve, securityState.minSubmitMs - elapsedMs + 80));
+ }
+
+ const turnstileInput = form.querySelector('[name="cf-turnstile-response"]');
+ const turnstileToken = securityState.turnstileToken || (turnstileInput ? turnstileInput.value : '');
+
+ const postContact = async () => {
  const controller = new AbortController();
  const timeoutId = setTimeout(() => controller.abort(), 15000);
-
- // Optional Cloudflare Turnstile token
- const turnstileInput = form.querySelector('[name="cf-turnstile-response"]');
- const turnstileToken = turnstileInput ? turnstileInput.value : '';
-
  try {
  const res = await fetch('/api/contact', {
  method: 'POST',
  headers: { 'Content-Type': 'application/json' },
- body: JSON.stringify({ name, email, message, referrer: window.location.href, turnstileToken }),
+ body: JSON.stringify({
+ name,
+ email,
+ message,
+ referrer: window.location.href,
+ companyWebsite,
+ shieldToken: securityState.shieldToken,
+ turnstileToken,
+ confirmDomainOverride
+ }),
  signal: controller.signal
  });
-
  clearTimeout(timeoutId);
-
  let data;
  try {
  data = await res.json();
  } catch (jsonErr) {
  data = { error: 'Invalid response from server' };
  }
+ return { res, data };
+ } catch (err) {
+ clearTimeout(timeoutId);
+ throw err;
+ }
+ };
+
+ let { res, data } = await postContact();
+
+ // Automatic seamless retry once if shield token had expired
+ if (res.status === 403 && data && (data.code === 'SHIELD_EXPIRED' || data.code === 'SHIELD_REQUIRED')) {
+ await fetchSecurityConfig();
+ const waitMs = Math.max(0, securityState.minSubmitMs - (Date.now() - securityState.shieldFetchedAt) + 80);
+ if (waitMs > 0) await new Promise((r) => setTimeout(r, waitMs));
+ ({ res, data } = await postContact());
+ }
 
  if (res.ok && data.success) {
- const successText = 'Message sent successfully! We will get back to you soon. 🎉';
+ const successText = data.message || 'Message sent successfully! We will get back to you soon. 🎉';
  displayStatus(successText, true);
- if (typeof showToast === 'function') {
- showToast(successText, 'success');
- }
+ if (typeof showToast === 'function') showToast(successText, 'success');
+
  form.reset();
+ overriddenDomains.clear();
+ lastVerifiedMxResult = null;
  if (emailWarning) emailWarning.style.display = 'none';
- if (emailBadge) emailBadge.style.display = 'none';
- if (emailInput) {
- emailInput.style.borderColor = 'var(--glass-border)';
- emailInput.style.boxShadow = 'none';
+ setBadge(emailBadge, '', '');
+ setBadge(nameBadge, '', '');
+ if (messageCounter) {
+ messageCounter.textContent = '0 / 5000';
+ messageCounter.style.color = 'var(--text-muted, #94a3b8)';
+ messageCounter.style.background = 'transparent';
+ }
+ setInputVisualState(emailInput, 'neutral');
+
+ if (data.nextShieldToken) {
+ securityState.shieldToken = data.nextShieldToken;
+ securityState.shieldFetchedAt = Date.now();
+ } else {
+ fetchSecurityConfig();
+ }
+ if (window.turnstile && securityState.turnstileWidgetId !== null) {
+ try { window.turnstile.reset(securityState.turnstileWidgetId); } catch (e) {}
+ securityState.turnstileToken = '';
  }
  } else {
- const errMsg = data.error || 'Failed to send message. Please try again.';
- displayStatus(errMsg, false);
- if (typeof showToast === 'function') {
- showToast('Error: ' + errMsg, 'error');
+ if (data && data.nextShieldToken) {
+ securityState.shieldToken = data.nextShieldToken;
+ securityState.shieldFetchedAt = Date.now();
  }
- if (emailInput && (errMsg.toLowerCase().includes('email') || errMsg.toLowerCase().includes('domain'))) {
+ const errMsg = (data && data.error) || 'Failed to send message. Please try again.';
+ displayStatus(errMsg, false);
+ if (typeof showToast === 'function') showToast('Error: ' + errMsg, 'error');
+ if (data && data.isTypo && data.suggestedEmail) {
+ showTypoBanner(data, email);
+ if (emailInput) emailInput.focus();
+ } else if (emailInput && (errMsg.toLowerCase().includes('email') || errMsg.toLowerCase().includes('domain'))) {
+ showErrorBanner(errMsg, '✗ Invalid Email');
  emailInput.focus();
- emailInput.style.borderColor = '#ef4444';
  }
  }
  } catch (err) {
- clearTimeout(timeoutId);
  let errorMsg = 'Network error while sending message. Please try again.';
- if (err.name === 'AbortError') {
+ if (err && err.name === 'AbortError') {
  errorMsg = 'Request timed out after 15 seconds. Please check your connection or contact support.pixelcraft205@gmail.com directly.';
  }
  displayStatus(errorMsg, false);
- if (typeof showToast === 'function') {
- showToast(errorMsg, 'error');
- }
+ if (typeof showToast === 'function') showToast(errorMsg, 'error');
  } finally {
  submitBtn.innerHTML = btnOriginalText;
  submitBtn.disabled = false;
  }
  });
  }
+ })();
  </script>
 <script src="./js/cookie-consent.js"></script>
 </body>

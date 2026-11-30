@@ -431,8 +431,8 @@
  <div class="legal-container" style="background: rgba(234, 179, 8, 0.1); border: 1px solid rgba(234, 179, 8, 0.3); border-radius: 8px; padding: 12px; margin-bottom: 20px; display: flex; align-items: flex-start; gap: 10px;">
  <input type="checkbox" id="legalCheck" style="margin-top: 4px; accent-color: #eab308;">
  <div>
- <label for="legalCheck" style="color: #eab308; font-weight: bold; font-size: 0.95rem; cursor: pointer; display: block; margin-bottom: 4px;">Terms & Privacy Policy</label>
- <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0; line-height: 1.5;">I agree to the Terms & Privacy Policy. To ensure a safe platform, basic security metrics (like IP) may be logged securely by PixelCraft AI.</p>
+ <label for="legalCheck" style="color: #eab308; font-weight: bold; font-size: 0.95rem; cursor: pointer; display: block; margin-bottom: 4px;">Terms &amp; Privacy Notice</label>
+ <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0; line-height: 1.5;">I agree to the <a href="../terms-conditions.html" style="color: #38bdf8;" target="_blank">Terms</a> &amp; <a href="../privacy-policy.html" style="color: #38bdf8;" target="_blank">Privacy Policy</a>. Image pixels are processed strictly in your browser with zero user-tracing watermark embedded.</p>
  </div>
  </div>
  
@@ -696,11 +696,11 @@
  btnDownload.style.display = 'none';
  scanner.style.display = 'block'; // Start animation
  
- const sessionId = 'PX-FNG-' + Math.random().toString(36).substr(2, 9).toUpperCase();
- logTerminal(`Session ID: ${sessionId}`, 'sys');
+ const localJobId = 'LOCAL-' + Math.random().toString(36).substr(2, 9).toUpperCase();
+ logTerminal(`Local Sandbox Job: ${localJobId}`, 'sys');
  
- // TELEMETRY LOGGING REMOVED (Zero Data Policy Compliance)
- logTerminal('Zero data policy enforced. No session data transmitted.', 'success');
+ // Privacy-clean local mode: no hidden user-identifying watermark or unmasked IP telemetry
+ logTerminal('Browser-sandboxed mode active. Zero image pixels or identifying watermarks stored.', 'success');
 
  // Processing needs a small timeout so the DOM updates
  setTimeout(() => {
@@ -743,9 +743,8 @@
  }
  }
  
- // 3. Robust Watermarking
- logTerminal('Applying invisible security tag...');
- injectRobustBlockWatermark(imgData, sessionId);
+ // 3. Commit scrubbed pixel buffer (strictly zero traceable watermark embedded)
+ logTerminal('Finalizing scrubbed pixel array without hidden ID watermarks...');
  ctx.putImageData(imgData, 0, 0);
  
  // 4. EXIF Stripping & Fake Metadata Injection
@@ -812,7 +811,7 @@
  logTerminal('File download initiated.', 'sys');
  showToast('Secured image downloaded!', 'success');
  if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackDownload('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub', forensicId: sessionId });
+ window.PixelCraftAnalytics.trackDownload('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub' });
  }
  };
  btnDownload.style.display = 'block';
@@ -820,7 +819,7 @@
  btnDownload.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
  }
  if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackCompletion('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub', forensicId: sessionId });
+ window.PixelCraftAnalytics.trackCompletion('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub' });
  }
  
  }, 1000);
