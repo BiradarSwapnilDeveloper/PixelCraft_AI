@@ -24,7 +24,7 @@ tmp/
 .env
 
 # Backups
-*.bak
+*.
 *.zip
 backups/
 

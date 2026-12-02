@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+  <!-- Google AdSense -->
+  <meta name="google-adsense-account" content="ca-pub-3788374704176398">
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
+  <title>About Us | PixelCraft AI - Decentralized Privacy Suite</title>
+  <meta name="description" content="Discover PixelCraft AI and our mission to deliver fast, client-side image tools, steganography, and cybersecurity utilities without storing any personal data."/>
+  <meta name="keywords" content="about pixelcraft ai, privacy first web tools, client side media processing, open security tools india, decentralized web utilities" />
+  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+  <meta name="author" content="PixelCraft AI" />
+  <meta name="publisher" content="PixelCraft AI" />
+  <meta name="language" content="English" />
+  <meta name="distribution" content="Global" />
+  <meta name="revisit-after" content="1 days" />
+  <meta name="rating" content="Safe For Kids" />
+  <link rel="canonical" href="https://pixelcraftaitools.com/about-us.html" />
+
+  <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="PixelCraft AI" />
+  <meta property="og:url" content="https://pixelcraftaitools.com/about-us.html" />
+  <meta property="og:title" content="About Us | PixelCraft AI - Decentralized Privacy & Digital Utility Suite" />
+  <meta property="og:description" content="Discover PixelCraft AI and our mission to deliver fast, client-side image tools, steganography, and cybersecurity utilities without storing any personal data." />
+  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:locale:alternate" content="en_US" />
+
+  <!-- Twitter Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@PixelCraftAI" />
+  <meta name="twitter:title" content="About Us | PixelCraft AI - Decentralized Privacy & Digital Utility Suite" />
+  <meta name="twitter:description" content="Discover PixelCraft AI and our mission to deliver fast, client-side image tools, steganography, and cybersecurity utilities without storing any personal data." />
+  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+
+  <!-- Technical SEO & PWA -->
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
+  <meta name="application-name" content="PixelCraft AI" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="logo.jpg?v=5" />
+
+  <!-- Schema.org WebPage JSON-LD -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "name": "About Us | PixelCraft AI - Decentralized Privacy & Digital Utility Suite",
+    "description": "Learn about PixelCraft AI, our mission to build high-performance client-side image processing, steganography, and privacy tools without compromising personal data.",
+    "url": "https://pixelcraftaitools.com/about-us.html",
+    "publisher": {
+      "@type": "Organization",
+      "name": "PixelCraft AI"
+    }
+  }
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="css/style.css" />
+  <style>
+    .legal-content h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; margin-bottom: 24px; text-align: center; }
+    .legal-content h2 { font-size: 1.5rem; font-weight: 700; margin-top: 40px; margin-bottom: 16px; color: var(--text-main); }
+    .legal-content p, .legal-content li { font-size: 1.05rem; color: var(--text-muted); line-height: 1.8; margin-bottom: 16px; text-align: justify;}
+    .legal-content ul { padding-left: 20px; margin-bottom: 24px; }
+    .about-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 20px;
+      margin: 40px 0;
+    }
+    .about-stat-box {
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      padding: 30px 20px;
+      border-radius: 16px;
+      text-align: center;
+      transition: var(--transition-bounce);
+    }
+    .about-stat-box:hover {
+      transform: translateY(-5px);
+      box-shadow: var(--shadow-glass);
+      background: var(--glass-hover);
+    }
+    .about-stat-box h3, .about-stat-box .stat-number {
+      font-size: 2.5rem;
+      font-family: 'Outfit';
+      color: var(--primary);
+      margin-bottom: 5px;
+    }
+    .about-stat-box p {
+      font-size: 0.95rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin: 0;
+      text-align: center;
+    }
+    .legal-page-section {
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      width: 100%;
+      box-sizing: border-box;
+      padding-top: 130px;
+      min-height: 80vh;
+    }
+    .legal-page-container {
+      width: 100%;
+      max-width: 900px;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      box-sizing: border-box;
+    }
+    @media (max-width: 768px) {
+      .legal-page-section { padding: 95px 10px 40px !important; min-height: auto; }
+      .legal-page-container { padding: 22px 14px !important; border-radius: 16px !important; }
+      .legal-content h1 { font-size: 1.85rem; }
+      .legal-content h2 { font-size: 1.3rem; margin-top: 28px; }
+      .legal-content p, .legal-content li { font-size: 0.96rem; line-height: 1.7; text-align: left !important; }
+      .about-stats-grid { grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 24px 0; }
+      .about-stat-box { padding: 20px 10px; border-radius: 12px; }
+      .about-stat-box h3, .about-stat-box .stat-number { font-size: 1.8rem; }
+      .about-stat-box p { font-size: 0.8rem; }
+    }
+    @media (max-width: 480px) {
+      .legal-page-section { padding: 90px 8px 30px !important; }
+      .legal-page-container { padding: 18px 10px !important; }
+      .about-stats-grid { grid-template-columns: 1fr; gap: 10px; }
+    }
+    .footer-legal-links {
+      display: flex; flex-wrap: wrap; justify-content: center;
+      gap: 10px; margin-bottom: 30px;
+      border-top: 1px solid var(--glass-border); padding-top: 28px;
+    }
+    .footer-legal-links a {
+      color: var(--text-muted); text-decoration: none; font-size: 0.85rem;
+      font-weight: 500; padding: 6px 14px; border-radius: 100px;
+      border: 1px solid var(--glass-border); background: var(--glass-bg);
+      transition: all 0.25s ease; white-space: nowrap;
+    }
+    .footer-legal-links a:hover { color: var(--primary); border-color: var(--primary); background: rgba(26,86,219,0.08); }
+    @media (max-width: 480px) {
+      .footer-legal-links { gap: 8px; padding-top: 22px; }
+      .footer-legal-links a { font-size: 0.8rem; padding: 5px 12px; }
+    }
+  </style>
+
+</head>
+<body>
+  <div id="toast-container" class="toast-container"></div>
+
+  <nav class="navbar" id="navbar">
+  <div class="nav-container">
+    <a href="/" class="nav-logo">
+      <img src="logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+      <span>PixelCraft AI</span>
+    </a>
+    <ul class="nav-links">
+      <li><a href="/#tools">All Tools</a></li>
+      <li><a href="/#features">Features</a></li>
+      <li><a href="blog/index.html">Research</a></li>
+      <li><a href="contact-us.html">Contact</a></li>
+    </ul>
+    <div class="nav-actions">
+      <button id="theme-toggle-btn" class="nav-icon-btn" title="Toggle Theme (Dark / Light)" aria-label="Toggle Theme">
+        <span style="font-size: 1.15rem;">🌙</span>
+      </button>
+      <button id="settings-toggle-btn" class="nav-icon-btn" title="Platform Settings & Account Info" aria-label="Open Platform Settings">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="3"></circle>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+        </svg>
+      </button>
+      <a href="/auth/google" class="nav-cta" id="nav-auth-btn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+        </svg>
+        <span>Sign In</span>
+      </a>
+    </div>
+  </div>
+</nav>
+
+  <section class="section legal-page-section">
+    <div class="container legal-page-container" style="background: var(--glass-bg); padding: 50px; border-radius: 24px; border: 1px solid var(--glass-border); backdrop-filter: blur(12px);">
+      <div class="legal-content">
+        <h1>About PixelCraft AI</h1>
+
+        <p>At PixelCraft AI, our mission is to democratize the power of artificial intelligence, high-performance cryptography, and professional-grade privacy and digital media utilities. We believe that everyone (whether a cybersecurity researcher, a professional photographer, an investigative journalist, a student, or a privacy-conscious individual) should have instantaneous access to top-tier technological tools without navigating complex software installations, expensive recurring subscriptions, or invasive signup walls.</p>
+        
+        <p>Founded on principles of innovation, algorithmic transparency, and uncompromised accessibility, our ecosystem of browser-based utilities ensures your workflow remains agile and your personal data remains strictly confidential. By utilizing state-of-the-art WebAssembly (WASM) compilation, HTML5 Canvas 2D/WebGL engines, and client-side cryptographic primitives, we bring the performance of native desktop computing directly into the browser sandbox.</p>
+
+        <div class="about-stats-grid">
+          <div class="about-stat-box">
+            <div class="stat-number">15+</div>
+            <p>Free Tools</p>
+          </div>
+          <div class="about-stat-box">
+            <div class="stat-number">100%</div>
+            <p>Client-First Design</p>
+          </div>
+          <div class="about-stat-box">
+            <div class="stat-number">∞</div>
+            <p>Possibilities</p>
+          </div>
+        </div>
+
+        <h2>Our Core Philosophy</h2>
+        <ul>
+          <li><strong>Innovation:</strong> We continually integrate cutting-edge algorithms (from spatial LSB steganography and high-frequency PRNU sensor noise suppression to bicubic image resampling and neural voice models) into a unified, intuitive dashboard.</li>
+          <li><strong>Simplicity:</strong> No installations or steep learning curves. Our tools are built with a "zero-friction" philosophy, turning complex multi-step forensic operations into seamless, single-click browser actions.</li>
+          <li><strong>Accessibility &amp; Decentralization:</strong> We offer our robust tools entirely for free to ensure global reach. Importantly, we engineer our client-side utilities (including Steganography, Digital Fingerprint Wiping, EXIF inspection, and media converters) so that your files remain strictly inside your local browser environment. Only specific server-assisted utilities (such as temporary 24-hour PDF document sharing) transmit data to backend systems under strict, non-training ephemeral retention limits. For completely offline usage, users can also <a href="download-app.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Install PixelCraft AI as a PWA app</a> across desktop and mobile devices.</li>
+        </ul>
+
+        <h2>Our Engineering &amp; Architectural Standards</h2>
+        <p>Traditional web utilities force users to transmit unencrypted photos, personal documents, and audio recordings to distant corporate cloud servers for processing. This legacy model exposes sensitive files to interception, data breaches, and non-consensual artificial intelligence training datasets.</p>
+        <p>PixelCraft AI pioneers a modern, decentralized paradigm: <em>the device is the processor</em>. By compiling high-performance algorithms into WebAssembly and leveraging browser hardware acceleration, operations such as lossless photographic compression, EXIF metadata stripping, and cryptographic steganography execute entirely in your computer's local random-access memory (RAM). When you close the browser tab, that memory is instantly reclaimed by your operating system, leaving no forensic traces behind.</p>
+
+        <h2>Zero-Knowledge Privacy &amp; Ephemeral Lifecycle</h2>
+        <p>Our commitment to user privacy is mathematically and architecturally verifiable. We adhere to a strict Zero-Knowledge operational model across all client-side tools:</p>
+        <ul>
+          <li><strong>No Server Uploads:</strong> Files processed through tools such as the <a href="tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>, <a href="tools/advanced-decoy.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Advanced Decoy Steganography</a>, and <a href="tools/exif-viewer.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">EXIF Viewer</a> never leave your device.</li>
+          <li><strong>Ephemeral Cloud Operations:</strong> For specialized utilities requiring server collaboration (such as <a href="tools/pdf-to-link.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PDF to Link</a>), files are stored in an encrypted ephemeral cache and automatically purged after 24 hours. We never index, inspect, or retain your documents.</li>
+          <li><strong>Open Security Research:</strong> We regularly publish deep technical analyses in our <a href="blog/index.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Research Blog</a> and maintain a comprehensive <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a> detailing our defensive boundaries and cryptographic implementations.</li>
+        </ul>
+
+        <h2>Looking Toward the Future</h2>
+        <p>The landscape of web-based artificial intelligence and cybersecurity is expanding at a staggering rate. Under the stewardship of dedicated development (led by Biradar Swapnil), PixelCraft AI serves not just as a media editor, but as an evolving defensive toolbox. From countering deepfakes and algorithmic fingerprinting to preserving individual privacy against automated surveillance, we stand at the nexus of the future of digital content.</p>
+        
+        <p>Thank you for letting PixelCraft AI become a core part of your creative and investigative toolkit. Our commitment is entirely to you: the user building a more private, decentralized web.</p>
+      </div>
+    </div>
+  </section>
+
+  
+  <!-- MASSIVE LEGAL FOOTER FOR ADSENSE -->
+  <footer class="footer" style="background: var(--surface-card); padding: 50px 20px 30px; text-align: center; border-top: 1px solid var(--border-color); margin-top: 60px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div style="display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-bottom: 24px;">
+      <a href="about-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">About Us</a>
+      <a href="privacy-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Privacy Policy</a>
+      <a href="terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
+      <a href="disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
+      <a href="cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
+      <a href="blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+      <a href="contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
+    </div>
+    <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">
+      &copy; 2026 PixelCraft AI. All rights reserved.<br>
+      A Decentralized Privacy, Cryptography &amp; Digital Security Toolset.
+    </p>
+  </div>
+</footer>
+
+
+  <script src="js/utils.js"></script>
+<script src="./js/cookie-consent.js"></script>
+</body>
+</html>
