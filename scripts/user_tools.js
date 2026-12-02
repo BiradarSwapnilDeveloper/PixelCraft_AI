@@ -1,4 +1,4 @@
-// Helper script to inspect a user's tool usage & telemetry history from MongoDB Atlas (Table Format)
+// Helper script to inspect a user's tool usage & telemetry history from MongoDB Atlas (Table Format + GeoIP)
 const dns = require('dns');
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -9,6 +9,7 @@ require('dotenv').config();
 const mongoose = require('mongoose');
 const User = require('../models/User');
 const ToolTelemetryEvent = require('../models/ToolTelemetryEvent');
+const { resolveIpGeo } = require('../utils/telemetryStore');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -74,10 +75,14 @@ async function main() {
       .limit(15)
       .lean();
 
+    const liveGeo = user.lastIp ? await resolveIpGeo(user.lastIp).catch(() => null) : null;
+    const locLabel = liveGeo && liveGeo.label ? liveGeo.label : [user.city, user.region, user.country].filter(Boolean).join(', ');
+
     if (jsonMode) {
       console.log(JSON.stringify({
         email: user.email,
         name: user.name,
+        location: locLabel,
         toolsUsedCount: user.toolsUsedCount || 0,
         historyEntries: history.length,
         totalTimeSpentSeconds: user.totalTimeSpentSeconds || 0,
@@ -93,6 +98,7 @@ async function main() {
     console.table([{
       Email: user.email,
       Name: user.name,
+      Location: locLabel || '-',
       ToolsUsedCount: user.toolsUsedCount || 0,
       HistoryEntries: history.length,
       TotalTimeSec: user.totalTimeSpentSeconds || 0,
@@ -108,28 +114,43 @@ async function main() {
     })));
 
     console.log('🕒 Latest 10 Tool History Entries:');
-    console.table(history.slice(-10).reverse().map(h => ({
-      UsedAt: fmtDate(h.usedAt),
-      Tool: h.toolName || h.toolId || '-',
-      DurationSec: h.durationSeconds || 0,
-      Device: h.deviceType || '-',
-      Browser: h.browser || '-',
-      OS: h.os || '-',
-      IP: h.ipAddress || '-'
-    })));
+    const latestHistoryRows = await Promise.all(history.slice(-10).reverse().map(async h => {
+      let loc = '-';
+      if (h.ipAddress) {
+        const g = await resolveIpGeo(h.ipAddress).catch(() => null);
+        if (g && g.label) loc = g.label;
+      }
+      return {
+        UsedAt: fmtDate(h.usedAt),
+        Tool: h.toolName || h.toolId || '-',
+        DurationSec: h.durationSeconds || 0,
+        Device: `${h.deviceType || '-'} / ${h.browser || '-'} / ${h.os || '-'}`,
+        IP: h.ipAddress || '-',
+        Location: loc
+      };
+    }));
+    console.table(latestHistoryRows);
 
     if (telemetry.length) {
       console.log(`📡 Latest ToolTelemetryEvents (${telemetry.length}):`);
-      console.table(telemetry.map(t => ({
-        Timestamp: fmtDate(t.timestamp),
-        Tool: t.toolName || t.toolId,
-        Event: t.eventType,
-        ActiveSec: t.activeDeltaSeconds || 0,
-        Device: t.deviceType || '-',
-        Browser: t.browser || '-',
-        OS: t.os || '-',
-        IP: t.ipAddress || '-'
-      })));
+      const telemetryRows = await Promise.all(telemetry.map(async t => {
+        let g = t.geo || {};
+        if (t.ipAddress && !t.ipMasked && (!g.city || !g.region)) {
+          const resolved = await resolveIpGeo(t.ipAddress).catch(() => null);
+          if (resolved) g = resolved;
+        }
+        return {
+          Timestamp: fmtDate(t.timestamp),
+          Tool: t.toolName || t.toolId,
+          Event: t.eventType,
+          ActiveSec: t.activeDeltaSeconds || 0,
+          City: g.city || '-',
+          State: g.region || '-',
+          Country: g.country || '-',
+          IP: t.ipAddress || '-'
+        };
+      }));
+      console.table(telemetryRows);
     }
 
     await mongoose.disconnect();

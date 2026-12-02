@@ -83,6 +83,37 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  lastLoginIp: {
+    type: String,
+    default: ''
+  },
+  city: {
+    type: String,
+    default: ''
+  },
+  region: {
+    type: String,
+    default: ''
+  },
+  country: {
+    type: String,
+    default: ''
+  },
+  isp: {
+    type: String,
+    default: ''
+  },
+  loginHistory: [{
+    loginAt: { type: Date, default: Date.now },
+    ip: { type: String, default: '' },
+    deviceType: { type: String, default: '' },
+    browser: { type: String, default: '' },
+    os: { type: String, default: '' },
+    city: { type: String, default: '' },
+    region: { type: String, default: '' },
+    country: { type: String, default: '' },
+    isp: { type: String, default: '' }
+  }],
   lastDeviceSummary: {
     deviceType: { type: String, default: '' },
     browser: { type: String, default: '' },

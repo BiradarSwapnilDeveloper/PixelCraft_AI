@@ -1,4 +1,4 @@
-// Helper script to find user profile & related records from MongoDB Atlas (Table Format)
+// Helper script to find user profile & related records from MongoDB Atlas (Table Format + Live GeoIP)
 const dns = require('dns');
 try {
   dns.setDefaultResultOrder('ipv4first');
@@ -10,6 +10,7 @@ const mongoose = require('mongoose');
 const User = require('../models/User');
 const ContactMessage = require('../models/ContactMessage');
 const ToolTelemetryEvent = require('../models/ToolTelemetryEvent');
+const { resolveIpGeo } = require('../utils/telemetryStore');
 
 function escapeRegex(str) {
   return String(str).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -43,21 +44,42 @@ async function main() {
         lastLogin: 1,
         loginCount: 1,
         toolsUsedCount: 1,
-        isBanned: 1
+        isBanned: 1,
+        lastIp: 1,
+        city: 1,
+        region: 1,
+        country: 1
       }).sort({ lastLogin: -1 }).limit(15).lean();
+
+      const rows = await Promise.all(latest.map(async u => {
+        let city = u.city || '';
+        let region = u.region || '';
+        let country = u.country || '';
+        if (u.lastIp && (!city || !region)) {
+          try {
+            const g = await resolveIpGeo(u.lastIp);
+            if (g) {
+              if (g.city) city = g.city;
+              if (g.region) region = g.region;
+              if (g.country) country = g.country;
+            }
+          } catch (e) {}
+        }
+        return {
+          Email: u.email || '(no email)',
+          Name: u.name || 'Unknown',
+          Location: [city, region, country].filter(Boolean).join(', ') || '-',
+          Logins: u.loginCount || 0,
+          ToolsUsed: u.toolsUsedCount || 0,
+          LastLogin: fmtDate(u.lastLogin)
+        };
+      }));
 
       console.log(`👥 === LATEST USERS (${latest.length} of ${total}) ===`);
       if (jsonMode) {
-        console.log(JSON.stringify(latest, null, 2));
+        console.log(JSON.stringify(rows, null, 2));
       } else {
-        console.table(latest.map(u => ({
-          Email: u.email || '(no email)',
-          Name: u.name || 'Unknown',
-          Logins: u.loginCount || 0,
-          ToolsUsed: u.toolsUsedCount || 0,
-          Banned: Boolean(u.isBanned),
-          LastLogin: fmtDate(u.lastLogin)
-        })));
+        console.table(rows);
       }
       console.log('💡 Usage: node scripts/find_user.js <email_or_name_or_id> [--json]');
       console.log('   Example: node scripts/find_user.js forbusinessuse205@gmail.com\n');
@@ -79,9 +101,16 @@ async function main() {
             : [];
           const telemetryCount = await ToolTelemetryEvent.countDocuments({ userId: u._id });
 
+          const liveGeo = u.lastIp ? await resolveIpGeo(u.lastIp).catch(() => null) : null;
+          const effCity = (liveGeo && liveGeo.city) || u.city || '-';
+          const effState = (liveGeo && liveGeo.region) || u.region || '-';
+          const effCountry = (liveGeo && liveGeo.country) || u.country || '-';
+          const effIsp = (liveGeo && liveGeo.isp) || u.isp || '-';
+
           if (jsonMode) {
             console.log(JSON.stringify({
               ...u,
+              resolvedGeo: liveGeo,
               telemetryEventsCount: telemetryCount,
               contactMessagesCount: contactMsgs.length,
               recentContactMessages: contactMsgs
@@ -96,6 +125,10 @@ async function main() {
             { Field: 'googleId', Value: u.googleId || '-' },
             { Field: 'Name', Value: u.name || '-' },
             { Field: 'Email', Value: u.email || '-' },
+            { Field: 'City / State / Country', Value: `${effCity}, ${effState}, ${effCountry}` },
+            { Field: 'ISP', Value: effIsp },
+            { Field: 'Last IP / Login IP', Value: `${u.lastIp || '-'} / ${u.lastLoginIp || '-'}` },
+            { Field: 'Last Device', Value: `${dev.deviceType || '-'} | ${dev.browser || '-'} | ${dev.os || '-'} (${dev.viewport || '-'})` },
             { Field: 'Created At', Value: fmtDate(u.createdAt) },
             { Field: 'Last Login', Value: fmtDate(u.lastLogin) },
             { Field: 'Last Logout', Value: fmtDate(u.lastLogout) },
@@ -104,25 +137,36 @@ async function main() {
             { Field: 'Tools Used / History', Value: `${u.toolsUsedCount || 0} / ${(u.toolUsageHistory || []).length}` },
             { Field: 'Total Time Spent', Value: `${u.totalTimeSpentSeconds || 0}s (active: ${u.activeTimeSpentSeconds || 0}s)` },
             { Field: 'Last Tool Used', Value: u.lastToolUsed || '-' },
-            { Field: 'Last IP / Login IP', Value: `${u.lastIp || '-'} / ${u.lastLoginIp || '-'}` },
-            { Field: 'Location / ISP', Value: `${u.city || '-'}, ${u.country || '-'} (${u.isp || '-'})` },
-            { Field: 'Last Device', Value: `${dev.deviceType || '-'} | ${dev.browser || '-'} | ${dev.os || '-'} (${dev.viewport || '-'})` },
             { Field: 'Banned / Telemetry OptOut', Value: `${Boolean(u.isBanned)} / ${Boolean(u.telemetryOptOut)}` },
             { Field: 'Telemetry Events / Contact Msgs', Value: `${telemetryCount} / ${contactMsgs.length}` }
           ]);
 
           const recentLogins = (u.loginHistory || []).slice(-5).reverse();
           if (recentLogins.length) {
+            const loginRows = await Promise.all(recentLogins.map(async l => {
+              let city = l.city || '';
+              let region = l.region || '';
+              let country = l.country || '';
+              if (l.ip && (!city || !region)) {
+                const g = await resolveIpGeo(l.ip).catch(() => null);
+                if (g) {
+                  if (g.city) city = g.city;
+                  if (g.region) region = g.region;
+                  if (g.country) country = g.country;
+                }
+              }
+              return {
+                LoginAt: fmtDate(l.loginAt),
+                IP: l.ip || '-',
+                City: city || '-',
+                State: region || '-',
+                Country: country || '-',
+                Device: `${l.deviceType || '-'} / ${l.browser || '-'} / ${l.os || '-'}`,
+                ISP: l.isp || '-'
+              };
+            }));
             console.log('🔐 Recent Logins (Latest 5):');
-            console.table(recentLogins.map(l => ({
-              LoginAt: fmtDate(l.loginAt),
-              IP: l.ip || '-',
-              Device: l.deviceType || '-',
-              Browser: l.browser || '-',
-              OS: l.os || '-',
-              City: l.city || '-',
-              ISP: l.isp || '-'
-            })));
+            console.table(loginRows);
           }
 
           if (contactMsgs.length) {

@@ -475,11 +475,45 @@ passport.use(new GoogleStrategy({
         sendTelegramAlert(`🎉 <b>New User Registration!</b>\n\n<b>Name:</b> ${user.name}\n<b>Email:</b> ${user.email}`);
       }
 
-      // Update tracking data on every login
+      // Update tracking data & GeoIP (City, State/Region, Country, ISP) on every login
       user.lastLogin = Date.now();
       user.loginCount = (user.loginCount || 0) + 1;
       const loginIp = telemetryStore.extractClientIp(req);
-      if (loginIp) user.lastIp = loginIp;
+      if (loginIp) {
+        user.lastIp = loginIp;
+        user.lastLoginIp = loginIp;
+        try {
+          const geo = await Promise.race([
+            telemetryStore.resolveIpGeo(loginIp),
+            new Promise(resolve => setTimeout(() => resolve(null), 2000))
+          ]);
+          if (geo) {
+            if (geo.city) user.city = geo.city;
+            if (geo.region) user.region = geo.region;
+            if (geo.country) user.country = geo.country;
+            if (geo.isp) user.isp = geo.isp;
+          }
+          const ua = String(req && req.headers && req.headers['user-agent'] || '');
+          const devType = /mobile|android|iphone|ipad/i.test(ua) ? 'Mobile' : 'Desktop';
+          const browser = /edg/i.test(ua) ? 'Edge' : /chrome/i.test(ua) ? 'Chrome' : /firefox/i.test(ua) ? 'Firefox' : /safari/i.test(ua) ? 'Safari' : 'Unknown';
+          const os = /windows/i.test(ua) ? 'Windows' : /mac os/i.test(ua) ? 'macOS' : /android/i.test(ua) ? 'Android' : /iphone|ipad/i.test(ua) ? 'iOS' : /linux/i.test(ua) ? 'Linux' : 'Unknown';
+          if (!Array.isArray(user.loginHistory)) user.loginHistory = [];
+          user.loginHistory.push({
+            loginAt: new Date(),
+            ip: loginIp,
+            deviceType: devType,
+            browser,
+            os,
+            city: (geo && geo.city) || user.city || '',
+            region: (geo && geo.region) || user.region || '',
+            country: (geo && geo.country) || user.country || '',
+            isp: (geo && geo.isp) || user.isp || ''
+          });
+          if (user.loginHistory.length > 25) {
+            user.loginHistory = user.loginHistory.slice(-25);
+          }
+        } catch (geoErr) { }
+      }
 
       await user.save();
       return done(null, user);
