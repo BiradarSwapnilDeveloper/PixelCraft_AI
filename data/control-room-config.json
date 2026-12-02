@@ -1,0 +1,132 @@
+{
+  "key": "global",
+  "toolPolicies": {
+    "qr-generator": {
+      "accessMode": "public",
+      "maintenanceMessage": "Custom QR Generator is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "audio-steganography": {
+      "accessMode": "public",
+      "maintenanceMessage": "Audio & Video Steganography is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "advanced-decoy": {
+      "accessMode": "public",
+      "maintenanceMessage": "Decoy Steganography is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "digital-fingerprint-wiper": {
+      "accessMode": "public",
+      "maintenanceMessage": "Digital Fingerprint Wiper is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "forensic-sanitizer": {
+      "accessMode": "public",
+      "maintenanceMessage": "Forensic Image Sanitizer is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 20,
+      "enabled": true
+    },
+    "exif-viewer": {
+      "accessMode": "public",
+      "maintenanceMessage": "EXIF Data Viewer is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "phishing-scanner": {
+      "accessMode": "public",
+      "maintenanceMessage": "Phishing Link Scanner is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 20,
+      "enabled": true
+    },
+    "ai-dubbing": {
+      "accessMode": "public",
+      "maintenanceMessage": "AI Audio & Video Dubbing is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 20,
+      "enabled": true
+    },
+    "pdf-to-link": {
+      "accessMode": "public",
+      "maintenanceMessage": "PDF to Link Converter is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 20,
+      "enabled": true
+    },
+    "images-to-pdf": {
+      "accessMode": "public",
+      "maintenanceMessage": "Images to PDF is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "image-compressor": {
+      "accessMode": "public",
+      "maintenanceMessage": "Image Compressor is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "format-converter": {
+      "accessMode": "public",
+      "maintenanceMessage": "Format Converter is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "smart-resize": {
+      "accessMode": "public",
+      "maintenanceMessage": "Smart Social Resize is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "watermark-adder": {
+      "accessMode": "public",
+      "maintenanceMessage": "Watermark Adder is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    },
+    "color-palette": {
+      "accessMode": "public",
+      "maintenanceMessage": "Color Palette Extractor is temporarily undergoing maintenance. Please check back shortly.",
+      "rateLimitPerMin": 60,
+      "enabled": true
+    }
+  },
+  "phishingBlocklist": [],
+  "phishingAllowlist": [],
+  "siteBroadcast": {
+    "enabled": false,
+    "scope": "all",
+    "severity": "critical",
+    "message": "testing the site",
+    "expiresAt": null
+  },
+  "telegramRules": {
+    "newSignup": true,
+    "honeytokenTrigger": true,
+    "highErrorSpike": true,
+    "highMemory": true,
+    "dailyBackup": true,
+    "adminAction": true
+  },
+  "alertsConfig": {
+    "highErrorThresholdPerHour": 15,
+    "highRateAbusePerMin": 25
+  },
+  "gscSummary": {
+    "importedAt": null,
+    "sourceLabel": "",
+    "totals": {
+      "clicks": 0,
+      "impressions": 0,
+      "ctr": 0,
+      "avgPosition": 0
+    },
+    "pages": [],
+    "topQueries": []
+  },
+  "updatedAt": "2026-12-02T09:29:10.427Z",
+  "_id": "6b0bd0f45a02e1abbbf91eba",
+  "__v": 0,
+  "requireLoginForTools": true
+}

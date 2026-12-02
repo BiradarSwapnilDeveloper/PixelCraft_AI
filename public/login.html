@@ -447,8 +447,13 @@
  loginButton.addEventListener("click", () => {
  loginButton.disabled = true;
  loginButton.setAttribute("aria-busy", "true");
- loginButton.textContent = "Redirecting to Google?";
- window.location.assign("/auth/google");
+ loginButton.textContent = "Redirecting to Google...";
+ const rawReturnTo = new URLSearchParams(window.location.search).get("returnTo");
+ const safeReturnTo = (rawReturnTo && rawReturnTo.startsWith("/") && !rawReturnTo.startsWith("//") && !rawReturnTo.includes("\\"))
+   ? rawReturnTo
+   : "";
+ const authUrl = safeReturnTo ? "/auth/google?returnTo=" + encodeURIComponent(safeReturnTo) : "/auth/google";
+ window.location.assign(authUrl);
  });
  }
 

@@ -462,21 +462,52 @@ function updateAuthUI(data) {
   }
 }
 
+function isToolRoutePath() {
+  const p = (window.location.pathname || '').replace(/\/+/g, '/').toLowerCase();
+  if (p === '/tools' || p === '/tools/') return false;
+  if (p.startsWith('/tools/')) return true;
+  for (const file of Object.keys(TOOL_NAME_MAP)) {
+    if (p.endsWith('/' + file) || p.endsWith('/' + file.replace('.html', ''))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function enforceClientToolLoginWall(data) {
+  if (!data || !data.requireLoginForTools || data.authenticated) return false;
+  if (!isToolRoutePath()) return false;
+  const returnTo = window.location.pathname + window.location.search;
+  window.location.replace('/login.html?returnTo=' + encodeURIComponent(returnTo));
+  return true;
+}
+
 function fetchUserSession() {
-  fetch('/api/auth/status', { credentials: 'same-origin' })
+  fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' })
     .then(res => {
       if (!res.ok) throw new Error('Status HTTP ' + res.status);
       return res.json();
     })
     .catch(() => {
-      return fetch('/auth/status', { credentials: 'same-origin' }).then(r => r.json());
+      return fetch('/auth/status', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json());
     })
     .then(data => {
+      if (enforceClientToolLoginWall(data)) return;
       updateAuthUI(data);
     })
     .catch(() => {
       updateAuthUI({ authenticated: false });
     });
+}
+
+if (isToolRoutePath()) {
+  fetchUserSession();
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted) fetchUserSession();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') fetchUserSession();
+  });
 }
 
 window.purgeLocalSessionData = function() {
@@ -1564,9 +1595,13 @@ window.PixelCraftTelemetry = (function() {
 
   // Fetch & render live Control Room broadcast banner
   document.addEventListener('DOMContentLoaded', function() {
-    fetch('/api/site-config/public', { credentials: 'same-origin' })
+    fetch('/api/site-config/public', { credentials: 'same-origin', cache: 'no-store' })
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(cfg) {
+        if (cfg && cfg.requireLoginForTools && window.__pcIsAuthenticated === false) {
+          enforceClientToolLoginWall({ requireLoginForTools: true, authenticated: false });
+          return;
+        }
         if (!cfg || !cfg.broadcast || !cfg.broadcast.message) return;
         var b = cfg.broadcast;
         if (b.scope && b.scope !== 'all' && b.scope !== currentToolId) return;

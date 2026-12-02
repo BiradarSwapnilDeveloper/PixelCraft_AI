@@ -92,11 +92,14 @@ function createControlRoomRouter(deps) {
   router.get('/live-radar', async (req, res) => {
     try {
       const liveSessions = telemetryStore.getLiveSessions();
-      const missingGeoIps = liveSessions.filter(s => !s.location && s.ipAddress).map(s => s.ipAddress);
+      const needsGeo = loc => !loc || (!loc.isPrivate && !loc.masked && !(loc.city && (loc.region || loc.country)));
+      const missingGeoIps = liveSessions.filter(s => needsGeo(s.location) && !s.ipMasked && s.ipAddress).map(s => s.ipAddress);
       const geoMap = missingGeoIps.length ? await telemetryStore.buildGeoMap(missingGeoIps) : new Map();
-      const enriched = liveSessions.map(s => Object.assign({}, s, {
-        location: s.location || (s.ipAddress ? (geoMap.get(s.ipAddress) || null) : null)
-      }));
+      const enriched = liveSessions.map(s => {
+        const mapped = s.ipAddress ? (geoMap.get(s.ipAddress) || null) : null;
+        const bestLoc = (mapped && mapped.city) ? mapped : (s.location || mapped);
+        return Object.assign({}, s, { location: bestLoc });
+      });
       const toolSessions = enriched.filter(s => !s.isSitePage);
       const websiteSessions = enriched.filter(s => s.isSitePage);
       res.json({

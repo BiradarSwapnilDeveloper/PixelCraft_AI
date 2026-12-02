@@ -1,9 +1,8 @@
-const CACHE_NAME = 'pixelcraft-ai-cache-v8';
+const CACHE_NAME = 'pixelcraft-ai-cache-v9';
 const urlsToCache = [
   '/',
   '/index.html',
   '/offline.html',
-  '/tools/qr-generator.html',
   '/css/style.css',
   '/js/utils.js',
   '/js/vendor/qr-code-styling.js',
@@ -26,8 +25,15 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || event.request.url.includes('/api/')) {
-    return; // Do not intercept POST or API requests
+  if (
+    event.request.method !== 'GET' ||
+    event.request.url.includes('/api/') ||
+    event.request.url.includes('/tools/') ||
+    event.request.url.includes('/login-wall') ||
+    event.request.url.includes('/loginwall') ||
+    event.request.url.includes('/controlroommanage')
+  ) {
+    return; // Do not intercept POST, API, tool, or admin gate requests
   }
   
   event.respondWith(

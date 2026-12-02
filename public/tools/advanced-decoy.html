@@ -432,7 +432,7 @@
  <div style="font-size: 2.2rem; margin-bottom: 8px;">🖼️</div>
  <strong>Drag & Drop Image Here</strong><br>
  <span style="font-size: 0.88rem; color: var(--text-muted);">or click to browse PNG or JPEG</span>
- <input type="file" id="enc-file" accept="image/png, image/jpeg" style="display:none;">
+ <input type="file" id="enc-file" accept="image/*" style="display:none;">
  </div>
  <div class="preview-container" id="enc-preview-container">
  <img id="enc-preview" src="" alt="Preview">
@@ -441,7 +441,7 @@
  <div class="form-group-item">
  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
  <label style="margin-bottom:0;">Real Secret Message</label>
- <span id="real-char-count" style="font-size:0.8rem; color:var(--text-muted);">0 / 30 chars (Ultra-Resilience: R=5 - Recommended)</span>
+ <span id="real-char-count" style="font-size:0.8rem; color:var(--text-muted);">0 / 35 bytes (Ultra-Resilience: 3x + RS-ECC - Recommended)</span>
  </div>
  <textarea id="enc-real-msg" placeholder="The confidential message you want to protect..."></textarea>
  </div>
@@ -457,7 +457,7 @@
  <div class="form-group-item">
  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
  <label style="margin-bottom:0;">Decoy Message (Fake Message for Plausible Deniability)</label>
- <span id="decoy-char-count" style="font-size:0.8rem; color:var(--text-muted);">0 / 30 chars (Ultra-Resilience: R=5 - Recommended)</span>
+ <span id="decoy-char-count" style="font-size:0.8rem; color:var(--text-muted);">0 / 35 bytes (Ultra-Resilience: 3x + RS-ECC - Recommended)</span>
  </div>
  <textarea id="enc-decoy-msg" placeholder="A fake innocent message to reveal if forced to give up a password..."></textarea>
  </div>
@@ -489,8 +489,8 @@
  <div class="drop-zone" id="dec-drop">
  <div style="font-size: 2.2rem; margin-bottom: 8px;">🔓</div>
  <strong>Drag & Drop Encrypted Image Here</strong><br>
- <span style="font-size: 0.88rem; color: var(--text-muted);">or click to browse PNG</span>
- <input type="file" id="dec-file" accept="image/png, image/jpeg" style="display:none;">
+ <span style="font-size: 0.88rem; color: var(--text-muted);">or click to browse PNG, JPEG, or WebP</span>
+ <input type="file" id="dec-file" accept="image/*" style="display:none;">
  </div>
  <div class="preview-container" id="dec-preview-container">
  <img id="dec-preview" src="" alt="Preview">
@@ -645,6 +645,11 @@
  }
  }
 
+ const utf8Encoder = new TextEncoder();
+ function getUtf8ByteLength(str) {
+ return utf8Encoder.encode(str || '').length;
+ }
+
  function updateCharCounters() {
  const rEl = document.getElementById('enc-real-msg');
  const dEl = document.getElementById('enc-decoy-msg');
@@ -652,28 +657,30 @@
  const dCount = document.getElementById('decoy-char-count');
  const isWa = (currentStegoMode === 'whatsapp');
 
- function formatCount(len) {
+ function formatCount(val) {
+ const charLen = val.length;
+ const byteLen = getUtf8ByteLength(val);
  if (!isWa) {
- return { text: `${len} chars (Unlimited Ultra-HD)`, color: 'var(--text-muted)' };
+ return { text: `${charLen} chars (Unlimited Ultra-HD)`, color: 'var(--text-muted)' };
  }
- if (len <= 30) {
- return { text: `${len} / 30 chars (Ultra-Resilience: R=5 - Max Social Immunity)`, color: '#10b981' };
- } else if (len <= 75) {
- return { text: `${len} / 75 chars (Balanced Social: R=3)`, color: 'var(--primary)' };
- } else if (len <= 200) {
- return { text: `${len} / 200 chars (Extended Social: R=1 - recommend Ultra-HD for long text)`, color: '#f59e0b' };
+ if (byteLen <= 35) {
+ return { text: `${byteLen} / 35 bytes (Ultra-Resilience: 3x + RS-ECC - Max Immunity)`, color: '#10b981' };
+ } else if (byteLen <= 100) {
+ return { text: `${byteLen} / 100 bytes (Balanced Social: 2x + RS-ECC)`, color: 'var(--primary)' };
+ } else if (byteLen <= 220) {
+ return { text: `${byteLen} / 220 bytes (Extended Social: Dual-Block Interleaved ECC)`, color: '#f59e0b' };
  } else {
- return { text: `${len} chars (Exceeds 200-char limit - switch to Ultra-HD Lossless Mode)`, color: 'var(--danger)' };
+ return { text: `${byteLen} bytes (Exceeds 220-byte Social limit - switch to Ultra-HD Lossless Mode)`, color: 'var(--danger)' };
  }
  }
 
  if (rEl && rCount) {
- const res = formatCount(rEl.value.length);
+ const res = formatCount(rEl.value);
  rCount.innerText = res.text;
  rCount.style.color = res.color;
  }
  if (dEl && dCount) {
- const res = formatCount(dEl.value.length);
+ const res = formatCount(dEl.value);
  dCount.innerText = res.text;
  dCount.style.color = res.color;
  }
@@ -692,6 +699,59 @@
  words[i >>> 2] |= (u8[i] & 0xff) << (24 - (i % 4) * 8);
  }
  return CryptoJS.lib.WordArray.create(words, u8.length);
+ }
+ function wordArrayToUint8(wa) {
+ const out = new Uint8Array(wa.sigBytes);
+ for (let i = 0; i < wa.sigBytes; i++) {
+ out[i] = (wa.words[i >>> 2] >>> (24 - (i % 4) * 8)) & 0xff;
+ }
+ return out;
+ }
+ function aesEncryptCompact(text, pwd) {
+ const key = CryptoJS.SHA256(pwd);
+ const macKey = CryptoJS.SHA256(pwd + '::PixelCraft_Auth_MAC');
+ const nonce = CryptoJS.lib.WordArray.random(8);
+ const iv = CryptoJS.lib.WordArray.create(CryptoJS.SHA256(nonce).words.slice(0, 4), 16);
+ const encrypted = CryptoJS.AES.encrypt(text, key, { iv: iv, mode: CryptoJS.mode.CTR, padding: CryptoJS.pad.NoPadding });
+ const nonceBytes = wordArrayToUint8(nonce);
+ const cipherBytes = wordArrayToUint8(encrypted.ciphertext);
+ const nonceCipher = new Uint8Array(8 + cipherBytes.length);
+ nonceCipher.set(nonceBytes, 0);
+ nonceCipher.set(cipherBytes, 8);
+ const hmac = CryptoJS.HmacSHA256(uint8ToWordArray(nonceCipher), macKey);
+ const macBytes = wordArrayToUint8(CryptoJS.lib.WordArray.create([hmac.words[0], hmac.words[1]], 8));
+ const out = new Uint8Array(1 + 8 + 8 + cipherBytes.length);
+ out[0] = 0x43; // 'C' Compact AES-256-CTR + 64-bit HMAC-SHA256
+ out.set(nonceBytes, 1);
+ out.set(macBytes, 9);
+ out.set(cipherBytes, 17);
+ return out;
+ }
+ function aesDecryptBytes(allBytes, pwd) {
+ try {
+ if (!allBytes || allBytes.length < 18) return null;
+ if (allBytes[0] === 0x43) {
+ const key = CryptoJS.SHA256(pwd);
+ const macKey = CryptoJS.SHA256(pwd + '::PixelCraft_Auth_MAC');
+ const nonceBytes = allBytes.slice(1, 9);
+ const macBytes = allBytes.slice(9, 17);
+ const cipherBytes = allBytes.slice(17);
+ const nonceCipher = new Uint8Array(8 + cipherBytes.length);
+ nonceCipher.set(nonceBytes, 0);
+ nonceCipher.set(cipherBytes, 8);
+ const hmac = CryptoJS.HmacSHA256(uint8ToWordArray(nonceCipher), macKey);
+ const expectedMac = wordArrayToUint8(CryptoJS.lib.WordArray.create([hmac.words[0], hmac.words[1]], 8));
+ for (let i = 0; i < 8; i++) {
+ if (macBytes[i] !== expectedMac[i]) return null;
+ }
+ const iv = CryptoJS.lib.WordArray.create(CryptoJS.SHA256(uint8ToWordArray(nonceBytes)).words.slice(0, 4), 16);
+ const decrypted = CryptoJS.AES.decrypt({ ciphertext: uint8ToWordArray(cipherBytes) }, key, { iv: iv, mode: CryptoJS.mode.CTR, padding: CryptoJS.pad.NoPadding });
+ return decrypted.toString(CryptoJS.enc.Utf8) || null;
+ }
+ return null;
+ } catch (e) {
+ return null;
+ }
  }
 
  function aesEncrypt(text, pwd) {
@@ -765,7 +825,313 @@
  return str;
  }
 
- // Adaptive Texture-Aware Macro-Grid Steganography Engine
+ // GF(256) Reed-Solomon Forward Error Correction (Corrects JPEG/Resize burst corruption)
+ const GF_EXP = new Uint8Array(512);
+ const GF_LOG = new Uint8Array(256);
+ (() => {
+ let x = 1;
+ for (let i = 0; i < 255; i++) {
+ GF_EXP[i] = x;
+ GF_LOG[x] = i;
+ x <<= 1;
+ if (x & 0x100) x ^= 0x11d;
+ }
+ for (let i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+ })();
+ function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : GF_EXP[GF_LOG[a] + GF_LOG[b]]; }
+ function gfDiv(a, b) { if (b === 0) throw new Error('RS div0'); return a === 0 ? 0 : GF_EXP[(GF_LOG[a] + 255 - GF_LOG[b]) % 255]; }
+ function gfPolyScale(p, x) { const r = new Uint8Array(p.length); for (let i = 0; i < p.length; i++) r[i] = gfMul(p[i], x); return r; }
+ function gfPolyAdd(p, q) {
+ const r = new Uint8Array(Math.max(p.length, q.length));
+ for (let i = 0; i < p.length; i++) r[i + r.length - p.length] = p[i];
+ for (let i = 0; i < q.length; i++) r[i + r.length - q.length] ^= q[i];
+ return r;
+ }
+ function gfPolyMul(p, q) {
+ const r = new Uint8Array(p.length + q.length - 1);
+ for (let j = 0; j < q.length; j++) for (let i = 0; i < p.length; i++) r[i + j] ^= gfMul(p[i], q[j]);
+ return r;
+ }
+ function gfPolyEval(poly, x) { let y = poly[0]; for (let i = 1; i < poly.length; i++) y = gfMul(y, x) ^ poly[i]; return y; }
+ function rsGenPoly(nsym) { let g = new Uint8Array([1]); for (let i = 0; i < nsym; i++) g = gfPolyMul(g, new Uint8Array([1, GF_EXP[i]])); return g; }
+ function rsEncode(msg, nsym) {
+ if (msg.length + nsym > 255) throw new Error('RS block exceeds 255 bytes');
+ const gen = rsGenPoly(nsym);
+ const out = new Uint8Array(msg.length + nsym);
+ out.set(msg);
+ for (let i = 0; i < msg.length; i++) {
+ const coef = out[i];
+ if (coef !== 0) for (let j = 1; j < gen.length; j++) out[i + j] ^= gfMul(gen[j], coef);
+ }
+ out.set(msg);
+ return out;
+ }
+ function rsDecode(received, nsym) {
+ const msg = new Uint8Array(received);
+ const synd = new Uint8Array(nsym);
+ let hasErr = false;
+ for (let i = 0; i < nsym; i++) { synd[i] = gfPolyEval(msg, GF_EXP[i]); if (synd[i] !== 0) hasErr = true; }
+ if (!hasErr) return msg.slice(0, msg.length - nsym);
+
+ let errLoc = new Uint8Array([1]);
+ let oldLoc = new Uint8Array([1]);
+ for (let i = 0; i < nsym; i++) {
+ let delta = synd[i];
+ for (let j = 1; j < errLoc.length; j++) delta ^= gfMul(errLoc[errLoc.length - 1 - j], synd[i - j]);
+ const oldNext = new Uint8Array(oldLoc.length + 1); oldNext.set(oldLoc); oldLoc = oldNext;
+ if (delta !== 0) {
+ if (oldLoc.length > errLoc.length) {
+ const newLoc = gfPolyScale(oldLoc, delta);
+ oldLoc = gfPolyScale(errLoc, gfDiv(1, delta));
+ errLoc = newLoc;
+ }
+ errLoc = gfPolyAdd(errLoc, gfPolyScale(oldLoc, delta));
+ }
+ }
+ let leadZero = 0;
+ while (leadZero < errLoc.length && errLoc[leadZero] === 0) leadZero++;
+ errLoc = errLoc.slice(leadZero);
+ const errs = errLoc.length - 1;
+ if (errs === 0 || errs * 2 > nsym) return null;
+
+ const errPos = [];
+ for (let k = 0; k < msg.length; k++) {
+ if (gfPolyEval(errLoc, GF_EXP[(255 - k) % 255]) === 0) errPos.push(msg.length - 1 - k);
+ }
+ if (errPos.length !== errs) return null;
+
+ const syndRev = new Uint8Array(nsym);
+ for (let i = 0; i < nsym; i++) syndRev[i] = synd[nsym - 1 - i];
+ const prod = gfPolyMul(syndRev, errLoc);
+ const errEval = prod.slice(prod.length - nsym);
+
+ const deg = errLoc.length - 1;
+ const errLocDeriv = [];
+ for (let idx = 0; idx < errLoc.length - 1; idx++) {
+ const power = deg - idx;
+ errLocDeriv.push((power % 2 === 1) ? errLoc[idx] : 0);
+ }
+ const derivPoly = new Uint8Array(errLocDeriv);
+
+ const X = errPos.map((p) => GF_EXP[msg.length - 1 - p]);
+ for (let i = 0; i < X.length; i++) {
+ const XiInv = gfDiv(1, X[i]);
+ const y = gfMul(X[i], gfPolyEval(errEval, XiInv));
+ const denom = gfPolyEval(derivPoly, XiInv);
+ if (denom === 0) return null;
+ msg[errPos[i]] ^= gfDiv(y, denom);
+ }
+ for (let i = 0; i < nsym; i++) {
+ if (gfPolyEval(msg, GF_EXP[i]) !== 0) return null;
+ }
+ return msg.slice(0, msg.length - nsym);
+ }
+
+ // WA_V3: 72x72 Haar 2x2 Quadrant Lattice + Soft-Decision + Interleaved RS-ECC
+ // Eliminates edge/gradient bias, handles pure white/black clipping, survives WhatsApp Q55-75 & resizing
+ const WA3_COLS = 72;
+ const WA3_ROWS = 72;
+ const WA3_SLOTS = (WA3_COLS * WA3_ROWS) / 2; // 2592 cells per slot
+ const WA3_STRIDE = 523;
+ const WA3_HDR_REPS = 9;
+ const WA3_DATA_CELLS = WA3_SLOTS - WA3_HDR_REPS * 32; // 2304 cells
+
+ function crc8(bytes) {
+ let crc = 0;
+ for (let k = 0; k < bytes.length; k++) {
+ crc ^= bytes[k];
+ for (let i = 0; i < 8; i++) crc = (crc & 0x80) ? ((crc << 1) ^ 0x07) & 0xff : (crc << 1) & 0xff;
+ }
+ return crc;
+ }
+ function getWa3CellIdx(logicalPos, slot) {
+ const cellSlotIdx = (logicalPos * WA3_STRIDE) % WA3_SLOTS;
+ return cellSlotIdx * 2 + slot;
+ }
+ function computeWa3Plan(payloadLen) {
+ const numBlocks = payloadLen > 120 ? 2 : 1;
+ const maxBlockLen = Math.ceil(payloadLen / numBlocks);
+ for (const reps of [3, 2, 1]) {
+ const maxTotalBytes = Math.floor(WA3_DATA_CELLS / (8 * reps));
+ const roomPerBlock = Math.floor((maxTotalBytes - payloadLen) / numBlocks);
+ const nsym = Math.min(48, 255 - maxBlockLen, roomPerBlock);
+ const evenSym = nsym - (nsym % 2);
+ const minNeeded = (reps >= 3) ? 16 : 24;
+ if (evenSym >= minNeeded) return { reps, nsym: evenSym, numBlocks };
+ }
+ const maxTotalBytes = Math.floor(WA3_DATA_CELLS / 8);
+ const roomPerBlock = Math.floor((maxTotalBytes - payloadLen) / numBlocks);
+ const nsym = Math.min(48, 255 - maxBlockLen, roomPerBlock);
+ return { reps: 1, nsym: Math.max(4, nsym - (nsym % 2)), numBlocks };
+ }
+ function encodeInterleavedRS(rawBytes, nsym, numBlocks) {
+ if (numBlocks === 1) return rsEncode(rawBytes, nsym);
+ const mid = Math.ceil(rawBytes.length / 2);
+ const b0 = rsEncode(rawBytes.slice(0, mid), nsym);
+ const b1 = rsEncode(rawBytes.slice(mid), nsym);
+ const out = new Uint8Array(b0.length + b1.length);
+ let p = 0;
+ for (let i = 0; i < b0.length; i++) {
+ out[p++] = b0[i];
+ if (i < b1.length) out[p++] = b1[i];
+ }
+ return out;
+ }
+ function decodeInterleavedRS(codeword, rawLen, nsym, numBlocks) {
+ if (numBlocks === 1) return rsDecode(codeword, nsym);
+ const mid = Math.ceil(rawLen / 2);
+ const len0 = mid + nsym;
+ const len1 = (rawLen - mid) + nsym;
+ const b0 = new Uint8Array(len0);
+ const b1 = new Uint8Array(len1);
+ let p = 0;
+ for (let i = 0; i < len0; i++) {
+ b0[i] = codeword[p++];
+ if (i < len1) b1[i] = codeword[p++];
+ }
+ const d0 = rsDecode(b0, nsym);
+ if (!d0) return null;
+ const d1 = rsDecode(b1, nsym);
+ if (!d1) return null;
+ const out = new Uint8Array(d0.length + d1.length);
+ out.set(d0, 0);
+ out.set(d1, d0.length);
+ return out;
+ }
+ function embedWa3Grid(data, width, height, realBytes, decoyBytes) {
+ function buildBitStream(rawBytes) {
+ if (!rawBytes) return null;
+ const { reps, nsym, numBlocks } = computeWa3Plan(rawBytes.length);
+ const rsBlock = encodeInterleavedRS(rawBytes, nsym, numBlocks);
+ const hdr = new Uint8Array([0x57, rawBytes.length, nsym, 0]);
+ hdr[3] = crc8(hdr.slice(0, 3));
+
+ const assignments = [];
+ let pos = 0;
+ for (let rep = 0; rep < WA3_HDR_REPS; rep++) {
+ for (let b = 0; b < 32; b++) {
+ const byteVal = hdr[b >>> 3];
+ assignments.push({ pos: pos++, bit: (byteVal >>> (7 - (b & 7))) & 1 });
+ }
+ }
+ const dataBits = [];
+ for (let i = 0; i < rsBlock.length; i++) {
+ for (let b = 7; b >= 0; b--) dataBits.push((rsBlock[i] >>> b) & 1);
+ }
+ for (let rep = 0; rep < reps; rep++) {
+ for (let i = 0; i < dataBits.length; i++) assignments.push({ pos: pos++, bit: dataBits[i] });
+ }
+ return assignments;
+ }
+ function embedHaarCell(cellIdx, bit) {
+ const r = Math.floor(cellIdx / WA3_COLS), c = cellIdx % WA3_COLS;
+ const x0 = Math.floor(c * width / WA3_COLS), x1 = Math.floor((c + 1) * width / WA3_COLS);
+ const y0 = Math.floor(r * height / WA3_ROWS), y1 = Math.floor((r + 1) * height / WA3_ROWS);
+ const xMid = Math.floor((x0 + x1) / 2), yMid = Math.floor((y0 + y1) / 2);
+
+ const measureCurrent = () => {
+ let sp = 0, cp = 0, sn = 0, cn = 0, sl = 0, ct = 0;
+ for (let y = y0; y < y1; y++) {
+ for (let x = x0; x < x1; x++) {
+ const off = (y * width + x) * 4;
+ const lum = 0.299 * data[off] + 0.587 * data[off+1] + 0.114 * data[off+2];
+ sl += lum; ct++;
+ if ((x < xMid) === (y < yMid)) { sp += lum; cp++; } else { sn += lum; cn++; }
+ }
+ }
+ return { diff: (sp / (cp || 1)) - (sn / (cn || 1)), meanLum: sl / (ct || 1) };
+ };
+
+ const cellW = x1 - x0, cellH = y1 - y0;
+ for (let pass = 0; pass < 2; pass++) {
+ const { diff, meanLum } = measureCurrent();
+ const targetDelta = (meanLum > 242 || meanLum < 13) ? 12 : 14;
+ if (bit === 0 && diff >= targetDelta - 0.5) break;
+ if (bit === 1 && diff <= -targetDelta + 0.5) break;
+
+ const targetDiff = (bit === 0) ? targetDelta : -targetDelta;
+ const adjust = Math.max(-75, Math.min(75, (targetDiff - diff) / 2));
+
+ for (let y = y0; y < y1; y++) {
+ const vy = (pass === 0 && cellH >= 10 && (y === yMid - 1 || y === yMid)) ? 0.78 : 1.0;
+ for (let x = x0; x < x1; x++) {
+ const hx = (pass === 0 && cellW >= 10 && (x === xMid - 1 || x === xMid)) ? 0.78 : 1.0;
+ const sign = ((x < xMid) === (y < yMid)) ? 1 : -1;
+ const delta = adjust * sign * hx * vy;
+ const off = (y * width + x) * 4;
+ data[off]   = Math.min(255, Math.max(0, Math.round(data[off] + delta)));
+ data[off+1] = Math.min(255, Math.max(0, Math.round(data[off+1] + delta)));
+ data[off+2] = Math.min(255, Math.max(0, Math.round(data[off+2] + delta)));
+ }
+ }
+ }
+ }
+ const s0 = buildBitStream(realBytes);
+ const s1 = buildBitStream(decoyBytes);
+ if (s0) for (let i = 0; i < s0.length; i++) embedHaarCell(getWa3CellIdx(s0[i].pos, 0), s0[i].bit);
+ if (s1) for (let i = 0; i < s1.length; i++) embedHaarCell(getWa3CellIdx(s1[i].pos, 1), s1[i].bit);
+ }
+ function extractWa3Grid(data, width, height, slot) {
+ function measureHaarDiff(cellIdx) {
+ const r = Math.floor(cellIdx / WA3_COLS), c = cellIdx % WA3_COLS;
+ const x0 = Math.floor(c * width / WA3_COLS), x1 = Math.floor((c + 1) * width / WA3_COLS);
+ const y0 = Math.floor(r * height / WA3_ROWS), y1 = Math.floor((r + 1) * height / WA3_ROWS);
+ const xMid = Math.floor((x0 + x1) / 2), yMid = Math.floor((y0 + y1) / 2);
+ const cellW = x1 - x0, cellH = y1 - y0;
+ const padX = cellW >= 12 ? 1 : 0;
+ const padY = cellH >= 12 ? 1 : 0;
+
+ let sumPos = 0, cntPos = 0, sumNeg = 0, cntNeg = 0;
+ for (let y = y0 + padY; y < y1 - padY; y++) {
+ if (padY && (y === yMid - 1 || y === yMid)) continue;
+ for (let x = x0 + padX; x < x1 - padX; x++) {
+ if (padX && (x === xMid - 1 || x === xMid)) continue;
+ const off = (y * width + x) * 4;
+ const lum = 0.299 * data[off] + 0.587 * data[off+1] + 0.114 * data[off+2];
+ if ((x < xMid) === (y < yMid)) { sumPos += lum; cntPos++; } else { sumNeg += lum; cntNeg++; }
+ }
+ }
+ if (cntPos === 0 || cntNeg === 0) {
+ for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+ const off = (y * width + x) * 4;
+ const lum = 0.299 * data[off] + 0.587 * data[off+1] + 0.114 * data[off+2];
+ if ((x < xMid) === (y < yMid)) { sumPos += lum; cntPos++; } else { sumNeg += lum; cntNeg++; }
+ }
+ }
+ return (sumPos / (cntPos || 1)) - (sumNeg / (cntNeg || 1));
+ }
+
+ const hdrSoft = new Float64Array(32);
+ for (let rep = 0; rep < WA3_HDR_REPS; rep++) {
+ for (let b = 0; b < 32; b++) {
+ hdrSoft[b] += Math.max(-20, Math.min(20, measureHaarDiff(getWa3CellIdx(rep * 32 + b, slot))));
+ }
+ }
+ const hdr = new Uint8Array(4);
+ for (let b = 0; b < 32; b++) hdr[b >>> 3] = (hdr[b >>> 3] << 1) | (hdrSoft[b] >= 0 ? 0 : 1);
+ if (hdr[0] !== 0x57 || crc8(hdr.slice(0, 3)) !== hdr[3]) return null;
+
+ const dataLen = hdr[1], nsym = hdr[2];
+ if (dataLen < 18 || dataLen > 240) return null;
+
+ const { reps, numBlocks } = computeWa3Plan(dataLen);
+ const totalRsBytes = dataLen + numBlocks * nsym;
+ const totalRsBits = totalRsBytes * 8;
+ if (totalRsBits * reps > WA3_DATA_CELLS) return null;
+
+ const softBits = new Float64Array(totalRsBits);
+ const startPos = WA3_HDR_REPS * 32;
+ for (let rep = 0; rep < reps; rep++) {
+ for (let i = 0; i < totalRsBits; i++) {
+ softBits[i] += Math.max(-20, Math.min(20, measureHaarDiff(getWa3CellIdx(startPos + rep * totalRsBits + i, slot))));
+ }
+ }
+ const codeword = new Uint8Array(totalRsBytes);
+ for (let i = 0; i < totalRsBits; i++) codeword[i >>> 3] = (codeword[i >>> 3] << 1) | (softBits[i] >= 0 ? 0 : 1);
+ return decodeInterleavedRS(codeword, dataLen, nsym, numBlocks);
+ }
+
+ // Legacy Adaptive Texture-Aware Macro-Grid Steganography Engine (Kept for backward-compatible decryption)
  // Eliminates upper-portion stripe concentration via 2D prime stride dispersion
  // Softens transitions with 3-pixel feathered interpolation and edge clamping
  const WA_COLS = 80;
@@ -1103,12 +1469,13 @@
  }
 
  if (currentStegoMode === 'whatsapp') {
- if (rMsg.length > 200) {
- showToast(`Your real secret is ${rMsg.length} characters. For Social Safe mode, secrets should be 200 characters or fewer for optimal resilience against social media lossy compression. For massive text or documents, switch to "Ultra-HD Lossless Mode" and send as an uncompressed file or document attachment (📎 Document).`, 'warning');
+ const rByteLen = getUtf8ByteLength(rMsg);
+ if (rByteLen > 220) {
+ showToast(`Your real secret is ${rByteLen} bytes. For Social Safe mode, secrets must be 220 bytes or fewer (~200 ASCII chars) for resilient survival through social media lossy compression. For massive text or documents, switch to "Ultra-HD Lossless Mode" and send as an uncompressed file or document attachment (📎 Document).`, 'warning');
  return;
  }
- if (dMsg && dMsg.length > 200) {
- showToast(`Your decoy message is ${dMsg.length} characters. Please shorten it to 200 characters or switch to Ultra-HD Lossless Mode.`, 'warning');
+ if (dMsg && getUtf8ByteLength(dMsg) > 220) {
+ showToast(`Your decoy message is ${getUtf8ByteLength(dMsg)} bytes. Please shorten it to 220 bytes or switch to Ultra-HD Lossless Mode.`, 'warning');
  return;
  }
  }
@@ -1118,27 +1485,44 @@
 
  try {
  const cvs = document.getElementById('hidden-canvas');
- cvs.width = targetImage.naturalWidth || targetImage.width;
- cvs.height = targetImage.naturalHeight || targetImage.height;
+ let w = targetImage.naturalWidth || targetImage.width;
+ let h = targetImage.naturalHeight || targetImage.height;
+ if (currentStegoMode === 'whatsapp' && Math.min(w, h) < 720) {
+ const scale = Math.min(720 / Math.min(w, h), 1440 / Math.max(w, h));
+ if (scale > 1) {
+ w = Math.round(w * scale);
+ h = Math.round(h * scale);
+ }
+ }
+ cvs.width = w;
+ cvs.height = h;
  const ctx = cvs.getContext('2d');
  ctx.clearRect(0, 0, cvs.width, cvs.height);
- ctx.drawImage(targetImage, 0, 0);
+ if (currentStegoMode === 'whatsapp') {
+ // Ensure transparent PNG carriers have solid backing before JPEG re-encoding on social apps
+ ctx.fillStyle = '#ffffff';
+ ctx.fillRect(0, 0, cvs.width, cvs.height);
+ }
+ ctx.drawImage(targetImage, 0, 0, cvs.width, cvs.height);
  const imgData = ctx.getImageData(0, 0, cvs.width, cvs.height);
  const origBytes = new Uint8ClampedArray(imgData.data);
 
+ if (currentStegoMode === 'whatsapp') {
+ // 1. Embed WA_V3 Haar 2x2 Quadrant Lattice + Soft-Decision + Interleaved Reed-Solomon ECC
+ const rBytes = aesEncryptCompact('R:' + rMsg, rPwd);
+ const dBytes = (dMsg && dPwd) ? aesEncryptCompact('D:' + dMsg, dPwd) : null;
+ embedWa3Grid(imgData.data, cvs.width, cvs.height, rBytes, dBytes);
+ // 2. Also embed spatial LSB as dual-layer fallback for uncompressed transfers
+ try {
  const rCipher = aesEncrypt('R:' + rMsg, rPwd);
  const dCipher = (dMsg && dPwd) ? aesEncrypt('D:' + dMsg, dPwd) : null;
-
- if (currentStegoMode === 'whatsapp') {
- // 1. Embed adaptive dispersed texture-aware Social Safe macro-grid
- embedWhatsAppGrid(imgData.data, cvs.width, cvs.height, rCipher, dCipher);
- // 2. Also embed spatial LSB as dual-layer fallback
- try {
  embedSlot(imgData, rCipher, 0);
  if (dCipher) embedSlot(imgData, dCipher, 1);
  } catch(e) { /* non-fatal */ }
  } else {
  // Ultra-HD Lossless Mode: Spatial LSB
+ const rCipher = aesEncrypt('R:' + rMsg, rPwd);
+ const dCipher = (dMsg && dPwd) ? aesEncrypt('D:' + dMsg, dPwd) : null;
  embedSlot(imgData, rCipher, 0);
  if (dCipher) embedSlot(imgData, dCipher, 1);
  }
@@ -1246,7 +1630,30 @@
 
  let extractedPayload = null;
 
- // 1. Primary Probe: Social Safe Macro-Grid (Survives social media compression & resizing)
+ // 1. Primary Probe: WA_V3 Haar Quadrant Lattice + Interleaved Reed-Solomon ECC
+ const wa3_0 = extractWa3Grid(imgData.data, cvs.width, cvs.height, 0);
+ if (wa3_0) {
+ const dec3_0 = aesDecryptBytes(wa3_0, pwd);
+ if (dec3_0 && dec3_0.startsWith('R:')) {
+ extractedPayload = { type: 'real_wa', text: dec3_0.substring(2) };
+ } else if (dec3_0 && dec3_0.startsWith('D:')) {
+ extractedPayload = { type: 'decoy_wa', text: dec3_0.substring(2) };
+ }
+ }
+ if (!extractedPayload) {
+ const wa3_1 = extractWa3Grid(imgData.data, cvs.width, cvs.height, 1);
+ if (wa3_1) {
+ const dec3_1 = aesDecryptBytes(wa3_1, pwd);
+ if (dec3_1 && dec3_1.startsWith('D:')) {
+ extractedPayload = { type: 'decoy_wa', text: dec3_1.substring(2) };
+ } else if (dec3_1 && dec3_1.startsWith('R:')) {
+ extractedPayload = { type: 'real_wa', text: dec3_1.substring(2) };
+ }
+ }
+ }
+
+ // 1b. Backward-Compatible Probe: Legacy Social Safe Macro-Grid
+ if (!extractedPayload) {
  const wa0 = extractWhatsAppGrid(imgData.data, cvs.width, cvs.height, 0);
  if (wa0) {
  const dec0 = aesDecrypt(wa0, pwd);
@@ -1254,6 +1661,7 @@
  extractedPayload = { type: 'real_wa', text: dec0.startsWith('R:') ? dec0.substring(2) : dec0.substring(10) };
  } else if (dec0 && (dec0.startsWith('D:') || dec0.startsWith('PXC_DECOY::'))) {
  extractedPayload = { type: 'decoy_wa', text: dec0.startsWith('D:') ? dec0.substring(2) : dec0.substring(11) };
+ }
  }
  }
 
