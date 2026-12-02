@@ -929,15 +929,27 @@ app.post('/api/admin/users', requireAdminSession, async (req, res) => {
   }
 });
 
+async function getLoginRequiredToolIds() {
+  try {
+    const cfg = await telemetryStore.getConfig();
+    if (!cfg || !cfg.toolPolicies) return [];
+    const entries = cfg.toolPolicies instanceof Map ? Array.from(cfg.toolPolicies.entries()) : Object.entries(cfg.toolPolicies);
+    return entries.filter(([, pol]) => pol && pol.accessMode === 'login_required').map(([tid]) => tid);
+  } catch (e) {
+    return [];
+  }
+}
+
 // Check if user is logged in (Frontend calls this to update UI)
-app.get(['/api/auth/status', '/auth/status'], (req, res) => {
+app.get(['/api/auth/status', '/auth/status'], async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
+  const loginRequiredTools = await getLoginRequiredToolIds();
   if (req.isAuthenticated()) {
-    res.json({ authenticated: true, user: req.user, requireLoginForTools: !!appSettings.requireLoginForTools });
+    res.json({ authenticated: true, user: req.user, requireLoginForTools: !!appSettings.requireLoginForTools, loginRequiredTools });
   } else {
-    res.json({ authenticated: false, requireLoginForTools: !!appSettings.requireLoginForTools });
+    res.json({ authenticated: false, requireLoginForTools: !!appSettings.requireLoginForTools, loginRequiredTools });
   }
 });
 
@@ -946,16 +958,18 @@ app.get('/api/site-config/public', async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
+  const loginRequiredTools = await getLoginRequiredToolIds();
   try {
     const cfg = await telemetryStore.getConfig();
     const broadcast = cfg.siteBroadcast || {};
     const notExpired = !broadcast.expiresAt || new Date(broadcast.expiresAt).getTime() > Date.now();
     res.json({
       broadcast: broadcast.enabled && broadcast.message && notExpired ? broadcast : null,
-      requireLoginForTools: !!appSettings.requireLoginForTools
+      requireLoginForTools: !!appSettings.requireLoginForTools,
+      loginRequiredTools
     });
   } catch (e) {
-    res.json({ broadcast: null, requireLoginForTools: !!appSettings.requireLoginForTools });
+    res.json({ broadcast: null, requireLoginForTools: !!appSettings.requireLoginForTools, loginRequiredTools });
   }
 });
 

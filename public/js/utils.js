@@ -474,9 +474,23 @@ function isToolRoutePath() {
   return false;
 }
 
+function getCurrentToolIdFromPath() {
+  const p = (window.location.pathname || '').replace(/\/+/g, '/').toLowerCase();
+  for (const file of Object.keys(TOOL_NAME_MAP)) {
+    const id = file.replace('.html', '');
+    if (p.endsWith('/' + file) || p.endsWith('/' + id)) {
+      return id;
+    }
+  }
+  return '';
+}
+
 function enforceClientToolLoginWall(data) {
-  if (!data || !data.requireLoginForTools || data.authenticated) return false;
+  if (!data || data.authenticated) return false;
   if (!isToolRoutePath()) return false;
+  const curToolId = getCurrentToolIdFromPath();
+  const perToolRequired = Array.isArray(data.loginRequiredTools) && curToolId && data.loginRequiredTools.includes(curToolId);
+  if (!data.requireLoginForTools && !perToolRequired) return false;
   const returnTo = window.location.pathname + window.location.search;
   window.location.replace('/login.html?returnTo=' + encodeURIComponent(returnTo));
   return true;
@@ -1598,9 +1612,13 @@ window.PixelCraftTelemetry = (function() {
     fetch('/api/site-config/public', { credentials: 'same-origin', cache: 'no-store' })
       .then(function(r) { return r.ok ? r.json() : null; })
       .then(function(cfg) {
-        if (cfg && cfg.requireLoginForTools && window.__pcIsAuthenticated === false) {
-          enforceClientToolLoginWall({ requireLoginForTools: true, authenticated: false });
-          return;
+        if (cfg && window.__pcIsAuthenticated === false) {
+          var curTid = getCurrentToolIdFromPath();
+          var perToolReq = Array.isArray(cfg.loginRequiredTools) && curTid && cfg.loginRequiredTools.includes(curTid);
+          if (cfg.requireLoginForTools || perToolReq) {
+            enforceClientToolLoginWall({ requireLoginForTools: cfg.requireLoginForTools, loginRequiredTools: cfg.loginRequiredTools, authenticated: false });
+            return;
+          }
         }
         if (!cfg || !cfg.broadcast || !cfg.broadcast.message) return;
         var b = cfg.broadcast;

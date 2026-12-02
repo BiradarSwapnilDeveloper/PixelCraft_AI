@@ -1,5 +1,280 @@
 [
   {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:10:12.789Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:09:56.635Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:09:39.207Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:09:23.527Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:17.785Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:14.571Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:11.668Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:10.210Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:09.818Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:09.187Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:08.089Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:07.542Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:06.372Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:05.684Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:05.195Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:06:04.782Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:39.396Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:18.123Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:17.667Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:15.794Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:15.196Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:14.505Z"
+  },
+  {
+    "action": "UPDATE_CONFIG",
+    "targetType": "config",
+    "targetId": "global",
+    "summary": "Updated Control Room policy / broadcast / security configuration",
+    "details": {
+      "keys": [
+        "toolPolicies"
+      ]
+    },
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:13.967Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:11.148Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:10.533Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:09.177Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T10:02:08.197Z"
+  },
+  {
     "action": "TOGGLE_GLOBAL_LOGIN_WALL",
     "targetType": "settings",
     "targetId": "requireLoginForTools",
