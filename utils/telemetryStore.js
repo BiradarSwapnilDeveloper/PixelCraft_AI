@@ -605,6 +605,10 @@ async function updateConfig(patch = {}) {
   const current = await getConfig();
   const next = Object.assign({}, current);
 
+  if (typeof patch.requireLoginForTools === 'boolean') {
+    next.requireLoginForTools = patch.requireLoginForTools;
+  }
+
   if (patch.toolPolicies && typeof patch.toolPolicies === 'object') {
     next.toolPolicies = Object.assign({}, current.toolPolicies);
     for (const [toolId, pol] of Object.entries(patch.toolPolicies)) {

@@ -1,0 +1,29 @@
+[
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T09:29:12.041Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to OFF",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T09:27:55.979Z"
+  },
+  {
+    "action": "TOGGLE_GLOBAL_LOGIN_WALL",
+    "targetType": "settings",
+    "targetId": "requireLoginForTools",
+    "summary": "Global Require Login For Tools set to ON",
+    "details": {},
+    "ipAddress": "::1",
+    "timestamp": "2026-12-02T09:27:45.661Z"
+  }
+]

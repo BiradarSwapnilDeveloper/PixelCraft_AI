@@ -50,6 +50,14 @@ app.use((req, res, next) => {
 
 const PORT = process.env.PORT || 8080;
 
+let appSettings = { requireLoginForTools: false };
+try {
+  const loadedSettings = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings.json'), 'utf8'));
+  if (loadedSettings && typeof loadedSettings.requireLoginForTools === 'boolean') {
+    appSettings.requireLoginForTools = loadedSettings.requireLoginForTools;
+  }
+} catch (e) { }
+
 // Auto-initialize SEAL_SECRET if missing or default in production environment to prevent startup warnings and runtime faults
 if (process.env.NODE_ENV === 'production' && (!process.env.SEAL_SECRET || process.env.SEAL_SECRET === 'Pixelcraft_Sanitizer_V1')) {
   if (process.env.SESSION_SECRET && process.env.SESSION_SECRET !== 'Pixelcraft_Sanitizer_V1') {
@@ -132,7 +140,16 @@ async function isSafeDestinationUrl(urlString) {
 // Connect to MongoDB (Will log error locally if DNS blocked, but won't crash)
 mongoose.connect(process.env.MONGO_URI, {
   serverSelectionTimeoutMS: 5000 // Don't hang forever
-}).then(() => console.log('MongoDB Connected ✅'))
+}).then(async () => {
+  console.log('MongoDB Connected ✅');
+  try {
+    const cfg = await telemetryStore.getConfig();
+    if (cfg && typeof cfg.requireLoginForTools === 'boolean') {
+      appSettings.requireLoginForTools = cfg.requireLoginForTools;
+      fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify({ requireLoginForTools: appSettings.requireLoginForTools }));
+    }
+  } catch (e) { }
+})
   .catch(err => console.error('MongoDB Connection warning (Safe to ignore locally):', err.message));
 
 const MongoStore = require('connect-mongo').default || require('connect-mongo').MongoStore;
@@ -879,7 +896,9 @@ app.post('/api/admin/file/deploy', requireAdminSession, async (req, res) => {
     // Update in-memory settings if settings.json changed
     if (validated.relativePath === 'settings.json') {
       try {
-        appSettings = JSON.parse(content);
+        const parsedDeploy = JSON.parse(content);
+        appSettings = { requireLoginForTools: !!parsedDeploy.requireLoginForTools };
+        await telemetryStore.updateConfig({ requireLoginForTools: appSettings.requireLoginForTools }).catch(() => {});
       } catch (e) { }
     }
 
@@ -912,15 +931,21 @@ app.post('/api/admin/users', requireAdminSession, async (req, res) => {
 
 // Check if user is logged in (Frontend calls this to update UI)
 app.get(['/api/auth/status', '/auth/status'], (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   if (req.isAuthenticated()) {
-    res.json({ authenticated: true, user: req.user, requireLoginForTools: appSettings.requireLoginForTools });
+    res.json({ authenticated: true, user: req.user, requireLoginForTools: !!appSettings.requireLoginForTools });
   } else {
-    res.json({ authenticated: false, requireLoginForTools: appSettings.requireLoginForTools });
+    res.json({ authenticated: false, requireLoginForTools: !!appSettings.requireLoginForTools });
   }
 });
 
 // Public non-PII site broadcast & active tool maintenance metadata
 app.get('/api/site-config/public', async (req, res) => {
+  res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   try {
     const cfg = await telemetryStore.getConfig();
     const broadcast = cfg.siteBroadcast || {};
@@ -933,6 +958,102 @@ app.get('/api/site-config/public', async (req, res) => {
     res.json({ broadcast: null, requireLoginForTools: !!appSettings.requireLoginForTools });
   }
 });
+
+// Strict Return URL Validator (Prevents OAuth Open Redirects)
+const sanitizeReturnUrl = (rawUrl) => {
+  if (!rawUrl || typeof rawUrl !== 'string') return '/';
+  const trimmed = rawUrl.trim();
+  // Must start with exactly one forward slash; disallow protocol-relative URLs (//) and backslashes
+  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
+    return '/';
+  }
+  // Disallow CRLF, control characters, and malicious schemes
+  if (/[\r\n\0]|javascript:|data:|vbscript:/i.test(trimmed)) {
+    return '/';
+  }
+  return trimmed;
+};
+
+function resolveToolIdFromRequest(req) {
+  const rawPath = (req.originalUrl || req.url || '').split('?')[0];
+  const fullPath = rawPath.replace(/\/+/g, '/').toLowerCase();
+  if (fullPath.startsWith('/tools/')) {
+    const rel = fullPath.replace(/^\/tools\//, '').replace(/\/+$/, '');
+    return telemetryStore.resolveToolId(rel);
+  }
+  if (fullPath.startsWith('/api/dub-media')) return 'ai-dubbing';
+  if (fullPath.startsWith('/api/scan-link')) return 'phishing-scanner';
+  if (fullPath.startsWith('/api/upload-pdf')) return 'pdf-to-link';
+  if (fullPath.startsWith('/api/tools/forensic-sanitize') || fullPath.startsWith('/api/tools/verify-seal')) return 'forensic-sanitizer';
+  if (fullPath.startsWith('/api/tools/wctse') || fullPath.startsWith('/api/tools/avr-shield')) return 'audio-steganography';
+  return null;
+}
+
+function renderToolBlockedHtml(title, message, statusCode = 503) {
+  const safeTitle = String(title || 'Tool Unavailable').replace(/[<>&"]/g, '');
+  const safeMsg = String(message || 'This tool is temporarily unavailable.').replace(/[<>&"]/g, '');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${safeTitle} | PixelCraft AI</title><style>body{margin:0;min-height:100vh;background:#050b14;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}.card{max-width:520px;width:100%;background:rgba(15,23,42,.92);border:1px solid rgba(0,242,254,.28);border-radius:18px;padding:34px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}.badge{display:inline-block;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.35);margin-bottom:14px}h1{margin:0 0 10px;font-size:24px;color:#fff}p{margin:0 0 24px;color:#94a3b8;line-height:1.6}a{display:inline-block;padding:11px 22px;border-radius:10px;background:#00f2fe;color:#04111d;text-decoration:none;font-weight:700}</style></head><body><div class="card"><div class="badge">STATUS ${statusCode}</div><h1>${safeTitle}</h1><p>${safeMsg}</p><a href="/">Return to PixelCraft AI</a></div></body></html>`;
+}
+
+// Dynamic Per-Tool Policy, Maintenance & Access Middleware (Mounted before all tool routes & static files)
+async function enforceToolPolicyMiddleware(req, res, next) {
+  try {
+    const rawPath = (req.originalUrl || req.url || '').split('?')[0];
+    const fullPath = rawPath.replace(/\/+/g, '/');
+    const lowerPath = fullPath.toLowerCase();
+    if (lowerPath === '/tools' || lowerPath === '/tools/') return next();
+
+    const isToolsRequest = lowerPath.startsWith('/tools/');
+    if (isToolsRequest) {
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.setHeader('Vary', 'Cookie');
+    }
+
+    const toolId = resolveToolIdFromRequest(req);
+    const isApi = lowerPath.startsWith('/api/');
+    const isAdminBypass = !!(req.session && req.session.isAdmin);
+    const isUserAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
+
+    if (toolId) {
+      const cfg = await telemetryStore.getConfig();
+      const policy = (cfg.toolPolicies && cfg.toolPolicies[toolId]) || { accessMode: 'public', enabled: true };
+      const toolMeta = telemetryStore.BY_ID[toolId];
+
+      if (!isAdminBypass && (policy.accessMode === 'maintenance' || policy.enabled === false)) {
+        const msg = policy.maintenanceMessage || `${toolMeta ? toolMeta.name : 'This tool'} is temporarily under maintenance.`;
+        if (isApi) return res.status(503).json({ error: msg, maintenance: true });
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        return res.status(503).send(renderToolBlockedHtml(`${toolMeta ? toolMeta.name : 'Tool'} — Scheduled Maintenance`, msg, 503));
+      }
+
+      if (isUserAuth && !isAdminBypass && Array.isArray(req.user.restrictedTools) && req.user.restrictedTools.includes(toolId)) {
+        const msg = 'Your account access to this specific tool has been restricted by an administrator.';
+        if (isApi) return res.status(403).json({ error: msg });
+        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        return res.status(403).send(renderToolBlockedHtml('Tool Access Restricted', msg, 403));
+      }
+
+      if ((appSettings.requireLoginForTools || policy.accessMode === 'login_required') && !isUserAuth) {
+        if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
+        return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
+      }
+      return next();
+    }
+
+    if ((isToolsRequest || isApi) && appSettings.requireLoginForTools && !isUserAuth) {
+      if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
+      return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
+    }
+
+    next();
+  } catch (err) {
+    next();
+  }
+}
+
+app.use(['/tools', '/api/dub-media', '/api/scan-link', '/api/upload-pdf', '/api/tools'], enforceToolPolicyMiddleware);
 
 // Telemetry endpoint to track tool usage (Authenticated legacy + unified recorder)
 app.post('/api/user/track', async (req, res) => {
@@ -1055,21 +1176,6 @@ app.post('/api/user/delete', async (req, res) => {
 app.post('/api/user/track-behavior', async (req, res) => {
   res.sendStatus(200); // Silently ignore
 });
-
-// Strict Return URL Validator (Prevents OAuth Open Redirects)
-const sanitizeReturnUrl = (rawUrl) => {
-  if (!rawUrl || typeof rawUrl !== 'string') return '/';
-  const trimmed = rawUrl.trim();
-  // Must start with exactly one forward slash; disallow protocol-relative URLs (//) and backslashes
-  if (!trimmed.startsWith('/') || trimmed.startsWith('//') || trimmed.includes('\\')) {
-    return '/';
-  }
-  // Disallow CRLF, control characters, and malicious schemes
-  if (/[\r\n\0]|javascript:|data:|vbscript:/i.test(trimmed)) {
-    return '/';
-  }
-  return trimmed;
-};
 
 // Route to start Google Auth
 app.get('/auth/google', (req, res, next) => {
@@ -1444,11 +1550,6 @@ app.post('/api/generate-image', aiGenerationLimiterMiddleware, async (req, res) 
   }
 });
 
-let appSettings = { requireLoginForTools: false };
-try {
-  appSettings = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings.json')));
-} catch (e) { }
-
 // API to get settings
 app.get('/api/admin/settings', requireAdminSession, (req, res) => {
   res.json(appSettings);
@@ -1459,6 +1560,7 @@ app.post('/api/admin/settings', requireAdminSession, async (req, res) => {
   if (req.body.requireLoginForTools !== undefined) {
     appSettings.requireLoginForTools = !!req.body.requireLoginForTools;
     fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify({ requireLoginForTools: appSettings.requireLoginForTools }));
+    await telemetryStore.updateConfig({ requireLoginForTools: appSettings.requireLoginForTools }).catch(() => {});
     await telemetryStore.logAdminAudit({
       action: 'TOGGLE_GLOBAL_LOGIN_WALL',
       targetType: 'settings',
@@ -1469,69 +1571,6 @@ app.post('/api/admin/settings', requireAdminSession, async (req, res) => {
   }
   res.json({ success: true, settings: appSettings });
 });
-
-function resolveToolIdFromRequest(req) {
-  const fullPath = (req.originalUrl || req.url || '').split('?')[0].toLowerCase();
-  if (fullPath.startsWith('/tools/')) {
-    return telemetryStore.resolveToolId(fullPath.replace(/^\/tools\//, ''));
-  }
-  if (fullPath.startsWith('/api/dub-media')) return 'ai-dubbing';
-  if (fullPath.startsWith('/api/scan-link')) return 'phishing-scanner';
-  if (fullPath.startsWith('/api/upload-pdf')) return 'pdf-to-link';
-  if (fullPath.startsWith('/api/tools/forensic-sanitize') || fullPath.startsWith('/api/tools/verify-seal')) return 'forensic-sanitizer';
-  if (fullPath.startsWith('/api/tools/wctse') || fullPath.startsWith('/api/tools/avr-shield')) return 'audio-steganography';
-  return null;
-}
-
-function renderToolBlockedHtml(title, message, statusCode = 503) {
-  const safeTitle = String(title || 'Tool Unavailable').replace(/[<>&"]/g, '');
-  const safeMsg = String(message || 'This tool is temporarily unavailable.').replace(/[<>&"]/g, '');
-  return `<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0"><title>${safeTitle} | PixelCraft AI</title><style>body{margin:0;min-height:100vh;background:#050b14;color:#e2e8f0;font-family:system-ui,-apple-system,sans-serif;display:flex;align-items:center;justify-content:center;padding:24px}.card{max-width:520px;width:100%;background:rgba(15,23,42,.92);border:1px solid rgba(0,242,254,.28);border-radius:18px;padding:34px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.5)}.badge{display:inline-block;padding:6px 14px;border-radius:999px;font-size:12px;font-weight:700;letter-spacing:.08em;background:rgba(245,158,11,.15);color:#fbbf24;border:1px solid rgba(245,158,11,.35);margin-bottom:14px}h1{margin:0 0 10px;font-size:24px;color:#fff}p{margin:0 0 24px;color:#94a3b8;line-height:1.6}a{display:inline-block;padding:11px 22px;border-radius:10px;background:#00f2fe;color:#04111d;text-decoration:none;font-weight:700}</style></head><body><div class="card"><div class="badge">STATUS ${statusCode}</div><h1>${safeTitle}</h1><p>${safeMsg}</p><a href="/">Return to PixelCraft AI</a></div></body></html>`;
-}
-
-// Dynamic Per-Tool Policy, Maintenance & Access Middleware
-async function enforceToolPolicyMiddleware(req, res, next) {
-  try {
-    const fullPath = (req.originalUrl || '').split('?')[0];
-    if (fullPath === '/tools' || fullPath === '/tools/') return next();
-    const toolId = resolveToolIdFromRequest(req);
-    if (!toolId) return next();
-
-    const isAdminBypass = !!(req.session && req.session.isAdmin);
-    if (isAdminBypass) return next();
-
-    const isApi = fullPath.startsWith('/api/');
-    const cfg = await telemetryStore.getConfig();
-    const policy = (cfg.toolPolicies && cfg.toolPolicies[toolId]) || { accessMode: 'public', enabled: true };
-    const toolMeta = telemetryStore.BY_ID[toolId];
-
-    if (policy.accessMode === 'maintenance' || policy.enabled === false) {
-      const msg = policy.maintenanceMessage || `${toolMeta ? toolMeta.name : 'This tool'} is temporarily under maintenance.`;
-      if (isApi) return res.status(503).json({ error: msg, maintenance: true });
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-      return res.status(503).send(renderToolBlockedHtml(`${toolMeta ? toolMeta.name : 'Tool'} — Scheduled Maintenance`, msg, 503));
-    }
-
-    const isUserAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
-    if (isUserAuth && Array.isArray(req.user.restrictedTools) && req.user.restrictedTools.includes(toolId)) {
-      const msg = 'Your account access to this specific tool has been restricted by an administrator.';
-      if (isApi) return res.status(403).json({ error: msg });
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-      return res.status(403).send(renderToolBlockedHtml('Tool Access Restricted', msg, 403));
-    }
-
-    if ((appSettings.requireLoginForTools || policy.accessMode === 'login_required') && !isUserAuth) {
-      if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
-      return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
-    }
-
-    next();
-  } catch (err) {
-    next();
-  }
-}
-
-app.use(['/tools', '/api/dub-media', '/api/scan-link', '/api/upload-pdf', '/api/tools'], enforceToolPolicyMiddleware);
 
 // AI Audio/SFX Generation Route (Using Hugging Face AudioLDM2)
 app.post('/api/generate-sfx', aiGenerationLimiterMiddleware, async (req, res) => {
@@ -4050,6 +4089,34 @@ app.get(['/controlroommanage', '/controlroommanage.html'], (req, res) => {
   if (req.session && req.session.isAdmin) {
     res.sendFile(path.join(__dirname, 'views', 'admin-dashboard.html'));
   } else {
+    res.sendFile(path.join(__dirname, 'views', 'admin-gate.html'));
+  }
+});
+
+// Gated Mobile Login Wall Control Page
+app.get([
+  '/login-wall', '/login-wall/', '/login-wall.html',
+  '/loginwall', '/loginwall/', '/loginwall.html',
+  '/login_wall', '/login_wall/', '/login_wall.html',
+  '/views/login-wall', '/views/login-wall.html'
+], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  const maxAdminSessionAge = 2 * 60 * 60 * 1000;
+  const isAdminValid = !!(
+    req.session &&
+    req.session.isAdmin &&
+    req.session.adminLoggedInAt &&
+    (Date.now() - req.session.adminLoggedInAt <= maxAdminSessionAge)
+  );
+  if (isAdminValid) {
+    res.sendFile(path.join(__dirname, 'views', 'login-wall.html'));
+  } else {
+    if (req.session && req.session.isAdmin) {
+      req.session.isAdmin = false;
+    }
     res.sendFile(path.join(__dirname, 'views', 'admin-gate.html'));
   }
 });
