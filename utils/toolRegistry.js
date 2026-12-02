@@ -153,6 +153,25 @@
       opsPanel: 'ai_dubbing_ops'
     },
     {
+      toolId: 'ai-captions',
+      name: 'AI Captions & Transcript Studio',
+      shortName: 'AI Captions',
+      file: 'ai-captions.html',
+      icon: '📝',
+      category: 'AI Media',
+      executionMode: 'hybrid',
+      executionLabel: 'Gemini Files API + FFmpeg / Browser Canvas',
+      apiEndpoints: ['/api/tools/transcribe-media', '/api/tools/burn-subtitles', '/api/tools/captions-capabilities'],
+      gscPagePath: '/tools/ai-captions.html',
+      aliases: ['AI Captions & Transcript Studio', 'AI Captions', 'ai-captions', 'ai-captions.html', 'captions', 'transcript'],
+      subFeatureGroups: {
+        modes: ['smart_standard', 'smart_short', 'verbatim_standard', 'verbatim_short'],
+        languages: ['Original', 'English', 'Hindi', 'Urdu', 'Roman Urdu', 'Spanish', 'French', 'German', 'Arabic'],
+        exportFormats: ['srt', 'vtt', 'txt', 'json', 'mp4', 'webm']
+      },
+      opsPanel: 'feature_breakdown'
+    },
+    {
       toolId: 'pdf-to-link',
       name: 'PDF to Link Converter',
       shortName: 'PDF to Link',

@@ -2656,6 +2656,27 @@
  </div>
  </a>
 
+ <!-- TOOL 5B: AI Captions & Transcript Studio -->
+ <a href="tools/ai-captions.html" data-tool-cta="true" data-dest-tool="ai-captions.html" data-cta-location="homepage_grid" data-content-type="homepage" class="tool-card" data-cat="ai" data-tags="ai captions subtitles transcript srt vtt audio video 100mb speaker diarization translate burn subtitles hindi urdu hinglish">
+ <div class="tool-card-header">
+ <div class="tool-icon-box icon-box-blue">
+ <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+ <rect x="2" y="4" width="20" height="16" rx="3"></rect>
+ <path d="M7 12h4"></path>
+ <path d="M15 12h2"></path>
+ <path d="M7 16h10"></path>
+ </svg>
+ </div>
+ <span class="tool-badge-pill badge-primary">New • 100MB</span>
+ </div>
+ <div class="tool-category-label">AI Speech &amp; Subtitles</div>
+ <h3>AI Captions &amp; Transcript Studio</h3>
+ <p>Upload audio or video up to 100MB to generate full transcripts, timestamped .SRT/.VTT captions, speaker labels, translations, and burned-in subtitle videos.</p>
+ <div class="tool-card-footer">
+ <span class="tool-launch-text">Launch Studio &rarr;</span>
+ </div>
+ </a>
+
  <!-- TOOL 6: PDF to Link Converter -->
  <a href="tools/pdf-to-link.html" data-tool-cta="true" data-dest-tool="pdf-to-link.html" data-cta-location="homepage_grid" data-content-type="homepage" class="tool-card" data-cat="convert" data-tags="pdf link converter share qr document ephemeral cloud hosting">
  <div class="tool-card-header">
@@ -3677,6 +3698,21 @@
  ]
  },
  {
+ id: 'ai-captions',
+ name: 'AI Captions & Transcript Studio',
+ href: 'tools/ai-captions.html',
+ category: 'ai',
+ categoryLabel: 'AI Speech & Subtitles',
+ iconBoxClass: 'icon-box-blue',
+ iconSvg: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="3"></rect><path d="M7 12h4"></path><path d="M15 12h2"></path><path d="M7 16h10"></path></svg>',
+ description: 'Upload audio or video up to 100MB to generate full transcripts, SRT/VTT captions, speaker labels, translations, and burned-in subtitle videos.',
+ keywords: [
+ 'ai captions', 'video captions', 'audio transcript', 'video to text', 'audio to text', 'srt generator',
+ 'vtt generator', 'subtitle generator', 'burn subtitles', 'hardcoded captions', 'speaker diarization',
+ 'hindi captions', 'urdu captions', 'hinglish captions', 'translate subtitles', '100mb video transcript'
+ ]
+ },
+ {
  id: 'pdf-to-link',
  name: 'PDF to Link Converter',
  href: 'tools/pdf-to-link.html',
@@ -3950,12 +3986,18 @@
  };
 
  if (q.includes('video') || q.includes('movie') || q.includes('clip') || q.includes('media')) {
+ addTool('ai-captions');
  addTool('audio-steganography');
  addTool('ai-dubbing');
  }
  if (q.includes('audio') || q.includes('sound') || q.includes('voice') || q.includes('music') || q.includes('mp3') || q.includes('speech')) {
+ addTool('ai-captions');
  addTool('ai-dubbing');
  addTool('audio-steganography');
+ }
+ if (q.includes('caption') || q.includes('subtitle') || q.includes('transcript') || q.includes('srt') || q.includes('vtt')) {
+ addTool('ai-captions');
+ addTool('ai-dubbing');
  }
  if (q.includes('compress') || q.includes('shrink') || q.includes('size') || q.includes('mb') || q.includes('kb')) {
  addTool('image-compressor');

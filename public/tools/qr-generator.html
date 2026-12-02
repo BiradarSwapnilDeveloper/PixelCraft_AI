@@ -408,6 +408,54 @@
       padding: 4px 10px;
       border-radius: 999px;
     }
+    .surprise-me-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      background: linear-gradient(135deg, #ec4899, #8b5cf6 55%, #3b82f6);
+      color: #ffffff;
+      font-size: 0.77rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.38);
+      transition: transform 0.16s ease, filter 0.16s ease;
+      white-space: nowrap;
+    }
+    .surprise-me-btn:hover {
+      transform: translateY(-1px) scale(1.02);
+      filter: brightness(1.08);
+    }
+    .surprise-undo-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.32);
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .surprise-undo-btn:hover { background: rgba(255, 255, 255, 0.14); color: #fff; }
+    .surprise-badge-chip {
+      display: none;
+      margin-top: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(236, 72, 153, 0.16), rgba(99, 102, 241, 0.16));
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      color: #e9d5ff;
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-align: center;
+      max-width: 100%;
+    }
 
     /* Type Selector Bar (Exact Screenshot Inspiration + Scroll Arrows) */
     .type-tabs-wrap {
@@ -627,6 +675,64 @@
       display: grid;
       grid-template-columns: repeat(2, 1fr);
       gap: 8px;
+    }
+
+    /* Start & End Schedule Timer Drawer */
+    .sched-trigger-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(245, 158, 11, 0.14);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s;
+      white-space: nowrap;
+    }
+    .sched-trigger-btn:hover, .sched-trigger-btn.active {
+      background: linear-gradient(135deg, #d97706, #f59e0b);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .sched-trigger-btn.armed {
+      background: rgba(16, 185, 129, 0.22);
+      color: #6ee7b7;
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+    .sched-panel {
+      display: none;
+      margin-top: 10px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(245, 158, 11, 0.38);
+      border-radius: 14px;
+      padding: 12px;
+      animation: fadeSlide 0.2s ease;
+    }
+    .sched-panel.open { display: block; }
+    .sched-summary-bar {
+      display: none;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      font-size: 0.73rem;
+      color: #a7f3d0;
+      line-height: 1.45;
+    }
+    .sched-summary-bar.warn {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.42);
+      color: #fca5a5;
+    }
+    .sched-summary-bar.future {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.42);
+      color: #fde68a;
     }
 
     /* Standard Studio Dark Form Inputs */
@@ -1298,6 +1404,9 @@
         font-size: 0.7rem;
       }
       .studio-status-chip { display: none; }
+      .surprise-me-btn { padding: 4px 10px; font-size: 0.71rem; }
+      .surprise-undo-btn { padding: 4px 8px; font-size: 0.68rem; }
+      .sched-trigger-btn { padding: 3px 8px; font-size: 0.67rem; }
 
       .type-tabs-wrap { margin-bottom: 7px; }
       .type-scroll-arrow { width: 22px; height: 38px; font-size: 0.75rem; }
@@ -1478,7 +1587,9 @@
           <button type="button" class="studio-mode-btn" data-studio-mode="batch" role="tab" aria-selected="false">⚡ Batch ZIP</button>
           <button type="button" class="studio-mode-btn" data-studio-mode="vault" role="tab" aria-selected="false">🔐 AES-256 Secret QR</button>
         </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">
+          <button type="button" class="surprise-me-btn" id="btn-surprise-me" title="Auto-suggest a fresh stylish &amp; scannable QR design (includes new generative styles!)">🎲 Surprise Me</button>
+          <button type="button" class="surprise-undo-btn" id="btn-surprise-undo" style="display:none;" title="Revert to previous style">↩ Undo</button>
           <div class="studio-status-chip" id="studio-matrix-chip">Matrix v2 • ECC H • Local RAM</div>
         </div>
       </div>
@@ -1546,7 +1657,12 @@
             <div class="payload-card" id="regular-payload-card">
               <div class="payload-heading">
                 <h2 id="payload-title">Redirect to an existing web URL</h2>
-                <span class="payload-byte-badge" id="payload-bytes">32 bytes</span>
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="sched-trigger-btn" id="btn-toggle-sched-global" title="Set Start &amp; Expiration Schedule Timer (Works Even on Printouts)">
+                    <span>⏱️</span><span id="sched-btn-label">Timer</span>
+                  </button>
+                  <span class="payload-byte-badge" id="payload-bytes">32 bytes</span>
+                </div>
               </div>
 
               <!-- 1. URL + Inline Campaign UTM Builder -->
@@ -1557,6 +1673,9 @@
                     <button type="button" class="clear-inline-btn" id="btn-clear-url" title="Clear URL">&times;</button>
                     <button type="button" class="utm-trigger-btn" id="btn-toggle-utm" title="Open Campaign UTM Builder">
                       <span>📢</span><span>UTM</span>
+                    </button>
+                    <button type="button" class="utm-trigger-btn" id="btn-toggle-sched" title="Set Start &amp; Expiration Timer">
+                      <span>⏱️</span><span>Timer</span>
                     </button>
                   </div>
                 </div>
@@ -1750,6 +1869,77 @@
               <div class="type-form" data-form="text" style="display:none;">
                 <div class="s-field"><label for="in-text">Plain Text / Coupon / Code</label><textarea id="in-text" class="s-textarea" rows="2" placeholder="Enter any text, coupon code, or message..."></textarea></div>
               </div>
+
+              <!-- Live Schedule Status Strip (Always visible when timer is armed) -->
+              <div class="sched-summary-bar" id="sched-live-summary"></div>
+
+              <!-- Unified Start & End Schedule Timer Gate Panel (Works Even on Printed QR Copies!) -->
+              <div class="sched-panel" id="sched-panel">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap;">
+                  <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.8rem;font-weight:800;color:#fde68a;cursor:pointer;">
+                    <input type="checkbox" id="sched-enable" />
+                    <span>⏱️ Enable Start &amp; End Schedule Gate (Print-Safe Lock)</span>
+                  </label>
+                  <button type="button" id="btn-clear-sched" style="background:none;border:none;color:#f87171;font-size:0.72rem;cursor:pointer;text-decoration:underline;">Clear Timer</button>
+                </div>
+                <p style="font-size:0.71rem;color:#cbd5e1;line-height:1.45;margin-bottom:8px;">
+                  Locks this QR outside your Start &amp; End dates via PixelCraft's server-UTC verified gate (<code>hub.html#</code>). Before the Start timer (e.g., tomorrow) or after the End timer expires—even on a <strong>printed paper QR</strong>—visitors see PixelCraft AI's <strong>&ldquo;QR Code Is Not Scannable Now&rdquo;</strong> Security Dashboard.
+                </p>
+
+                <div class="utm-presets-row">
+                  <button type="button" class="utm-chip" data-sched-preset="1h">⚡ Active 1h</button>
+                  <button type="button" class="utm-chip" data-sched-preset="24h">☀️ Active 24h</button>
+                  <button type="button" class="utm-chip" data-sched-preset="tomorrow" style="border-color:rgba(245,158,11,0.55);color:#fde68a;">📅 Tomorrow Only</button>
+                  <button type="button" class="utm-chip" data-sched-preset="tomorrow_work">🌅 Tomorrow 9AM–6PM</button>
+                  <button type="button" class="utm-chip" data-sched-preset="future48">🗓️ Starts Tomorrow (48h)</button>
+                </div>
+
+                <div class="s-grid-2">
+                  <div class="s-field">
+                    <label for="sched-start">Start Date &amp; Time (Optional — Future Locks Until Ready)</label>
+                    <input type="datetime-local" id="sched-start" class="s-input" />
+                  </div>
+                  <div class="s-field">
+                    <label for="sched-end">End Date &amp; Time (Optional — Expires Printouts Too)</label>
+                    <input type="datetime-local" id="sched-end" class="s-input" />
+                  </div>
+                  <div class="s-field">
+                    <label for="sched-title">Pass / Offer Title</label>
+                    <input type="text" id="sched-title" class="s-input" placeholder="e.g. Tomorrow Flash Offer / VIP Pass" maxlength="64" />
+                  </div>
+                  <div class="s-field">
+                    <label for="sched-msg">Message Shown When Locked / Expired</label>
+                    <input type="text" id="sched-msg" class="s-input" placeholder="e.g. Offer closed! Check PixelCraft AI." maxlength="160" />
+                  </div>
+                </div>
+
+                <div class="s-grid-2" style="margin-top:8px;align-items:end;">
+                  <div class="s-field">
+                    <label for="sched-pass">🔐 Optional AES-256 Passphrase Lock (Extra Secrecy)</label>
+                    <input type="password" id="sched-pass" class="s-input" placeholder="Leave blank for open window, or set 4+ char key" maxlength="64" />
+                  </div>
+                  <div style="display:flex;flex-direction:column;gap:5px;padding-bottom:3px;">
+                    <label style="font-size:0.71rem;color:#86efac;cursor:pointer;display:flex;align-items:center;gap:5px;">
+                      <input type="checkbox" id="sched-strict-utc" checked />
+                      <span>🛡️ Strict Server UTC Check (Block Offline Clock Tampering)</span>
+                    </label>
+                    <label style="font-size:0.71rem;color:#93c5fd;cursor:pointer;display:flex;align-items:center;gap:5px;">
+                      <input type="checkbox" id="sched-auto-open" />
+                      <span>⚡ Auto-Open Safe URL When Active (2s Check)</span>
+                    </label>
+                  </div>
+                </div>
+
+                <div id="sched-upi-note" style="display:none;margin-top:8px;padding:7px 9px;border-radius:8px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);font-size:0.71rem;color:#fca5a5;">
+                  ℹ️ Banking apps (GPay/PhonePe/Paytm) require raw <code>upi://pay</code> links directly inside the QR matrix and cannot open web countdown gates. Switch to URL, Multi-URL, PDF, Social, WhatsApp, Text, Contact, or Wi-Fi to enforce Start/End timers.
+                </div>
+
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:9px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.1);">
+                  <button type="button" class="utm-chip" id="btn-sched-preview-gate" style="border-color:rgba(16,185,129,0.5);color:#6ee7b7;">👁️ Preview Current Gate ↗</button>
+                  <button type="button" class="utm-chip" id="btn-sched-test-future" style="border-color:rgba(245,158,11,0.5);color:#fde68a;">⏳ Preview Tomorrow Lock ↗</button>
+                  <button type="button" class="utm-chip" id="btn-sched-test-expired" style="border-color:rgba(239,68,68,0.5);color:#fca5a5;">⛔ Preview Expired Dashboard ↗</button>
+                </div>
+              </div>
             </div>
 
             <!-- STUDIO CUSTOMIZER (Inline on Desktop, Slide-up Sheet on Mobile) -->
@@ -1770,7 +1960,8 @@
               <!-- TAB A: Categorized Design Presets + Scenic Art, 3D Relief, Paintings & Diagrams -->
               <div class="cust-pane active" data-cust-pane="styles">
                 <div class="cat-pills-row" id="cat-filter-pills">
-                  <button type="button" class="cat-pill active" data-cat="all">All (82)</button>
+                  <button type="button" class="cat-pill active" data-cat="all">All (96)</button>
+                  <button type="button" class="cat-pill" data-cat="exclusive">✨ New (14)</button>
                   <button type="button" class="cat-pill" data-cat="social">🌈 Social</button>
                   <button type="button" class="cat-pill" data-cat="art">🖼️ Art, Relief &amp; Diagrams</button>
                   <button type="button" class="cat-pill" data-cat="fantasy">🌲 Fantasy (32)</button>
@@ -1840,9 +2031,14 @@
                       <option value="square">Classic Square (Max Scan)</option>
                       <option value="rounded" selected>Modern Rounded</option>
                       <option value="dots">Circular Bubbles</option>
-                      <option value="classy">Classy Diamond</option>
+                      <option value="classy">Classy Tapered</option>
                       <option value="classy-rounded">Classy Rounded</option>
                       <option value="extra-rounded">Liquid Extra Rounded</option>
+                      <option value="diamond">💎 Diamond Rhombus</option>
+                      <option value="hexagon">⬡ Honeycomb Hexagon</option>
+                      <option value="star">✨ Starburst Sparkle</option>
+                      <option value="heart">❤️ Heart Cut</option>
+                      <option value="pixel-bevel">🧊 Cyber Chamfer Bevel</option>
                     </select>
                   </div>
                   <div class="s-field">
@@ -2022,9 +2218,12 @@
               </div>
             </div>
 
+            <div class="surprise-badge-chip" id="surprise-badge-chip"></div>
+
             <!-- Instant Category Flips right below preview -->
             <div class="quick-cat-strip" id="quick-cat-strip">
               <button type="button" class="quick-cat-chip active" data-qcat="all">All</button>
+              <button type="button" class="quick-cat-chip" data-qcat="exclusive">✨ New</button>
               <button type="button" class="quick-cat-chip" data-qcat="social">Social</button>
               <button type="button" class="quick-cat-chip" data-qcat="art">Art &amp; Relief</button>
               <button type="button" class="quick-cat-chip" data-qcat="fantasy">Fantasy</button>
@@ -2708,8 +2907,26 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       { id: 'soc-snapchat', cat: 'social', name: 'Snapchat Sunshine', fg1: '#713f12', fg2: '#111827', fgGrad: true, bg1: '#fefce8', bg2: '#fef9c3', bgGrad: true, dots: 'dots', corners: 'dot', scene: null, sculpt: false },
       { id: 'soc-pinterest', cat: 'social', name: 'Pinterest Ruby', fg1: '#881337', fg2: '#dc2626', fgGrad: true, bg1: '#ffffff', bg2: '#fff1f2', bgGrad: true, dots: 'classy-rounded', corners: 'dot', scene: null, sculpt: false },
       { id: 'soc-threads', cat: 'social', name: 'Threads Charcoal', fg1: '#18181b', fg2: '#52525b', fgGrad: true, bg1: '#ffffff', bg2: '#fafafa', bgGrad: true, dots: 'classy-rounded', corners: 'extra-rounded', scene: null, sculpt: false },
-      { id: 'soc-upi', cat: 'social', name: 'UPI Pay Bharat', fg1: '#0f766e', fg2: '#1d4ed8', fgGrad: true, bg1: '#ffffff', bg2: '#f0fdfa', bgGrad: true, dots: 'rounded', corners: 'square', scene: null, sculpt: false }
+      { id: 'soc-upi', cat: 'social', name: 'UPI Pay Bharat', fg1: '#0f766e', fg2: '#1d4ed8', fgGrad: true, bg1: '#ffffff', bg2: '#f0fdfa', bgGrad: true, dots: 'rounded', corners: 'square', scene: null, sculpt: false },
+
+      // NEW STUDIO EXCLUSIVES (14 — Brand-New Generative & Modern Artistic Designs)
+      { id: 'new-cyber-matrix', cat: 'exclusive', name: 'Cyberpunk Matrix Neon', fg1: '#052e16', fg2: '#0f766e', fgGrad: true, bg1: '#ecfdf5', bg2: '#cffafe', bgGrad: true, dots: 'pixel-bevel', corners: 'square', scene: 'cyber-matrix', sculpt: true },
+      { id: 'new-holo-foil', cat: 'exclusive', name: 'Holographic Prism Foil', fg1: '#1e1b4b', fg2: '#86198f', fgGrad: true, bg1: '#fdf4ff', bg2: '#e0f2fe', bgGrad: true, dots: 'diamond', corners: 'extra-rounded', scene: 'holo-foil', sculpt: true },
+      { id: 'new-kyoto-neon', cat: 'exclusive', name: 'Kyoto Neon Dusk', fg1: '#4c0519', fg2: '#312e81', fgGrad: true, bg1: '#ffe4e6', bg2: '#ede9fe', bgGrad: true, dots: 'rounded', corners: 'extra-rounded', scene: 'kyoto-neon', sculpt: true },
+      { id: 'new-royal-mandala', cat: 'exclusive', name: 'Royal Gold Mandala', fg1: '#451a03', fg2: '#7c2d12', fgGrad: true, bg1: '#fffbeb', bg2: '#fef3c7', bgGrad: true, dots: 'star', corners: 'dot', scene: 'royal-mandala', sculpt: true },
+      { id: 'new-liquid-chrome', cat: 'exclusive', name: 'Liquid Chrome Ripple', fg1: '#0f172a', fg2: '#1d4ed8', fgGrad: true, bg1: '#f8fafc', bg2: '#dbeafe', bgGrad: true, dots: 'dots', corners: 'dot', scene: 'liquid-chrome', sculpt: true },
+      { id: 'new-synthwave-sun', cat: 'exclusive', name: 'Retro Synthwave Grid', fg1: '#3b0764', fg2: '#9f1239', fgGrad: true, bg1: '#fdf2f8', bg2: '#fef08a', bgGrad: true, dots: 'pixel-bevel', corners: 'square', scene: 'synthwave-sun', sculpt: true },
+      { id: 'new-marble-vein', cat: 'exclusive', name: 'Emerald Marble Vein', fg1: '#064e3b', fg2: '#1e293b', fgGrad: true, bg1: '#f0fdf4', bg2: '#f8fafc', bgGrad: true, dots: 'hexagon', corners: 'extra-rounded', scene: 'marble-vein', sculpt: true },
+      { id: 'new-paper-cutout', cat: 'exclusive', name: 'Paper Cutout Waves', fg1: '#0c4a6e', fg2: '#0f766e', fgGrad: true, bg1: '#f0f9ff', bg2: '#ccfbf1', bgGrad: true, dots: 'extra-rounded', corners: 'extra-rounded', scene: 'paper-cutout', sculpt: true },
+      { id: 'new-cosmic-stars', cat: 'exclusive', name: 'Constellation Starfield', fg1: '#0f172a', fg2: '#4338ca', fgGrad: true, bg1: '#eef2ff', bg2: '#e0f2fe', bgGrad: true, dots: 'star', corners: 'dot', scene: 'cosmic-stars', sculpt: true },
+      { id: 'new-bauhaus-geo', cat: 'exclusive', name: 'Bauhaus Geometric Pop', fg1: '#18181b', fg2: '#b91c1c', fgGrad: true, bg1: '#fefce8', bg2: '#eff6ff', bgGrad: true, dots: 'square', corners: 'square', scene: 'bauhaus-geo', sculpt: false },
+      { id: 'new-boho-terracotta', cat: 'exclusive', name: 'Terracotta Boho Arch', fg1: '#7c2d12', fg2: '#14532d', fgGrad: true, bg1: '#fff7ed', bg2: '#ecfdf5', bgGrad: true, dots: 'classy-rounded', corners: 'extra-rounded', scene: 'boho-terracotta', sculpt: true },
+      { id: 'new-ice-diamond', cat: 'exclusive', name: 'Frost Diamond Facet', fg1: '#0c4a6e', fg2: '#3730a3', fgGrad: true, bg1: '#f0f9ff', bg2: '#eef2ff', bgGrad: true, dots: 'diamond', corners: 'square', scene: 'ice-diamond', sculpt: true },
+      { id: 'new-velvet-gold', cat: 'exclusive', name: 'Midnight Velvet Gold', fg1: '#1c1917', fg2: '#92400e', fgGrad: true, bg1: '#fffbeb', bg2: '#fef3c7', bgGrad: true, dots: 'hexagon', corners: 'extra-rounded', scene: 'velvet-gold', sculpt: true },
+      { id: 'new-candy-pop', cat: 'exclusive', name: 'Electric Candy Swirl', fg1: '#701a75', fg2: '#be123c', fgGrad: true, bg1: '#fdf4ff', bg2: '#fff1f2', bgGrad: true, dots: 'heart', corners: 'dot', scene: 'candy-pop', sculpt: true }
     ];
+
+    const CUSTOM_DOT_SHAPES = ['diamond', 'hexagon', 'star', 'heart', 'pixel-bevel'];
 
     // =====================================================================
     // 4. STATE MANAGEMENT (CLEAN DEFAULTS: FRAME = NONE, TEXT = NONE!)
@@ -2743,7 +2960,19 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       hasInteracted: false,
       lastRawQrCanvas: null,
       lastSceneKeyUsed: null,
-      lastPayload: 'https://pixelcraftaitools.com/'
+      lastPayload: 'https://pixelcraftaitools.com/',
+      schedEnabled: false,
+      schedStart: '',
+      schedEnd: '',
+      schedTitle: '',
+      schedMsg: '',
+      schedPass: '',
+      schedStrictUtc: true,
+      schedAutoOpen: false,
+      schedEncryptedEnvelope: '',
+      schedPassId: 'PX' + Math.random().toString(36).slice(2, 8).toUpperCase(),
+      surpriseHistory: [],
+      surpriseLabel: ''
     };
 
     const TYPE_TITLES = {
@@ -2780,7 +3009,36 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       return (s || '').replace(/([\\;,:"])/g, '\\$1');
     }
 
-    function computePayload() {
+    function encodeBase64UrlJson(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i += 8192) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
+      }
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeBase64UrlJson(b64u) {
+      try {
+        let b64 = String(b64u).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        return JSON.parse(new TextDecoder().decode(bytes));
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function parseLocalDtInput(val) {
+      if (!val) return null;
+      const ms = Date.parse(val);
+      return Number.isFinite(ms) ? ms : null;
+    }
+
+    function computeRawPayloadBeforeSchedule() {
       if (state.studioMode === 'vault' && state.vaultCiphertext) {
         return state.vaultCiphertext;
       }
@@ -2946,6 +3204,135 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       }
     }
 
+    function collectScheduleItems(rawPayload) {
+      if (state.qrType === 'multi') {
+        const items = [];
+        for (let i = 1; i <= 3; i++) {
+          const lbl = ($(`multi-l${i}`).value || '').trim();
+          let url = ($(`multi-u${i}`).value || '').trim();
+          if (!url) continue;
+          if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(url)) url = 'https://' + url;
+          items.push({ l: lbl || `Link ${items.length + 1}`, u: url });
+        }
+        if (!items.length) items.push({ l: 'Website', u: 'https://pixelcraftaitools.com/' });
+        return { kind: 'url', items };
+      }
+      if (state.qrType === 'wifi') {
+        const ssid = ($('wifi-ssid').value || 'MyNetwork').trim();
+        const sec = $('wifi-sec').value;
+        const pass = sec === 'nopass' ? 'None (Open)' : ($('wifi-pass').value || '');
+        return { kind: 'wifi', items: [{ l: `Wi-Fi Network: ${ssid}`, u: `SSID: ${ssid}\nSecurity: ${sec}\nPassword: ${pass}` }] };
+      }
+      if (['text', 'vcard', 'event', 'phone', 'email', 'sms'].includes(state.qrType)) {
+        const kind = state.qrType === 'sms' ? 'text' : state.qrType;
+        return { kind, items: [{ l: TYPE_TITLES[state.qrType] || 'Scheduled Payload', u: rawPayload }] };
+      }
+      let safeUrl = rawPayload;
+      if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(safeUrl)) safeUrl = 'https://' + safeUrl;
+      const defaultLbl = (state.schedTitle || '').trim() || (TYPE_TITLES[state.qrType] || 'Open Scheduled Link');
+      return { kind: 'url', items: [{ l: defaultLbl, u: safeUrl }] };
+    }
+
+    function buildScheduleEnvelope(overrideStartMs, overrideEndMs) {
+      const sMs = overrideStartMs !== undefined ? overrideStartMs : parseLocalDtInput(state.schedStart);
+      const eMs = overrideEndMs !== undefined ? overrideEndMs : parseLocalDtInput(state.schedEnd);
+      const raw = computeRawPayloadBeforeSchedule();
+      const { kind, items } = collectScheduleItems(raw);
+      return {
+        v: 2,
+        id: state.schedPassId,
+        t: (state.schedTitle || '').trim() || (state.qrType === 'multi' ? ($('multi-title').value || 'My Links Hub').trim() : 'Timed Access QR Pass'),
+        s: sMs,
+        e: eMs,
+        m: (state.schedMsg || '').trim(),
+        strict: state.schedStrictUtc ? 1 : 0,
+        auto: state.schedAutoOpen ? 1 : 0,
+        kind,
+        items
+      };
+    }
+
+    function updateScheduleBannerUi(hasGate) {
+      const upiNote = $('sched-upi-note');
+      if (upiNote) upiNote.style.display = (state.schedEnabled && state.qrType === 'upi') ? 'block' : 'none';
+      const btnGlobal = $('btn-toggle-sched-global');
+      const btnUrl = $('btn-toggle-sched');
+      const lbl = $('sched-btn-label');
+      const bar = $('sched-live-summary');
+      const sMs = parseLocalDtInput(state.schedStart);
+      const eMs = parseLocalDtInput(state.schedEnd);
+      const armed = Boolean(state.schedEnabled && (sMs || eMs) && state.qrType !== 'upi' && state.studioMode !== 'vault');
+
+      if (btnGlobal) btnGlobal.classList.toggle('armed', armed);
+      if (btnUrl) btnUrl.classList.toggle('active', armed || $('sched-panel')?.classList.contains('open'));
+      if (lbl) lbl.textContent = armed ? 'Timer Armed ✓' : 'Timer';
+
+      if (!bar) return;
+      if (!state.schedEnabled || (!sMs && !eMs)) {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'block';
+      if (state.qrType === 'upi') {
+        bar.className = 'sched-summary-bar warn';
+        bar.textContent = '⚠️ UPI Pay uses raw upi:// scheme directly — switch to URL, Multi-URL, PDF, Social, Text, or Contact to enforce Start/End timers.';
+        return;
+      }
+      if (sMs && eMs && eMs <= sMs) {
+        bar.className = 'sched-summary-bar warn';
+        bar.textContent = '⚠️ Invalid Timer: End Date & Time must be AFTER Start Date & Time.';
+        return;
+      }
+      const now = Date.now();
+      const fmt = ms => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      const extraEnc = (state.schedPass && state.schedPass.length >= 4) ? ' • AES-256 Locked' : '';
+      if (sMs && now < sMs) {
+        bar.className = 'sched-summary-bar future';
+        bar.innerHTML = `⏳ <strong>Future Start Lock Active:</strong> QR will NOT unlock until <strong>${fmt(sMs)}</strong>${eMs ? ` &bull; Expires <strong>${fmt(eMs)}</strong>` : ''}${extraEnc}. Works even on printed QR copies.`;
+      } else if (eMs && now > eMs) {
+        bar.className = 'sched-summary-bar warn';
+        bar.innerHTML = `⛔ <strong>End Timer Already Passed (${fmt(eMs)}):</strong> Anyone scanning this QR now will see the Expired &ldquo;QR Is Not Scannable Now&rdquo; Dashboard.`;
+      } else {
+        bar.className = 'sched-summary-bar';
+        bar.innerHTML = `✅ <strong>Timed QR Gate Active:</strong> ${sMs ? `Started ${fmt(sMs)} &bull; ` : ''}${eMs ? `Expires <strong>${fmt(eMs)}</strong>` : 'No end limit'}${extraEnc} &bull; Print-safe via <code>hub.html#</code>.`;
+      }
+    }
+
+    function computePayload() {
+      const raw = computeRawPayloadBeforeSchedule();
+      const sMs = parseLocalDtInput(state.schedStart);
+      const eMs = parseLocalDtInput(state.schedEnd);
+      const useSched = state.studioMode !== 'vault' && state.schedEnabled && (sMs || eMs) && state.qrType !== 'upi' && !(sMs && eMs && eMs <= sMs);
+      updateScheduleBannerUi(useSched);
+      if (!useSched) return raw;
+      if (state.schedPass && state.schedPass.length >= 4 && state.schedEncryptedEnvelope) {
+        return state.schedEncryptedEnvelope;
+      }
+      const env = buildScheduleEnvelope();
+      return `https://pixelcraftaitools.com/hub.html#p=${encodeBase64UrlJson(env)}`;
+    }
+
+    async function computePayloadAsync() {
+      const raw = computeRawPayloadBeforeSchedule();
+      const sMs = parseLocalDtInput(state.schedStart);
+      const eMs = parseLocalDtInput(state.schedEnd);
+      const useSched = state.studioMode !== 'vault' && state.schedEnabled && (sMs || eMs) && state.qrType !== 'upi' && !(sMs && eMs && eMs <= sMs);
+      updateScheduleBannerUi(useSched);
+      if (!useSched) return raw;
+      const env = buildScheduleEnvelope();
+      if (state.schedPass && state.schedPass.length >= 4) {
+        const ct = await encryptVaultPayload(JSON.stringify(env.items), state.schedPass);
+        env.enc = 1;
+        env.ct = ct;
+        env.items = [];
+        const full = `https://pixelcraftaitools.com/hub.html#p=${encodeBase64UrlJson(env)}`;
+        state.schedEncryptedEnvelope = full;
+        return full;
+      }
+      state.schedEncryptedEnvelope = '';
+      return `https://pixelcraftaitools.com/hub.html#p=${encodeBase64UrlJson(env)}`;
+    }
+
     // =====================================================================
     // 6. PROCEDURAL ARTWORK / 3D RELIEF / PAINTING / DIAGRAM / FANTASY PAINTER
     // =====================================================================
@@ -3101,6 +3488,125 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
             }
           }
         }
+      } else if (sceneKey === 'cyber-matrix') {
+        const bgM = ctx.createLinearGradient(0, 0, 0, h);
+        bgM.addColorStop(0, '#ecfdf5'); bgM.addColorStop(1, '#cffafe');
+        ctx.fillStyle = bgM; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = 'rgba(16,185,129,0.22)';
+        ctx.lineWidth = Math.max(1, w * 0.0025);
+        for (let x = 0; x < w; x += w / 18) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+        }
+        for (let i = 0; i < 42; i++) {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(6,182,212,0.28)' : 'rgba(16,185,129,0.34)';
+          const rx = Math.floor(rng() * 18) * (w / 18);
+          const ry = rng() * h * 0.8;
+          ctx.fillRect(rx + 2, ry, w / 24, h * (0.06 + rng() * 0.14));
+        }
+      } else if (sceneKey === 'holo-foil' || sceneKey === 'ice-diamond') {
+        const pal = sceneKey === 'holo-foil'
+          ? ['#fbcfe8', '#ddd6fe', '#bae6fd', '#bbf7d0', '#fef08a']
+          : ['#e0f2fe', '#bae6fd', '#c7d2fe', '#e0e7ff'];
+        for (let i = 0; i < 24; i++) {
+          ctx.fillStyle = pal[i % pal.length] + '88';
+          const cx = rng() * w, cy = rng() * h, rad = w * (0.1 + rng() * 0.18);
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - rad);
+          ctx.lineTo(cx + rad * 0.85, cy + rad * 0.45);
+          ctx.lineTo(cx - rad * 0.85, cy + rad * 0.55);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (sceneKey === 'kyoto-neon' || sceneKey === 'candy-pop') {
+        const pal = sceneKey === 'kyoto-neon'
+          ? ['#f43f5e', '#a855f7', '#fb7185', '#6366f1']
+          : ['#ec4899', '#f97316', '#06b6d4', '#a855f7'];
+        for (let i = 0; i < 22; i++) {
+          const cx = rng() * w, cy = rng() * h, rad = w * (0.07 + rng() * 0.16);
+          const rg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
+          const c = pal[i % pal.length];
+          rg.addColorStop(0, c + '77'); rg.addColorStop(1, c + '00');
+          ctx.fillStyle = rg; ctx.beginPath(); ctx.arc(cx, cy, rad, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (sceneKey === 'royal-mandala' || sceneKey === 'velvet-gold') {
+        ctx.strokeStyle = 'rgba(217,119,6,0.34)';
+        ctx.lineWidth = Math.max(1.5, w * 0.004);
+        for (let r = 1; r <= 5; r++) {
+          ctx.beginPath(); ctx.arc(w / 2, h / 2, w * 0.09 * r, 0, Math.PI * 2); ctx.stroke();
+        }
+        for (let a = 0; a < 16; a++) {
+          const ang = (a / 16) * Math.PI * 2;
+          ctx.beginPath();
+          ctx.ellipse(w / 2 + Math.cos(ang) * w * 0.24, h / 2 + Math.sin(ang) * h * 0.24, w * 0.12, w * 0.04, ang, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      } else if (sceneKey === 'liquid-chrome') {
+        for (let r = 1; r <= 8; r++) {
+          ctx.strokeStyle = r % 2 === 0 ? 'rgba(59,130,246,0.24)' : 'rgba(148,163,184,0.34)';
+          ctx.lineWidth = w * 0.016;
+          ctx.beginPath(); ctx.arc(w * 0.35, h * 0.35, w * 0.085 * r, 0, Math.PI * 2); ctx.stroke();
+        }
+      } else if (sceneKey === 'synthwave-sun') {
+        const sg = ctx.createLinearGradient(0, 0, 0, h);
+        sg.addColorStop(0, '#fdf2f8'); sg.addColorStop(0.55, '#fae8ff'); sg.addColorStop(1, '#fef08a');
+        ctx.fillStyle = sg; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(236,72,153,0.26)';
+        ctx.beginPath(); ctx.arc(w * 0.5, h * 0.38, w * 0.28, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(147,51,234,0.28)';
+        ctx.lineWidth = Math.max(1.5, w * 0.003);
+        for (let i = 0; i <= 8; i++) {
+          const y = h * 0.55 + (i / 8) * h * 0.45;
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(w * 0.5, h * 0.55); ctx.lineTo((i / 8) * w, h); ctx.stroke();
+        }
+      } else if (sceneKey === 'marble-vein') {
+        ctx.strokeStyle = 'rgba(16,185,129,0.24)';
+        for (let i = 0; i < 12; i++) {
+          ctx.lineWidth = w * (0.003 + rng() * 0.01);
+          ctx.beginPath();
+          ctx.moveTo(0, rng() * h);
+          ctx.bezierCurveTo(w * 0.33, rng() * h, w * 0.66, rng() * h, w, rng() * h);
+          ctx.stroke();
+        }
+        ctx.fillStyle = 'rgba(245,158,11,0.35)';
+        for (let j = 0; j < 20; j++) {
+          ctx.beginPath(); ctx.arc(rng() * w, rng() * h, w * 0.007, 0, Math.PI * 2); ctx.fill();
+        }
+      } else if (sceneKey === 'paper-cutout' || sceneKey === 'boho-terracotta') {
+        const pal = sceneKey === 'paper-cutout'
+          ? ['rgba(6,182,212,0.18)', 'rgba(14,165,233,0.16)', 'rgba(16,185,129,0.18)']
+          : ['rgba(234,88,12,0.2)', 'rgba(245,158,11,0.18)', 'rgba(22,163,74,0.18)'];
+        for (let l = 0; l < 4; l++) {
+          ctx.fillStyle = pal[l % pal.length];
+          ctx.beginPath();
+          ctx.moveTo(0, h);
+          ctx.lineTo(0, h * (0.25 + l * 0.16));
+          ctx.bezierCurveTo(w * 0.35, h * (0.1 + l * 0.15), w * 0.65, h * (0.45 + l * 0.1), w, h * (0.28 + l * 0.14));
+          ctx.lineTo(w, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+      } else if (sceneKey === 'cosmic-stars') {
+        ctx.strokeStyle = 'rgba(99,102,241,0.26)';
+        ctx.lineWidth = Math.max(1, w * 0.003);
+        const pts = [];
+        for (let i = 0; i < 16; i++) pts.push([rng() * w, rng() * h]);
+        for (let i = 0; i < pts.length - 1; i++) {
+          ctx.beginPath(); ctx.moveTo(pts[i][0], pts[i][1]); ctx.lineTo(pts[i + 1][0], pts[i + 1][1]); ctx.stroke();
+        }
+        pts.forEach(([px, py]) => {
+          ctx.fillStyle = 'rgba(79,70,229,0.45)';
+          ctx.beginPath(); ctx.arc(px, py, w * 0.012, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (sceneKey === 'bauhaus-geo') {
+        const shapes = ['rgba(239,68,68,0.26)', 'rgba(59,130,246,0.26)', 'rgba(234,179,8,0.3)'];
+        for (let i = 0; i < 12; i++) {
+          ctx.fillStyle = shapes[i % shapes.length];
+          const bx = rng() * w * 0.8, by = rng() * h * 0.8, bs = w * (0.12 + rng() * 0.15);
+          if (i % 3 === 0) { ctx.beginPath(); ctx.arc(bx + bs / 2, by + bs / 2, bs / 2, 0, Math.PI * 2); ctx.fill(); }
+          else if (i % 3 === 1) { ctx.fillRect(bx, by, bs, bs); }
+          else { ctx.beginPath(); ctx.arc(bx, by, bs * 0.7, 0, Math.PI); ctx.fill(); }
+        }
       } else {
         // 32 Rich Fantasy & Playful Worlds Painter (Mountains, Trees, Pagoda Roofs, Petals, Waves, Firefly Glow, Butterflies, Castles!)
         const isForest = /moss|forest|bamboo|autumn|canyon|waterfall|ufo|cat/.test(sceneKey);
@@ -3187,8 +3693,9 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
 
       const dotsType = $('qr-dots').value;
       const cornerType = $('qr-corners').value;
+      const libDotsType = CUSTOM_DOT_SHAPES.includes(dotsType) ? 'rounded' : dotsType;
 
-      const dotsOptions = { type: dotsType };
+      const dotsOptions = { type: libDotsType };
       if (fgGrad) {
         dotsOptions.gradient = {
           type: fgType,
@@ -3210,20 +3717,23 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
         backgroundOptions.color = bg1;
       }
 
+      const logoUri = getActiveLogoDataUrl();
+      let effEcc = state.ecc;
+      if (!logoUri && payload && payload.length > 200 && effEcc === 'H') effEcc = 'M';
+      else if (logoUri && payload && payload.length > 280 && effEcc === 'H') effEcc = 'Q';
+
       const cfg = {
         width: sizePx,
         height: sizePx,
         type: 'canvas',
         data: payload,
         margin: Math.round((state.margin / 340) * sizePx),
-        qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: state.ecc },
+        qrOptions: { typeNumber: 0, mode: 'Byte', errorCorrectionLevel: effEcc },
         dotsOptions,
         backgroundOptions,
         cornersSquareOptions: { color: fg1, type: cornerType },
         cornersDotOptions: { color: fgGrad ? fg2 : fg1, type: cornerType === 'square' ? 'square' : 'dot' }
       };
-
-      const logoUri = getActiveLogoDataUrl();
       if (logoUri) {
         cfg.image = logoUri;
         cfg.imageOptions = {
@@ -3271,7 +3781,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       const dotStyle = $('qr-dots').value;
       const cornerStyle = $('qr-corners').value;
       const blend = Math.max(0, Math.min(90, state.sceneBlend)) / 100;
-      const sculpt = state.sculpt3d;
+      const sculpt = state.sculpt3d && N < 49;
 
       // Paint full procedural scene or custom uploaded photo!
       if (sceneKey) {
@@ -3319,10 +3829,67 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       const logoClrHalf = logoUri ? (lSize / 2 + pad * 0.72) : 0;
 
       function drawModuleShape(x, y, s, style) {
+        const cx = x + s / 2;
+        const cy = y + s / 2;
         if (style === 'dots') {
-          ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.485, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(cx, cy, s * 0.485, 0, Math.PI * 2); ctx.fill();
         } else if (style === 'square') {
           ctx.fillRect(x, y, s + 0.35, s + 0.35);
+        } else if (style === 'diamond') {
+          const r = s * 0.50;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r);
+          ctx.lineTo(cx + r, cy);
+          ctx.lineTo(cx, cy + r);
+          ctx.lineTo(cx - r, cy);
+          ctx.closePath();
+          ctx.fill();
+        } else if (style === 'hexagon') {
+          const r = s * 0.49;
+          ctx.beginPath();
+          for (let i = 0; i < 6; i++) {
+            const ang = (Math.PI / 3) * i - Math.PI / 6;
+            const px = cx + r * Math.cos(ang);
+            const py = cy + r * Math.sin(ang);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (style === 'star') {
+          const ro = s * 0.51;
+          const ri = s * 0.29;
+          ctx.beginPath();
+          for (let i = 0; i < 8; i++) {
+            const r = i % 2 === 0 ? ro : ri;
+            const ang = (Math.PI / 4) * i - Math.PI / 2;
+            const px = cx + r * Math.cos(ang);
+            const py = cy + r * Math.sin(ang);
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+        } else if (style === 'heart') {
+          const hs = s * 0.92;
+          const hx = cx - hs / 2;
+          const hy = cy - hs / 2;
+          ctx.beginPath();
+          ctx.moveTo(cx, hy + hs * 0.88);
+          ctx.bezierCurveTo(hx, hy + hs * 0.6, hx, hy + hs * 0.14, cx - hs * 0.24, hy + hs * 0.14);
+          ctx.bezierCurveTo(cx - hs * 0.08, hy + hs * 0.14, cx, hy + hs * 0.28, cx, hy + hs * 0.34);
+          ctx.bezierCurveTo(cx, hy + hs * 0.28, cx + hs * 0.08, hy + hs * 0.14, cx + hs * 0.24, hy + hs * 0.14);
+          ctx.bezierCurveTo(hx + hs, hy + hs * 0.14, hx + hs, hy + hs * 0.6, cx, hy + hs * 0.88);
+          ctx.closePath();
+          ctx.fill();
+        } else if (style === 'pixel-bevel') {
+          const c = s * 0.25;
+          const pad = 0.25;
+          const x0 = x + pad, y0 = y + pad, x1 = x + s - pad, y1 = y + s - pad;
+          ctx.beginPath();
+          ctx.moveTo(x0 + c, y0); ctx.lineTo(x1 - c, y0); ctx.lineTo(x1, y0 + c);
+          ctx.lineTo(x1, y1 - c); ctx.lineTo(x1 - c, y1); ctx.lineTo(x0 + c, y1);
+          ctx.lineTo(x0, y1 - c); ctx.lineTo(x0, y0 + c);
+          ctx.closePath();
+          ctx.fill();
         } else {
           const rad = style === 'extra-rounded' ? s * 0.42 : s * 0.28;
           roundRectPath(ctx, x + 0.3, y + 0.3, s - 0.6, s - 0.6, rad);
@@ -3416,8 +3983,8 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
         } catch (e) {}
       }
 
-      // Auto-safety pass if custom scene made optical decode fail
-      if (sceneKey && !runOpticalDecode(canvas)) {
+      // Auto-safety pass if custom scene or custom geometry made optical decode fail
+      if ((sceneKey || CUSTOM_DOT_SHAPES.includes(dotStyle)) && !runOpticalDecode(canvas)) {
         const safeCtx = canvas.getContext('2d');
         for (let r = 0; r < N; r++) {
           for (let c = 0; c < N; c++) {
@@ -3444,7 +4011,8 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       const effectiveScene = state.customSceneImg ? 'user-photo' : state.activeSceneKey;
       state.lastSceneKeyUsed = effectiveScene;
 
-      if ((effectiveScene || state.sculpt3d) && qr._qr) {
+      const dotsType = $('qr-dots').value;
+      if ((effectiveScene || state.sculpt3d || CUSTOM_DOT_SHAPES.includes(dotsType)) && qr._qr) {
         const artCanvas = await drawArtisticQrCanvas(qr, cfg, sizePx, effectiveScene);
         return { canvas: artCanvas, qr };
       }
@@ -3720,14 +4288,24 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
     }
 
     async function renderMainQr() {
-      const payload = computePayload();
+      const payload = await computePayloadAsync();
       state.lastPayload = payload;
-      const { canvas } = await synthesizeQrCanvas(payload, 440);
+      const previewSize = payload.length > 220 ? 720 : 480;
+      const { canvas } = await synthesizeQrCanvas(payload, previewSize);
       if (!canvas) return;
       state.lastRawQrCanvas = canvas;
       compositeFramedCanvas(canvas, outCanvas);
       updateHealthDiagnostics(payload, canvas);
       renderMockupPreview();
+      const sChip = $('surprise-badge-chip');
+      if (sChip) {
+        if (state.surpriseLabel) {
+          sChip.style.display = 'inline-block';
+          sChip.textContent = state.surpriseLabel;
+        } else {
+          sChip.style.display = 'none';
+        }
+      }
 
       if (state.hasInteracted && window.PixelCraftAnalytics) {
         window.PixelCraftAnalytics.trackCompletionDebounced('Custom QR Generator', 'png', payload.length * 400, 900);
@@ -3764,6 +4342,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
     function applyPreset(presetId) {
       const p = STYLE_PRESETS.find(x => x.id === presetId);
       if (!p) return;
+      state.surpriseLabel = '';
       state.activePresetId = p.id;
       state.activeSceneKey = p.scene || null;
       state.sculpt3d = !!p.sculpt;
@@ -3784,6 +4363,169 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       renderVerticalRail();
       state.hasInteracted = true;
       scheduleRender(10);
+    }
+
+    const SURPRISE_PALETTES = [
+      { name: 'Imperial Indigo Silk', fg1: '#1e1b4b', fg2: '#4338ca', bg1: '#f8fafc', bg2: '#eef2ff' },
+      { name: 'Emerald Jade Mist', fg1: '#052e16', fg2: '#0f766e', bg1: '#f0fdf4', bg2: '#ccfbf1' },
+      { name: 'Crimson Rose Velvet', fg1: '#4c0519', fg2: '#be123c', bg1: '#fff1f2', bg2: '#fce7f3' },
+      { name: 'Royal Saffron Gold', fg1: '#451a03', fg2: '#b45309', bg1: '#fffbeb', bg2: '#fef3c7' },
+      { name: 'Cyber Midnight Cyan', fg1: '#09090b', fg2: '#0369a1', bg1: '#f0f9ff', bg2: '#cffafe' },
+      { name: 'Amethyst Dusk Aura', fg1: '#3b0764', fg2: '#7e22ce', bg1: '#fdf4ff', bg2: '#ede9fe' },
+      { name: 'Nordic Slate Steel', fg1: '#0f172a', fg2: '#334155', bg1: '#ffffff', bg2: '#e2e8f0' },
+      { name: 'Sunset Coral Glow', fg1: '#7f1d1d', fg2: '#c2410c', bg1: '#fff7ed', bg2: '#ffe4e6' },
+      { name: 'Matcha Botanical', fg1: '#14532d', fg2: '#3f6212', bg1: '#f7fee7', bg2: '#dcfce7' },
+      { name: 'Sapphire Glass', fg1: '#172554', fg2: '#0284c7', bg1: '#eff6ff', bg2: '#e0f2fe' },
+      { name: 'Plum Obsidian Noir', fg1: '#18181b', fg2: '#701a75', bg1: '#faf5ff', bg2: '#fce7f3' },
+      { name: 'Glacier Mint Ice', fg1: '#083344', fg2: '#0d9488', bg1: '#ecfeff', bg2: '#f0fdfa' },
+      { name: 'Bronze Terracotta', fg1: '#431407', fg2: '#9a3412', bg1: '#fff7ed', bg2: '#fef3c7' },
+      { name: 'Cobalt Neon Pop', fg1: '#1e1b4b', fg2: '#db2777', bg1: '#fdf2f8', bg2: '#eef2ff' },
+      { name: 'Forest Moss Pine', fg1: '#064e3b', fg2: '#166534', bg1: '#ecfdf5', bg2: '#fef9c3' },
+      { name: 'Graphite Gold Foil', fg1: '#1c1917', fg2: '#92400e', bg1: '#fafaf9', bg2: '#fef3c7' }
+    ];
+
+    const SURPRISE_SCENES = [
+      null, null,
+      'cyber-matrix', 'holo-foil', 'kyoto-neon', 'royal-mandala', 'liquid-chrome',
+      'synthwave-sun', 'marble-vein', 'paper-cutout', 'cosmic-stars', 'bauhaus-geo',
+      'boho-terracotta', 'ice-diamond', 'velvet-gold', 'candy-pop',
+      'watercolor', 'oil-swirl', 'stained-glass', 'aurora-fjord', 'sakura-pavilion', 'nebula-vortex', 'prism-rays'
+    ];
+
+    function captureStyleSnapshot() {
+      return {
+        activePresetId: state.activePresetId,
+        activeSceneKey: state.activeSceneKey,
+        sculpt3d: state.sculpt3d,
+        sceneBlend: state.sceneBlend,
+        fg1: $('qr-color-fg-1').value,
+        fg2: $('qr-color-fg-2').value,
+        fgGrad: $('fg-gradient-toggle').checked,
+        bg1: $('qr-color-bg-1').value,
+        bg2: $('qr-color-bg-2').value,
+        bgGrad: $('bg-gradient-toggle').checked,
+        dots: $('qr-dots').value,
+        corners: $('qr-corners').value,
+        frameStyle: state.frameStyle,
+        frameColor: state.frameColor,
+        frameTextColor: state.frameTextColor,
+        surpriseLabel: state.surpriseLabel
+      };
+    }
+
+    function restoreStyleSnapshot(snap) {
+      if (!snap) return;
+      state.activePresetId = snap.activePresetId;
+      state.activeSceneKey = snap.activeSceneKey;
+      state.sculpt3d = snap.sculpt3d;
+      state.sceneBlend = snap.sceneBlend;
+      state.surpriseLabel = snap.surpriseLabel || '';
+      $('chk-sculpt-3d').checked = snap.sculpt3d;
+      $('scene-blend-range').value = snap.sceneBlend;
+      $('scene-blend-val').textContent = snap.sceneBlend;
+      $('qr-color-fg-1').value = snap.fg1;
+      $('qr-color-fg-2').value = snap.fg2;
+      $('fg-gradient-toggle').checked = snap.fgGrad;
+      $('qr-color-bg-1').value = snap.bg1;
+      $('qr-color-bg-2').value = snap.bg2;
+      $('bg-gradient-toggle').checked = snap.bgGrad;
+      $('bg-val-1').textContent = snap.bg1;
+      $('qr-dots').value = snap.dots;
+      $('qr-corners').value = snap.corners;
+      state.frameStyle = snap.frameStyle;
+      state.frameColor = snap.frameColor;
+      state.frameTextColor = snap.frameTextColor;
+      $('frame-style').value = snap.frameStyle;
+      $('frame-color').value = snap.frameColor;
+      $('frame-text-color').value = snap.frameTextColor;
+      renderFrameGallery();
+      renderVerticalRail();
+      scheduleRender(10);
+    }
+
+    function undoSurpriseStyle() {
+      if (!state.surpriseHistory.length) return;
+      const prev = state.surpriseHistory.pop();
+      restoreStyleSnapshot(prev);
+      const uBtn = $('btn-surprise-undo');
+      if (uBtn) uBtn.style.display = state.surpriseHistory.length ? 'inline-flex' : 'none';
+      safeToast('Reverted to previous QR style', 'info');
+    }
+
+    async function applySurpriseMe() {
+      state.surpriseHistory.push(captureStyleSnapshot());
+      if (state.surpriseHistory.length > 12) state.surpriseHistory.shift();
+      const uBtn = $('btn-surprise-undo');
+      if (uBtn) uBtn.style.display = 'inline-flex';
+
+      state.customSceneImg = null;
+      const clrBtn = $('btn-clear-scene'); if (clrBtn) clrBtn.style.display = 'none';
+
+      const dotPool = ['rounded', 'dots', 'classy-rounded', 'extra-rounded', 'diamond', 'hexagon', 'star', 'heart', 'pixel-bevel'];
+      const eyePool = ['extra-rounded', 'dot', 'square'];
+      const framePool = ['none', 'none', 'none', 'pro-foil', 'fantasy-celestial', 'art-gold-gallery', 'fantasy-cyber', 'social-card', 'fantasy-sakura', 'pill-bottom'];
+
+      let styleName = '';
+      const dotPick = dotPool[Math.floor(Math.random() * dotPool.length)];
+      const eyePick = eyePool[Math.floor(Math.random() * eyePool.length)];
+
+      if (Math.random() < 0.68) {
+        // Generative Bespoke Combination (Not restricted to the 82 presets!)
+        const pal = SURPRISE_PALETTES[Math.floor(Math.random() * SURPRISE_PALETTES.length)];
+        const scenePick = SURPRISE_SCENES[Math.floor(Math.random() * SURPRISE_SCENES.length)];
+        state.activePresetId = 'generative-custom';
+        state.activeSceneKey = scenePick;
+        state.sculpt3d = true;
+        state.sceneBlend = scenePick ? 54 : 62;
+        $('chk-sculpt-3d').checked = true;
+        $('scene-blend-range').value = state.sceneBlend;
+        $('scene-blend-val').textContent = state.sceneBlend;
+        $('qr-color-fg-1').value = pal.fg1;
+        $('qr-color-fg-2').value = pal.fg2;
+        $('fg-gradient-toggle').checked = true;
+        $('qr-color-bg-1').value = pal.bg1;
+        $('qr-color-bg-2').value = pal.bg2;
+        $('bg-gradient-toggle').checked = true;
+        $('bg-val-1').textContent = pal.bg1;
+        $('qr-dots').value = dotPick;
+        $('qr-corners').value = eyePick;
+        styleName = pal.name + (scenePick ? ` + ${scenePick.replace(/-/g, ' ')}` : '');
+      } else {
+        // Showcase New Exclusive + Art/Fantasy Presets with Fresh Dot Geometry
+        const pool = STYLE_PRESETS.filter(p => (p.cat === 'exclusive' || p.cat === 'art' || p.cat === 'fantasy') && p.scene !== 'user-photo');
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        applyPreset(pick.id);
+        $('qr-dots').value = dotPick;
+        $('qr-corners').value = eyePick;
+        state.sculpt3d = true;
+        $('chk-sculpt-3d').checked = true;
+        styleName = pick.name;
+      }
+
+      const fPick = framePool[Math.floor(Math.random() * framePool.length)];
+      state.frameStyle = fPick;
+      const fr = FRAME_DEFS.find(x => x.id === fPick);
+      if (fr) {
+        state.frameColor = fr.accent;
+        state.frameTextColor = fr.text;
+        $('frame-style').value = fPick;
+        $('frame-color').value = fr.accent;
+        $('frame-text-color').value = fr.text;
+      }
+      renderFrameGallery();
+
+      state.surpriseLabel = `✨ Surprise: ${styleName} • ${dotPick}`;
+      state.hasInteracted = true;
+      await renderMainQr();
+
+      // Guarantee scannability: if optical decode struggles, auto-tune blend & contrast immediately!
+      if (state.lastRawQrCanvas && !runOpticalDecode(state.lastRawQrCanvas)) {
+        state.sceneBlend = 36;
+        $('scene-blend-range').value = 36;
+        $('scene-blend-val').textContent = '36';
+        await renderMainQr();
+      }
+      safeToast(`🎲 Surprise Design: ${styleName}!`, 'success');
     }
 
     function getFilteredPresets() {
@@ -3807,6 +4549,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       if (state.activeCat === 'all') {
         grid.classList.remove('flat-grid');
         const sections = [
+          { cat: 'exclusive', title: '✨ New Studio Exclusives (14 Modern Designs)', scroll: false },
           { cat: 'social', title: 'Social Media Styles (Scrollable →)', scroll: true },
           { cat: 'art', title: '3D Sculpted Relief, Paintings, Diagrams & Pictures (12)', scroll: false },
           { cat: 'fantasy', title: 'Fantasy & Enchanted Worlds (32 Scenic Designs)', scroll: false },
@@ -3972,7 +4715,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
     }
 
     async function exportPng() {
-      const freshPayload = computePayload();
+      const freshPayload = await computePayloadAsync();
       state.lastPayload = freshPayload;
       const res = parseInt($('qr-export-res').value, 10) || 1024;
       const { canvas } = await synthesizeQrCanvas(freshPayload, res);
@@ -3987,16 +4730,102 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('Custom QR Generator', 'png', 32000);
     }
 
+    function buildCustomDotVectorSvg(qr, sizePx) {
+      const matrix = qr._qr;
+      const N = matrix.getModuleCount();
+      const marginPx = Math.max(12, Math.round((state.margin / 340) * sizePx));
+      const qrArea = sizePx - marginPx * 2;
+      const cell = qrArea / N;
+      const fg1 = $('qr-color-fg-1').value;
+      const fg2 = $('qr-color-fg-2').value;
+      const fgGrad = $('fg-gradient-toggle').checked;
+      const bg1 = $('qr-color-bg-1').value;
+      const bg2 = $('qr-color-bg-2').value;
+      const bgGrad = $('bg-gradient-toggle').checked;
+      const dotStyle = $('qr-dots').value;
+      const cornerStyle = $('qr-corners').value;
+      const logoUri = getActiveLogoDataUrl();
+      const lSize = logoUri ? qrArea * (state.logoSizePct / 100) : 0;
+      const lx = (sizePx - lSize) / 2;
+      const ly = (sizePx - lSize) / 2;
+      const pad = logoUri ? Math.max(3, Math.round((state.logoMargin / 340) * sizePx)) : 0;
+      const halfPx = sizePx / 2;
+      const logoClrHalf = logoUri ? (lSize / 2 + pad * 0.72) : 0;
+
+      const fillRef = fgGrad ? 'url(#pcFg)' : fg1;
+      const bgRef = bgGrad ? 'url(#pcBg)' : bg1;
+      const parts = [];
+
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (isFinderOrTiming(r, c, N)) continue;
+          if (logoClrHalf > 0 && Math.abs(marginPx + (r + 0.5) * cell - halfPx) < logoClrHalf && Math.abs(marginPx + (c + 0.5) * cell - halfPx) < logoClrHalf) continue;
+          if (!matrix.isDark(r, c)) continue;
+          const x = marginPx + c * cell, y = marginPx + r * cell;
+          const cx = x + cell / 2, cy = y + cell / 2;
+          if (dotStyle === 'diamond') {
+            const rad = cell * 0.50;
+            parts.push(`<polygon points="${cx.toFixed(2)},${(cy - rad).toFixed(2)} ${(cx + rad).toFixed(2)},${cy.toFixed(2)} ${cx.toFixed(2)},${(cy + rad).toFixed(2)} ${(cx - rad).toFixed(2)},${cy.toFixed(2)}" fill="${fillRef}"/>`);
+          } else if (dotStyle === 'hexagon') {
+            const rad = cell * 0.49;
+            const pts = [];
+            for (let i = 0; i < 6; i++) {
+              const ang = (Math.PI / 3) * i - Math.PI / 6;
+              pts.push(`${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`);
+            }
+            parts.push(`<polygon points="${pts.join(' ')}" fill="${fillRef}"/>`);
+          } else if (dotStyle === 'star') {
+            const ro = cell * 0.51, ri = cell * 0.29;
+            const pts = [];
+            for (let i = 0; i < 8; i++) {
+              const rad = i % 2 === 0 ? ro : ri;
+              const ang = (Math.PI / 4) * i - Math.PI / 2;
+              pts.push(`${(cx + rad * Math.cos(ang)).toFixed(2)},${(cy + rad * Math.sin(ang)).toFixed(2)}`);
+            }
+            parts.push(`<polygon points="${pts.join(' ')}" fill="${fillRef}"/>`);
+          } else if (dotStyle === 'heart') {
+            const hs = cell * 0.92, hx = cx - hs / 2, hy = cy - hs / 2;
+            parts.push(`<path d="M${cx.toFixed(2)},${(hy + hs * 0.88).toFixed(2)} C${hx.toFixed(2)},${(hy + hs * 0.6).toFixed(2)} ${hx.toFixed(2)},${(hy + hs * 0.14).toFixed(2)} ${(cx - hs * 0.24).toFixed(2)},${(hy + hs * 0.14).toFixed(2)} C${(cx - hs * 0.08).toFixed(2)},${(hy + hs * 0.14).toFixed(2)} ${cx.toFixed(2)},${(hy + hs * 0.28).toFixed(2)} ${cx.toFixed(2)},${(hy + hs * 0.34).toFixed(2)} C${cx.toFixed(2)},${(hy + hs * 0.28).toFixed(2)} ${(cx + hs * 0.08).toFixed(2)},${(hy + hs * 0.14).toFixed(2)} ${(cx + hs * 0.24).toFixed(2)},${(hy + hs * 0.14).toFixed(2)} C${(hx + hs).toFixed(2)},${(hy + hs * 0.14).toFixed(2)} ${(hx + hs).toFixed(2)},${(hy + hs * 0.6).toFixed(2)} ${cx.toFixed(2)},${(hy + hs * 0.88).toFixed(2)} Z" fill="${fillRef}"/>`);
+          } else {
+            const ch = cell * 0.25, p = 0.25, x0 = x + p, y0 = y + p, x1 = x + cell - p, y1 = y + cell - p;
+            parts.push(`<polygon points="${(x0 + ch).toFixed(2)},${y0.toFixed(2)} ${(x1 - ch).toFixed(2)},${y0.toFixed(2)} ${x1.toFixed(2)},${(y0 + ch).toFixed(2)} ${x1.toFixed(2)},${(y1 - ch).toFixed(2)} ${(x1 - ch).toFixed(2)},${y1.toFixed(2)} ${(x0 + ch).toFixed(2)},${y1.toFixed(2)} ${x0.toFixed(2)},${(y1 - ch).toFixed(2)} ${x0.toFixed(2)},${(y0 + ch).toFixed(2)}" fill="${fillRef}"/>`);
+          }
+        }
+      }
+
+      const eyes = [[0, 0], [0, N - 7], [N - 7, 0]];
+      for (const [er, ec] of eyes) {
+        const ex = marginPx + ec * cell, ey = marginPx + er * cell, es = cell * 7;
+        const rr = cornerStyle === 'square' ? 2 : cornerStyle === 'dot' ? es * 0.30 : es * 0.22;
+        parts.push(`<rect x="${ex.toFixed(2)}" y="${ey.toFixed(2)}" width="${es.toFixed(2)}" height="${es.toFixed(2)}" rx="${rr.toFixed(2)}" fill="${fg1}"/>`);
+        parts.push(`<rect x="${(ex + cell).toFixed(2)}" y="${(ey + cell).toFixed(2)}" width="${(cell * 5).toFixed(2)}" height="${(cell * 5).toFixed(2)}" rx="${(rr * 0.72).toFixed(2)}" fill="#ffffff"/>`);
+        parts.push(`<rect x="${(ex + cell * 2).toFixed(2)}" y="${(ey + cell * 2).toFixed(2)}" width="${(cell * 3).toFixed(2)}" height="${(cell * 3).toFixed(2)}" rx="${(cornerStyle === 'dot' ? cell * 1.45 : rr * 0.48).toFixed(2)}" fill="${fgGrad ? fg2 : fg1}"/>`);
+      }
+
+      let logoSvg = '';
+      if (logoUri) {
+        const bx = lx - pad, by = ly - pad, bw = lSize + pad * 2, bRad = bw * 0.24;
+        logoSvg = `<rect x="${bx.toFixed(2)}" y="${by.toFixed(2)}" width="${bw.toFixed(2)}" height="${bw.toFixed(2)}" rx="${bRad.toFixed(2)}" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/><image href="${logoUri.replace(/"/g, '&quot;')}" x="${lx.toFixed(2)}" y="${ly.toFixed(2)}" width="${lSize.toFixed(2)}" height="${lSize.toFixed(2)}"/>`;
+      }
+
+      return `<svg xmlns="http://www.w3.org/2000/svg" width="${sizePx}" height="${sizePx}" viewBox="0 0 ${sizePx} ${sizePx}"><defs><linearGradient id="pcFg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${fg1}"/><stop offset="100%" stop-color="${fg2}"/></linearGradient><linearGradient id="pcBg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient></defs><rect width="${sizePx}" height="${sizePx}" fill="${bgRef}"/>${parts.join('')}${logoSvg}</svg>`;
+    }
+
     async function exportVectorSvg() {
-      const freshPayload = computePayload();
+      const freshPayload = await computePayloadAsync();
       state.lastPayload = freshPayload;
       hiddenStage.innerHTML = '';
       const cfg = buildQrConfig(freshPayload, 512);
       cfg.type = 'svg';
       const qr = new QRCodeStyling(cfg);
-      const blob = await qr.getRawData('svg');
-      if (!blob) return;
-      let svgText = await blob.text();
+      let svgText = '';
+      if (CUSTOM_DOT_SHAPES.includes($('qr-dots').value) && qr._qr) {
+        svgText = buildCustomDotVectorSvg(qr, 512);
+      } else {
+        const blob = await qr.getRawData('svg');
+        if (!blob) return;
+        svgText = await blob.text();
+      }
 
       const f = state.frameStyle || 'none';
       const ctaRaw = (state.frameCta || '').trim();
@@ -4369,7 +5198,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       return new TextDecoder().decode(pt);
     }
 
-    function auditDecodedPayload(text) {
+    async function auditDecodedPayload(text) {
       const out = $('scan-output-area');
       const decBox = $('scan-decrypt-box');
       $('scan-decrypted-text').textContent = '';
@@ -4397,33 +5226,86 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       };
 
       let hubExtraHtml = '';
+      let schedLockedNoticeHtml = '';
+      let schedBlocked = false;
+
       if (/^https?:\/\//i.test(text)) {
         checkUrlRisk(text);
         try {
           const outerUrl = new URL(text);
           if (outerUrl.pathname.endsWith('/hub.html') && outerUrl.hash.length > 1) {
             const hp = new URLSearchParams(outerUrl.hash.slice(1));
-            const hubItems = [];
-            for (let i = 1; i <= 5; i++) {
-              const hu = (hp.get(`u${i}`) || '').trim();
-              if (!hu) continue;
-              const hl = (hp.get(`l${i}`) || `Link ${i}`).trim();
-              if (/^(javascript|data|vbscript):/i.test(hu)) {
-                flags.push(`🚨 Hub Link ${i} uses dangerous executable scheme!`);
-              } else {
-                checkUrlRisk(hu, `Hub Link ${i} (${hl}): `);
-              }
-              const escL = hl.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-              const escU = hu.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-              hubItems.push(`<li><strong>${escL}:</strong> <code>${escU}</code></li>`);
+            const packedEnv = hp.get('p') ? decodeBase64UrlJson(hp.get('p')) : null;
+            const sRaw = packedEnv ? packedEnv.s : hp.get('s');
+            const eRaw = packedEnv ? packedEnv.e : hp.get('e');
+            const sMs = sRaw ? (typeof sRaw === 'number' ? sRaw : Date.parse(sRaw)) : null;
+            const eMs = eRaw ? (typeof eRaw === 'number' ? eRaw : Date.parse(eRaw)) : null;
+
+            let nowMs = Date.now();
+            if (sMs || eMs) {
+              try {
+                const res = await fetch('/?_t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+                const dh = res.headers.get('date');
+                if (dh && Number.isFinite(Date.parse(dh))) nowMs = Date.parse(dh);
+              } catch (e) {}
             }
-            if (hubItems.length) {
-              hubExtraHtml = `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(96,165,250,0.3);color:#bfdbfe;font-size:0.78rem;"><strong>🔗 Embedded Multi-URL Hub Destinations (${hubItems.length}):</strong><ul style="margin:4px 0 0 18px;padding:0;">${hubItems.join('')}</ul></div>`;
+
+            const beforeStart = sMs && Number.isFinite(sMs) && nowMs < sMs;
+            const afterEnd = eMs && Number.isFinite(eMs) && nowMs > eMs;
+            const localHubHref = '../hub.html' + outerUrl.hash;
+
+            if (beforeStart || afterEnd) {
+              schedBlocked = true;
+              const reason = afterEnd
+                ? `Expired on ${new Date(eMs).toLocaleString()}`
+                : `Locked until ${new Date(sMs).toLocaleString()}`;
+              schedLockedNoticeHtml = `
+                <div style="padding:12px;border-radius:12px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;">
+                  <strong style="display:block;font-size:0.95rem;margin-bottom:4px;">⛔ QR Code Is Not Scannable Now</strong>
+                  <div style="font-size:0.8rem;color:#fecaca;line-height:1.45;">
+                    This QR enforces a PixelCraft Schedule Lock (<strong>${reason}</strong>). Destination payload is sealed and blocked to protect expired/unreleased links.
+                  </div>
+                  <div style="margin-top:8px;">
+                    <a href="${localHubHref.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="utm-chip" style="text-decoration:none;border-color:#fca5a5;color:#fff;background:rgba(239,68,68,0.35);">Open Full Security Dashboard &rarr;</a>
+                  </div>
+                </div>
+              `;
+            } else {
+              const rawItems = packedEnv && Array.isArray(packedEnv.items)
+                ? packedEnv.items
+                : [1, 2, 3, 4, 5].map(i => ({ l: (hp.get(`l${i}`) || `Link ${i}`).trim(), u: (hp.get(`u${i}`) || '').trim() })).filter(x => x.u);
+
+              const hubItems = [];
+              if (packedEnv && packedEnv.enc) {
+                hubItems.push(`<li><strong>🔐 AES-256-GCM Encrypted Timed Pass:</strong> Open Security Gate to enter passphrase.</li>`);
+              } else {
+                rawItems.forEach((it, idx) => {
+                  const hu = String(it.u || '').trim();
+                  const hl = String(it.l || `Link ${idx + 1}`).trim();
+                  if (/^(javascript|data|vbscript):/i.test(hu)) {
+                    flags.push(`🚨 Hub Link ${idx + 1} uses dangerous executable scheme!`);
+                  } else if (/^https?:\/\//i.test(hu)) {
+                    checkUrlRisk(hu, `Hub Link ${idx + 1} (${hl}): `);
+                  }
+                  const escL = hl.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                  const escU = hu.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                  hubItems.push(`<li><strong>${escL}:</strong> <code>${escU}</code></li>`);
+                });
+              }
+              const timerNote = (sMs || eMs) ? `<div style="font-size:0.74rem;color:#6ee7b7;margin-bottom:5px;">✅ Active Timed Window${eMs ? ` (Closes ${new Date(eMs).toLocaleString()})` : ''}</div>` : '';
+              if (hubItems.length || timerNote) {
+                hubExtraHtml = `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(59,130,246,0.12);border:1px solid rgba(96,165,250,0.3);color:#bfdbfe;font-size:0.78rem;">${timerNote}<strong>🔗 Embedded Hub Destinations (${hubItems.length}):</strong><ul style="margin:4px 0 0 18px;padding:0;">${hubItems.join('')}</ul><div style="margin-top:6px;"><a href="${localHubHref.replace(/"/g, '&quot;')}" target="_blank" rel="noopener noreferrer" class="utm-chip" style="text-decoration:none;">Open QR Gate Page ↗</a></div></div>`;
+              }
             }
           }
         } catch (e) {}
       } else if (/^(javascript|data|vbscript):/i.test(text)) {
         flags.push('🚨 Dangerous executable URI scheme detected!');
+      }
+
+      if (schedBlocked) {
+        out.innerHTML = schedLockedNoticeHtml;
+        return;
       }
 
       const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -4635,9 +5517,130 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
         });
       });
 
+      $('btn-surprise-me')?.addEventListener('click', applySurpriseMe);
+      $('btn-surprise-undo')?.addEventListener('click', undoSurpriseStyle);
+
       $('btn-clear-url').addEventListener('click', () => { $('in-url').value = ''; $('in-url').focus(); scheduleRender(20); });
       $('btn-toggle-utm').addEventListener('click', () => { $('utm-panel').classList.toggle('open'); $('btn-toggle-utm').classList.toggle('active'); });
       $('btn-reset-utm').addEventListener('click', () => { ['utm-source', 'utm-medium', 'utm-campaign', 'utm-content'].forEach(id => $(id).value = ''); scheduleRender(20); });
+
+      const toggleSchedPanel = forceOpen => {
+        const panel = $('sched-panel');
+        if (!panel) return;
+        const next = typeof forceOpen === 'boolean' ? forceOpen : !panel.classList.contains('open');
+        panel.classList.toggle('open', next);
+        $('btn-toggle-sched-global')?.classList.toggle('active', next);
+        $('btn-toggle-sched')?.classList.toggle('active', next);
+      };
+      $('btn-toggle-sched-global')?.addEventListener('click', () => toggleSchedPanel());
+      $('btn-toggle-sched')?.addEventListener('click', () => toggleSchedPanel());
+
+      function toLocalDtInput(ms) {
+        const d = new Date(ms);
+        const p2 = n => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}T${p2(d.getHours())}:${p2(d.getMinutes())}`;
+      }
+
+      $('sched-enable')?.addEventListener('change', e => {
+        state.schedEnabled = e.target.checked;
+        if (state.schedEnabled && !state.schedStart && !state.schedEnd) {
+          const now = Date.now();
+          state.schedStart = toLocalDtInput(now);
+          state.schedEnd = toLocalDtInput(now + 86400000);
+          if ($('sched-start')) $('sched-start').value = state.schedStart;
+          if ($('sched-end')) $('sched-end').value = state.schedEnd;
+        }
+        state.hasInteracted = true;
+        scheduleRender(15);
+      });
+
+      const bindSched = (id, key) => {
+        $(id)?.addEventListener('input', e => {
+          state[key] = e.target.value;
+          if ((key === 'schedStart' || key === 'schedEnd') && e.target.value) {
+            state.schedEnabled = true;
+            if ($('sched-enable')) $('sched-enable').checked = true;
+          }
+          state.hasInteracted = true;
+          scheduleRender(35);
+        });
+      };
+      bindSched('sched-start', 'schedStart');
+      bindSched('sched-end', 'schedEnd');
+      bindSched('sched-title', 'schedTitle');
+      bindSched('sched-msg', 'schedMsg');
+      bindSched('sched-pass', 'schedPass');
+
+      $('sched-strict-utc')?.addEventListener('change', e => { state.schedStrictUtc = e.target.checked; state.hasInteracted = true; scheduleRender(15); });
+      $('sched-auto-open')?.addEventListener('change', e => { state.schedAutoOpen = e.target.checked; state.hasInteracted = true; scheduleRender(15); });
+
+      document.querySelectorAll('[data-sched-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const now = new Date();
+          const p = btn.dataset.schedPreset;
+          let sMs = now.getTime(), eMs = now.getTime() + 3600000;
+          if (p === '24h') {
+            eMs = now.getTime() + 86400000;
+          } else if (p === 'tomorrow') {
+            const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+            const t1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 23, 59, 0, 0);
+            sMs = t0.getTime();
+            eMs = t1.getTime();
+          } else if (p === 'tomorrow_work') {
+            const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0, 0);
+            const t1 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 18, 0, 0, 0);
+            sMs = t0.getTime();
+            eMs = t1.getTime();
+          } else if (p === 'future48') {
+            const t0 = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
+            sMs = t0.getTime();
+            eMs = t0.getTime() + 2 * 86400000;
+          }
+          state.schedStart = toLocalDtInput(sMs);
+          state.schedEnd = toLocalDtInput(eMs);
+          state.schedEnabled = true;
+          if ($('sched-start')) $('sched-start').value = state.schedStart;
+          if ($('sched-end')) $('sched-end').value = state.schedEnd;
+          if ($('sched-enable')) $('sched-enable').checked = true;
+          state.hasInteracted = true;
+          scheduleRender(15);
+          safeToast('Schedule timer updated! QR locks outside your Start/End window.', 'success');
+        });
+      });
+
+      $('btn-clear-sched')?.addEventListener('click', () => {
+        state.schedEnabled = false;
+        state.schedStart = '';
+        state.schedEnd = '';
+        state.schedTitle = '';
+        state.schedMsg = '';
+        state.schedPass = '';
+        state.schedEncryptedEnvelope = '';
+        ['sched-start', 'sched-end', 'sched-title', 'sched-msg', 'sched-pass'].forEach(id => { if ($(id)) $(id).value = ''; });
+        if ($('sched-enable')) $('sched-enable').checked = false;
+        scheduleRender(15);
+        safeToast('Schedule timer cleared — QR is permanent static again', 'info');
+      });
+
+      const openLocalDashboardPreview = async (overrideStartMs, overrideEndMs) => {
+        const env = buildScheduleEnvelope(overrideStartMs, overrideEndMs);
+        if (state.schedPass && state.schedPass.length >= 4) {
+          env.enc = 1;
+          env.ct = await encryptVaultPayload(JSON.stringify(env.items), state.schedPass);
+          env.items = [];
+        }
+        window.open(`../hub.html#p=${encodeBase64UrlJson(env)}`, '_blank', 'noopener');
+      };
+      $('btn-sched-preview-gate')?.addEventListener('click', () => openLocalDashboardPreview());
+      $('btn-sched-test-future')?.addEventListener('click', () => {
+        const now = Date.now();
+        openLocalDashboardPreview(now + 86400000, now + 2 * 86400000);
+      });
+      $('btn-sched-test-expired')?.addEventListener('click', () => {
+        const now = Date.now();
+        openLocalDashboardPreview(now - 7200000, now - 1800000);
+      });
+
       document.querySelectorAll('[data-utm-preset]').forEach(btn => {
         btn.addEventListener('click', () => {
           const map = {
@@ -5146,6 +6149,7 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       renderSocialIconsGrid();
       renderFrameGallery();
       initListeners();
+      if (window.location.hash === '#scan') switchStudioMode('scan');
       renderMainQr();
     });
   })();

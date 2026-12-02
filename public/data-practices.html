@@ -492,6 +492,15 @@
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
+ <td><strong>AI Captions &amp; Transcript Studio</strong></td>
+ <td><span class="tag tag-server">Server + AI API + Canvas</span></td>
+ <td><span class="code-chip">POST /api/tools/transcribe-media</span>, <span class="code-chip">POST /api/tools/burn-subtitles</span></td>
+ <td>Ephemeral scratch (<span class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</span>). Local scratch &amp; Gemini Files API upload deleted <strong>immediately</strong> in <span class="code-chip">finally</span></td>
+ <td>Google Gemini API (<span class="code-chip">store: false</span>)</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
+ <tr>
  <td><strong>Forensic Sanitizer &amp; Cryptographic Scanner</strong></td>
  <td><span class="tag tag-server">Server In-Memory</span></td>
  <td><span class="code-chip">POST /api/tools/forensic-sanitize</span> &amp; <span class="code-chip">POST /api/tools/verify-seal</span> (Node.js Sharp &amp; ExifReader)</td>

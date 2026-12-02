@@ -57,6 +57,7 @@ const TOOL_NAME_MAP = {
   'smart-resize.html': { name: 'Smart Social Resize', icon: '📐' },
   'phishing-scanner.html': { name: 'Phishing & Malware Scanner', icon: '🛡️' },
   'ai-dubbing.html': { name: 'AI Audio & Video Dubbing', icon: '🎙️' },
+  'ai-captions.html': { name: 'AI Captions & Transcript Studio', icon: '📝' },
   'forensic-sanitizer.html': { name: 'Forensic Metadata Sanitizer', icon: '🧹' }
 };
 
@@ -1535,6 +1536,20 @@ window.PixelCraftTelemetry = (function() {
           var lang = (langSel && langSel.value) ? langSel.value : 'Hindi';
           setMode(lang);
           trackFeature('lang:' + lang, { mode: lang });
+        }
+      } else if (currentToolId === 'ai-captions') {
+        if (target.id === 'btn-generate-captions') {
+          var mEl = document.getElementById('opt-mode');
+          var pEl = document.getElementById('opt-pace');
+          var capMode = ((mEl && mEl.value) || 'smart') + '_' + ((pEl && pEl.value) || 'standard');
+          setMode(capMode);
+          trackFeature('action:transcribe', { mode: capMode });
+        } else if (target.id === 'btn-burn-video') {
+          trackFeature('action:burn_subtitles');
+        } else if (target.id === 'btn-dl-srt' || target.id === 'btn-dl-vtt' || target.id === 'btn-dl-txt' || target.id === 'btn-dl-json') {
+          trackFeature('export:' + target.id.replace('btn-dl-', ''));
+        } else if (target.dataset && target.dataset.langMode) {
+          trackFeature('lang_view:' + target.dataset.langMode);
         }
       } else if (currentToolId === 'image-compressor') {
         if (target.classList.contains('btn-preset-kb') && target.dataset.kb) {

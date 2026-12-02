@@ -74,6 +74,17 @@ The following tools transmit data to the PixelCraft AI backend server or third-p
 * **Deletion Limitations & Exceptions:** Unhandled container termination or power failures during FFmpeg processing could leave temp files in `os.tmpdir()` until OS boot cleanup. `[PARTIALLY VERIFIED]`
 * **Authentication Required:** No. `[VERIFIED IN CODE]`
 
+#### Tool: AI Captions & Transcript Studio (`public/tools/ai-captions.html`)
+* **Endpoints:** `POST /api/tools/transcribe-media`, `POST /api/tools/burn-subtitles`, `GET /api/tools/captions-capabilities` (`server.js`) `[VERIFIED IN CODE]`
+* **Data Collected:** Audio or video file (max 100MB), transcription/pacing options, optional custom vocabulary terms, and subtitle styling preferences.
+* **Storage Location:**
+  * Ephemeral disk upload directory (`os.tmpdir()/pixelcraft_captions_tmp`) via `multer.diskStorage()`. `[VERIFIED IN CODE]`
+  * Temporary Gemini Files API upload (`ai.files.upload`) during active transcription only. `[VERIFIED IN CODE]`
+* **Retention Mechanism:** Local temp uploads, generated `.srt` scratch files, and FFmpeg output `.mp4` files are **unlinked immediately** in `finally` / stream completion handlers (`fs.promises.unlink()`). Gemini Files API uploads are explicitly deleted via `ai.files.delete()` in `finally`, and `store: false` is set on `ai.interactions.create()`. `[VERIFIED IN CODE]`
+* **Third-Party Recipients:**
+  1. **Google Gemini API (`@google/genai`):** Receives the uploaded audio/video file transiently for speech transcription, timestamp alignment, speaker diarization, and translation with `store: false`. `[VERIFIED IN CODE]`
+* **Authentication Required:** No (unless toggled by Control Room policy). `[VERIFIED IN CODE]`
+
 #### Tool: Forensic Image Sanitizer (`public/tools/forensic-sanitizer.html`)
 * **Endpoints:** `POST /api/tools/forensic-sanitize` and `POST /api/tools/verify-seal` (`server.js:L1762-1887`) `[VERIFIED IN CODE]`
 * **Data Collected:** Raw user image file uploaded via multipart `FormData`.
