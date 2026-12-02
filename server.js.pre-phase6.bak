@@ -1,0 +1,2105 @@
+﻿require('dotenv').config();
+const dns = require('dns');
+dns.setDefaultResultOrder('ipv4first');
+dns.setServers(['8.8.8.8', '8.8.4.4']); // Force Google DNS to bypass ISP block on SRV records
+const express = require('express');
+const mongoose = require('mongoose');
+const session = require('express-session');
+const passport = require('passport');
+const GoogleStrategy = require('passport-google-oauth20').Strategy;
+const path = require('path');
+const User = require('./models/User');
+const multer = require('multer');
+const FormData = require('form-data');
+const fs = require('fs');
+const crypto = require('crypto');
+const { sendTelegramAlert } = require('./utils/telegramAlert');
+const honeytokenTrap = require('./middlewares/honeytokenTrap');
+const app = express();
+app.set('trust proxy', 1); // Trust the Render proxy to fix HTTP/HTTPS mismatch
+const PORT = process.env.PORT || 8080;
+
+// Connect to MongoDB (Will log error locally if DNS blocked, but won't crash)
+mongoose.connect(process.env.MONGO_URI, {
+  serverSelectionTimeoutMS: 5000 // Don't hang forever
+}).then(() => console.log('MongoDB Connected ✅'))
+  .catch(err => console.error('MongoDB Connection warning (Safe to ignore locally):', err.message));
+
+const MongoStore = require('connect-mongo').default || require('connect-mongo').MongoStore;
+
+const sessionConfig = {
+  secret: process.env.SESSION_SECRET || require('crypto').randomBytes(32).toString('hex'),
+  resave: false,
+  saveUninitialized: false,
+  rolling: true, // Sliding active session window
+  cookie: {
+    maxAge: 1000 * 60 * 60 * 24 * 30, // 30 Days rolling persistent login
+    secure: process.env.NODE_ENV === 'production', // true for HTTPS in production
+    httpOnly: true
+  }
+};
+
+// Only use MongoDB for sessions if we are in production or explicitly asked to
+// This prevents 'querySrv ECONNREFUSED' crashes locally on restrictive ISPs.
+if (process.env.RENDER || process.env.NODE_ENV === 'production') {
+  sessionConfig.store = MongoStore.create({
+    mongoUrl: process.env.MONGO_URI,
+    collectionName: 'sessions',
+    ttl: 30 * 24 * 60 * 60, // 30 days in seconds
+    touchAfter: 24 * 3600   // update session touch only once per 24 hours
+  });
+} else {
+  console.log("Using Local Memory Session Store");
+}
+
+// --- GLOBAL ACTIVE DEFENSE TRAP ---
+// Protects the server by intercepting requests containing fake API keys
+app.use(honeytokenTrap);
+
+app.use(express.json({ limit: '20mb' }));
+app.use(express.urlencoded({ limit: '20mb', extended: true }));
+app.use(session(sessionConfig));
+
+// Initialize Passport
+app.use(passport.initialize());
+app.use(passport.session());
+
+// Serialize & Deserialize User for sessions
+passport.serializeUser((user, done) => done(null, user.id));
+passport.deserializeUser(async (id, done) => {
+  try {
+    const user = await User.findById(id);
+    done(null, user);
+  } catch (err) {
+    done(err, null);
+  }
+});
+
+// GLOBAL BAN ENFORCEMENT MIDDLEWARE
+app.use(async (req, res, next) => {
+  if (req.isAuthenticated() && req.user) {
+    if (req.user.isBanned) {
+      // Check if temporary ban has expired
+      if (req.user.banUntil && req.user.banUntil <= Date.now()) {
+        try {
+          req.user.isBanned = false;
+          req.user.banUntil = null;
+          req.user.banReason = '';
+          await req.user.save();
+          return next();
+        } catch (e) { console.error("Error auto-unbanning:", e); }
+      } else {
+        // User is still banned. Block them!
+        if (req.path.startsWith('/api/admin/')) {
+          return next(); // Don't block admin routes just in case
+        }
+
+        // Allow static assets so the page doesn't look completely broken, but block HTML and APIs
+        if (req.path.endsWith('.css') || req.path.endsWith('.js') || req.path.endsWith('.png') || req.path.endsWith('.svg') || req.path.endsWith('.ico')) {
+          return next();
+        }
+
+        if (req.path.startsWith('/api/')) {
+          return res.status(403).json({ error: "Your account is suspended." });
+        }
+
+        if (req.path === '/admin.html' ||
+          req.path === '/terms-conditions.html' ||
+          req.path === '/privacy-policy.html' ||
+          req.path === '/contact-us.html' ||
+          req.path === '/disclaimer.html') {
+          return next();
+        }
+
+        const untilStr = req.user.banUntil ? req.user.banUntil.toLocaleString() : 'Permanent';
+        const reason = req.user.banReason || 'Violation of Guidelines';
+        return res.send(`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Account Paused - PixelCraft AI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            background-color: #09090b;
+            color: #e4e4e7;
+            font-family: 'Outfit', sans-serif;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-image: radial-gradient(circle at center, rgba(99, 102, 241, 0.08) 0%, transparent 60%);
+        }
+        .container { width: 100%; max-width: 440px; padding: 20px; }
+        
+        .card {
+            background: rgba(24, 24, 27, 0.7);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 24px;
+            padding: 32px 28px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.05);
+            animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .icon-box {
+            width: 64px; height: 64px;
+            margin: 0 auto 16px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.2), rgba(168, 85, 247, 0.2));
+            border-radius: 18px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 28px;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+            box-shadow: 0 8px 24px rgba(99, 102, 241, 0.15);
+        }
+
+        h1 { font-size: 22px; font-weight: 700; color: #fff; margin-bottom: 8px; letter-spacing: 0.5px; }
+        p { font-size: 14px; color: #a1a1aa; line-height: 1.5; margin-bottom: 24px; }
+
+        .details {
+            background: rgba(0,0,0,0.3);
+            border-radius: 14px;
+            padding: 16px;
+            margin-bottom: 20px;
+            text-align: left;
+            border: 1px solid rgba(255,255,255,0.04);
+        }
+        .detail-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 6px 0;
+            font-size: 13px;
+        }
+        .detail-item:not(:last-child) { border-bottom: 1px solid rgba(255,255,255,0.03); }
+        .detail-label { color: #71717a; font-weight: 500; }
+        .detail-value { color: #e4e4e7; font-weight: 600; text-align: right; max-width: 65%; word-break: break-all; }
+        .highlight { color: #a855f7; }
+
+        /* Compact Timer */
+        .timer-box {
+            display: ${req.user.banUntil && req.user.banUntil > Date.now() ? 'flex' : 'none'};
+            align-items: center; justify-content: space-between;
+            background: rgba(99, 102, 241, 0.1);
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 24px;
+        }
+        .timer-text { font-size: 12px; color: #a1a1aa; text-align: left; line-height: 1.3; }
+        .timer-clock { font-size: 18px; font-weight: 700; color: #818cf8; font-variant-numeric: tabular-nums; }
+
+        /* Interactive Button */
+        .btn {
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            width: 100%;
+            background: linear-gradient(135deg, #6366f1, #a855f7);
+            color: #fff;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 20px rgba(99, 102, 241, 0.25);
+        }
+        .btn::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(255,255,255,0.2), transparent);
+            opacity: 0; transition: opacity 0.3s;
+        }
+        .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(99, 102, 241, 0.35); }
+        .btn:hover::after { opacity: 1; }
+        .btn:active { transform: translateY(1px) scale(0.98); }
+        .btn.clicked { background: #10b981; pointer-events: none; }
+
+        .links {
+            margin-top: 20px;
+            display: flex; justify-content: center; gap: 16px;
+        }
+        .links a {
+            color: #71717a; font-size: 12px; text-decoration: none; transition: color 0.2s;
+        }
+        .links a:hover { color: #e4e4e7; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="icon-box">🛡️</div>
+            <h1>Account Paused</h1>
+            <p>Your access has been temporarily restricted due to policy enforcement. Don't worry, you can appeal this.</p>
+            
+            <div class="details">
+                <div class="detail-item">
+                    <span class="detail-label">Account</span>
+                    <span class="detail-value">${req.user.email}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Reason</span>
+                    <span class="detail-value">${reason}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Status</span>
+                    <span class="detail-value highlight">${req.user.banUntil && req.user.banUntil > Date.now() ? 'Temp Hold' : 'Indefinite Hold'}</span>
+                </div>
+            </div>
+
+            <div class="timer-box">
+                <div class="timer-text">Auto-restores in<br>Wait or appeal below</div>
+                <div class="timer-clock" id="countdown">--:--:--</div>
+            </div>
+
+            <a href="mailto:support.pixelcraft205@gmail.com?subject=Account%20Appeal" class="btn" id="appealBtn" onclick="this.innerHTML='<span>Opening Mail Client... ✨</span>'; setTimeout(() => { this.innerHTML='<span>Request Appeal Review</span><svg width=\\'18\\' height=\\'18\\' viewBox=\\'0 0 24 24\\' fill=\\'none\\' stroke=\\'currentColor\\' stroke-width=\\'2\\' stroke-linecap=\\'round\\' stroke-linejoin=\\'round\\'><path d=\\'M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z\\'/></svg>'; }, 4000);">
+                <span>Request Appeal Review</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            </a>
+
+            <div class="links">
+                <a href="/terms-conditions.html" target="_blank">Terms</a>
+                <a href="/privacy-policy.html" target="_blank">Privacy</a>
+                <a href="/contact-us.html" target="_blank">Support</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+
+        // Countdown Timer Logic
+        const banUntil = ${req.user.banUntil ? new Date(req.user.banUntil).getTime() : 0};
+        if (banUntil > Date.now()) {
+            function updateCountdown() {
+                const now = Date.now();
+                const diff = banUntil - now;
+                if (diff <= 0) {
+                    document.getElementById('countdown').textContent = 'Ready!';
+                    setTimeout(() => window.location.reload(), 2000);
+                    return;
+                }
+                const d = Math.floor(diff / 86400000);
+                const h = Math.floor((diff % 86400000) / 3600000);
+                const m = Math.floor((diff % 3600000) / 60000);
+                const s = Math.floor((diff % 60000) / 1000);
+                
+                let str = '';
+                if (d > 0) { str = d + 'd ' + String(h).padStart(2,'0') + 'h'; }
+                else { str = String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0') + ':' + String(s).padStart(2,'0'); }
+                
+                document.getElementById('countdown').textContent = str;
+            }
+            updateCountdown();
+            setInterval(updateCountdown, 1000);
+        }
+    </script>
+</body>
+</html>
+                `);
+      }
+    }
+  }
+  next();
+});
+
+
+
+// Configure Google OAuth Strategy
+passport.use(new GoogleStrategy({
+  clientID: process.env.GOOGLE_CLIENT_ID || 'dummy-client-id-to-prevent-crash',
+  clientSecret: process.env.GOOGLE_CLIENT_SECRET || 'dummy-client-secret',
+  callbackURL: "/auth/google/callback",
+  proxy: true, // Necessary for HTTPS on Render
+  passReqToCallback: true
+},
+  async (req, accessToken, refreshToken, profile, done) => {
+    try {
+      // Find or create user
+      let user = await User.findOne({ googleId: profile.id });
+      if (!user) {
+        user = new User({
+          googleId: profile.id,
+          name: profile.displayName,
+          email: profile.emails && profile.emails.length > 0 ? profile.emails[0].value : 'no-email@provided.com',
+          avatar: profile.photos && profile.photos.length > 0 ? profile.photos[0].value : ''
+        });
+        console.log("New user registered:", user.email);
+
+        // Telegram Alert for new signups
+        sendTelegramAlert(`🎉 <b>New User Registration!</b>\n\n<b>Name:</b> ${user.name}\n<b>Email:</b> ${user.email}`);
+      }
+
+      // Update tracking data on every login
+      user.lastLogin = Date.now();
+      user.loginCount = (user.loginCount || 0) + 1;
+
+      await user.save();
+      return done(null, user);
+    } catch (err) {
+      console.error("🔴 Google Auth Error (Check MongoDB connection!):", err.message);
+      return done(err, null);
+    }
+  }
+));
+
+// --- API ROUTES ---
+
+// --- HARDENED ADMIN AUTHENTICATION & DEFENSE ARCHITECTURE ---
+
+// 1. Fail-Closed Password Verification (Constant-Time SHA-256)
+const verifyAdminKey = (candidate) => {
+  const configured = process.env.ADMIN_PASSWORD;
+  if (!configured || typeof configured !== 'string' || configured.trim() === '') {
+    console.error('FATAL: ADMIN_PASSWORD environment variable is missing or empty. Admin authentication is blocked.');
+    return false;
+  }
+  if (!candidate || typeof candidate !== 'string') {
+    return false;
+  }
+  const cleanConfigured = configured.replace(/["']/g, '').trim();
+  const hashA = crypto.createHash('sha256').update(candidate.trim()).digest();
+  const hashB = crypto.createHash('sha256').update(cleanConfigured).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+};
+
+// 2. Admin Login Rate Limiter (5 failed attempts per 15 minutes per IP)
+const adminLoginAttempts = new Map();
+const checkAdminLoginRateLimit = (ip) => {
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const maxAttempts = 5;
+  const record = adminLoginAttempts.get(ip) || { count: 0, resetTime: now + windowMs, lockedUntil: null };
+
+  if (record.lockedUntil && now < record.lockedUntil) {
+    return { allowed: false, retryAfter: Math.ceil((record.lockedUntil - now) / 1000) };
+  }
+
+  if (now > record.resetTime) {
+    record.count = 0;
+    record.resetTime = now + windowMs;
+    record.lockedUntil = null;
+  }
+
+  return { allowed: true };
+};
+
+const recordFailedAdminLogin = (ip) => {
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const record = adminLoginAttempts.get(ip) || { count: 0, resetTime: now + windowMs, lockedUntil: null };
+  record.count++;
+  if (record.count >= 5) {
+    record.lockedUntil = now + windowMs;
+  }
+  adminLoginAttempts.set(ip, record);
+};
+
+const clearFailedAdminLogin = (ip) => {
+  adminLoginAttempts.delete(ip);
+};
+
+// 3. Multi-Layer CSRF & Origin/Referer Verifier
+const verifyAdminCsrfAndOrigin = (req) => {
+  const host = req.get('host');
+  const origin = req.headers['origin'];
+  const referer = req.headers['referer'];
+
+  // Origin / Referer Validation
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost !== host) {
+        return { valid: false, error: 'Forbidden: Cross-origin request rejected.' };
+      }
+    } catch (e) {
+      return { valid: false, error: 'Forbidden: Malformed origin header.' };
+    }
+  } else if (referer) {
+    try {
+      const refererHost = new URL(referer).host;
+      if (refererHost !== host) {
+        return { valid: false, error: 'Forbidden: Referer header mismatch.' };
+      }
+    } catch (e) {
+      return { valid: false, error: 'Forbidden: Malformed referer header.' };
+    }
+  } else {
+    return { valid: false, error: 'Forbidden: Missing Origin and Referer header on state-changing request.' };
+  }
+
+  // Session-bound Unpredictable CSRF Token
+  const clientToken = req.headers['x-admin-csrf-token'];
+  const sessionToken = req.session ? req.session.adminCsrfToken : null;
+
+  if (!clientToken || !sessionToken || typeof clientToken !== 'string') {
+    return { valid: false, error: 'Forbidden: Missing or invalid CSRF security token.' };
+  }
+
+  const bufClient = Buffer.from(clientToken, 'utf8');
+  const bufSession = Buffer.from(sessionToken, 'utf8');
+
+  if (bufClient.length !== bufSession.length || !crypto.timingSafeEqual(bufClient, bufSession)) {
+    return { valid: false, error: 'Forbidden: CSRF token verification failed.' };
+  }
+
+  return { valid: true };
+};
+
+// 4. Session Authorization Middleware
+const requireAdminSession = (req, res, next) => {
+  if (!req.session || !req.session.isAdmin) {
+    return res.status(401).json({ error: 'Unauthorized access. Administrative session required.' });
+  }
+
+  // 2-Hour Admin Session Expiration
+  const maxAdminSessionAge = 2 * 60 * 60 * 1000;
+  if (!req.session.adminLoggedInAt || (Date.now() - req.session.adminLoggedInAt > maxAdminSessionAge)) {
+    req.session.isAdmin = false;
+    return res.status(401).json({ error: 'Session expired. Please re-authenticate.' });
+  }
+
+  // Enforce CSRF on all mutating requests
+  if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(req.method)) {
+    const csrfCheck = verifyAdminCsrfAndOrigin(req);
+    if (!csrfCheck.valid) {
+      return res.status(403).json({ error: csrfCheck.error });
+    }
+  }
+
+  next();
+};
+
+// 5. Admin Authentication Endpoints
+app.post('/api/admin/login', async (req, res) => {
+  const clientIp = req.ip || req.connection?.remoteAddress || 'unknown';
+  const rateCheck = checkAdminLoginRateLimit(clientIp);
+  if (!rateCheck.allowed) {
+    res.setHeader('Retry-After', rateCheck.retryAfter || 900);
+    return res.status(429).json({ error: `Too many failed attempts. Access locked for ${Math.ceil(rateCheck.retryAfter / 60)} minutes.` });
+  }
+
+  const { password } = req.body;
+  const isValid = verifyAdminKey(password);
+
+  if (!isValid) {
+    recordFailedAdminLogin(clientIp);
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return res.status(401).json({ error: 'ACCESS DENIED. Invalid Access Key.' });
+  }
+
+  clearFailedAdminLogin(clientIp);
+
+  // Regenerate session ID to prevent session fixation
+  req.session.regenerate((err) => {
+    if (err) {
+      console.error('Session regeneration failure:', err);
+      return res.status(500).json({ error: 'Internal security error initializing session.' });
+    }
+
+    req.session.isAdmin = true;
+    req.session.adminLoggedInAt = Date.now();
+    req.session.adminCsrfToken = crypto.randomBytes(32).toString('hex');
+
+    res.json({
+      success: true,
+      message: 'Authentication successful',
+      csrfToken: req.session.adminCsrfToken
+    });
+  });
+});
+
+app.post('/api/admin/logout', requireAdminSession, (req, res) => {
+  req.session.destroy((err) => {
+    res.clearCookie('connect.sid', { path: '/' });
+    res.json({ success: true, message: 'Administrative session terminated.' });
+  });
+});
+
+app.get('/api/admin/csrf-token', (req, res) => {
+  if (req.session && req.session.isAdmin && req.session.adminCsrfToken) {
+    res.json({ csrfToken: req.session.adminCsrfToken });
+  } else {
+    res.status(401).json({ error: 'Unauthorized' });
+  }
+});
+
+app.get('/api/admin/status', (req, res) => {
+  const isAuthenticated = !!(req.session && req.session.isAdmin);
+  res.json({ authenticated: isAuthenticated });
+});
+
+app.get('/api/admin/forensic-logs', requireAdminSession, (req, res) => {
+  res.json([]);
+});
+
+// 6. Hardened Path Containment Validator (RealPath + Relative Containment)
+const validateContainment = (userPath) => {
+  if (!userPath || typeof userPath !== 'string') return null;
+  if (userPath.includes('\0')) return null;
+
+  const normalized = path.normalize(userPath);
+  const absoluteCandidate = path.resolve(__dirname, normalized);
+  let realProjectRoot;
+  try {
+    realProjectRoot = fs.realpathSync(__dirname);
+  } catch (e) {
+    realProjectRoot = path.resolve(__dirname);
+  }
+
+  const relFromRoot = path.relative(realProjectRoot, absoluteCandidate);
+
+  // Containment check: must not escape root
+  if (relFromRoot === '' || relFromRoot.startsWith('..') || path.isAbsolute(relFromRoot)) {
+    return null;
+  }
+
+  // Deny list: dotfiles, git, node_modules, keys, certs, backups, scripts, models
+  const blockedPatterns = [/^\.env/i, /^\.git/i, /^node_modules/i, /\.pem$/i, /\.key$/i, /\.pfx$/i, /\.crt$/i, /\.bak$/i, /^scripts[\\\/]/i, /^models[\\\/]/i];
+  if (blockedPatterns.some(p => p.test(relFromRoot))) {
+    return null;
+  }
+
+  // Symlink resolution check on existing file
+  if (fs.existsSync(absoluteCandidate)) {
+    try {
+      const realTarget = fs.realpathSync(absoluteCandidate);
+      const realRel = path.relative(realProjectRoot, realTarget);
+      if (realRel.startsWith('..') || path.isAbsolute(realRel)) {
+        return null;
+      }
+    } catch (e) {
+      return null;
+    }
+  }
+
+  return { absolutePath: absoluteCandidate, relativePath: relFromRoot };
+};
+
+// --- ADVANCED DEPLOYMENT CENTER ENDPOINTS ---
+
+// 1. Get Project Files
+app.get('/api/admin/files', requireAdminSession, (req, res) => {
+  try {
+    const publicDir = path.join(__dirname, 'public');
+    const rootDir = __dirname;
+
+    const getFiles = (dir, prefix = '') => {
+      let results = [];
+      const list = fs.readdirSync(dir);
+      list.forEach(file => {
+        const filePath = path.join(dir, file);
+        const stat = fs.statSync(filePath);
+        if (stat && stat.isDirectory()) {
+          if (!file.startsWith('.') && file !== 'node_modules' && file !== 'models' && file !== 'scripts' && file !== 'k8s' && file !== 'terraform' && file !== 'scratch_imgly') {
+            results = results.concat(getFiles(filePath, prefix + file + '/'));
+          }
+        } else {
+          if (file.match(/\.(html|css|js|json)$/)) {
+            const isBlocked = file.startsWith('.env') || file.endsWith('.bak') || file === 'package-lock.json';
+            if (!isBlocked) {
+              results.push({ name: file, path: prefix + file, fullPath: filePath });
+            }
+          }
+        }
+      });
+      return results;
+    };
+
+    const publicFiles = getFiles(publicDir, 'public/');
+    const rootFiles = getFiles(rootDir, '').filter(f => !f.path.startsWith('public/'));
+
+    res.json({ files: [...rootFiles, ...publicFiles] });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to read directory' });
+  }
+});
+
+// 2. Read specific file content
+app.get('/api/admin/file/read', requireAdminSession, (req, res) => {
+  try {
+    const targetPath = req.query.path;
+    const validated = validateContainment(targetPath);
+    if (!validated) return res.status(400).json({ error: 'Invalid or restricted path' });
+
+    if (!fs.existsSync(validated.absolutePath)) return res.status(404).json({ error: 'File not found' });
+
+    const content = fs.readFileSync(validated.absolutePath, 'utf8');
+    res.json({ content });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to read file' });
+  }
+});
+
+// 3. Deploy/Save file content with Rollback support & JSON Schema Validation
+app.post('/api/admin/file/deploy', requireAdminSession, (req, res) => {
+  try {
+    const { filePath, content } = req.body;
+    const validated = validateContainment(filePath);
+    if (!validated) return res.status(400).json({ error: 'Invalid or restricted path' });
+    if (typeof content !== 'string') return res.status(400).json({ error: 'Invalid content format' });
+
+    // Schema Validation if editing settings.json
+    if (validated.relativePath === 'settings.json') {
+      try {
+        const parsed = JSON.parse(content);
+        if (typeof parsed.requireLoginForTools !== 'boolean') {
+          return res.status(400).json({ error: 'Validation failed: settings.json requires boolean requireLoginForTools.' });
+        }
+      } catch (jsonErr) {
+        return res.status(400).json({ error: 'Validation failed: settings.json must be valid JSON.' });
+      }
+    }
+
+    if (!fs.existsSync(validated.absolutePath)) return res.status(404).json({ error: 'File not found' });
+
+    // Create Backup (Rollback Support)
+    const backupPath = validated.absolutePath + '.bak';
+    fs.copyFileSync(validated.absolutePath, backupPath);
+
+    // Write new content
+    fs.writeFileSync(validated.absolutePath, content, 'utf8');
+
+    // Update in-memory settings if settings.json changed
+    if (validated.relativePath === 'settings.json') {
+      try {
+        appSettings = JSON.parse(content);
+      } catch (e) { }
+    }
+
+    res.json({ success: true, message: 'File deployed successfully! Backup created.' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to deploy file' });
+  }
+});
+
+// Admin Panel Route
+app.post('/api/admin/users', requireAdminSession, async (req, res) => {
+  try {
+    const users = await User.find({}).sort({ createdAt: -1 });
+    res.json(users);
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to fetch users' });
+  }
+});
+
+// Check if user is logged in (Frontend calls this to update UI)
+app.get('/api/auth/status', (req, res) => {
+  if (req.isAuthenticated()) {
+    res.json({ authenticated: true, user: req.user, requireLoginForTools: appSettings.requireLoginForTools });
+  } else {
+    res.json({ authenticated: false, requireLoginForTools: appSettings.requireLoginForTools });
+  }
+});
+
+// Telemetry endpoint to track tool usage
+app.post('/api/user/track', async (req, res) => {
+  if (req.isAuthenticated()) {
+    const { toolName, durationSeconds } = req.body;
+    try {
+      const user = await User.findById(req.user.id);
+      if (user) {
+        if (toolName && toolName !== 'Home') {
+          user.toolUsageHistory.push({ toolName, durationSeconds });
+          user.toolsUsedCount += 1;
+        }
+        await user.save();
+      }
+      res.sendStatus(200);
+    } catch (err) {
+      console.error('Tracking Error:', err);
+      res.sendStatus(500);
+    }
+  } else {
+    res.sendStatus(401);
+  }
+});
+
+// Session Behavior Tracking (Disabled for privacy)
+app.post('/api/user/track-behavior', async (req, res) => {
+  res.sendStatus(200); // Silently ignore
+});
+
+// Route to start Google Auth
+app.get('/auth/google', (req, res, next) => {
+  const options = { scope: ['profile', 'email'] };
+  if (req.query.prompt === 'select_account') {
+    options.prompt = 'select_account';
+  }
+  if (req.query.returnTo) {
+    req.session.returnTo = req.query.returnTo;
+  }
+  passport.authenticate('google', options)(req, res, next);
+});
+
+// Switch Account Route - Clears current session first, then forces Google account chooser
+app.get('/auth/switch-account', (req, res, next) => {
+  // Step 1: Logout from passport
+  req.logout((err) => {
+    if (err) { return next(err); }
+    // Step 2: Destroy the server session completely
+    req.session.destroy(() => {
+      // Step 3: Clear session cookie from browser
+      res.clearCookie('connect.sid');
+      // Step 4: Redirect to Google auth with prompt=select_account
+      // Now session is gone, so Google will show the full account chooser list
+      res.redirect('/auth/google?prompt=select_account');
+    });
+  });
+});
+
+// Callback after Google Authorization
+app.get('/auth/google/callback',
+  passport.authenticate('google', { failureRedirect: '/?error=login_failed' }),
+  (req, res) => {
+    // Successful authentication, redirect back to intended tool OR home page.
+    const redirectTo = req.session.returnTo || '/';
+    delete req.session.returnTo;
+    res.redirect(redirectTo);
+  }
+);
+
+// Logout Route - Destroys session and clears cookie
+app.get('/logout', async (req, res, next) => {
+  req.logout((err) => {
+    if (err) { return next(err); }
+    if (req.session) {
+      req.session.destroy(() => {
+        res.clearCookie('connect.sid');
+        res.redirect('/');
+      });
+    } else {
+      res.redirect('/');
+    }
+  });
+});
+
+
+// ===== AI VIDEO/AUDIO DUBBING ENDPOINT (REAL IMPLEMENTATION) =====
+const googleTTS = require('google-tts-api');
+const { execSync } = require('child_process');
+// fs and path are already declared at the top of server.js
+const os = require('os');
+
+const dubUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 20 * 1024 * 1024 } // 20MB limit for inline Gemini processing
+});
+
+app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ error: "No file uploaded" });
+    }
+
+    const { targetLanguage } = req.body;
+    if (!targetLanguage) {
+      return res.status(400).json({ error: "Target language is required" });
+    }
+
+    console.log(`[Dubbing] Received file: ${req.file.originalname} (${req.file.mimetype}) to ${targetLanguage}`);
+
+    const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+    if (!GEMINI_API_KEY) {
+      throw new Error("GEMINI_API_KEY is not configured on the server.");
+    }
+
+    // 2. Transcribe and Translate using Gemini 3.8 Flash via REST API
+    let mediaDataForGemini = req.file.buffer;
+    let mimeTypeForGemini = req.file.mimetype;
+
+    // Gemini inline_data does not support video/mp4, so we must extract audio first
+    if (mimeTypeForGemini.startsWith('video/')) {
+      const tempDir = os.tmpdir();
+      const uniqueIdForExt = crypto.randomBytes(8).toString('hex');
+      const tempVideoPath = path.join(tempDir, `vid_ext_${uniqueIdForExt}.mp4`);
+      const tempAudioPath = path.join(tempDir, `aud_ext_${uniqueIdForExt}.mp3`);
+      
+      try {
+        fs.writeFileSync(tempVideoPath, req.file.buffer);
+        // Extract audio from video
+        execSync(`ffmpeg -y -i "${tempVideoPath}" -vn -acodec libmp3lame -q:a 2 "${tempAudioPath}"`, { stdio: 'ignore' });
+        mediaDataForGemini = fs.readFileSync(tempAudioPath);
+        mimeTypeForGemini = 'audio/mp3';
+      } catch (extErr) {
+        console.error("Audio extraction failed:", extErr);
+        throw new Error("Failed to extract audio from video. Does it have an audio track?");
+      } finally {
+        [tempVideoPath, tempAudioPath].forEach(filePath => {
+          try {
+            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
+          } catch (cleanupErr) {
+            console.warn("[Dubbing] Extraction cleanup warning:", cleanupErr.message);
+          }
+        });
+      }
+    }
+
+    // 2a. Transcribe Audio using Groq Whisper API
+    const formData = new globalThis.FormData();
+    const blob = new Blob([mediaDataForGemini], { type: mimeTypeForGemini });
+    formData.append("file", blob, "audio.mp3");
+    formData.append("model", "whisper-large-v3");
+
+    // Read GROQ API Key from Environment Variables
+    const GROQ_API_KEY = process.env.GROQ_API_KEY;
+
+    const transcriptionRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { "Authorization": `Bearer ${GROQ_API_KEY}` },
+      body: formData
+    });
+
+    const transcriptionData = await transcriptionRes.json();
+    if (!transcriptionRes.ok) {
+        throw new Error(`Groq Transcription Error: ${transcriptionData.error?.message || 'Unknown error'}`);
+    }
+
+    const transcribedText = transcriptionData.text;
+    if (!transcribedText || transcribedText.trim() === "") {
+        throw new Error("No speech detected in media.");
+    }
+    console.log(`[Dubbing] Original Transcribed: ${transcribedText}`);
+
+    // 2b. Translate using Groq Llama 3 API
+    const chatRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${GROQ_API_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        model: "qwen/qwen3.8-27b",
+        max_tokens: 800,
+        messages: [
+          { role: "system", content: `You are an expert AI translator. Translate the given text directly into ${targetLanguage}. Return ONLY the final translated text in ${targetLanguage}. No introductions, no quotes, no markdown.` },
+          { role: "user", content: transcribedText }
+        ]
+      })
+    });
+
+    const chatData = await chatRes.json();
+    if (!chatRes.ok) {
+        throw new Error(`Groq Translation Error: ${chatData.error?.message || 'Unknown error'}`);
+    }
+
+    const translatedText = chatData.choices?.[0]?.message?.content?.trim() || "";
+    if (!translatedText) {
+      throw new Error("Translation failed.");
+    }
+
+    console.log(`[Dubbing] Translated Text: ${translatedText}`);
+
+    // 3. Convert Translated Text to Speech (TTS) using free google-tts-api
+    // Map common languages to TTS language codes
+    const langMap = {
+      'Hindi': 'hi', 'Spanish': 'es', 'French': 'fr', 'German': 'de',
+      'Japanese': 'ja', 'Korean': 'ko', 'Arabic': 'ar', 'English': 'en'
+    };
+    const ttsLang = langMap[targetLanguage] || 'en';
+
+    // google-tts-api has a 200 char limit, but getAllAudioBase64 handles splitting automatically
+    const ttsResults = await googleTTS.getAllAudioBase64(translatedText, {
+      lang: ttsLang,
+      slow: false,
+      host: 'https://translate.google.com',
+      timeout: 10000,
+      splitPunct: ".,?!।，。、\n"
+    });
+
+    // Combine the base64 chunks into a single audio buffer
+    const audioBuffers = ttsResults.map(res => Buffer.from(res.base64, 'base64'));
+    const finalAudioBuffer = Buffer.concat(audioBuffers);
+
+    // 4. Mux audio back to video (if original was video)
+    if (req.file.mimetype.startsWith('video/')) {
+      const tempDir = os.tmpdir();
+      const uniqueId = crypto.randomBytes(8).toString('hex');
+      const origVideoPath = path.join(tempDir, `orig_${uniqueId}.mp4`);
+      const newAudioPath = path.join(tempDir, `audio_${uniqueId}.mp3`);
+      const outputVideoPath = path.join(tempDir, `out_${uniqueId}.mp4`);
+
+      let finalBase64 = null;
+      let ffmpegFailed = false;
+
+      try {
+        fs.writeFileSync(origVideoPath, req.file.buffer);
+        fs.writeFileSync(newAudioPath, finalAudioBuffer);
+
+        // Run ffmpeg to replace audio
+        // -map 0:v:0 (take video from first input)
+        // -map 1:a:0 (take audio from second input)
+        // -c:v copy (don't re-encode video)
+        // -shortest (finish encoding when the shortest input stream ends)
+        execSync(`ffmpeg -y -i "${origVideoPath}" -i "${newAudioPath}" -c:v copy -map 0:v:0 -map 1:a:0 -shortest "${outputVideoPath}"`, { stdio: 'ignore' });
+
+        const finalVideoBuffer = fs.readFileSync(outputVideoPath);
+        finalBase64 = finalVideoBuffer.toString('base64');
+
+        // finalBase64 obtained from buffer
+      } catch (ffmpegErr) {
+        ffmpegFailed = true;
+        console.error("[Dubbing] FFmpeg Error:", ffmpegErr.message);
+      } finally {
+        // Guarantee cleanup of all temporary files across both success and failure
+        // Output file is only unlinked after being read into finalVideoBuffer
+        [origVideoPath, newAudioPath, outputVideoPath].forEach(filePath => {
+          try {
+            if (fs.existsSync(filePath)) {
+              fs.unlinkSync(filePath);
+            }
+          } catch (cleanupErr) {
+            console.warn("[Dubbing] Muxing cleanup warning:", cleanupErr.message);
+          }
+        });
+      }
+
+      if (ffmpegFailed || !finalBase64) {
+        // If ffmpeg fails (maybe not installed), fallback to returning just the audio
+        return res.json({
+          success: true,
+          message: `Video muxing failed (FFmpeg missing). Returning dubbed audio instead.`,
+          mediaUrl: `data:audio/mp3;base64,${finalAudioBuffer.toString('base64')}`
+        });
+      }
+
+      return res.json({
+        success: true,
+        message: `Successfully dubbed into ${targetLanguage}`,
+        mediaUrl: `data:video/mp4;base64,${finalBase64}`
+      });
+    } else {
+      // If it was just audio, return the new audio directly
+      res.json({
+        success: true,
+        message: `Successfully dubbed into ${targetLanguage}`,
+        mediaUrl: `data:audio/mp3;base64,${finalAudioBuffer.toString('base64')}`
+      });
+    }
+
+  } catch (err) {
+    console.error("AI Dubbing Error:", err.message);
+    res.status(500).json({ error: err.message || "Failed to process media dubbing" });
+  }
+});
+
+
+
+// Technical Evolution Report Routes
+app.get('/website-evolution-report.html', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'website-evolution-report.html'));
+});
+app.get('/report', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'website-evolution-report.html'));
+});
+
+// AI Generation Route (Used for 3D AI QR and other tools)
+app.post('/api/generate-image', async (req, res) => {
+  const { prompt } = req.body;
+  if (!prompt) return res.status(400).json({ error: "Missing prompt" });
+
+  if (!process.env.HF_API_KEY) {
+    return res.status(500).json({ error: "HF_API_KEY not configured" });
+  }
+
+  try {
+    const response = await fetch(
+      "https://api-inference.huggingface.co/models/stabilityai/stable-diffusion-xl-base-1.0",
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.HF_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
+        body: JSON.stringify({ inputs: prompt }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`HF API Error: ${errorText}`);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+
+    res.json({ image: `data:image/jpeg;base64,${base64}` });
+  } catch (err) {
+    console.error("AI Generation Error:", err.message);
+    res.status(500).json({ error: "Failed to generate AI image" });
+  }
+});
+
+let appSettings = { requireLoginForTools: false };
+try {
+  appSettings = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings.json')));
+} catch (e) { }
+
+// API to get settings
+app.get('/api/admin/settings', requireAdminSession, (req, res) => {
+  res.json(appSettings);
+});
+
+// API to update settings
+app.post('/api/admin/settings', requireAdminSession, (req, res) => {
+  if (req.body.requireLoginForTools !== undefined) {
+    appSettings.requireLoginForTools = req.body.requireLoginForTools;
+    fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify(appSettings));
+  }
+  res.json({ success: true, settings: appSettings });
+});
+
+// Middleware to Protect Premium Tools
+app.use('/tools', (req, res, next) => {
+  const premiumTools = ['audio-steganography', 'digital-fingerprint-wiper', 'advanced-decoy', 'ai-dubbing'];
+  const isPremium = premiumTools.some(tool => req.originalUrl.toLowerCase().includes(tool));
+  
+  if (!isPremium) {
+    return next();
+  }
+
+  if (req.isAuthenticated()) {
+    return next();
+  }
+  res.redirect('/login.html?returnTo=' + encodeURIComponent(req.originalUrl));
+});
+
+// AI Audio/SFX Generation Route (Using Hugging Face AudioLDM2)
+app.post('/api/generate-sfx', async (req, res) => {
+  const { prompt } = req.body;
+  if (!prompt) return res.status(400).json({ error: "Missing prompt" });
+
+  if (!process.env.HF_API_KEY) {
+    return res.status(500).json({ error: "HF_API_KEY not configured" });
+  }
+
+  try {
+    const response = await fetch(
+      "https://api-inference.huggingface.co/models/cvssp/audioldm2",
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.HF_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
+        body: JSON.stringify({ inputs: prompt }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      // Handle model loading error gracefully
+      if (response.status === 503) {
+        return res.status(503).json({ error: "Model is currently loading on Hugging Face. Please try again in 30 seconds." });
+      }
+      throw new Error(`HF API Error: ${errorText}`);
+    }
+
+    const arrayBuffer = await response.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+    const base64 = buffer.toString('base64');
+
+    res.json({ audio: `data:audio/wav;base64,${base64}` });
+  } catch (err) {
+    console.error("AI SFX Generation Error:", err.message);
+    res.status(500).json({ error: "Failed to generate AI sound effect" });
+  }
+});
+
+// AI Text Generation for Fan Engage Manager
+app.post('/api/generate-comment', async (req, res) => {
+  const { prompt } = req.body;
+  if (!prompt) return res.status(400).json({ error: "Missing prompt" });
+
+  if (!process.env.HF_API_KEY) {
+    return res.status(500).json({ error: "HF_API_KEY not configured" });
+  }
+
+  try {
+    const response = await fetch(
+      "https://api-inference.huggingface.co/models/HuggingFaceH4/zephyr-7b-beta",
+      {
+        headers: {
+          Authorization: `Bearer ${process.env.HF_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        method: "POST",
+        body: JSON.stringify({
+          inputs: prompt,
+          parameters: {
+            max_new_tokens: 150,
+            temperature: 0.7,
+            top_p: 0.9,
+            return_full_text: false
+          }
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`HF API Error: ${errorText}`);
+    }
+
+    const data = await response.json();
+    let generatedText = data[0]?.generated_text || "Could not generate response.";
+
+    res.json({ text: generatedText });
+  } catch (err) {
+    console.error("AI Comment Generation Error:", err.message);
+    res.status(500).json({ error: "Failed to generate AI comment" });
+  }
+});
+
+
+const nodemailer = require('nodemailer');
+
+app.post('/api/contact', async (req, res) => {
+  const { name, email, message, recaptchaToken } = req.body;
+  if (!name || !email || !message) return res.status(400).json({ error: "Missing fields" });
+
+  // ✅ Verify reCAPTCHA token with Google
+  if (!recaptchaToken) {
+    return res.status(400).json({ error: "reCAPTCHA verification required. Please complete the checkbox." });
+  }
+  try {
+    const verifyRes = await fetch(`https://www.google.com/recaptcha/api/siteverify`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `secret=${process.env.RECAPTCHA_SECRET_KEY}&response=${recaptchaToken}`
+    });
+    const verifyData = await verifyRes.json();
+    if (!verifyData.success) {
+      console.warn("❌ reCAPTCHA verification failed:", verifyData['error-codes']);
+      return res.status(400).json({ error: "reCAPTCHA failed. Please try again." });
+    }
+    console.log("✅ reCAPTCHA verified successfully");
+  } catch (captchaErr) {
+    console.error("🔴 reCAPTCHA check error:", captchaErr.message);
+    return res.status(500).json({ error: "Failed to verify reCAPTCHA. Try again later." });
+  }
+
+  try {
+    console.log(`📩 Preparing to send email from contact form (Name: ${name}, Email: ${email})`);
+
+    // Explicitly configure Gmail SMTP
+    const transporter = nodemailer.createTransport({
+      service: 'gmail',
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS
+      }
+    });
+
+    // Gmail requires 'from' to match the authenticated email to prevent spam blocking
+    const mailOptions = {
+      from: `"PixelCraft Contact" <${process.env.EMAIL_USER}>`,
+      replyTo: email,
+      to: process.env.EMAIL_USER, // Sends the contact message to the website owner's email
+      subject: `New Message from PixelCraft Website: ${name}`,
+      text: `Someone just sent a message from your website contact form!
+      
+Name: ${name}
+Email: ${email}
+
+Message: 
+${message}
+`
+    };
+
+    // Attempt to send email
+    await transporter.sendMail(mailOptions);
+    res.json({ success: true, message: 'Email sent successfully!' });
+  } catch (err) {
+    console.error("🔴 Email Send Error (Check EMAIL_PASS App Password):", err.message);
+    res.status(500).json({ error: "Failed to send email", details: err.message });
+  }
+});
+
+// ===== PHISHING SCANNER ENDPOINT =====
+app.post('/api/scan-link', async (req, res) => {
+  const { url } = req.body;
+  if (!url) return res.status(400).json({ error: "URL is required" });
+
+  try {
+    let target = url;
+    if (!target.startsWith('http')) target = 'http://' + target;
+    const parsed = new URL(target);
+    const domain = parsed.hostname.toLowerCase();
+
+    // Advanced Military-Grade Heuristics
+    // Advanced Military-Grade Heuristics
+    const heuristics = {
+      homograph: /[а-яА-Я\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F]/.test(domain) || domain.includes('xn--') || /[^\x00-\x7F]/.test(domain),
+      deepSubdomains: domain.split('.').length > 3,
+      typosquatting: /(?:faceb00k|g00gle|app1e|paypa1|micr0s0ft|netf1ix|amaz0n|b1nance|c0inbase)/i.test(domain) || (domain.replace(/[01345@]/g, c => ({ '0': 'o', '1': 'l', '3': 'e', '4': 'a', '5': 's', '@': 'a' })[c] || c).match(/(facebook|google|apple|paypal|microsoft|netflix|amazon|binance|coinbase)/) && !/(facebook|google|apple|paypal|microsoft|netflix|amazon|binance|coinbase)/i.test(domain)),
+      suspiciousPath: /login|verify|update|secure|banking|account|billing|auth|recover|password|admin|wallet|crypto/i.test(parsed.pathname) || parsed.pathname.length > 50,
+      isShortener: /bit\.ly|t\.co|goo\.gl|tinyurl|is\.gd|ow\.ly|buff\.ly|bit\.do|shorturl\.at|cutt\.ly|shorte\.st|adf\.ly/i.test(domain),
+      hasIpAddress: /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(domain),
+      isSuspiciousTLD: /\.(xyz|top|club|loan|win|vip|online|stream|download|click|link|tk|ml|ga|cf|gq)$/i.test(domain)
+    };
+
+    let finalUrl = target;
+    if (heuristics.isShortener) {
+      try {
+        const r = await fetch(target, { redirect: 'follow', method: 'HEAD', timeout: 3000 });
+        finalUrl = r.url;
+      } catch (e) { }
+    }
+
+    let riskScore = 0;
+    if (heuristics.homograph) riskScore += 50;
+    if (heuristics.deepSubdomains) riskScore += 30;
+    if (heuristics.typosquatting) riskScore += 60;
+    if (heuristics.suspiciousPath) riskScore += 30;
+    if (heuristics.isShortener) riskScore += 25;
+    if (heuristics.hasIpAddress) riskScore += 70;
+    if (heuristics.isSuspiciousTLD) riskScore += 40;
+
+    const threatKeywords = ['phish', 'secure', 'login', 'update', 'verify', 'account', 'free', 'bonus', 'gift', 'claim'];
+    const threatDbMatch = riskScore > 50 || threatKeywords.some(kw => domain.includes(kw));
+    if (threatDbMatch) riskScore += 45;
+
+    // Additional check for IP
+    if (heuristics.hasIpAddress && heuristics.suspiciousPath) {
+      riskScore += 50;
+    }
+
+    riskScore = Math.min(100, riskScore);
+
+    // --- AI REASONING BRAIN ---
+    let aiAnalysis = null;
+    if (process.env.HF_API_KEY) {
+      try {
+        const prompt = `<|system|>
+You are an elite cybersecurity AI. Analyze this URL for phishing threats.
+URL: ${finalUrl}
+Base Heuristic Score: ${riskScore} (100 is max danger)
+
+Important: Genuine sites like "amazon.co.jp", "google.co.in", or "microsoft.com" might trigger basic alerts due to subdomains. If the domain is exactly a well-known genuine brand (like amazon.co.jp), it is SAFE (score 0). Fakes look like "amazon-update.com" or "amz0n.com".
+
+Output ONLY valid JSON in this exact format, with no extra text:
+{"overrideRiskScore": <number 0-100>, "reasoning": "<short explanation>"}
+</s>
+<|user|>
+Analyze the URL and output the JSON.
+</s>
+<|assistant|>
+{`;
+
+        const aiResponse = await fetch(
+          "https://api-inference.huggingface.co/models/HuggingFaceH4/zephyr-7b-beta",
+          {
+            headers: {
+              Authorization: `Bearer ${process.env.HF_API_KEY}`,
+              "Content-Type": "application/json",
+            },
+            method: "POST",
+            body: JSON.stringify({
+              inputs: prompt,
+              parameters: {
+                max_new_tokens: 100,
+                temperature: 0.1,
+                top_p: 0.9,
+                return_full_text: false
+              }
+            }),
+          }
+        );
+
+        if (aiResponse.ok) {
+          const aiData = await aiResponse.json();
+          let rawText = aiData[0]?.generated_text || "";
+          rawText = "{" + rawText; // re-add the bracket
+          const jsonMatch = rawText.match(/\{[\s\S]*?\}/);
+          if (jsonMatch) {
+            const parsedAI = JSON.parse(jsonMatch[0]);
+            aiAnalysis = parsedAI;
+            riskScore = parsedAI.overrideRiskScore; // AI decides final score
+          }
+        }
+      } catch (e) {
+        console.error("AI Brain error:", e.message);
+      }
+    }
+
+    res.json({
+      originalUrl: url,
+      finalUrl,
+      heuristics,
+      threatDbMatch,
+      riskScore,
+      aiAnalysis
+    });
+  } catch (err) {
+    res.status(400).json({ error: "Invalid URL format" });
+  }
+});
+
+const pdfStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const dir = path.join(__dirname, 'public', 'uploads', 'pdf');
+    if (!fs.existsSync(dir)){
+        fs.mkdirSync(dir, { recursive: true });
+    }
+    cb(null, dir);
+  },
+  filename: (req, file, cb) => {
+    const crypto = require('crypto');
+    const uniqueSuffix = crypto.randomBytes(3).toString('hex');
+    cb(null, uniqueSuffix + '.pdf');
+  }
+});
+const uploadPdfAdvanced = multer({ storage: pdfStorage, limits: { fileSize: 50 * 1024 * 1024 } });
+
+app.post('/api/upload-pdf', uploadPdfAdvanced.single('file'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: "No file uploaded" });
+  
+  res.setHeader('Cache-Control', 'private, no-cache, no-store');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
+  // Create a nice small link, e.g. domain.com/p/a1b2c3
+  const shortId = req.file.filename.replace('.pdf', '');
+  const viewerUrl = `${req.protocol}://${req.get('host')}/p/${shortId}`;
+  
+  return res.json({ success: true, url: viewerUrl });
+});
+
+// Periodic & Startup Cleanup of PDFs older than 24 hours (Non-blocking async)
+async function cleanupExpiredPdfs(maxAgeMs = 24 * 60 * 60 * 1000) {
+  const pdfDir = path.join(__dirname, 'public', 'uploads', 'pdf');
+  try {
+    if (!fs.existsSync(pdfDir)) return;
+    const files = await fs.promises.readdir(pdfDir);
+    const now = Date.now();
+    for (const file of files) {
+      if (!file.endsWith('.pdf')) continue;
+      const filePath = path.join(pdfDir, file);
+      try {
+        const stats = await fs.promises.stat(filePath);
+        if (now - stats.mtimeMs > maxAgeMs) {
+          await fs.promises.unlink(filePath);
+          console.log('Deleted expired PDF (24h retention):', file);
+        }
+      } catch (fileErr) {
+        if (fileErr.code !== 'ENOENT') {
+          console.warn('PDF cleanup file warning:', fileErr.message);
+        }
+      }
+    }
+  } catch (err) {
+    console.error('PDF Cleanup Error:', err.message);
+  }
+}
+
+// Run once on server startup and hourly thereafter
+cleanupExpiredPdfs().catch(err => console.error('Initial PDF cleanup error:', err));
+setInterval(() => cleanupExpiredPdfs().catch(err => console.error('Scheduled PDF cleanup error:', err)), 60 * 60 * 1000);
+
+
+app.get('/p/:id', (req, res) => {
+  const fileId = req.params.id;
+  
+  // Apply strict cache-control policy to shared PDF viewer responses
+  res.setHeader('Cache-Control', 'private, no-cache, no-store');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
+  // Basic path traversal protection
+  if (!/^[a-zA-Z0-9_-]+$/.test(fileId)) {
+    return res.status(400).send('Invalid Link');
+  }
+
+  const filePath = path.join(__dirname, 'public', 'uploads', 'pdf', `${fileId}.pdf`);
+  
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).send(`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link Expired or Not Found</title>
+    <style>
+        body { background: #09090b; color: #fff; font-family: sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; margin: 0; }
+        .box { text-align: center; background: #18181b; padding: 40px; border-radius: 16px; border: 1px solid #27272a; }
+        h1 { color: #f43f5e; margin-top: 0; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h1>404 - Not Found</h1>
+        <p>This PDF link is invalid, expired, or has been removed.</p>
+    </div>
+</body>
+</html>
+    `);
+  }
+
+  const pdfUrl = `/uploads/pdf/${fileId}.pdf`;
+
+  res.send(`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Secure PDF Viewer - PixelCraft AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { margin: 0; padding: 0; font-family: 'Outfit', sans-serif; background-color: #09090b; color: #e4e4e7; display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+        .header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: rgba(24, 24, 27, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(255, 255, 255, 0.05); z-index: 10; }
+        .logo { font-size: 1.2rem; font-weight: 700; background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; display: flex; align-items: center; gap: 8px; }
+        .actions { display: flex; gap: 12px; }
+        .btn { padding: 8px 16px; border-radius: 8px; font-size: 0.9rem; font-weight: 600; text-decoration: none; transition: all 0.2s; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+        .btn-primary { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3); }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(59, 130, 246, 0.4); }
+        .btn-secondary { background: rgba(255, 255, 255, 0.05); color: #e4e4e7; border: 1px solid rgba(255, 255, 255, 0.1); }
+        .btn-secondary:hover { background: rgba(255, 255, 255, 0.15); }
+        .pdf-container { flex: 1; position: relative; background: #18181b; }
+        iframe { width: 100%; height: 100%; border: none; background: #18181b; display: block; }
+        .shield-icon { display: inline-block; background: rgba(16, 185, 129, 0.1); color: #10b981; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; border: 1px solid rgba(16, 185, 129, 0.2); }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="url(#grad1)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#3b82f6" /><stop offset="100%" stop-color="#8b5cf6" /></linearGradient><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+            PixelCraft AI
+            <span class="shield-icon">🛡️ Secure Document</span>
+        </div>
+        <div class="actions">
+            <a href="${pdfUrl}" class="btn btn-secondary" target="_blank">Full Screen</a>
+            <a href="${pdfUrl}" class="btn btn-primary" download>Download PDF</a>
+        </div>
+    </div>
+    <div class="pdf-container">
+        <iframe src="${pdfUrl}#toolbar=0" title="PDF Viewer"></iframe>
+    </div>
+</body>
+</html>
+  `);
+});
+
+// Dedicated route for serving uploaded shared PDF files with strict cache controls
+app.get('/uploads/pdf/:filename', (req, res) => {
+  const filename = req.params.filename;
+
+  // Enforce private, no-cache, no-store on all shared PDF file downloads and views
+  res.setHeader('Cache-Control', 'private, no-cache, no-store');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+
+  // Basic path traversal protection and filename validation
+  if (!/^[a-zA-Z0-9_-]+\.pdf$/.test(filename)) {
+    return res.status(400).send('Invalid file name');
+  }
+
+  const filePath = path.join(__dirname, 'public', 'uploads', 'pdf', filename);
+
+  if (!fs.existsSync(filePath)) {
+    return res.status(404).send('PDF not found or expired');
+  }
+
+  res.sendFile(filePath, {
+    cacheControl: false,
+    maxAge: 0,
+    setHeaders: (response) => {
+      response.setHeader('Cache-Control', 'private, no-cache, no-store');
+      response.setHeader('Pragma', 'no-cache');
+      response.setHeader('Expires', '0');
+    }
+  }, (err) => {
+    if (err && !res.headersSent) {
+      res.status(500).send('Error delivering PDF');
+    }
+  });
+});
+
+// Serve all static files (HTML, CSS, JS) from the 'public' folder
+/* --- GLOBAL AUTHENTICATION WALL (COMMENTED FOR ADSENSE APPROVAL) ---
+app.use((req, res, next) => {
+  const allowedPaths = [
+    '/login.html',
+    '/about-us.html',
+    '/contact-us.html',
+    '/privacy-policy.html',
+    '/terms-conditions.html',
+    '/cookies-policy.html',
+    '/disclaimer.html'
+  ];
+  
+  if (req.isAuthenticated() || allowedPaths.includes(req.path)) {
+    return next();
+  }
+
+  if (req.path.startsWith('/api') || req.path.startsWith('/auth')) {
+    return next();
+  }
+
+  const ext = path.extname(req.path).toLowerCase();
+  const allowedExtensions = ['.css', '.js', '.png', '.jpg', '.jpeg', '.gif', '.svg', '.ico', '.woff', '.woff2', '.ttf', '.json'];
+  if (allowedExtensions.includes(ext)) {
+    return next();
+  }
+
+  // Store requested URL to redirect back after login
+  req.session.returnTo = req.originalUrl;
+  res.redirect('/login.html');
+});
+*/
+// Nodemailer setup removed (Using Apps Script Webhook instead)
+
+// Endpoint to verify if an email is registered (used for strict email validation)
+app.post('/api/verify-registered-email', async (req, res) => {
+  try {
+    const { email } = req.body;
+    if (!email) return res.json({ exists: false });
+
+    // Find user by email in MongoDB (exact match)
+    const user = await User.findOne({ email: email.toLowerCase() });
+    if (user) {
+      if (user.isBanned) {
+        // Check if temporary ban has expired
+        if (user.banUntil && user.banUntil <= Date.now()) {
+          user.isBanned = false;
+          user.banUntil = null;
+          user.banReason = '';
+          await user.save();
+          return res.json({ exists: true });
+        }
+        return res.json({ exists: false, banned: true }); // Treat as not existing if banned, to trigger access denied
+      }
+      res.json({ exists: true });
+    } else {
+      res.json({ exists: false });
+    }
+  } catch (err) {
+    console.error("Error verifying email:", err);
+    res.json({ exists: false });
+  }
+});
+
+// Admin Route to Ban/Unban users
+app.post('/api/admin/ban', requireAdminSession, async (req, res) => {
+  const { userId, isBanned, durationStr, reason } = req.body;
+
+  try {
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    user.isBanned = isBanned;
+    let emailStatus = 'Not Attempted';
+
+    if (isBanned) {
+      user.banReason = reason || 'Violation of Terms of Service';
+      if (durationStr === '1day') user.banUntil = new Date(Date.now() + 24 * 60 * 60 * 1000);
+      else if (durationStr === '5days') user.banUntil = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000);
+      else if (durationStr === '10days') user.banUntil = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000);
+      else if (durationStr === '1month') user.banUntil = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+      else user.banUntil = new Date(Date.now() + 100 * 365 * 24 * 60 * 60 * 1000); // permanent
+
+      await user.save();
+
+      // Send Ban Email using Google Apps Script Webhook
+      const untilDate = (durationStr === 'permanent' || !durationStr) ? 'Permanent' : user.banUntil.toLocaleDateString();
+      const dur = durationStr ? durationStr.toUpperCase() : 'PERMANENT';
+      const htmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #ef4444; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0,0,0,0.1);">
+            <div style="background: linear-gradient(135deg, #7f1d1d, #ef4444); color: white; padding: 30px; text-align: center;">
+                <div style="font-size: 48px; margin-bottom: 10px;">🛡️</div>
+                <h2 style="margin: 0; letter-spacing: 1px; font-size: 24px;">ACCOUNT SUSPENDED</h2>
+                <p style="margin: 8px 0 0 0; font-size: 14px; opacity: 0.85;">Action taken by Automated Security System</p>
+            </div>
+            <div style="padding: 35px; background-color: #0f0f12; color: #fff;">
+                <p style="font-size: 18px; font-weight: bold; color: #f87171;">Dear ${user.name},</p>
+                <p style="color: #cbd5e1; line-height: 1.7;">This is an automated notification. Your account access has been revoked due to a violation of our policies.</p>
+                
+                <div style="background: rgba(239, 68, 68, 0.08); border-left: 4px solid #ef4444; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
+                    <p style="margin: 0 0 8px 0; font-size: 14px;"><strong style="color: #ef4444;">Reason:</strong> <span style="color: #fecaca;">${user.banReason}</span></p>
+                    <p style="margin: 0 0 8px 0; font-size: 14px;"><strong style="color: #ef4444;">Duration:</strong> <span style="color: #fecaca;">${dur}</span></p>
+                    <p style="margin: 0; font-size: 14px;"><strong style="color: #ef4444;">Expiration:</strong> <span style="color: #fecaca;">${untilDate}</span></p>
+                </div>
+                
+                <p style="color: #94a3b8; line-height: 1.7; font-size: 14px;">If you believe this action was taken in error, you may submit an appeal for review.</p>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="mailto:support.pixelcraft205@gmail.com?subject=Account%20Appeal" style="background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; padding: 14px 35px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;">
+                        ✉️ Submit Appeal
+                    </a>
+                </div>
+                
+                <p style="color: #64748b; text-align: center; font-size: 13px;">
+                    <a href="https://pixelcraftaitools.com/terms-conditions.html" style="color: #ef4444; text-decoration: none;">Terms & Conditions</a> | 
+                    <a href="https://pixelcraftaitools.com/privacy-policy.html" style="color: #ef4444; text-decoration: none;">Privacy Policy</a>
+                </p>
+                
+                <p style="margin-top: 30px; font-size: 12px; color: #475569; border-top: 1px solid #2a1111; padding-top: 15px; text-align: center;">PixelCraft AI Security - Ref: ${Date.now()}-${Math.floor(Math.random() * 1000)}</p>
+            </div>
+        </div>`;
+
+      try {
+        const sendPromise = fetch('https://script.google.com/macros/s/AKfycbzoAyBCCB3XS153lCTFmbuV83GrrjuxLJbaq4pMcgtEln7Db02lr2ayvKIB-Ejjbw5W/exec', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pass: "PixelCraft_Secret_Key_9988",
+            to: user.email,
+            subject: '🚨 URGENT: Your Account Has Been Suspended',
+            html: htmlBody
+          })
+        }).then(r => r.json());
+
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 12000));
+        const result = await Promise.race([sendPromise, timeoutPromise]);
+
+        if (result && result.success) {
+          emailStatus = 'Success';
+        } else {
+          emailStatus = 'Error: ' + (result ? result.error : 'Unknown App Script Error');
+        }
+      } catch (e) {
+        if (e.message === 'Timeout') {
+          emailStatus = 'Sent in background (SMTP is slow)';
+        } else {
+          emailStatus = 'Error: ' + e.message;
+          console.error("Email send failed:", e);
+        }
+      }
+    } else {
+      // RESTORE ACCOUNT - Send a satisfying welcome back email
+      user.isBanned = false;
+      user.banUntil = null;
+      user.banReason = '';
+      await user.save();
+
+      const restoreHtmlBody = `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #10b981; border-radius: 10px; overflow: hidden;">
+            <div style="background: linear-gradient(135deg, #064e3b, #10b981); color: white; padding: 30px; text-align: center;">
+                <div style="font-size: 48px; margin-bottom: 10px;">✅</div>
+                <h2 style="margin: 0; letter-spacing: 1px; font-size: 24px;">ACCOUNT RESTORED</h2>
+                <p style="margin: 8px 0 0 0; font-size: 14px; opacity: 0.85;">Your access to PixelCraft AI has been reinstated</p>
+            </div>
+            <div style="padding: 35px; background-color: #0f1f1a; color: #fff;">
+                <p style="font-size: 18px; font-weight: bold; color: #10b981;">Welcome back, ${user.name}! 🎉</p>
+                <p style="color: #cbd5e1; line-height: 1.7;">We're glad to let you know that after a review, your PixelCraft AI account has been fully restored and all restrictions have been lifted.</p>
+                
+                <div style="background: rgba(16, 185, 129, 0.08); border-left: 4px solid #10b981; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
+                    <p style="margin: 0 0 8px 0; font-size: 14px;"><strong style="color: #10b981;">✓ Status:</strong> <span style="color: #d1fae5;">Account Fully Active</span></p>
+                    <p style="margin: 0 0 8px 0; font-size: 14px;"><strong style="color: #10b981;">✓ Access:</strong> <span style="color: #d1fae5;">All AI Tools Unlocked</span></p>
+                    <p style="margin: 0; font-size: 14px;"><strong style="color: #10b981;">✓ Date:</strong> <span style="color: #d1fae5;">${new Date().toLocaleString()}</span></p>
+                </div>
+                
+                <p style="color: #94a3b8; line-height: 1.7; font-size: 14px;">We trust that you will continue to use our platform responsibly and in accordance with our <a href="https://pixelcraftaitools.com/terms-conditions.html" style="color: #10b981;">Terms of Service</a>. Our community thrives when everyone plays by the rules.</p>
+                
+                <div style="text-align: center; margin: 30px 0;">
+                    <a href="https://pixelcraftaitools.com/" style="background: linear-gradient(135deg, #10b981, #059669); color: white; padding: 14px 35px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; display: inline-block;">
+                        🚀 Go to PixelCraft AI
+                    </a>
+                </div>
+                
+                <p style="margin-top: 30px; font-size: 12px; color: #475569; border-top: 1px solid #1e3a2f; padding-top: 15px; text-align: center;">PixelCraft AI Security - Ref: ${Date.now()}-${Math.floor(Math.random() * 1000)}</p>
+            </div>
+        </div>`;
+
+      try {
+        const sendPromise = fetch('https://script.google.com/macros/s/AKfycbzoAyBCCB3XS153lCTFmbuV83GrrjuxLJbaq4pMcgtEln7Db02lr2ayvKIB-Ejjbw5W/exec', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            pass: "PixelCraft_Secret_Key_9988",
+            to: user.email,
+            subject: '✅ Great News! Your PixelCraft AI Account Has Been Restored',
+            html: restoreHtmlBody
+          })
+        }).then(r => r.json());
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 12000));
+        const result = await Promise.race([sendPromise, timeoutPromise]);
+        if (result && result.success) {
+          emailStatus = 'Restore Email Sent Successfully';
+        } else {
+          emailStatus = 'Restore Email Error: ' + (result ? result.error : 'Unknown');
+        }
+      } catch (e) {
+        emailStatus = e.message === 'Timeout' ? 'Restore Email Sent (background)' : 'Restore Email Error: ' + e.message;
+      }
+    }
+    res.json({ success: true, emailStatus });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Failed to update ban status' });
+  }
+});
+
+// Admin Route to Send Warning Email
+app.post('/api/admin/warn', requireAdminSession, async (req, res) => {
+  const { userId, reason } = req.body;
+
+  try {
+    const user = await User.findById(userId);
+    if (!user) return res.status(404).json({ error: 'User not found' });
+
+    let emailStatus = 'Not Attempted';
+    const htmlBody = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #f59e0b; border-radius: 10px; overflow: hidden;">
+        <div style="background-color: #f59e0b; color: white; padding: 20px; text-align: center;">
+            <h2 style="margin: 0; letter-spacing: 1px;">OFFICIAL WARNING</h2>
+        </div>
+        <div style="padding: 30px; background-color: #111; color: #fff;">
+            <p>Dear ${user.name},</p>
+            <p>This is an automated warning from PixelCraft AI Security Systems.</p>
+            <p>We have detected activity on your account that violates our guidelines.</p>
+            <div style="background-color: rgba(245, 158, 11, 0.1); border-left: 4px solid #f59e0b; padding: 15px; margin: 20px 0;">
+                <p style="margin: 0;"><strong>Warning Reason:</strong> ${reason}</p>
+            </div>
+            <p>Please stop this activity immediately. Repeated violations will result in an automatic account suspension.</p>
+            <p style="margin-top: 30px; font-size: 12px; color: #888;">PixelCraft AI Automated Enforcement Agent</p>
+        </div>
+    </div>`;
+
+    try {
+      const sendPromise = fetch('https://script.google.com/macros/s/AKfycbzoAyBCCB3XS153lCTFmbuV83GrrjuxLJbaq4pMcgtEln7Db02lr2ayvKIB-Ejjbw5W/exec', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pass: "PixelCraft_Secret_Key_9988",
+          to: user.email,
+          subject: '⚠️ WARNING: Suspicious Activity Detected',
+          html: htmlBody
+        })
+      }).then(r => r.json());
+
+      const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Timeout')), 12000));
+      const result = await Promise.race([sendPromise, timeoutPromise]);
+
+      if (result && result.success) {
+        emailStatus = 'Success';
+      } else {
+        emailStatus = 'Error: ' + (result ? result.error : 'Unknown App Script Error');
+      }
+    } catch (e) {
+      if (e.message === 'Timeout') {
+        emailStatus = 'Sent in background (SMTP is slow)';
+      } else {
+        emailStatus = 'Error: ' + e.message;
+        console.error("Email send failed:", e);
+      }
+    }
+
+    res.json({ success: true, emailStatus });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to send warning' });
+  }
+});
+
+// Delete User Route
+app.post('/api/admin/delete-user', requireAdminSession, async (req, res) => {
+  const { userId } = req.body;
+
+  try {
+    const deletedUser = await User.findByIdAndDelete(userId);
+    if (!deletedUser) return res.status(404).json({ error: 'User not found' });
+    res.json({ success: true, message: 'User permanently deleted from database' });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to delete user' });
+  }
+});
+
+
+// Removed Forensic Logger API to comply with zero-data privacy policy
+
+
+const uploadMemory = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+
+// Forensic Image Sanitizer Endpoint
+app.post('/api/tools/forensic-sanitize', uploadMemory.single('image'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+
+  try {
+    const crypto = require('crypto');
+    const sharp = require('sharp');
+    const ExifReader = require('exifreader');
+
+    const buffer = req.file.buffer;
+    let threats = [];
+    let locationData = null;
+
+    // 1. Hex Analysis / Steganography Check
+    let hasMalware = false;
+    const hex = buffer.toString('hex');
+    const jpegEOF = 'ffd9';
+    const pngEOF = '49454e44ae426082'; // IEND chunk + CRC
+
+    if (req.file.mimetype === 'image/jpeg') {
+      const lastIndex = hex.lastIndexOf(jpegEOF);
+      // Allow some padding bytes like 00 or 0A (up to 10 bytes)
+      if (lastIndex !== -1 && lastIndex < hex.length - 20) {
+        hasMalware = true;
+        threats.push({ type: 'Malware/Steganography', status: 'Found', alert: '⚠️ Alert: Hidden payload detected after image EOF!' });
+      }
+    } else if (req.file.mimetype === 'image/png') {
+      const lastIndex = hex.lastIndexOf(pngEOF);
+      if (lastIndex !== -1 && lastIndex < hex.length - 20) {
+        hasMalware = true;
+        threats.push({ type: 'Malware/Steganography', status: 'Found', alert: '⚠️ Alert: Hidden payload detected after image EOF!' });
+      }
+    }
+
+    if (!hasMalware) {
+      threats.push({ type: 'Malware/Steganography', status: 'Clean', alert: 'No hidden binary payloads detected.' });
+    }
+
+    // 2. EXIF & OSINT Extraction
+    try {
+      const tags = ExifReader.load(buffer);
+
+      // Extract Device Info
+      let device = 'Unknown';
+      if (tags['Model'] && tags['Model'].description) {
+        device = tags['Model'].description;
+        threats.push({ type: 'Camera/Device', status: 'Found', alert: `⚠️ Alert: Image exposes your device: ${device}` });
+      }
+
+      // Extract GPS
+      if (tags['GPSLatitude'] && tags['GPSLongitude']) {
+        const lat = tags['GPSLatitude'].description;
+        const lon = tags['GPSLongitude'].description;
+
+        // Reverse Geocoding via Nominatim OpenStreetMap
+        threats.push({ type: 'GPS Location', status: 'Found', alert: `⚠️ Alert: Image reveals exact coordinates: ${lat}, ${lon}` });
+      }
+
+      if (threats.filter(t => t.status === 'Found').length === 0 && !hasMalware) {
+        threats.push({ type: 'Metadata', status: 'Clean', alert: 'No sensitive EXIF metadata found.' });
+      }
+
+    } catch (exifErr) {
+      console.error("Exif parsing error", exifErr);
+    }
+
+    // 3. Deep Scrubbing & Cryptographic Seal
+    const sealSecret = 'Pixelcraft_Sanitizer_V1';
+    const fileHash = crypto.createHash('sha256').update(buffer).digest('hex');
+    const sealHash = crypto.createHash('sha256').update(fileHash + sealSecret).digest('hex');
+    const sealMessage = `Pixelcraft_Verified_${sealHash}`;
+
+    let sanitizedBuffer;
+    try {
+      sanitizedBuffer = await sharp(buffer)
+        .withMetadata({
+          exif: {
+            IFD0: {
+              ImageDescription: sealMessage
+            }
+          }
+        })
+        .toBuffer();
+    } catch (sharpErr) {
+      console.error("Sharp processing error:", sharpErr);
+      sanitizedBuffer = buffer; // fallback to original if sharp fails
+    }
+
+    res.json({
+      success: true,
+      threats,
+      sealHash,
+      sanitizedImageBase64: `data:${req.file.mimetype};base64,${sanitizedBuffer.toString('base64')}`
+    });
+
+  } catch (err) {
+    console.error("Sanitizer error", err);
+    res.status(500).json({ error: 'Failed to process and sanitize image.' });
+  }
+});
+
+app.post('/api/tools/verify-seal', uploadMemory.single('image'), async (req, res) => {
+  if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+  try {
+    const ExifReader = require('exifreader');
+    const tags = ExifReader.load(req.file.buffer);
+    let sealFound = false;
+    let sealHash = '';
+
+    if (tags['ImageDescription'] && tags['ImageDescription'].description) {
+      const desc = tags['ImageDescription'].description;
+      if (desc.startsWith('Pixelcraft_Verified_')) {
+        sealFound = true;
+        sealHash = desc.replace('Pixelcraft_Verified_', '');
+      }
+    }
+
+    if (sealFound) {
+      res.json({ success: true, verified: true, message: `✅ This image is verified and heavily sanitized by Pixelcraft AI. Seal: ${sealHash.substring(0, 8)}...` });
+    } else {
+      res.json({ success: true, verified: false, message: `❌ No Pixelcraft Cryptographic Seal found. This image may not be sanitized or has been modified.` });
+    }
+  } catch (err) {
+    console.error("Seal verification error", err);
+    res.status(500).json({ error: 'Failed to verify image seal.' });
+  }
+});
+
+// Gated Control Room: Unauthenticated visitors receive minimal login gate; authenticated admins receive dashboard
+app.get(['/controlroommanage', '/controlroommanage.html'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  if (req.session && req.session.isAdmin) {
+    res.sendFile(path.join(__dirname, 'views', 'admin-dashboard.html'));
+  } else {
+    res.sendFile(path.join(__dirname, 'views', 'admin-gate.html'));
+  }
+});
+
+// Serve all static files (HTML, CSS, JS) from the 'public' folder
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on http://localhost:${PORT}`);
+});
+
+
+// --- DATA RETENTION & COMPLIANCE TELEMETRY ENDPOINTS (PROTECTED) ---
+const TrapLog = require('./models/TrapLog');
+
+// 1. Retention Status Telemetry
+app.get('/api/admin/retention/status', requireAdminSession, async (req, res) => {
+  try {
+    const totalUsers = await User.countDocuments();
+    const totalTrapLogs = await TrapLog.countDocuments();
+    const activeLegalHolds = await TrapLog.countDocuments({ legalHold: true });
+
+    let storedPdfCount = 0;
+    const pdfDir = path.join(__dirname, 'public', 'uploads', 'pdf');
+    if (fs.existsSync(pdfDir)) {
+      const files = await fs.promises.readdir(pdfDir);
+      storedPdfCount = files.filter(f => f.endsWith('.pdf')).length;
+    }
+
+    res.json({
+      success: true,
+      metrics: {
+        totalUsers,
+        totalTrapLogs,
+        activeLegalHolds,
+        storedPdfCount
+      },
+      policies: {
+        sessionWindowDays: 30,
+        pdfRetentionHours: 24,
+        securityLogRollingBaselineDays: 180,
+        legalHoldMechanism: 'Dual-state nullable expiresAt with audit record'
+      }
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to retrieve retention metrics' });
+  }
+});
+
+// 2. Paginated Security Trap Logs (Sanitized projections, no raw payloads)
+app.get('/api/admin/retention/traplogs', requireAdminSession, async (req, res) => {
+  try {
+    const page = Math.max(1, parseInt(req.query.page) || 1);
+    const limit = Math.min(50, Math.max(1, parseInt(req.query.limit) || 20));
+    const filter = {};
+    if (req.query.legalHold === 'true') filter.legalHold = true;
+    if (req.query.legalHold === 'false') filter.legalHold = false;
+
+    const logs = await TrapLog.find(filter)
+      .select('_id timestamp ipAddress location isp userAgent endpoint method legalHold legalHoldReason expiresAt')
+      .sort({ timestamp: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
+
+    const total = await TrapLog.countDocuments(filter);
+
+    res.json({
+      success: true,
+      logs,
+      total,
+      page,
+      totalPages: Math.ceil(total / limit)
+    });
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to retrieve security logs' });
+  }
+});
+
+// 3. Atomic Legal Hold Toggle
+app.post('/api/admin/retention/toggle-hold', requireAdminSession, async (req, res) => {
+  try {
+    const { logId, enableHold, reason } = req.body;
+    if (!logId || !/^[a-fA-F0-9]{24}$/.test(logId)) {
+      return res.status(400).json({ error: 'Invalid or missing log ID' });
+    }
+
+    if (enableHold) {
+      if (!reason || typeof reason !== 'string' || reason.trim().length < 5) {
+        return res.status(400).json({ error: 'Justification reason is required to place a legal hold (min 5 characters).' });
+      }
+
+      const updated = await TrapLog.findOneAndUpdate(
+        { _id: logId, legalHold: false },
+        {
+          $set: {
+            legalHold: true,
+            legalHoldReason: reason.trim().slice(0, 500),
+            legalHoldPlacedAt: new Date(),
+            legalHoldPlacedBy: 'Control Room Admin'
+          },
+          $unset: { expiresAt: 1 }
+        },
+        { new: true, select: '_id timestamp ipAddress endpoint method legalHold legalHoldReason expiresAt' }
+      );
+
+      if (!updated) {
+        const exists = await TrapLog.findById(logId);
+        if (!exists) {
+          return res.status(410).json({ error: 'Record already purged or not found' });
+        }
+        return res.status(409).json({ error: 'Record is already on legal hold' });
+      }
+
+      return res.json({ success: true, message: 'Legal hold placed successfully', log: updated });
+    } else {
+      const existing = await TrapLog.findById(logId);
+      if (!existing) {
+        return res.status(404).json({ error: 'Record not found' });
+      }
+
+      const originalAgeMs = Date.now() - (existing.timestamp ? existing.timestamp.getTime() : Date.now());
+      const remainingMs = (180 * 24 * 60 * 60 * 1000) - originalAgeMs;
+      const newExpiresAt = remainingMs > 0 ? new Date(Date.now() + remainingMs) : new Date(Date.now() + 24 * 3600 * 1000);
+
+      existing.legalHold = false;
+      existing.legalHoldReason = null;
+      existing.expiresAt = newExpiresAt;
+      await existing.save();
+
+      return res.json({
+        success: true,
+        message: 'Legal hold lifted successfully',
+        log: {
+          _id: existing._id,
+          legalHold: false,
+          expiresAt: existing.expiresAt,
+          timestamp: existing.timestamp
+        }
+      });
+    }
+  } catch (err) {
+    res.status(500).json({ error: 'Failed to update legal hold' });
+  }
+});

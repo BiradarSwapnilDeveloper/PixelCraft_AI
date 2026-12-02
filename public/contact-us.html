@@ -170,7 +170,79 @@
  font-size: 0.82rem;
  padding: 2px 7px;
  border-radius: 6px;
- background: rgba(0, 0, 0, 0.18);
+ background: rgba(15, 23, 42, 0.06);
+ }
+ [data-theme="dark"] .email-typo-diff,
+ html.dark .email-typo-diff {
+ background: rgba(0, 0, 0, 0.25);
+ }
+ .email-typo-old {
+ color: #dc2626;
+ text-decoration: line-through;
+ }
+ .email-typo-new {
+ color: #059669;
+ font-weight: 700;
+ }
+ [data-theme="dark"] .email-typo-old,
+ html.dark .email-typo-old {
+ color: #f87171;
+ }
+ [data-theme="dark"] .email-typo-new,
+ html.dark .email-typo-new {
+ color: #34d399;
+ }
+ .email-intel-card--warning {
+ background: #fffbeb;
+ border: 1px solid #fcd34d;
+ color: #92400e;
+ }
+ .email-intel-card--error {
+ background: #fef2f2;
+ border: 1px solid #fca5a5;
+ color: #b91c1c;
+ }
+ .email-intel-card--success {
+ background: #ecfdf5;
+ border: 1px solid #6ee7b7;
+ color: #065f46;
+ }
+ .email-intel-note-danger {
+ margin-top: 4px;
+ font-size: 0.79rem;
+ color: #b91c1c;
+ }
+ .email-intel-note-warn {
+ margin-top: 4px;
+ font-size: 0.78rem;
+ color: #92400e;
+ opacity: 0.92;
+ }
+ [data-theme="dark"] .email-intel-card--warning,
+ html.dark .email-intel-card--warning {
+ background: rgba(245, 158, 11, 0.10);
+ border: 1px solid rgba(245, 158, 11, 0.35);
+ color: #fbbf24;
+ }
+ [data-theme="dark"] .email-intel-card--error,
+ html.dark .email-intel-card--error {
+ background: rgba(239, 68, 68, 0.11);
+ border: 1px solid rgba(239, 68, 68, 0.35);
+ color: #f87171;
+ }
+ [data-theme="dark"] .email-intel-card--success,
+ html.dark .email-intel-card--success {
+ background: rgba(16, 185, 129, 0.08);
+ border: 1px solid rgba(16, 185, 129, 0.28);
+ color: #34d399;
+ }
+ [data-theme="dark"] .email-intel-note-danger,
+ html.dark .email-intel-note-danger {
+ color: #fca5a5;
+ }
+ [data-theme="dark"] .email-intel-note-warn,
+ html.dark .email-intel-note-warn {
+ color: #fcd34d;
  }
  .contact-security-container {
  display: flex;
@@ -194,8 +266,8 @@
  padding: 10px 14px;
  border-radius: 10px;
  background: rgba(16, 185, 129, 0.08);
- border: 1px solid rgba(16, 185, 129, 0.24);
- color: var(--text-muted, #94a3b8);
+ border: 1px solid rgba(16, 185, 129, 0.28);
+ color: var(--text-body, #334155);
  font-size: 0.8rem;
  font-weight: 500;
  flex-wrap: wrap;
@@ -204,8 +276,12 @@
  display: inline-flex;
  align-items: center;
  gap: 7px;
- color: #10b981;
+ color: #047857;
  font-weight: 600;
+ }
+ [data-theme="dark"] .contact-shield-status,
+ html.dark .contact-shield-status {
+ color: #10b981;
  }
  .legal-content h1 { font-size: clamp(2rem, 4vw, 3rem); font-weight: 800; margin-bottom: 24px; text-align: center; }
  .legal-content p.subtitle { font-size: 1.1rem; color: var(--text-muted); line-height: 1.8; text-align: center; max-width: 600px; margin: 0 auto 40px; }
@@ -318,6 +394,279 @@
  }
  </style>
 
+ <!-- Dual-theme Contact Channels, Checklist & Readability Refinements -->
+ <style>
+ .direct-channels-grid {
+   display: flex;
+   justify-content: center;
+   gap: 24px;
+   flex-wrap: wrap;
+   width: 100%;
+   max-width: 1000px;
+ }
+ .direct-channel-card {
+   flex: 1;
+   min-width: 240px;
+   max-width: 310px;
+   background: #ffffff;
+   border: 1px solid #dbe3ef;
+   border-radius: 24px;
+   padding: 36px 24px;
+   display: flex;
+   flex-direction: column;
+   align-items: center;
+   text-decoration: none;
+   transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275), border-color 0.25s ease, box-shadow 0.3s ease, background-color 0.25s ease;
+   box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+ }
+ .direct-channel-card:hover {
+   transform: translateY(-8px);
+ }
+ .direct-channel-card--email {
+   border-color: rgba(234, 67, 53, 0.24);
+ }
+ .direct-channel-card--email:hover {
+   border-color: rgba(234, 67, 53, 0.55);
+   box-shadow: 0 18px 36px rgba(234, 67, 53, 0.14);
+ }
+ .direct-channel-card--linkedin {
+   border-color: rgba(10, 102, 194, 0.24);
+ }
+ .direct-channel-card--linkedin:hover {
+   border-color: rgba(10, 102, 194, 0.55);
+   box-shadow: 0 18px 36px rgba(10, 102, 194, 0.16);
+ }
+ .direct-channel-card--github {
+   border-color: rgba(15, 23, 42, 0.16);
+ }
+ .direct-channel-card--github:hover {
+   border-color: rgba(15, 23, 42, 0.45);
+   box-shadow: 0 18px 36px rgba(15, 23, 42, 0.14);
+ }
+ .direct-channel-icon {
+   width: 74px;
+   height: 74px;
+   border-radius: 20px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   margin-bottom: 20px;
+   transition: transform 0.35s ease, box-shadow 0.3s ease;
+ }
+ .direct-channel-card:hover .direct-channel-icon {
+   transform: scale(1.08) rotate(4deg);
+ }
+ .direct-channel-icon--email {
+   background: #fef2f2;
+   border: 1px solid rgba(234, 67, 53, 0.20);
+   box-shadow: 0 6px 16px rgba(234, 67, 53, 0.08);
+ }
+ .direct-channel-icon--linkedin {
+   background: #eff6ff;
+   border: 1px solid rgba(10, 102, 194, 0.20);
+   box-shadow: 0 6px 16px rgba(10, 102, 194, 0.08);
+   color: #0A66C2;
+ }
+ .direct-channel-icon--github {
+   background: #f1f5f9;
+   border: 1px solid #cbd5e1;
+   box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+   color: #181717;
+ }
+ .direct-channel-title {
+   font-family: 'Outfit', sans-serif;
+   font-size: 1.45rem;
+   font-weight: 700;
+   color: var(--text-heading, #0f172a);
+   margin: 0 0 8px 0;
+   text-align: center;
+ }
+ .direct-channel-desc {
+   color: var(--text-body, #475569);
+   font-size: 0.95rem;
+   font-weight: 500;
+   text-align: center;
+   margin: 0;
+ }
+ [data-theme="dark"] .direct-channel-card,
+ html.dark .direct-channel-card {
+   background: rgba(255, 255, 255, 0.03);
+   backdrop-filter: blur(20px);
+   -webkit-backdrop-filter: blur(20px);
+   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+ }
+ [data-theme="dark"] .direct-channel-card--email,
+ html.dark .direct-channel-card--email {
+   border-color: rgba(234, 67, 53, 0.28);
+ }
+ [data-theme="dark"] .direct-channel-card--email:hover,
+ html.dark .direct-channel-card--email:hover {
+   border-color: rgba(234, 67, 53, 0.58);
+   box-shadow: 0 20px 40px rgba(234, 67, 53, 0.18);
+ }
+ [data-theme="dark"] .direct-channel-card--linkedin,
+ html.dark .direct-channel-card--linkedin {
+   border-color: rgba(59, 130, 246, 0.28);
+ }
+ [data-theme="dark"] .direct-channel-card--linkedin:hover,
+ html.dark .direct-channel-card--linkedin:hover {
+   border-color: rgba(59, 130, 246, 0.58);
+   box-shadow: 0 20px 40px rgba(59, 130, 246, 0.22);
+ }
+ [data-theme="dark"] .direct-channel-card--github,
+ html.dark .direct-channel-card--github {
+   border-color: rgba(255, 255, 255, 0.16);
+ }
+ [data-theme="dark"] .direct-channel-card--github:hover,
+ html.dark .direct-channel-card--github:hover {
+   border-color: rgba(255, 255, 255, 0.42);
+   box-shadow: 0 20px 40px rgba(255, 255, 255, 0.10);
+ }
+ [data-theme="dark"] .direct-channel-icon--email,
+ html.dark .direct-channel-icon--email {
+   background: rgba(255, 255, 255, 0.96);
+   border-color: rgba(255, 255, 255, 0.22);
+   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+ }
+ [data-theme="dark"] .direct-channel-icon--linkedin,
+ html.dark .direct-channel-icon--linkedin {
+   background: rgba(59, 130, 246, 0.14);
+   border-color: rgba(59, 130, 246, 0.30);
+ }
+ [data-theme="dark"] .direct-channel-icon--github,
+ html.dark .direct-channel-icon--github {
+   background: rgba(255, 255, 255, 0.08);
+   border-color: rgba(255, 255, 255, 0.16);
+   color: #ffffff;
+ }
+ [data-theme="dark"] .direct-channel-title,
+ html.dark .direct-channel-title {
+   color: #f8fafc;
+ }
+ [data-theme="dark"] .direct-channel-desc,
+ html.dark .direct-channel-desc {
+   color: #94a3b8;
+ }
+
+ .problem-report-box {
+   background: #f8fafc;
+   border: 1px solid #dbe3ef;
+   border-left: 4px solid #2563eb;
+   border-radius: 16px;
+   padding: 24px;
+   margin-bottom: 24px;
+   text-align: left;
+   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+ }
+ .problem-report-box h3 {
+   font-family: 'Outfit', sans-serif;
+   font-size: 1.15rem;
+   font-weight: 700;
+   color: #1d4ed8;
+   margin-bottom: 12px;
+   display: flex;
+   align-items: center;
+   gap: 8px;
+ }
+ .problem-report-box ul {
+   color: #334155;
+   font-size: 0.95rem;
+   line-height: 1.8;
+   padding-left: 20px;
+   margin: 0;
+ }
+ .problem-report-box li {
+   color: #334155;
+   margin-bottom: 6px;
+ }
+ .problem-report-box li:last-child {
+   margin-bottom: 0;
+ }
+ .problem-report-box strong {
+   color: #0f172a;
+   font-weight: 700;
+ }
+ .problem-report-box em {
+   color: #475569;
+ }
+ .problem-report-box a {
+   color: #2563eb;
+   font-weight: 600;
+   text-decoration: underline;
+ }
+ [data-theme="dark"] .problem-report-box,
+ html.dark .problem-report-box {
+   background: rgba(15, 23, 42, 0.65);
+   border: 1px solid var(--glass-border);
+   border-left: 4px solid #38bdf8;
+   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+ }
+ [data-theme="dark"] .problem-report-box h3,
+ html.dark .problem-report-box h3 {
+   color: #38bdf8;
+ }
+ [data-theme="dark"] .problem-report-box ul,
+ [data-theme="dark"] .problem-report-box li,
+ html.dark .problem-report-box ul,
+ html.dark .problem-report-box li {
+   color: #cbd5e1;
+ }
+ [data-theme="dark"] .problem-report-box strong,
+ html.dark .problem-report-box strong {
+   color: #f8fafc;
+ }
+ [data-theme="dark"] .problem-report-box em,
+ html.dark .problem-report-box em {
+   color: #94a3b8;
+ }
+ [data-theme="dark"] .problem-report-box a,
+ html.dark .problem-report-box a {
+   color: #60a5fa;
+ }
+
+ .contact-info-card {
+   background: #f8fafc;
+   border: 1px solid var(--glass-border);
+   border-radius: 16px;
+   padding: 24px;
+ }
+ [data-theme="dark"] .contact-info-card,
+ html.dark .contact-info-card {
+   background: rgba(255, 255, 255, 0.02);
+ }
+ .contact-inline-code {
+   background: var(--surface-subtle, #f1f5f9);
+   color: var(--primary, #2563eb);
+   padding: 2px 7px;
+   border-radius: 6px;
+   font-size: 0.86em;
+   border: 1px solid var(--border-color, #e2e8f0);
+   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+ }
+ .contact-status-msg--success {
+   background: #ecfdf5;
+   border: 1px solid #6ee7b7;
+   color: #065f46;
+ }
+ .contact-status-msg--error {
+   background: #fef2f2;
+   border: 1px solid #fca5a5;
+   color: #b91c1c;
+ }
+ [data-theme="dark"] .contact-status-msg--success,
+ html.dark .contact-status-msg--success {
+   background: rgba(16, 185, 129, 0.15);
+   border: 1px solid rgba(16, 185, 129, 0.4);
+   color: #34d399;
+ }
+ [data-theme="dark"] .contact-status-msg--error,
+ html.dark .contact-status-msg--error {
+   background: rgba(239, 68, 68, 0.15);
+   border: 1px solid rgba(239, 68, 68, 0.4);
+   color: #f87171;
+ }
+ </style>
+
 </head>
 <body>
  <div id="toast-container" class="toast-container"></div>
@@ -381,123 +730,44 @@
  line-height: 1.6;
  ">Reach out to me directly through any of these platforms. I'm always open to new opportunities.</p>
  
- <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main, #fff); margin-bottom: 16px; text-align: center; font-family: \'Outfit\', sans-serif;">Direct Communication Channels</h2>
- <div style="
- display: flex;
- justify-content: center;
- gap: 24px;
- flex-wrap: wrap;
- width: 100%;
- max-width: 1000px;
- ">
- <!-- Email Card -->
- <a href="https://mail.google.com/mail/?view=cm&fs=1&to=support.pixelcraft205@gmail.com&su=PixelCraft%20AI%20Support%20Inquiry" target="_blank" rel="noopener noreferrer" style="
- flex: 1;
- min-width: 250px;
- max-width: 320px;
- background: rgba(255, 255, 255, 0.03);
- backdrop-filter: blur(20px);
- -webkit-backdrop-filter: blur(20px);
- border: 1px solid rgba(16, 185, 129, 0.2);
- border-radius: 24px;
- padding: 40px 24px;
- display: flex;
- flex-direction: column;
- align-items: center;
- text-decoration: none;
- transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
- box-shadow: 0 10px 30px rgba(0,0,0,0.2);
- " onmouseover="this.style.transform='translateY(-10px)'; this.style.borderColor='rgba(16, 185, 129, 0.5)'; this.style.boxShadow='0 20px 40px rgba(16, 185, 129, 0.2), inset 0 0 0 1px rgba(16, 185, 129, 0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='rgba(16, 185, 129, 0.2)'; this.style.boxShadow='0 10px 30px rgba(0,0,0,0.2)';">
- <div style="
- width: 70px;
- height: 70px;
- border-radius: 20px;
- display: flex;
- align-items: center;
- justify-content: center;
- font-size: 2rem;
- margin-bottom: 20px;
- background: rgba(16, 185, 129, 0.1);
- color: #10b981;
- box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.2);
- transition: transform 0.4s ease;
- " onmouseover="this.style.transform='scale(1.1) rotate(5deg)'" onmouseout="this.style.transform='scale(1)'">✉️</div>
- <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; color: var(--text-main); margin-bottom: 8px; font-weight: 600;">Email</h3>
- <p style="color: var(--text-muted, #94a3b8); font-size: 0.95rem; text-align: center;">Drop me a line</p>
+ <h2 style="font-size: 1.5rem; font-weight: 700; color: var(--text-main, #0f172a); margin-bottom: 16px; text-align: center; font-family: 'Outfit', sans-serif;">Direct Communication Channels</h2>
+ <div class="direct-channels-grid">
+ <!-- Email (Gmail) Card -->
+ <a href="https://mail.google.com/mail/?view=cm&fs=1&to=support.pixelcraft205@gmail.com&su=PixelCraft%20AI%20Support%20Inquiry" target="_blank" rel="noopener noreferrer" class="direct-channel-card direct-channel-card--email">
+ <div class="direct-channel-icon direct-channel-icon--email" aria-hidden="true">
+ <svg width="38" height="28" viewBox="52 43 88 65">
+ <path fill="#4285F4" d="M58 108h14V74L52 59v43c0 3.314 2.686 6 6 6z"/>
+ <path fill="#34A853" d="M120 108h14c3.314 0 6-2.686 6-6V59l-20 15v34z"/>
+ <path fill="#FBBC05" d="M120 48v26l20-15v-6A10 10 0 0 0 124 45l-4 3z"/>
+ <path fill="#EA4335" d="M72 74V48l24 18 24-18v26L96 92z"/>
+ <path fill="#C5221F" d="M52 53v6l20 15V48l-4-3A10 10 0 0 0 52 53z"/>
+ </svg>
+ </div>
+ <h3 class="direct-channel-title">Email</h3>
+ <p class="direct-channel-desc">Drop me a line</p>
  </a>
- 
+
  <!-- LinkedIn Card -->
- <a href="https://linkedin.com/in/" target="_blank" style="
- flex: 1;
- min-width: 250px;
- max-width: 320px;
- background: rgba(255, 255, 255, 0.03);
- backdrop-filter: blur(20px);
- -webkit-backdrop-filter: blur(20px);
- border: 1px solid rgba(59, 130, 246, 0.2);
- border-radius: 24px;
- padding: 40px 24px;
- display: flex;
- flex-direction: column;
- align-items: center;
- text-decoration: none;
- transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
- box-shadow: 0 10px 30px rgba(0,0,0,0.2);
- " onmouseover="this.style.transform='translateY(-10px)'; this.style.borderColor='rgba(59, 130, 246, 0.5)'; this.style.boxShadow='0 20px 40px rgba(59, 130, 246, 0.2), inset 0 0 0 1px rgba(59, 130, 246, 0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='rgba(59, 130, 246, 0.2)'; this.style.boxShadow='0 10px 30px rgba(0,0,0,0.2)';">
- <div style="
- width: 70px;
- height: 70px;
- border-radius: 20px;
- display: flex;
- align-items: center;
- justify-content: center;
- margin-bottom: 20px;
- background: rgba(59, 130, 246, 0.1);
- color: #3b82f6;
- box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.2);
- transition: transform 0.4s ease;
- " onmouseover="this.style.transform='scale(1.1) rotate(5deg)'" onmouseout="this.style.transform='scale(1)'">
- <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+ <a href="https://linkedin.com/in/" target="_blank" rel="noopener noreferrer" class="direct-channel-card direct-channel-card--linkedin">
+ <div class="direct-channel-icon direct-channel-icon--linkedin" aria-hidden="true">
+ <svg width="34" height="34" viewBox="0 0 24 24">
+ <rect x="1.5" y="1.5" width="21" height="21" rx="3.5" fill="#ffffff"/>
+ <path fill="#0A66C2" d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+ </svg>
  </div>
- <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; color: #fff; margin-bottom: 8px; font-weight: 600;">LinkedIn</h3>
- <p style="color: var(--text-muted, #94a3b8); font-size: 0.95rem; text-align: center;">Let's network</p>
+ <h3 class="direct-channel-title">LinkedIn</h3>
+ <p class="direct-channel-desc">Let's network</p>
  </a>
- 
+
  <!-- GitHub Card -->
- <a href="https://github.com/BiradarSwapnilDeveloper" target="_blank" style="
- flex: 1;
- min-width: 250px;
- max-width: 320px;
- background: rgba(255, 255, 255, 0.03);
- backdrop-filter: blur(20px);
- -webkit-backdrop-filter: blur(20px);
- border: 1px solid rgba(255, 255, 255, 0.15);
- border-radius: 24px;
- padding: 40px 24px;
- display: flex;
- flex-direction: column;
- align-items: center;
- text-decoration: none;
- transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
- box-shadow: 0 10px 30px rgba(0,0,0,0.2);
- " onmouseover="this.style.transform='translateY(-10px)'; this.style.borderColor='rgba(255, 255, 255, 0.4)'; this.style.boxShadow='0 20px 40px rgba(255, 255, 255, 0.1), inset 0 0 0 1px rgba(255, 255, 255, 0.2)';" onmouseout="this.style.transform='translateY(0)'; this.style.borderColor='rgba(255, 255, 255, 0.15)'; this.style.boxShadow='0 10px 30px rgba(0,0,0,0.2)';">
- <div style="
- width: 70px;
- height: 70px;
- border-radius: 20px;
- display: flex;
- align-items: center;
- justify-content: center;
- margin-bottom: 20px;
- background: rgba(255, 255, 255, 0.05);
- color: #f8fafc;
- box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
- transition: transform 0.4s ease;
- " onmouseover="this.style.transform='scale(1.1) rotate(5deg)'" onmouseout="this.style.transform='scale(1)'">
- <svg width="32" height="32" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/></svg>
+ <a href="https://github.com/BiradarSwapnilDeveloper" target="_blank" rel="noopener noreferrer" class="direct-channel-card direct-channel-card--github">
+ <div class="direct-channel-icon direct-channel-icon--github" aria-hidden="true">
+ <svg width="36" height="36" viewBox="0 0 24 24" fill="currentColor">
+ <path d="M12 0c-6.626 0-12 5.373-12 12 0 5.302 3.438 9.8 8.207 11.387.599.111.793-.261.793-.577v-2.234c-3.338.726-4.033-1.416-4.033-1.416-.546-1.387-1.333-1.756-1.333-1.756-1.089-.745.083-.729.083-.729 1.205.084 1.839 1.237 1.839 1.237 1.07 1.834 2.807 1.304 3.492.997.107-.775.418-1.305.762-1.604-2.665-.305-5.467-1.334-5.467-5.931 0-1.311.469-2.381 1.236-3.221-.124-.303-.535-1.524.117-3.176 0 0 1.008-.322 3.301 1.23.957-.266 1.983-.399 3.003-.404 1.02.005 2.047.138 3.006.404 2.291-1.552 3.297-1.23 3.297-1.23.653 1.653.242 2.874.118 3.176.77.84 1.235 1.911 1.235 3.221 0 4.609-2.807 5.624-5.479 5.921.43.372.823 1.102.823 2.222v3.293c0 .319.192.694.801.576 4.765-1.589 8.199-6.086 8.199-11.386 0-6.627-5.373-12-12-12z"/>
+ </svg>
  </div>
- <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; color: #fff; margin-bottom: 8px; font-weight: 600;">GitHub</h3>
- <p style="color: var(--text-muted, #94a3b8); font-size: 0.95rem; text-align: center;">Check out our code</p>
+ <h3 class="direct-channel-title">GitHub</h3>
+ <p class="direct-channel-desc">Check out our code</p>
  </a>
  </div>
 
@@ -568,27 +838,27 @@
  <!-- Inquiry Categories & Support Scope -->
  <div style="margin-top: 50px; width: 100%; border-top: 1px solid var(--glass-border); padding-top: 40px;">
  <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.75rem; color: var(--text-main); font-weight: 700; margin-bottom: 14px; text-align: left;">Inquiry Categories &amp; Support Scope</h2>
- <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.7; margin-bottom: 24px; text-align: left;">PixelCraft AI is committed to providing reliable, decentralized privacy, cryptography, and digital image utilities. To ensure all inquiries are handled effectively, please review the primary categories covered by our engineering team:</p>
+ <p style="color: var(--text-body, #334155); font-size: 1rem; line-height: 1.7; margin-bottom: 24px; text-align: left;">PixelCraft AI is committed to providing reliable, decentralized privacy, cryptography, and digital image utilities. To ensure all inquiries are handled effectively, please review the primary categories covered by our engineering team:</p>
  
  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; margin-bottom: 20px;">
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 16px; padding: 24px;">
+ <div class="contact-info-card">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: var(--text-main); margin-bottom: 8px;">🛠️ Technical Tool Support</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Troubleshooting browser-side media processing, WebAssembly execution errors, image compression tuning, or unexpected canvas rendering in tools like our <a href="tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>, <a href="tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a>, or <a href="tools/advanced-decoy.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Advanced Decoy Steganography</a>.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Troubleshooting browser-side media processing, WebAssembly execution errors, image compression tuning, or unexpected canvas rendering in tools like our <a href="tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>, <a href="tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a>, or <a href="tools/advanced-decoy.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Advanced Decoy Steganography</a>.</p>
  </div>
  
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 16px; padding: 24px;">
+ <div class="contact-info-card">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: var(--text-main); margin-bottom: 8px;">🐛 Bug Reports &amp; Edge Cases</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Reporting browser-specific issues, canvas memory limits on ultra-high-resolution images, mobile responsiveness defects, or unexpected exceptions. Please consult our structured reporting checklist below.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Reporting browser-specific issues, canvas memory limits on ultra-high-resolution images, mobile responsiveness defects, or unexpected exceptions. Please consult our structured reporting checklist below.</p>
  </div>
  
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 16px; padding: 24px;">
+ <div class="contact-info-card">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: var(--text-main); margin-bottom: 8px;">💡 Feature Suggestions &amp; Ideas</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Proposing newly standardized image compression algorithms (such as AVIF or JPEG XL), novel steganographic carrier structures, or client-side cryptographic improvements to expand our browser utility suite.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Proposing newly standardized image compression algorithms (such as AVIF or JPEG XL), novel steganographic carrier structures, or client-side cryptographic improvements to expand our browser utility suite.</p>
  </div>
  
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 16px; padding: 24px;">
+ <div class="contact-info-card">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.2rem; color: var(--text-main); margin-bottom: 8px;">🔒 Security &amp; Vulnerability Disclosure</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Coordinated vulnerability disclosures regarding our Node.js API endpoints, rate limiters, or client-side sandbox isolation. Please review our <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a> for responsible disclosure policies.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Coordinated vulnerability disclosures regarding our Node.js API endpoints, rate limiters, or client-side sandbox isolation. Please review our <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a> for responsible disclosure policies.</p>
  </div>
  </div>
  </div>
@@ -596,8 +866,8 @@
  <!-- Expected Response Times -->
  <div style="margin-top: 30px; width: 100%; border-top: 1px solid var(--glass-border); padding-top: 40px;">
  <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.75rem; color: var(--text-main); font-weight: 700; margin-bottom: 14px; text-align: left;">Expected Response Times &amp; Communication Scope</h2>
- <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.7; margin-bottom: 16px; text-align: left;">PixelCraft AI is developed and maintained as an independent privacy-first engineering initiative. We prioritize substantive technical inquiries, reproducible bug tickets, and verified security disclosures:</p>
- <ul style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.8; padding-left: 20px; margin-bottom: 20px; text-align: left;">
+ <p style="color: var(--text-body, #334155); font-size: 1rem; line-height: 1.7; margin-bottom: 16px; text-align: left;">PixelCraft AI is developed and maintained as an independent privacy-first engineering initiative. We prioritize substantive technical inquiries, reproducible bug tickets, and verified security disclosures:</p>
+ <ul style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.8; padding-left: 20px; margin-bottom: 20px; text-align: left;">
  <li><strong>Standard Technical Support:</strong> We aim to review and reply to form inquiries within <strong>24 to 48 business hours</strong> (Monday through Friday, excluding public holidays).</li>
  <li><strong>Security Vulnerability Disclosures:</strong> Inquiries marked as security disclosures are prioritized and acknowledged promptly within <strong>24 hours</strong>.</li>
  <li><strong>Feature Requests &amp; Feedback:</strong> Reviewed and cataloged during sprint planning cycles; individual status updates are shared when roadmap milestones are published.</li>
@@ -608,12 +878,12 @@
  <!-- Bug & Problem Reporting Guidance -->
  <div style="margin-top: 30px; width: 100%; border-top: 1px solid var(--glass-border); padding-top: 40px;">
  <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.75rem; color: var(--text-main); font-weight: 700; margin-bottom: 14px; text-align: left;">How to Submit an Effective Bug Report</h2>
- <p style="color: var(--text-muted); font-size: 1rem; line-height: 1.7; margin-bottom: 20px; text-align: left;">Because PixelCraft AI executes high-performance cryptographic and media operations directly in your web browser memory (RAM), reproducible technical context allows us to pinpoint the specific browser engine, memory allocation, or canvas constraint causing an anomaly. When submitting a report, please include:</p>
+ <p style="color: var(--text-body, #334155); font-size: 1rem; line-height: 1.7; margin-bottom: 20px; text-align: left;">Because PixelCraft AI executes high-performance cryptographic and media operations directly in your web browser memory (RAM), reproducible technical context allows us to pinpoint the specific browser engine, memory allocation, or canvas constraint causing an anomaly. When submitting a report, please include:</p>
  
- <div style="background: rgba(15, 23, 42, 0.6); border: 1px solid var(--glass-border); border-radius: 16px; padding: 24px; margin-bottom: 24px; text-align: left;">
- <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; color: #38bdf8; margin-bottom: 12px;">📋 Problem Reporting Checklist</h3>
- <ul style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.8; padding-left: 20px; margin: 0;">
- <li><strong>Tool Name &amp; URL:</strong> The specific tool where the issue occurred (e.g., <a href="tools/pdf-to-link.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PDF to Link</a>, <a href="tools/exif-viewer.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">EXIF Viewer</a>).</li>
+ <div class="problem-report-box">
+ <h3>📋 Problem Reporting Checklist</h3>
+ <ul>
+ <li><strong>Tool Name &amp; URL:</strong> The specific tool where the issue occurred (e.g., <a href="tools/pdf-to-link.html">PDF to Link</a>, <a href="tools/exif-viewer.html">EXIF Viewer</a>).</li>
  <li><strong>Operating System &amp; Device:</strong> Operating system and architecture (e.g., Windows 11 64-bit, macOS Sonoma M2, Android 14, iOS 17).</li>
  <li><strong>Browser &amp; Version:</strong> Exact browser build (e.g., Google Chrome 122.0, Mozilla Firefox 124, Apple Safari 17.3).</li>
  <li><strong>Input File Details:</strong> Format, resolution, and file size (e.g., "14MB PNG image, 4000x3000px" or "12-page PDF document"). <em>Note: Never submit sensitive personal documents or unredacted credentials in bug reports.</em></li>
@@ -628,24 +898,24 @@
  <h2 style="font-family: 'Outfit', sans-serif; font-size: 1.75rem; color: var(--text-main); font-weight: 700; margin-bottom: 24px; text-align: left;">Frequently Asked Support Questions</h2>
  
  <div style="display: flex; flex-direction: column; gap: 18px;">
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 14px; padding: 22px;">
+ <div class="contact-info-card" style="border-radius: 14px; padding: 22px;">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; color: var(--text-main); margin-bottom: 8px;">Do you store or inspect the files I process when troubleshooting an issue?</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">No. The vast majority of PixelCraft AI utilities operate exclusively on the client side using WebAssembly and HTML5 Canvas inside your local browser sandbox. Your files never transit our servers during ordinary tool execution. For server-assisted utilities like ephemeral PDF link sharing, refer to our <a href="data-practices.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Data Practices</a> and <a href="privacy-policy.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Privacy Policy</a>.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">No. The vast majority of PixelCraft AI utilities operate exclusively on the client side using WebAssembly and HTML5 Canvas inside your local browser sandbox. Your files never transit our servers during ordinary tool execution. For server-assisted utilities like ephemeral PDF link sharing, refer to our <a href="data-practices.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Data Practices</a> and <a href="privacy-policy.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Privacy Policy</a>.</p>
  </div>
  
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 14px; padding: 22px;">
+ <div class="contact-info-card" style="border-radius: 14px; padding: 22px;">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; color: var(--text-main); margin-bottom: 8px;">Can I install PixelCraft AI tools directly onto my phone or desktop?</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Yes. PixelCraft AI is engineered as a Progressive Web App (PWA). You can install it directly from your web browser with a single tap, without app store downloads. Visit our dedicated <a href="download-app.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Install PWA App</a> guide for complete instructions for Android, iOS, Windows, and Mac.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Yes. PixelCraft AI is engineered as a Progressive Web App (PWA). You can install it directly from your web browser with a single tap, without app store downloads. Visit our dedicated <a href="download-app.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Install PWA App</a> guide for complete instructions for Android, iOS, Windows, and Mac.</p>
  </div>
  
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 14px; padding: 22px;">
+ <div class="contact-info-card" style="border-radius: 14px; padding: 22px;">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; color: var(--text-main); margin-bottom: 8px;">Are the tools completely free for commercial and organization workflows?</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Yes. All tools on PixelCraft AI are free to use for personal, academic, and commercial workflows governed by our <a href="terms-conditions.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Terms of Service</a>. We do not enforce mandatory subscriptions or embed watermarks in your processed outputs.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Yes. All tools on PixelCraft AI are free to use for personal, academic, and commercial workflows governed by our <a href="terms-conditions.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Terms of Service</a>. We do not enforce mandatory subscriptions or embed watermarks in your processed outputs.</p>
  </div>
  
- <div style="background: rgba(255,255,255,0.02); border: 1px solid var(--glass-border); border-radius: 14px; padding: 22px;">
+ <div class="contact-info-card" style="border-radius: 14px; padding: 22px;">
  <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; color: var(--text-main); margin-bottom: 8px;">How should security researchers submit responsible vulnerability reports?</h3>
- <p style="color: var(--text-muted); font-size: 0.95rem; line-height: 1.6; margin: 0;">Please email <a href="mailto:support.pixelcraft205@gmail.com" style="color: var(--primary); font-weight: 600; text-decoration: underline;">support.pixelcraft205@gmail.com</a> with the subject prefix <code>[SECURITY DISCLOSURE]</code>. Include reproduction steps, affected URLs or endpoints, and proof-of-concept payloads. We follow coordinated disclosure principles detailed in our <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a>.</p>
+ <p style="color: var(--text-body, #334155); font-size: 0.95rem; line-height: 1.6; margin: 0;">Please email <a href="mailto:support.pixelcraft205@gmail.com" style="color: var(--primary); font-weight: 600; text-decoration: underline;">support.pixelcraft205@gmail.com</a> with the subject prefix <code class="contact-inline-code">[SECURITY DISCLOSURE]</code>. Include reproduction steps, affected URLs or endpoints, and proof-of-concept payloads. We follow coordinated disclosure principles detailed in our <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a>.</p>
  </div>
  </div>
  </div>
@@ -894,20 +1164,18 @@
  setInputVisualState(emailInput, 'warning');
 
  emailWarning.style.display = 'block';
- emailWarning.style.background = 'rgba(245, 158, 11, 0.10)';
- emailWarning.style.border = '1px solid rgba(245, 158, 11, 0.35)';
- emailWarning.style.color = '#fbbf24';
+ emailWarning.className = 'email-intel-card email-intel-card--warning';
 
  const diffMarkup = (currentDomain && suggestedDomain && currentDomain !== suggestedDomain)
- ? `<span class="email-typo-diff"><span style="color:#f87171;text-decoration:line-through;">@${escapeHtml(currentDomain)}</span> <span>→</span> <span style="color:#34d399;font-weight:700;">@${escapeHtml(suggestedDomain)}</span></span>`
+ ? `<span class="email-typo-diff"><span class="email-typo-old">@${escapeHtml(currentDomain)}</span> <span>→</span> <span class="email-typo-new">@${escapeHtml(suggestedDomain)}</span></span>`
  : '';
 
  const deadDomainNote = (data.mxVerified === false && currentDomain)
- ? `<div style="margin-top:4px;font-size:0.79rem;color:#fca5a5;">Domain <strong>@${escapeHtml(currentDomain)}</strong> has no active mail server and cannot receive replies.</div>`
+ ? `<div class="email-intel-note-danger">Domain <strong>@${escapeHtml(currentDomain)}</strong> has no active mail server and cannot receive replies.</div>`
  : '';
 
  const gibberishHint = data.gibberishWarning
- ? `<div style="margin-top:4px;font-size:0.78rem;color:#fcd34d;opacity:0.9;">Note: ${escapeHtml(data.gibberishWarning)}</div>`
+ ? `<div class="email-intel-note-warn">Note: ${escapeHtml(data.gibberishWarning)}</div>`
  : '';
 
  const keepBtnHtml = canKeep
@@ -951,9 +1219,7 @@
  setBadge(emailBadge, toneText || '✗ Invalid Email', '#ef4444', 'rgba(239, 68, 68, 0.14)');
  setInputVisualState(emailInput, 'error');
  emailWarning.style.display = 'block';
- emailWarning.style.background = 'rgba(239, 68, 68, 0.11)';
- emailWarning.style.border = '1px solid rgba(239, 68, 68, 0.35)';
- emailWarning.style.color = '#f87171';
+ emailWarning.className = 'email-intel-card email-intel-card--error';
  emailWarning.innerHTML = `⚠️ ${escapeHtml(message)}`;
  }
 
@@ -975,9 +1241,7 @@
  const providerTag = mxResult.mxProvider ? ` (${mxResult.mxProvider})` : '';
  setBadge(emailBadge, `✓ Verified & Deliverable`, '#10b981', 'rgba(16, 185, 129, 0.14)');
  emailWarning.style.display = 'block';
- emailWarning.style.background = 'rgba(16, 185, 129, 0.08)';
- emailWarning.style.border = '1px solid rgba(16, 185, 129, 0.28)';
- emailWarning.style.color = '#34d399';
+ emailWarning.className = 'email-intel-card email-intel-card--success';
  emailWarning.innerHTML = `✓ Active mail server verified${escapeHtml(providerTag)} - replies can be delivered here.`;
  } else {
  setBadge(emailBadge, '✓ Format Valid', '#10b981', 'rgba(16, 185, 129, 0.14)');
@@ -1144,17 +1408,8 @@
  function displayStatus(msg, isSuccess) {
  if (!statusMsg) return;
  statusMsg.style.display = 'block';
- if (isSuccess) {
- statusMsg.style.background = 'rgba(16, 185, 129, 0.15)';
- statusMsg.style.border = '1px solid rgba(16, 185, 129, 0.4)';
- statusMsg.style.color = '#10b981';
- statusMsg.textContent = '✓ ' + msg;
- } else {
- statusMsg.style.background = 'rgba(239, 68, 68, 0.15)';
- statusMsg.style.border = '1px solid rgba(239, 68, 68, 0.4)';
- statusMsg.style.color = '#ef4444';
- statusMsg.textContent = '✗ ' + msg;
- }
+ statusMsg.className = isSuccess ? 'contact-status-msg--success' : 'contact-status-msg--error';
+ statusMsg.textContent = (isSuccess ? '✓ ' : '✗ ') + msg;
  }
 
  if (form) {
