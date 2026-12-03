@@ -26,11 +26,10 @@ const GEMINI_REST_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 // Ordered from fastest / highest Free Tier quota to frontier fallback
 const MULTIMODAL_MODEL_CANDIDATES = [
-  { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', maxOutputTokens: 16384 },
-  { model: 'gemini-flash-lite-latest', thinkingLevel: 'MINIMAL', maxOutputTokens: 16384 },
-  { model: 'gemini-3.5-flash', thinkingLevel: 'LOW', maxOutputTokens: 32768 },
-  { model: 'gemini-3.8-flash', thinkingLevel: 'LOW', maxOutputTokens: 32768 },
-  { model: 'gemini-4-hydrogen', thinkingLevel: 'LOW', maxOutputTokens: 65536 }
+  { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', maxOutputTokens: 12288 },
+  { model: 'gemini-flash-lite-latest', thinkingLevel: 'MINIMAL', maxOutputTokens: 12288 },
+  { model: 'gemini-3.5-flash', thinkingLevel: 'LOW', maxOutputTokens: 16384 },
+  { model: 'gemini-3.8-flash', thinkingLevel: 'LOW', maxOutputTokens: 16384 }
 ];
 
 const modelCooldownUntil = new Map();
@@ -99,7 +98,9 @@ const SUPPORTED_LANGUAGES = [
   'Chinese'
 ];
 
-let cachedFfmpegBin = null; // string path | false | null
+let cachedFfmpegBin = null; // string path | null
+let cachedFfmpegRetryAfter = 0;
+let pendingFfmpegResolve = null;
 
 function runSpawnCapture(bin, args, timeoutMs = 120000) {
   return new Promise((resolve, reject) => {
@@ -137,47 +138,72 @@ function runSpawnCapture(bin, args, timeoutMs = 120000) {
 }
 
 async function resolveFfmpegBinary() {
-  if (cachedFfmpegBin !== null) {
-    return cachedFfmpegBin;
-  }
+  if (cachedFfmpegBin) return cachedFfmpegBin;
+  if (Date.now() < cachedFfmpegRetryAfter) return false;
+  if (pendingFfmpegResolve) return pendingFfmpegResolve;
 
-  const candidates = [];
-  if (process.env.FFMPEG_PATH) candidates.push(process.env.FFMPEG_PATH);
-  candidates.push('ffmpeg');
-
-  try {
-    const ffmpegStatic = require('ffmpeg-static');
-    if (ffmpegStatic) candidates.push(ffmpegStatic);
-  } catch (e) {}
-
-  // Probe candidate binaries quickly
-  for (const bin of candidates) {
+  pendingFfmpegResolve = (async () => {
     try {
-      await runSpawnCapture(bin, ['-version'], 5000);
-      cachedFfmpegBin = bin;
-      return bin;
-    } catch (e) {}
-  }
+      const candidates = [];
+      if (process.env.FFMPEG_PATH) candidates.push(process.env.FFMPEG_PATH);
+      candidates.push('ffmpeg');
 
-  // Fallback on local dev environments with Python imageio_ffmpeg installed
-  for (const pyBin of ['python', 'python3']) {
-    try {
-      const { stdout } = await runSpawnCapture(
-        pyBin,
-        ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'],
-        5000
-      );
-      const found = stdout.trim().split(/\r?\n/).pop();
-      if (found && fs.existsSync(found)) {
-        await runSpawnCapture(found, ['-version'], 5000);
-        cachedFfmpegBin = found;
-        return found;
+      try {
+        const ffmpegStatic = require('ffmpeg-static');
+        if (ffmpegStatic) candidates.push(ffmpegStatic);
+      } catch (e) {}
+
+      // Fast Windows direct probe for Python imageio_ffmpeg binary (sub-millisecond)
+      if (process.platform === 'win32') {
+        const pyRoot = path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'Python');
+        try {
+          if (fs.existsSync(pyRoot)) {
+            for (const dir of fs.readdirSync(pyRoot)) {
+              const binDir = path.join(pyRoot, dir, 'Lib', 'site-packages', 'imageio_ffmpeg', 'binaries');
+              if (fs.existsSync(binDir)) {
+                for (const exe of fs.readdirSync(binDir)) {
+                  if (exe.endsWith('.exe') && exe.startsWith('ffmpeg')) {
+                    candidates.push(path.join(binDir, exe));
+                  }
+                }
+              }
+            }
+          }
+        } catch (e) {}
       }
-    } catch (e) {}
-  }
 
-  cachedFfmpegBin = false;
-  return false;
+      for (const bin of candidates) {
+        try {
+          await runSpawnCapture(bin, ['-version'], 5000);
+          cachedFfmpegBin = bin;
+          return bin;
+        } catch (e) {}
+      }
+
+      for (const pyBin of ['python', 'python3']) {
+        try {
+          const { stdout } = await runSpawnCapture(
+            pyBin,
+            ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'],
+            12000
+          );
+          const found = stdout.trim().split(/\r?\n/).pop();
+          if (found && fs.existsSync(found)) {
+            await runSpawnCapture(found, ['-version'], 5000);
+            cachedFfmpegBin = found;
+            return found;
+          }
+        } catch (e) {}
+      }
+
+      cachedFfmpegRetryAfter = Date.now() + 20000;
+      return false;
+    } finally {
+      pendingFfmpegResolve = null;
+    }
+  })();
+
+  return pendingFfmpegResolve;
 }
 
 async function checkFfmpegAvailable() {
@@ -387,6 +413,79 @@ function sanitizeInvalidJsonEscapes(str) {
   );
 }
 
+function recoverPartialJsonFromGemini(rawText) {
+  const str = String(rawText || '');
+  const segments = [];
+
+  // Extract balanced JSON objects that look like caption segments
+  const segArrIdx = str.indexOf('"segments"');
+  const scanFrom = segArrIdx !== -1 ? segArrIdx : 0;
+  let depth = 0;
+  let objStart = -1;
+  let inStr = false;
+  let escaped = false;
+
+  for (let i = scanFrom; i < str.length; i++) {
+    const ch = str[i];
+    if (inStr) {
+      if (escaped) {
+        escaped = false;
+      } else if (ch === '\\') {
+        escaped = true;
+      } else if (ch === '"') {
+        inStr = false;
+      }
+      continue;
+    }
+    if (ch === '"') {
+      inStr = true;
+      continue;
+    }
+    if (ch === '{') {
+      if (depth === 0) objStart = i;
+      depth++;
+    } else if (ch === '}' && depth > 0) {
+      depth--;
+      if (depth === 0 && objStart !== -1) {
+        const chunk = str.slice(objStart, i + 1);
+        if (chunk.includes('"start_seconds"') || chunk.includes('"text"')) {
+          try {
+            const obj = JSON.parse(chunk);
+            if (obj && (obj.text != null || obj.translated_text != null)) {
+              segments.push(obj);
+            }
+          } catch (e) {
+            try {
+              const repairedObj = JSON.parse(sanitizeInvalidJsonEscapes(chunk).replace(/[\u0000-\u001F]/g, ' '));
+              if (repairedObj && (repairedObj.text != null || repairedObj.translated_text != null)) {
+                segments.push(repairedObj);
+              }
+            } catch (e2) {}
+          }
+        }
+        objStart = -1;
+      }
+    }
+  }
+
+  if (segments.length === 0) return null;
+
+  const pickStr = (key) => {
+    const m = str.match(new RegExp(`"${key}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`, 's'));
+    if (!m) return '';
+    try { return JSON.parse(`"${m[1]}"`); } catch { return m[1]; }
+  };
+
+  return {
+    detected_language: pickStr('detected_language') || 'Auto-Detected',
+    summary: pickStr('summary'),
+    key_points: [],
+    full_transcript: pickStr('full_transcript'),
+    translated_full_transcript: pickStr('translated_full_transcript'),
+    segments
+  };
+}
+
 function parseJsonResponseSafely(rawText) {
   if (!rawText || typeof rawText !== 'string') {
     throw new Error('Empty response received from AI model.');
@@ -411,6 +510,10 @@ function parseJsonResponseSafely(rawText) {
       try {
         return JSON.parse(repaired);
       } catch (e3) {
+        const salvaged = recoverPartialJsonFromGemini(cleaned);
+        if (salvaged) {
+          return salvaged;
+        }
         throw new Error(`Failed to parse structured JSON output from Gemini: ${e2.message}`);
       }
     }
@@ -643,6 +746,7 @@ function extractGeminiErrorMessage(err) {
 
 function isRetryableModelFallbackError(err) {
   const status = err?.response?.status || err?.status || err?.statusCode;
+  const code = String(err?.code || '').toUpperCase();
   const msg = extractGeminiErrorMessage(err).toLowerCase();
   return (
     err instanceof SyntaxError ||
@@ -650,6 +754,8 @@ function isRetryableModelFallbackError(err) {
     status === 503 ||
     status === 500 ||
     status === 404 ||
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
     msg.includes('429') ||
     msg.includes('quota') ||
     msg.includes('rate limit') ||
@@ -667,25 +773,21 @@ function isRetryableModelFallbackError(err) {
 
 function getCooldownDurationMs(err) {
   const status = err?.response?.status || err?.status || err?.statusCode;
+  const code = String(err?.code || '').toUpperCase();
   const msg = extractGeminiErrorMessage(err).toLowerCase();
   if (msg.includes('perday') || msg.includes('per day') || msg.includes('daily')) {
     return 5 * 60 * 1000; // 5 min cooldown for exhausted daily quota
   }
-  if (status === 429 || status === 503 || msg.includes('high demand') || msg.includes('quota')) {
-    return 25 * 1000; // 25s cooldown for RPM / transient demand spikes
+  if (status === 429 || status === 503 || msg.includes('high demand') || msg.includes('quota') || code === 'ECONNABORTED' || msg.includes('timeout')) {
+    return 45 * 1000; // 45s cooldown so concurrent chunks skip stalled/throttled endpoint immediately
   }
   return 0;
 }
 
-function getAvailableModelCandidates(preferredOffset = 0) {
+function getAvailableModelCandidates() {
   const now = Date.now();
   const ready = MULTIMODAL_MODEL_CANDIDATES.filter(c => (modelCooldownUntil.get(c.model) || 0) <= now);
-  const pool = ready.length > 0 ? ready : MULTIMODAL_MODEL_CANDIDATES;
-  if (preferredOffset > 0 && pool.length > 1) {
-    const rot = preferredOffset % Math.min(2, pool.length);
-    return [...pool.slice(rot), ...pool.slice(0, rot)];
-  }
-  return pool;
+  return ready.length > 0 ? ready : MULTIMODAL_MODEL_CANDIDATES;
 }
 
 function buildTranscriptionSchema(hasTranslation) {
@@ -755,7 +857,10 @@ function buildTranscriptionPrompt(options) {
     includeSpeakers = true,
     captionPace = 'standard',
     customVocabulary = '',
-    speechOnsetSec = 0
+    speechOnsetSec = 0,
+    speechWindowsText = '',
+    isChunk = false,
+    chunkIndex = 0
   } = options;
 
   const isTranslated = targetLanguage && targetLanguage !== 'Original';
@@ -776,25 +881,39 @@ function buildTranscriptionPrompt(options) {
     : 'Use "Speaker 1" for all segments.';
 
   const translationRule = isTranslated
-    ? `Translate EVERY segment accurately into ${langInstruction} in "translated_text", and put the full translation in "translated_full_transcript".`
-    : 'Set "translated_text" and "translated_full_transcript" to "".';
+    ? (isChunk
+        ? `Translate EVERY segment into ${langInstruction} in "translated_text".`
+        : `Translate EVERY segment accurately into ${langInstruction} in "translated_text", and put the full translation in "translated_full_transcript".`)
+    : (isChunk ? 'Set "translated_text" to "".' : 'Set "translated_text" and "translated_full_transcript" to "".');
 
   const vocabRule = customVocabulary ? `Preferred terms/names: ${customVocabulary}.` : '';
   const onsetRule = (Number.isFinite(speechOnsetSec) && speechOnsetSec >= 0.35)
     ? `ACOUSTIC VAD ANCHOR: Leading silence in this clip ends at ${speechOnsetSec.toFixed(2)}s. First speech segment MUST start at or after ${Math.max(0, speechOnsetSec - 0.1).toFixed(2)}s (do NOT start at 0.0s).`
     : '';
+  const windowsRule = speechWindowsText
+    ? `AUDIBLE SPEECH WINDOWS (FFmpeg acoustic VAD): ${speechWindowsText}. Align cue starts/ends strictly inside these windows.`
+    : '';
+  const chunkMetaRule = isChunk && chunkIndex > 0
+    ? 'Set "summary":"" and "key_points":[] to keep JSON compact.'
+    : 'Set concise 1-2 sentence "summary" and 1-3 "key_points" with exact timestamps.';
+
+  const schemaExample = isChunk
+    ? '{"detected_language":"English","summary":"...","key_points":[{"timestamp_seconds":0,"title":"Topic"}],"segments":[{"start_seconds":0.0,"end_seconds":2.1,"speaker":"Speaker 1","text":"...","translated_text":"..."}]}'
+    : '{"detected_language":"English","summary":"2-sentence summary","key_points":[{"timestamp_seconds":0,"title":"Topic"}],"full_transcript":"...","translated_full_transcript":"...","segments":[{"start_seconds":0.0,"end_seconds":2.1,"speaker":"Speaker 1","text":"...","translated_text":"..."}]}';
 
   return [
     'Transcribe this media accurately and return VALID JSON ONLY (no markdown) matching this exact structure:',
-    '{"detected_language":"English","summary":"2-sentence summary","key_points":[{"timestamp_seconds":0,"title":"Topic"}],"full_transcript":"...","translated_full_transcript":"...","segments":[{"start_seconds":0.0,"end_seconds":2.1,"speaker":"Speaker 1","text":"...","translated_text":"..."}]}',
+    schemaExample,
     'CRITICAL SYNC RULE: Anchor EVERY segment start_seconds and end_seconds strictly to acoustic speech onset/offset on the true timeline (0.1s resolution). Never drift forward/backward or accumulate delay during fast speech.',
     onsetRule,
+    windowsRule,
+    chunkMetaRule,
     modeRule,
     paceRule,
     speakerRule,
     translationRule,
     vocabRule,
-    'Handle Hindi/Urdu/English/Hinglish code-switching faithfully. Use raw UTF-8 characters directly (never \\uXXXX escapes). Never hallucinate speech if silent (return empty segments).'
+    'Handle Hindi/Urdu/English/Hinglish code-switching faithfully. Escape inner quotes properly; use raw UTF-8 characters directly (never \\uXXXX escapes). Never hallucinate speech if silent (return empty segments).'
   ].filter(Boolean).join('\n');
 }
 
@@ -917,6 +1036,88 @@ async function runWithModelFallback(apiKey, parts, _unusedSchema, timeoutMs = 45
 }
 
 /**
+ * Fast per-chunk text-only enricher (runs concurrently right inside each ASR chunk worker!).
+ */
+async function enrichChunkSegmentsFast({ apiKey, segments, targetLanguage, mode, customVocabulary = '', chunkIndex = 0 }) {
+  const hasTranslation = targetLanguage && targetLanguage !== 'Original';
+  const needClean = mode === 'smart';
+  if (!Array.isArray(segments) || segments.length === 0 || (!hasTranslation && !needClean)) {
+    return null;
+  }
+
+  const langInstruction = targetLanguage === 'Roman Urdu'
+    ? 'Roman Urdu (Urdu/Hindi written naturally in Latin/English alphabet)'
+    : targetLanguage;
+  const compactInput = segments.map(s => ({ id: s.id, t: s.text }));
+  const ex = {
+    id: compactInput[0].id,
+    ...(needClean ? { c: '...' } : {}),
+    ...(hasTranslation ? { tr: '...' } : {})
+  };
+  const vocabNote = customVocabulary ? `Fix terms: ${customVocabulary}.` : '';
+  const prompt = [
+    'Return VALID JSON ONLY (no markdown) matching:',
+    JSON.stringify({ lang: 'English', items: [ex] }),
+    'Set lang to detected spoken language.',
+    needClean ? `In c, punctuate/clean ASR text within each ID (keep same words). ${vocabNote}` : '',
+    hasTranslation ? `In tr, translate each text accurately into ${langInstruction} using UTF-8 directly (no \\uXXXX).` : '',
+    JSON.stringify(compactInput)
+  ].filter(Boolean).join('\n');
+
+  const { parsed, modelUsed } = await runWithModelFallback(apiKey, [{ text: prompt }], null, 14000, chunkIndex);
+  const mapById = new Map();
+  if (Array.isArray(parsed?.items)) {
+    for (const it of parsed.items) {
+      if (it && it.id != null) mapById.set(Number(it.id), it);
+    }
+  }
+  return {
+    modelUsed,
+    detectedLanguage: String(parsed?.lang || '').trim(),
+    mapById
+  };
+}
+
+/**
+ * Lightweight 1-call transcript summary & key topics generator (runs once over merged text).
+ */
+async function summarizeTranscriptFast({ apiKey, fullTranscript, segments }) {
+  const text = String(fullTranscript || '').trim();
+  if (!text) return { detectedLanguage: 'Auto-Detected', summary: '', keyPoints: [] };
+
+  const sampleInput = segments
+    .filter((_, idx) => segments.length <= 24 || idx % Math.ceil(segments.length / 24) === 0)
+    .slice(0, 24)
+    .map(s => ({ t: Math.round(s.startSeconds * 10) / 10, text: s.text }));
+
+  const prompt = [
+    'Return VALID JSON ONLY:',
+    '{"detected_language":"English","summary":"Concise 2-sentence summary.","key_points":[{"timestamp_seconds":0,"title":"Topic"}]}',
+    'Include 2-5 key_points using exact timestamps t from samples.',
+    `Samples:${JSON.stringify(sampleInput)}`,
+    `Transcript:${text.slice(0, 6000)}`
+  ].join('\n');
+
+  const { parsed } = await runWithModelFallback(apiKey, [{ text: prompt }], null, 9000, 0);
+  const keyPoints = Array.isArray(parsed?.key_points)
+    ? parsed.key_points
+        .filter(k => k && Number.isFinite(Number(k.timestamp_seconds)) && k.title)
+        .map(k => ({
+          timestampSeconds: Math.max(0, Number(k.timestamp_seconds)),
+          timeLabel: formatDisplayTime(Math.max(0, Number(k.timestamp_seconds))),
+          title: String(k.title).trim().slice(0, 140)
+        }))
+        .slice(0, 8)
+    : [];
+
+  return {
+    detectedLanguage: String(parsed?.detected_language || 'Auto-Detected').trim(),
+    summary: String(parsed?.summary || '').trim(),
+    keyPoints
+  };
+}
+
+/**
  * Fast text-only parallel enrichment pass after ultra-fast gemini-3.5-transcribe ASR:
  * Produces detected_language, summary, key_points, cleaned text (smart mode), and translations
  * while keeping exact acoustic timestamps 100% locked to word_info segments.
@@ -927,7 +1128,7 @@ async function enrichTranscriptWithFastLlm({ apiKey, segments, targetLanguage, m
     ? 'Roman Urdu (Urdu/Hindi written naturally in Latin/English alphabet)'
     : targetLanguage;
 
-  const BATCH_SIZE = 45;
+  const BATCH_SIZE = 35;
   const batches = [];
   for (let i = 0; i < segments.length; i += BATCH_SIZE) {
     batches.push(segments.slice(i, i + BATCH_SIZE));
@@ -937,7 +1138,7 @@ async function enrichTranscriptWithFastLlm({ apiKey, segments, targetLanguage, m
     ? `Fix misspelled domain terms using preferred vocabulary: ${customVocabulary}.`
     : '';
 
-  const batchResults = await runWithConcurrency(batches, 3, async (batch, bIdx) => {
+  const batchResults = await runWithConcurrency(batches, 6, async (batch, bIdx) => {
     const compactInput = batch.map(s => ({
       id: s.id,
       t: Math.round(s.startSeconds * 10) / 10,
@@ -1154,71 +1355,54 @@ function findChunkSpeechOnset(silenceRanges, chunkOffsetSec) {
   return 0;
 }
 
-async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeOffsetSec = 0, chunkIndex = 0, speechOnsetSec = 0 }) {
+function buildChunkSpeechWindowsHint(silenceRanges, chunkStartSec, chunkEndSec) {
+  if (!Array.isArray(silenceRanges) || silenceRanges.length === 0 || chunkEndSec <= chunkStartSec) {
+    return '';
+  }
+  const active = [];
+  let cursor = chunkStartSec;
+  for (const r of silenceRanges) {
+    if (r.end <= chunkStartSec) continue;
+    if (r.start >= chunkEndSec) break;
+    if (r.start > cursor + 0.12) {
+      active.push(`${(cursor - chunkStartSec).toFixed(1)}s-${(Math.min(r.start, chunkEndSec) - chunkStartSec).toFixed(1)}s`);
+    }
+    cursor = Math.max(cursor, Math.min(r.end, chunkEndSec));
+  }
+  if (chunkEndSec > cursor + 0.12) {
+    active.push(`${(cursor - chunkStartSec).toFixed(1)}s-${(chunkEndSec - chunkStartSec).toFixed(1)}s`);
+  }
+  // Only add hint if silence intervals actually broke the chunk into sub-windows (or delayed start)
+  if (active.length === 0) return '';
+  if (active.length === 1 && cursor === chunkStartSec) return '';
+  return active.slice(0, 8).join(', ');
+}
+
+async function processAudioBufferFast({
+  apiKey,
+  buffer,
+  mimeType,
+  options,
+  timeOffsetSec = 0,
+  chunkIndex = 0,
+  speechOnsetSec = 0,
+  speechWindowsText = '',
+  isChunk = true
+}) {
   const b64 = buffer.toString('base64');
   const { mode, captionPace, includeSpeakers, targetLanguage, customVocabulary } = options;
 
-  // PRIMARY ENGINE: Frame-aligned word-level ASR (gemini-3.5-transcribe) -> skipped immediately if cooled down (429/RPD)
-  const asrReady = (modelCooldownUntil.get('gemini-3.5-transcribe') || 0) <= Date.now();
-  if (asrReady) {
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const asr = await callGemini35TranscribeRest({
-          apiKey,
-          base64Audio: b64,
-          mimeType,
-          includeSpeakers,
-          customVocabulary,
-          timeoutMs: 22000
-        });
-        const wordSegments = groupWordAnnotationsIntoSegments(
-          asr.annotations,
-          captionPace,
-          includeSpeakers,
-          timeOffsetSec
-        );
-        if (wordSegments.length > 0) {
-          return {
-            modelUsed: 'gemini-3.5-transcribe',
-            detectedLanguage: '',
-            summary: '',
-            keyPoints: [],
-            rawTranscript: asr.fullText,
-            fullTranscript: '',
-            translatedTranscript: '',
-            segments: wordSegments,
-            needsEnrichment: true
-          };
-        }
-        break;
-      } catch (asrErr) {
-        const status = asrErr?.response?.status;
-        const msg = extractGeminiErrorMessage(asrErr).toLowerCase();
-        if (status === 429 || msg.includes('quota') || msg.includes('rate limit') || msg.includes('429')) {
-          const cdMs = Math.max(5 * 60 * 1000, getCooldownDurationMs(asrErr));
-          modelCooldownUntil.set('gemini-3.5-transcribe', Date.now() + cdMs);
-          console.warn(`[AI Captions] ASR primary hit quota (cooldown ${Math.round(cdMs / 60000)}m), switching to parallel Flash-Lite`);
-          break;
-        }
-        const retryable = !status || status >= 500 || /timeout|socket|reset|econn/i.test(String(asrErr?.message || ''));
-        if (attempt === 0 && retryable) {
-          await new Promise(r => setTimeout(r, 250));
-          continue;
-        }
-        console.warn(`[AI Captions] ASR primary fell back to streaming JSON (${status || 'err'}): ${extractGeminiErrorMessage(asrErr)}`);
-        break;
-      }
-    }
-  }
-
-  // HIGH-SPEED PARALLEL ENGINE: 25s micro-chunk Flash-Lite streaming + local FFmpeg acoustic VAD anchor
+  // HIGH-SPEED SINGLE-PASS PARALLEL ENGINE: 11-20s OGG/Opus chunks + Flash-Lite + FFmpeg acoustic VAD windows
   const prompt = buildTranscriptionPrompt({
     mode,
     targetLanguage,
     includeSpeakers,
     captionPace,
     customVocabulary,
-    speechOnsetSec
+    speechOnsetSec,
+    speechWindowsText,
+    isChunk,
+    chunkIndex
   });
   const { parsed, modelUsed } = await runWithModelFallback(
     apiKey,
@@ -1227,8 +1411,8 @@ async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeO
       { text: prompt }
     ],
     null,
-    22000,
-    chunkIndex
+    12000,
+    0
   );
 
   const sanitized = sanitizeSegments(parsed.segments);
@@ -1267,28 +1451,66 @@ async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeO
   };
 }
 
-async function extractAlignedFlacChunks(ffmpegBin, inputPath, tmpDir, baseTag, scratchFiles) {
-  const csvPath = path.join(tmpDir, `${baseTag}_segments.csv`);
-  const chunkPattern = path.join(tmpDir, `${baseTag}_seg_%03d.flac`);
-  scratchFiles.push(csvPath);
+function chooseAdaptiveChunkSeconds(durationSec) {
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return 12;
+  if (durationSec <= 16) return 20;
+  if (durationSec <= 50) return Math.max(10, Math.ceil(durationSec / 4));
+  if (durationSec <= 125) return Math.max(12, Math.ceil(durationSec / 8));
+  return 22;
+}
 
-  const { stderr } = await runSpawnCapture(
-    ffmpegBin,
-    [
-      '-y', '-i', inputPath,
-      '-vn',
-      '-af', 'aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2',
-      '-ac', '1', '-ar', '16000',
-      '-c:a', 'flac',
-      '-f', 'segment', '-segment_time', '25', '-reset_timestamps', '1',
-      '-segment_list', csvPath, '-segment_list_type', 'csv',
-      chunkPattern
-    ],
-    180000
-  );
+async function extractAlignedAudioChunks(ffmpegBin, inputPath, tmpDir, baseTag, scratchFiles, durationSec = 0) {
+  const segSec = chooseAdaptiveChunkSeconds(durationSec);
+  const profiles = [
+    { ext: 'ogg', mimeType: 'audio/ogg', codecArgs: ['-c:a', 'libopus', '-b:a', '24k', '-vbr', 'on', '-application', 'audio'] },
+    { ext: 'mp3', mimeType: 'audio/mp3', codecArgs: ['-c:a', 'libmp3lame', '-b:a', '32k'] },
+    { ext: 'flac', mimeType: 'audio/flac', codecArgs: ['-c:a', 'flac'] }
+  ];
+
+  let stderr = '';
+  let csvPath = '';
+  let chosen = profiles[0];
+  let succeeded = false;
+
+  for (const prof of profiles) {
+    csvPath = path.join(tmpDir, `${baseTag}_segments_${prof.ext}.csv`);
+    const chunkPattern = path.join(tmpDir, `${baseTag}_seg_%03d.${prof.ext}`);
+    scratchFiles.push(csvPath);
+
+    try {
+      const res = await runSpawnCapture(
+        ffmpegBin,
+        [
+          '-y', '-i', inputPath,
+          '-vn',
+          '-af', 'aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2',
+          '-ac', '1', '-ar', '16000',
+          ...prof.codecArgs,
+          '-f', 'segment', '-segment_time', String(segSec), '-reset_timestamps', '1',
+          '-segment_list', csvPath, '-segment_list_type', 'csv',
+          chunkPattern
+        ],
+        60000
+      );
+      stderr = res.stderr;
+      chosen = prof;
+      succeeded = true;
+      break;
+    } catch (profErr) {
+      // Track partial files on failed codec attempt
+      try {
+        for (const f of fs.readdirSync(tmpDir)) {
+          if (f.startsWith(`${baseTag}_seg_`)) scratchFiles.push(path.join(tmpDir, f));
+        }
+      } catch (e) {}
+    }
+  }
+
+  if (!succeeded) {
+    throw new Error('FFmpeg audio segmentation failed for all codecs.');
+  }
 
   const silenceRanges = parseSilencedetectEnds(stderr);
-
   const chunks = [];
   if (fs.existsSync(csvPath)) {
     const lines = fs.readFileSync(csvPath, 'utf8')
@@ -1304,12 +1526,15 @@ async function extractAlignedFlacChunks(ffmpegBin, inputPath, tmpDir, baseTag, s
       if (fs.existsSync(fp)) {
         const buf = await fs.promises.readFile(fp);
         const rawStart = Number.parseFloat(cols[1]);
-        const offsetSeconds = Number.isFinite(rawStart) && rawStart >= 0 ? rawStart : chunks.length * 25;
+        const rawEnd = Number.parseFloat(cols[2]);
+        const offsetSeconds = Number.isFinite(rawStart) && rawStart >= 0 ? rawStart : chunks.length * segSec;
+        const endSeconds = Number.isFinite(rawEnd) && rawEnd > offsetSeconds ? rawEnd : offsetSeconds + segSec;
         if (buf.length > 0) {
           chunks.push({
             buffer: buf,
             offsetSeconds,
-            speechOnsetSec: findChunkSpeechOnset(silenceRanges, offsetSeconds)
+            speechOnsetSec: findChunkSpeechOnset(silenceRanges, offsetSeconds),
+            speechWindowsText: buildChunkSpeechWindowsHint(silenceRanges, offsetSeconds, endSeconds)
           });
         }
       }
@@ -1318,24 +1543,25 @@ async function extractAlignedFlacChunks(ffmpegBin, inputPath, tmpDir, baseTag, s
 
   if (chunks.length === 0) {
     const segFiles = fs.readdirSync(tmpDir)
-      .filter(n => n.startsWith(`${baseTag}_seg_`) && n.endsWith('.flac'))
+      .filter(n => n.startsWith(`${baseTag}_seg_`) && n.endsWith(`.${chosen.ext}`))
       .sort();
     for (let i = 0; i < segFiles.length; i++) {
       const fp = path.join(tmpDir, segFiles[i]);
       scratchFiles.push(fp);
       const buf = await fs.promises.readFile(fp);
-      const offsetSeconds = i * 25;
+      const offsetSeconds = i * segSec;
       if (buf.length > 0) {
         chunks.push({
           buffer: buf,
           offsetSeconds,
-          speechOnsetSec: findChunkSpeechOnset(silenceRanges, offsetSeconds)
+          speechOnsetSec: findChunkSpeechOnset(silenceRanges, offsetSeconds),
+          speechWindowsText: buildChunkSpeechWindowsHint(silenceRanges, offsetSeconds, offsetSeconds + segSec)
         });
       }
     }
   }
 
-  return chunks;
+  return { chunks, mimeType: chosen.mimeType };
 }
 
 async function prepareOptimizedMediaForGemini({ filePath, mimeType, mediaKind, includeVisualContext }) {
@@ -1348,30 +1574,34 @@ async function prepareOptimizedMediaForGemini({ filePath, mimeType, mediaKind, i
   const tmpDir = os.tmpdir();
 
   try {
-    // 1. Video without Visual OCR -> Extract PTS-locked 16kHz Mono FLAC chunks with exact CSV timestamps
+    const mediaInfo = await probeVideoDimensions(ffmpegBin, filePath);
+
+    // 1. Video without Visual OCR -> Extract PTS-locked 16kHz Mono Opus chunks (~24kbps, 20x lighter than FLAC)
     if (mediaKind === 'video' && !includeVisualContext) {
-      const chunks = await extractAlignedFlacChunks(ffmpegBin, filePath, tmpDir, baseTag, scratchFiles);
+      const { chunks, mimeType: chunkMime } = await extractAlignedAudioChunks(
+        ffmpegBin, filePath, tmpDir, baseTag, scratchFiles, mediaInfo.durationSec
+      );
       if (chunks.length > 0) {
-        return { mediaKind: 'audio', mimeType: 'audio/flac', chunks, scratchFiles };
+        return { mediaKind: 'audio', mimeType: chunkMime, chunks, scratchFiles };
       }
     }
 
-    // 2. Video WITH Visual OCR and > 3.5MB -> Shrink to 640p 1fps ultra-fast MP4 (fits inline <= 10MB!)
-    if (mediaKind === 'video' && includeVisualContext && stat.size > 3.5 * 1024 * 1024) {
+    // 2. Video WITH Visual OCR and > 2.5MB -> Shrink to 512p 1fps ultra-fast MP4 (always fits inline <= 10MB)
+    if (mediaKind === 'video' && includeVisualContext && stat.size > 2.5 * 1024 * 1024) {
       const vidPath = path.join(tmpDir, `${baseTag}.mp4`);
       scratchFiles.push(vidPath);
       await runSpawnCapture(
         ffmpegBin,
         [
           '-y', '-i', filePath,
-          '-vf', "scale='min(640,iw)':-2,fps=1",
+          '-vf', "scale='min(512,iw)':-2,fps=1",
           '-af', 'aresample=async=1:first_pts=0',
-          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '32',
-          '-ac', '1', '-ar', '16000', '-c:a', 'aac', '-b:a', '32k',
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '33',
+          '-ac', '1', '-ar', '16000', '-c:a', 'aac', '-b:a', '24k',
           '-movflags', '+faststart',
           vidPath
         ],
-        180000
+        60000
       );
       const vidStat = await fs.promises.stat(vidPath);
       if (vidStat.size > 0 && vidStat.size < stat.size) {
@@ -1385,22 +1615,22 @@ async function prepareOptimizedMediaForGemini({ filePath, mimeType, mediaKind, i
       }
     }
 
-    // 3. Audio (> 150KB or compressed container with possible priming delay) -> PTS-locked 60s FLAC chunks
-    if (mediaKind === 'audio' && (stat.size > 150 * 1024 || mimeType !== 'audio/wav')) {
-      const chunks = await extractAlignedFlacChunks(ffmpegBin, filePath, tmpDir, baseTag, scratchFiles);
+    // 3. Audio (> 100KB or compressed container with possible priming delay) -> PTS-locked Opus chunks
+    if (mediaKind === 'audio' && (stat.size > 100 * 1024 || mimeType !== 'audio/wav')) {
+      const { chunks, mimeType: chunkMime } = await extractAlignedAudioChunks(
+        ffmpegBin, filePath, tmpDir, baseTag, scratchFiles, mediaInfo.durationSec
+      );
       if (chunks.length > 0) {
-        return { mediaKind: 'audio', mimeType: 'audio/flac', chunks, scratchFiles };
+        return { mediaKind: 'audio', mimeType: chunkMime, chunks, scratchFiles };
       }
     }
   } catch (optErr) {
-    // Cleanup any partial scratch files and fall back seamlessly to original media
     for (const f of scratchFiles) {
       try { if (fs.existsSync(f)) await fs.promises.unlink(f); } catch (e) {}
     }
     return null;
   }
 
-  // No optimization needed; clean any empty tracked files
   for (const f of scratchFiles) {
     try { if (fs.existsSync(f)) await fs.promises.unlink(f); } catch (e) {}
   }
@@ -1468,7 +1698,8 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
         workChunks = wavChunks || [{ buffer: fileBuf, offsetSeconds: 0 }];
       }
 
-      const chunkResults = await runWithConcurrency(workChunks, 4, async (chunk, idx) => {
+      const isMultiChunk = workChunks.length > 1;
+      const chunkResults = await runWithConcurrency(workChunks, 8, async (chunk, idx) => {
         return processAudioBufferFast({
           apiKey,
           buffer: chunk.buffer,
@@ -1476,7 +1707,9 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
           options: cleanOptions,
           timeOffsetSec: chunk.offsetSeconds,
           chunkIndex: idx,
-          speechOnsetSec: chunk.speechOnsetSec || 0
+          speechOnsetSec: chunk.speechOnsetSec || 0,
+          speechWindowsText: chunk.speechWindowsText || '',
+          isChunk: isMultiChunk
         });
       });
 
@@ -1501,15 +1734,17 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
 
       segments = tightenSequentialCueSync(mergedSegments);
       fullTranscript = rawParts.join(' ').trim() || segments.map(s => s.text).join(' ');
-      summary = fallbackSummaries.join(' ').trim();
+      if (targetLanguage !== 'Original') {
+        translatedTranscript = segments.map(s => s.translatedText || '').filter(Boolean).join(' ').trim();
+      }
+      summary = fallbackSummaries.slice(0, 2).join(' ').trim();
       keyPoints = mergedKeyPoints.map(k => ({
         timestampSeconds: k.timestampSeconds,
         timeLabel: formatDisplayTime(k.timestampSeconds),
         title: k.title
-      }));
+      })).slice(0, 8);
 
-      // Enrich word-aligned ASR segments in parallel (cleaning, custom vocabulary, summary, chapters, translation)
-      // while preserving exact acoustic word timestamps 100% locked!
+      // Run full enrichment ONLY if per-chunk translation missed segments
       if (hasAsrSegments && segments.length > 0) {
         try {
           const enriched = await enrichTranscriptWithFastLlm({
@@ -1540,11 +1775,22 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
           if (targetLanguage !== 'Original') {
             translatedTranscript = segments.map(s => s.translatedText || s.text).join(' ').trim();
           }
-          if (enriched.modelUsed) {
-            modelUsed = `gemini-3.5-transcribe + ${enriched.modelUsed}`;
-          }
         } catch (enrichErr) {
-          // Non-fatal: keep word-synced ASR segments and let translation safety-net handle translations below
+          // Non-fatal
+        }
+      } else if (!summary && fullTranscript) {
+        summary = fullTranscript.split(/(?<=[.!?])\s+/).slice(0, 2).join(' ').slice(0, 260);
+      }
+
+      if (keyPoints.length === 0 && segments.length > 0) {
+        const step = Math.max(1, Math.floor(segments.length / Math.min(3, segments.length)));
+        for (let k = 0; k < segments.length && keyPoints.length < 3; k += step) {
+          const seg = segments[k];
+          keyPoints.push({
+            timestampSeconds: seg.startSeconds,
+            timeLabel: formatDisplayTime(seg.startSeconds),
+            title: String(seg.text || '').split(/\s+/).slice(0, 6).join(' ')
+          });
         }
       }
     } else {
@@ -1717,7 +1963,7 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
     let stderr = '';
     const timer = setTimeout(() => {
       try { proc.kill('SIGKILL'); } catch (e) {}
-      resolve({ width: 1280, height: 720, fps: 30 });
+      resolve({ width: 1280, height: 720, fps: 30, durationSec: 0 });
     }, 5000);
 
     proc.stderr.on('data', chunk => {
@@ -1725,13 +1971,17 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
     });
     proc.on('error', () => {
       clearTimeout(timer);
-      resolve({ width: 1280, height: 720, fps: 30 });
+      resolve({ width: 1280, height: 720, fps: 30, durationSec: 0 });
     });
     proc.on('close', () => {
       clearTimeout(timer);
       const vidLine = stderr.match(/Stream\s+#\d+:\d+[^\n]*Video:[^\n]+/i);
       const dimMatch = vidLine ? vidLine[0].match(/,\s*(\d{2,5})x(\d{2,5})(?:[\s,[]|$)/) : null;
       const fpsMatch = vidLine ? vidLine[0].match(/,\s*(\d+(?:\.\d+)?)\s*(?:fps|tbr)/i) : null;
+      const durMatch = stderr.match(/Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/i);
+      const durationSec = durMatch
+        ? (parseInt(durMatch[1], 10) * 3600) + (parseInt(durMatch[2], 10) * 60) + parseFloat(durMatch[3])
+        : 0;
       let width = dimMatch ? parseInt(dimMatch[1], 10) : 1280;
       let height = dimMatch ? parseInt(dimMatch[2], 10) : 720;
       const fps = fpsMatch ? parseFloat(fpsMatch[1]) : 30;
@@ -1744,13 +1994,48 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
           height = tmp;
         }
       }
+      const safeDur = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
       if (!width || !height || width < 64 || height < 64) {
-        resolve({ width: 1280, height: 720, fps: Number.isFinite(fps) && fps > 0 ? fps : 30 });
+        resolve({ width: 1280, height: 720, fps: Number.isFinite(fps) && fps > 0 ? fps : 30, durationSec: safeDur });
       } else {
-        resolve({ width, height, fps: Number.isFinite(fps) && fps > 0 ? fps : 30 });
+        resolve({ width, height, fps: Number.isFinite(fps) && fps > 0 ? fps : 30, durationSec: safeDur });
       }
     });
   });
+}
+
+function parseAssTimeSec(ts) {
+  const m = String(ts || '').trim().match(/^(\d+):(\d{2}):(\d{2}(?:\.\d+)?)$/);
+  if (!m) return 0;
+  return parseInt(m[1], 10) * 3600 + parseInt(m[2], 10) * 60 + parseFloat(m[3]);
+}
+
+function formatAssTimeSec(seconds) {
+  const safe = Math.max(0, Number.isFinite(seconds) ? seconds : 0);
+  const totalCs = Math.round(safe * 100);
+  const h = Math.floor(totalCs / 360000);
+  const m = Math.floor((totalCs % 360000) / 6000);
+  const s = Math.floor((totalCs % 6000) / 100);
+  const cs = totalCs % 100;
+  return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
+function sliceAssForChunk(assDocument, chunkStartSec, chunkEndSec) {
+  return String(assDocument || '')
+    .split(/\r?\n/)
+    .map((line) => {
+      if (!line.startsWith('Dialogue:')) return line;
+      const m = line.match(/^Dialogue:\s*(\d+),(\d+:\d{2}:\d{2}(?:\.\d+)?),(\d+:\d{2}:\d{2}(?:\.\d+)?),(.*)$/);
+      if (!m) return line;
+      const sSec = parseAssTimeSec(m[2]);
+      const eSec = parseAssTimeSec(m[3]);
+      if (eSec <= chunkStartSec || sSec >= chunkEndSec) return null;
+      const relStart = Math.max(0, sSec - chunkStartSec);
+      const relEnd = Math.max(relStart + 0.04, Math.min(eSec, chunkEndSec) - chunkStartSec);
+      return `Dialogue: ${m[1]},${formatAssTimeSec(relStart)},${formatAssTimeSec(relEnd)},${m[4]}`;
+    })
+    .filter((l) => l !== null)
+    .join('\n') + '\n';
 }
 
 function srtTimestampToAss(ts) {
@@ -1844,90 +2129,177 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
   }
 
   const tBurnStart = Date.now();
-  const { width, height, fps } = await probeVideoDimensions(ffmpegBin, videoPath);
-  const targetMaxShort = style.quality === '1080p' ? 1080 : 720;
+  const { width, height, fps, durationSec } = await probeVideoDimensions(ffmpegBin, videoPath);
+  const isFullHd = style.quality === '1080p';
+  const targetMaxShort = isFullHd ? 1080 : 720;
   const shortSide = Math.min(width, height);
   let outWidth = width;
   let outHeight = height;
-  const vfChain = [];
+  const baseScaleFps = [];
 
   if (fps > 34) {
-    vfChain.push('fps=30');
+    baseScaleFps.push('fps=30');
   }
   if (shortSide > targetMaxShort) {
     const scaleFactor = targetMaxShort / shortSide;
     outWidth = Math.max(2, Math.round((width * scaleFactor) / 2) * 2);
     outHeight = Math.max(2, Math.round((height * scaleFactor) / 2) * 2);
-    vfChain.push(`scale=${outWidth}:${outHeight}:flags=fast_bilinear`);
+    baseScaleFps.push(`scale=${outWidth}:${outHeight}:flags=fast_bilinear`);
   }
 
   const assDocument = buildAssFromSrt({ srtContent: safeSrt, width: outWidth, height: outHeight, style });
   const tempAssPath = path.join(os.tmpdir(), `pc_subs_${crypto.randomBytes(10).toString('hex')}.ass`);
   await fs.promises.writeFile(tempAssPath, assDocument, 'utf8');
 
-  try {
-    const escapedPath = escapeFfmpegSubtitlesPath(tempAssPath);
-    vfChain.push(`subtitles='${escapedPath}'`);
-    const filterArg = vfChain.join(',');
+  const maxRate = isFullHd ? '10000k' : '5500k';
+  const bufSize = isFullHd ? '20000k' : '11000k';
+  const crfVal = isFullHd ? '23' : '24';
 
-    const runFfmpegEncode = (codecArgs) => new Promise((resolve, reject) => {
-      const args = [
+  const makeX264Args = (threadsArg = '0') => [
+    '-c:v', 'libx264',
+    '-preset', 'ultrafast',
+    '-crf', crfVal,
+    '-maxrate', maxRate,
+    '-bufsize', bufSize,
+    '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:ref=1:subme=0:me=dia:trellis=0',
+    '-pix_fmt', 'yuv420p',
+    '-video_track_timescale', '90000',
+    '-threads', String(threadsArg),
+    '-filter_threads', '2'
+  ];
+
+  const parScratch = [];
+  const cpuCount = os.cpus()?.length || 2;
+  const totalMemGb = os.totalmem() / (1024 ** 3);
+  const canParallelSplit = durationSec >= 12 && cpuCount >= 4 && totalMemGb >= 2.5;
+
+  try {
+    let usedEncoder = 'libx264-ultrafast';
+
+    if (canParallelSplit) {
+      try {
+        const workersTarget = Math.min(4, Math.max(2, Math.floor(cpuCount / 3)));
+        const segSec = Math.max(5, Math.ceil(durationSec / workersTarget));
+        const tag = `pc_par_${crypto.randomBytes(8).toString('hex')}`;
+        const tmpDir = os.tmpdir();
+        const csvPath = path.join(tmpDir, `${tag}_split.csv`);
+        const segPattern = path.join(tmpDir, `${tag}_in_%03d.mp4`);
+        parScratch.push(csvPath);
+
+        await runSpawnCapture(
+          ffmpegBin,
+          [
+            '-y', '-i', videoPath,
+            '-map', '0:v:0', '-an', '-sn', '-dn',
+            '-c:v', 'copy',
+            '-f', 'segment', '-segment_time', String(segSec), '-reset_timestamps', '1',
+            '-segment_list', csvPath, '-segment_list_type', 'csv',
+            segPattern
+          ],
+          60000
+        );
+
+        const rows = fs.existsSync(csvPath)
+          ? fs.readFileSync(csvPath, 'utf8')
+              .trim()
+              .split(/\r?\n/)
+              .filter(Boolean)
+              .map(line => {
+                const cols = line.split(',');
+                const inPath = path.join(tmpDir, path.basename((cols[0] || '').trim()));
+                parScratch.push(inPath);
+                return {
+                  inPath,
+                  startSec: parseFloat(cols[1]) || 0,
+                  endSec: parseFloat(cols[2]) || (durationSec + 10)
+                };
+              })
+              .filter(r => fs.existsSync(r.inPath))
+          : [];
+
+        if (rows.length >= 2) {
+          const threadsPerWorker = Math.max(2, Math.floor(cpuCount / rows.length));
+          const partOuts = new Array(rows.length);
+
+          await Promise.all(rows.map(async (row, idx) => {
+            const pAss = path.join(tmpDir, `${tag}_sub_${idx}.ass`);
+            const pOut = path.join(tmpDir, `${tag}_out_${idx}.mp4`);
+            parScratch.push(pAss, pOut);
+            partOuts[idx] = pOut;
+
+            const chunkAss = sliceAssForChunk(assDocument, row.startSec, row.endSec);
+            await fs.promises.writeFile(pAss, chunkAss, 'utf8');
+            const filterStr = [...baseScaleFps, `ass='${escapeFfmpegSubtitlesPath(pAss)}'`].join(',');
+
+            await runSpawnCapture(
+              ffmpegBin,
+              [
+                '-y', '-i', row.inPath,
+                '-vf', filterStr,
+                ...makeX264Args(threadsPerWorker),
+                '-an', pOut
+              ],
+              180000
+            );
+          }));
+
+          const concatList = path.join(tmpDir, `${tag}_concat.txt`);
+          parScratch.push(concatList);
+          await fs.promises.writeFile(
+            concatList,
+            partOuts.map(p => `file '${p.replace(/'/g, "'\\''").replace(/\\/g, '/')}'`).join('\n'),
+            'utf8'
+          );
+
+          await runSpawnCapture(
+            ffmpegBin,
+            [
+              '-y', '-f', 'concat', '-safe', '0', '-i', concatList,
+              '-i', videoPath,
+              '-map', '0:v:0', '-map', '1:a:0?',
+              '-c', 'copy',
+              '-shortest',
+              '-movflags', '+faststart',
+              outputPath
+            ],
+            60000
+          );
+
+          usedEncoder = `parallel-${rows.length}x-libx264`;
+          console.log(`[AI Captions] Burned MP4 (${outWidth}x${outHeight} ${fps > 34 ? '30fps' : `${Math.round(fps)}fps`}) in ${Date.now() - tBurnStart}ms via ${usedEncoder}`);
+          return;
+        }
+      } catch (parErr) {
+        // Fallback seamlessly to single-pass encoder if container cannot be stream-copied cleanly
+      }
+    }
+
+    const filterArg = [...baseScaleFps, `ass='${escapeFfmpegSubtitlesPath(tempAssPath)}'`].join(',');
+    const runFfmpegEncode = (codecArgs) => runSpawnCapture(
+      ffmpegBin,
+      [
         '-y',
-        '-threads', '0',
-        '-filter_threads', '0',
         '-i', videoPath,
         '-vf', filterArg,
         ...codecArgs,
+        '-map', '0:v:0', '-map', '0:a:0?',
         '-c:a', 'copy',
         '-movflags', '+faststart',
         outputPath
-      ];
+      ],
+      300000
+    );
 
-      const proc = spawn(ffmpegBin, args, { windowsHide: true });
-      let stderr = '';
-      const timer = setTimeout(() => {
-        try { proc.kill('SIGKILL'); } catch (e) {}
-        reject(new Error('FFmpeg subtitle burn-in timed out after 5 minutes.'));
-      }, 300000);
-
-      proc.stderr.on('data', chunk => {
-        if (stderr.length < 4000) stderr += chunk.toString();
-      });
-
-      proc.on('error', err => {
-        clearTimeout(timer);
-        reject(err);
-      });
-
-      proc.on('close', code => {
-        clearTimeout(timer);
-        if (code !== 0) {
-          return reject(new Error(`FFmpeg failed (code ${code}): ${stderr.slice(-400)}`));
-        }
-        resolve();
-      });
-    });
-
-    const cpuArgs = [
-      '-c:v', 'libx264',
-      '-preset', 'ultrafast',
-      '-crf', '23',
-      '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:ref=1',
-      '-pix_fmt', 'yuv420p'
-    ];
-
-    let usedEncoder = 'libx264-ultrafast';
-    // Try Windows MediaFoundation GPU encoder first when available, falling back seamlessly to libx264 ultrafast
-    if (process.platform === 'win32' && outWidth >= 128 && outHeight >= 128) {
-      const bitrate = outWidth * outHeight >= 1000000 ? '5500k' : '3800k';
-      try {
-        await runFfmpegEncode(['-c:v', 'h264_mf', '-b:v', bitrate]);
+    try {
+      await runFfmpegEncode(makeX264Args(0));
+      usedEncoder = 'libx264-ultrafast';
+    } catch (x264Err) {
+      if (process.platform === 'win32' && outWidth >= 128 && outHeight >= 128) {
+        await runFfmpegEncode(['-c:v', 'h264_mf', '-b:v', isFullHd ? '5500k' : '3800k']);
         usedEncoder = 'h264_mf-hw';
-      } catch (mfErr) {
-        await runFfmpegEncode(cpuArgs);
+      } else {
+        throw x264Err;
       }
-    } else {
-      await runFfmpegEncode(cpuArgs);
     }
 
     console.log(`[AI Captions] Burned MP4 (${outWidth}x${outHeight} ${fps > 34 ? '30fps' : `${Math.round(fps)}fps`}) in ${Date.now() - tBurnStart}ms via ${usedEncoder}`);
@@ -1935,6 +2307,9 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
     try {
       if (fs.existsSync(tempAssPath)) await fs.promises.unlink(tempAssPath);
     } catch (e) {}
+    for (const f of parScratch) {
+      try { if (fs.existsSync(f)) await fs.promises.unlink(f); } catch (e) {}
+    }
   }
 }
 

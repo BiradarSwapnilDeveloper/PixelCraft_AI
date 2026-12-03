@@ -3661,7 +3661,7 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  </div>
 
  <p class="wp-lead">
- AI Captions &amp; Transcript Studio generates synced <code>.SRT</code>/<code>.VTT</code> captions, speaker-diarized transcripts, multilingual translations (including Hindi, Urdu, and Roman Urdu), and hardcoded subtitle videos up to <strong>100MB</strong>. Operating across <code class="code-chip">/api/tools/transcribe-media</code> and <code class="code-chip">/api/tools/burn-subtitles</code>, it combines browser Web Audio compaction, FFmpeg <code>silencedetect</code> VAD-anchored 25s FLAC chunking, dual-engine Google Gemini inference (<code>store: false</code> + immediate <code>ai.files.delete()</code>), immediate scratch unlinking, and native ASS or client Canvas burn-in.
+ AI Captions &amp; Transcript Studio generates synced <code>.SRT</code>/<code>.VTT</code> captions, speaker-diarized transcripts, multilingual translations (including Hindi, Urdu, and Roman Urdu), and hardcoded subtitle videos up to <strong>100MB</strong>. Operating across <code class="code-chip">/api/tools/transcribe-media</code> and <code class="code-chip">/api/tools/burn-subtitles</code>, it combines browser Web Audio compaction, FFmpeg <code>silencedetect</code> VAD-anchored 10–22s Opus/MP3/FLAC chunking, parallel Google Gemini inference (with immediate <code>ai.files.delete()</code> cleanup), immediate scratch unlinking, and parallel keyframe-split <code>libx264 ultrafast</code> or client Canvas burn-in.
  </p>
 
  <!-- Pipeline Map -->
@@ -3671,31 +3671,31 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
  <div class="step-title">Client Audio Compaction &amp; Disk Containment</div>
- <div class="step-desc">Optional Web Audio <code class="code-chip">OfflineAudioContext</code> mono PCM WAV (&le;6MB) in RAM, or 100MB HTTPS upload to <code class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</code> via <code class="code-chip">multer.diskStorage()</code>.</div>
+ <div class="step-desc">Optional Web Audio <code class="code-chip">OfflineAudioContext</code> mono PCM WAV (&le;3MB) in RAM, or 100MB HTTPS upload to <code class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</code> via <code class="code-chip">multer.diskStorage()</code>.</div>
  </div>
 
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">Single-Pass FFmpeg VAD &amp; FLAC Chunking</div>
- <div class="step-desc">Runs <code class="code-chip">aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2</code> to extract 25s PTS-locked 16kHz mono FLAC segments with exact CSV offsets.</div>
+ <div class="step-title">Single-Pass FFmpeg VAD &amp; Opus Chunking</div>
+ <div class="step-desc">Runs <code class="code-chip">aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2</code> to extract adaptive 10–22s 16kHz mono OGG/Opus (MP3/FLAC fallback) segments with CSV offsets &amp; speech burst windows.</div>
  </div>
 
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Parallel Gemini ASR &amp; Streaming Fallback</div>
- <div class="step-desc">Processes 4 chunks in parallel using <code class="code-chip">gemini-3.5-transcribe</code> (<code class="code-chip">store: false</code>) with automatic fallback to <code class="code-chip">gemini-3.5-flash-lite</code> SSE streaming.</div>
+ <div class="step-title">Single-Wave Parallel Gemini Inference</div>
+ <div class="step-desc">Processes chunks concurrently (up to 8 parallel workers) using <code class="code-chip">gemini-3.5-flash-lite</code> SSE streaming + resilient JSON segment recovery.</div>
  </div>
 
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Batched Translation &amp; Cue Tightening</div>
- <div class="step-desc">Enriches summaries, key points, and target translations while enforcing strictly non-overlapping sequential cue timestamps synced at 60fps <code class="code-chip">requestAnimationFrame</code>.</div>
+ <div class="step-title">VAD Anchoring &amp; Cue Tightening</div>
+ <div class="step-desc">Locks initial speech cues to FFmpeg VAD bursts and enforces strictly non-overlapping sequential cue timestamps synced at 60fps <code class="code-chip">requestAnimationFrame</code>.</div>
  </div>
 
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">ASS / Canvas Burn-In &amp; Immediate Purge</div>
- <div class="step-desc">Renders <code class="code-chip">[V4+ Styles]</code> subtitles via <code class="code-chip">h264_mf</code> or <code class="code-chip">libx264 ultrafast</code> (or local Canvas <code class="code-chip">MediaRecorder</code> fallback) and unlinks all scratch files immediately.</div>
+ <div class="step-title">Parallel ASS / Canvas Burn-In &amp; Purge</div>
+ <div class="step-desc">Splits GOPs cleanly to render <code class="code-chip">[V4+ Styles]</code> captions in parallel via <code class="code-chip">libx264 ultrafast</code> (<code class="code-chip">h264_mf</code> or local Canvas <code class="code-chip">MediaRecorder</code> fallback) and unlinks all scratch files immediately.</div>
  </div>
 
  </div>
@@ -3724,10 +3724,10 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  </thead>
  <tbody>
  <tr><td>Upload Containment</td><td>multer.diskStorage() (100MB Cap)</td><td>Randomized hex names inside <code class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</code>.</td><td>Prevents heap OOM on 100MB video files while isolating uploads from webroot.</td></tr>
- <tr><td>Audio Extraction &amp; VAD</td><td>FFmpeg FLAC + Web Audio</td><td>Single-pass <code class="code-chip">silencedetect</code> + CSV timestamps; local browser <code class="code-chip">OfflineAudioContext</code> option.</td><td>Eliminates priming delay and caption drift on fast speech.</td></tr>
- <tr><td>Speech &amp; Video Inference</td><td>Google Gemini API (v1beta REST / SDK)</td><td><code class="code-chip">store: false</code> on Interactions API; oversized <code class="code-chip">ai.files.upload</code> deleted in <code class="code-chip">finally</code>.</td><td>Zero persistent cloud media registration; automatic 429 cooldown failover.</td></tr>
+ <tr><td>Audio Extraction &amp; VAD</td><td>FFmpeg Opus/MP3/FLAC + Web Audio</td><td>Single-pass <code class="code-chip">silencedetect</code> + CSV timestamps; local browser <code class="code-chip">OfflineAudioContext</code> option.</td><td>Eliminates priming delay and caption drift on fast speech.</td></tr>
+ <tr><td>Speech &amp; Video Inference</td><td>Google Gemini API (v1beta REST / SDK)</td><td>Stateless streaming REST + <code class="code-chip">store: false</code> option; oversized <code class="code-chip">ai.files.upload</code> deleted in <code class="code-chip">finally</code>.</td><td>Zero persistent cloud media registration; automatic cooldown failover.</td></tr>
  <tr><td>Transcript UI Rendering</td><td>Safe DOM Builders (<code class="code-chip">textContent</code>)</td><td>Strict escaping / non-HTML DOM construction for cue text, speakers, and summaries.</td><td>Eliminates stored/reflected XSS from model or media metadata strings.</td></tr>
- <tr><td>Burned-In Video Export</td><td>FFmpeg ASS / Canvas <code class="code-chip">MediaRecorder</code></td><td>Escaped ASS filter paths (<code class="code-chip">escapeFfmpegSubtitlesPath</code>); <code class="code-chip">unlinkQuietly</code> on close.</td><td>Supports 720p30 GPU (<code class="code-chip">h264_mf</code>) / CPU fast encode or 100% local Canvas fallback.</td></tr>
+ <tr><td>Burned-In Video Export</td><td>Parallel FFmpeg ASS / Canvas <code class="code-chip">MediaRecorder</code></td><td>Escaped ASS filter paths (<code class="code-chip">escapeFfmpegSubtitlesPath</code>); <code class="code-chip">unlinkQuietly</code> on close.</td><td>Parallel 4-worker <code class="code-chip">libx264 ultrafast</code> (720p30/1080p) or 100% local Canvas fallback.</td></tr>
  </tbody>
  </table>
  </div>
@@ -3738,7 +3738,7 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Multi-Layer Scratch Purge &amp; Filter Path Sanitization</strong>
- Every uploaded media file, intermediate FLAC/CSV/ASS scratch file, and rendered MP4 is unlinked in <code class="code-chip">finally</code> and HTTP stream <code class="code-chip">close</code>/<code class="code-chip">error</code> callbacks. A startup and 30-minute background sweep (<code class="code-chip">sweepOrphanCaptionFiles</code>) purges any orphaned artifacts older than 30 minutes after abnormal process exits. FFmpeg subtitle filter paths are sanitized against metacharacter injection, and zero media bytes or transcripts are persisted in MongoDB.
+ Every uploaded media file, intermediate Opus/MP3/FLAC/CSV/ASS/segment scratch file, and rendered MP4 is unlinked in <code class="code-chip">finally</code> and HTTP stream <code class="code-chip">close</code>/<code class="code-chip">error</code> callbacks. A startup and 30-minute background sweep (<code class="code-chip">sweepOrphanCaptionFiles</code>) purges any orphaned artifacts older than 30 minutes after abnormal process exits. FFmpeg subtitle filter paths are sanitized against metacharacter injection, and zero media bytes or transcripts are persisted in MongoDB.
  </div>
  </div>
 
@@ -3866,8 +3866,8 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  </div>
  <div class="param-box">
  <div class="param-name">AI CAPTIONS UPLOAD &amp; GEMINI</div>
- <div class="param-val">100 MB (store: false)</div>
- <div class="param-desc">25s FLAC VAD chunks + Gemini store:false &amp; ai.files.delete() cleanup; Canvas burn-in fallback.</div>
+ <div class="param-val">100 MB (Ephemeral)</div>
+ <div class="param-desc">10–22s Opus VAD chunks + parallel libx264 burn-in &amp; ai.files.delete() cleanup; Canvas fallback.</div>
  </div>
  <div class="param-box">
  <div class="param-name">PDF EXPIRATION DAEMON</div>
