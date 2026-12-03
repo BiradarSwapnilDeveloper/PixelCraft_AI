@@ -130,29 +130,143 @@
   <link rel="stylesheet" href="../css/style.css" />
   <style>
     .loading-overlay {
-      position: absolute;
+      position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.86);
-      backdrop-filter: blur(6px);
+      background: rgba(6, 10, 22, 0.82);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
       display: none;
       align-items: center;
       justify-content: center;
       flex-direction: column;
-      z-index: 100;
-      border-radius: 16px;
-      padding: 24px;
+      z-index: 9999;
+      padding: 20px;
       text-align: center;
     }
-    .spinner {
-      width: 44px;
-      height: 44px;
-      border: 3px solid rgba(59, 130, 246, 0.25);
-      border-top-color: #3b82f6;
+    .loader-glass-card {
+      width: 100%;
+      max-width: 430px;
+      background: linear-gradient(155deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.94));
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      border-radius: 22px;
+      padding: 28px 24px 24px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 0 40px rgba(59, 130, 246, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      animation: loaderPopIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes loaderPopIn {
+      from { opacity: 0; transform: scale(0.94) translateY(8px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .ai-eq-orb {
+      width: 72px;
+      height: 72px;
       border-radius: 50%;
-      animation: spin 0.9s linear infinite;
-      margin-bottom: 16px;
+      background: radial-gradient(circle at 30% 30%, rgba(56, 189, 248, 0.25), rgba(37, 99, 235, 0.12));
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-bottom: 18px;
+      position: relative;
+      box-shadow: 0 0 28px rgba(59, 130, 246, 0.32);
+    }
+    .ai-eq-orb::after {
+      content: '';
+      position: absolute;
+      inset: -6px;
+      border-radius: 50%;
+      border: 2px dashed rgba(34, 211, 238, 0.4);
+      animation: spin 6s linear infinite;
+    }
+    .ai-eq-bar {
+      width: 4.5px;
+      height: 16px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #38bdf8, #3b82f6, #10b981);
+      animation: eqBounce 0.9s ease-in-out infinite;
+    }
+    .ai-eq-bar:nth-child(1) { animation-delay: 0s; height: 14px; }
+    .ai-eq-bar:nth-child(2) { animation-delay: 0.15s; height: 26px; }
+    .ai-eq-bar:nth-child(3) { animation-delay: 0.3s; height: 34px; }
+    .ai-eq-bar:nth-child(4) { animation-delay: 0.45s; height: 22px; }
+    .ai-eq-bar:nth-child(5) { animation-delay: 0.6s; height: 15px; }
+    @keyframes eqBounce {
+      0%, 100% { transform: scaleY(0.45); opacity: 0.7; }
+      50% { transform: scaleY(1.18); opacity: 1; }
     }
     @keyframes spin { to { transform: rotate(360deg); } }
+
+    .loader-steps {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      width: 100%;
+      margin: 12px 0 14px;
+    }
+    .loader-step-pill {
+      padding: 6px 4px;
+      border-radius: 9px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      color: #94a3b8;
+      transition: all 0.28s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .loader-step-pill.is-active {
+      background: rgba(56, 189, 248, 0.18);
+      border-color: rgba(56, 189, 248, 0.65);
+      color: #e0f2fe;
+      box-shadow: 0 0 14px rgba(56, 189, 248, 0.25);
+    }
+    .loader-step-pill.is-done {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(16, 185, 129, 0.55);
+      color: #a7f3d0;
+    }
+    .gen-progress-wrap {
+      width: 100%;
+      margin-bottom: 12px;
+    }
+    .gen-progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: #93c5fd;
+      margin-bottom: 6px;
+    }
+    .gen-progress-track {
+      width: 100%;
+      height: 9px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .gen-progress-fill {
+      height: 100%;
+      width: 8%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #22d3ee, #10b981, #3b82f6);
+      background-size: 200% 100%;
+      animation: shimmerBar 1.6s linear infinite;
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes shimmerBar {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .loader-fun-hint {
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
 
     .config-grid {
       display: grid;
@@ -563,21 +677,42 @@
     .burn-progress-wrap {
       display: none;
       margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface-subtle);
+      border: 1px solid rgba(56, 189, 248, 0.25);
     }
     .burn-progress-track {
       width: 100%;
-      height: 8px;
-      background: var(--surface-subtle);
+      height: 9px;
+      background: rgba(15, 23, 42, 0.22);
       border-radius: 999px;
       overflow: hidden;
       border: 1px solid var(--border-color);
-      margin-bottom: 6px;
+      margin-bottom: 7px;
     }
     .burn-progress-fill {
       height: 100%;
       width: 0%;
-      background: linear-gradient(90deg, #2563eb, #10b981);
-      transition: width 0.15s ease;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #2563eb, #22d3ee, #10b981, #2563eb);
+      background-size: 200% 100%;
+      animation: shimmerBar 1.4s linear infinite;
+      transition: width 0.25s ease;
+    }
+    .burn-live-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      margin-right: 6px;
+      box-shadow: 0 0 8px rgba(16, 185, 129, 0.8);
+      animation: burnDotPulse 1s ease-in-out infinite;
+    }
+    @keyframes burnDotPulse {
+      0%, 100% { transform: scale(0.85); opacity: 0.65; }
+      50% { transform: scale(1.25); opacity: 1; }
     }
 
     .chapter-chip {
@@ -1154,11 +1289,34 @@
   </div>
 
   <div class="tool-workspace" style="position: relative;">
-    <div class="loading-overlay" id="loading-overlay">
-      <div class="spinner"></div>
-      <div id="loading-stage" style="color: #ffffff; font-weight: 700; font-size: 1.1rem; margin-bottom: 6px;">Uploading Media to Studio...</div>
-      <p id="loading-sub" style="color: #cbd5e1; font-size: 0.9rem; max-width: 440px; margin-bottom: 10px;">Large files up to 100MB are streamed safely for speech recognition, speaker diarization, and timestamp alignment.</p>
-      <div id="loading-timer" style="font-variant-numeric: tabular-nums; font-size: 0.85rem; color: #60a5fa; font-weight: 700;">Elapsed: 00:00</div>
+    <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
+      <div class="loader-glass-card">
+        <div class="ai-eq-orb" aria-hidden="true">
+          <span class="ai-eq-bar"></span>
+          <span class="ai-eq-bar"></span>
+          <span class="ai-eq-bar"></span>
+          <span class="ai-eq-bar"></span>
+          <span class="ai-eq-bar"></span>
+        </div>
+        <div id="loading-stage" style="color: #ffffff; font-weight: 800; font-size: 1.12rem; margin-bottom: 4px; letter-spacing: -0.01em;">Starting Turbo AI Studio...</div>
+        <div class="loader-steps" id="loader-step-pills">
+          <div class="loader-step-pill is-active" data-step="0">1. Upload</div>
+          <div class="loader-step-pill" data-step="1">2. Audio Sync</div>
+          <div class="loader-step-pill" data-step="2">3. AI Magic</div>
+          <div class="loader-step-pill" data-step="3">4. Finishing</div>
+        </div>
+        <div class="gen-progress-wrap">
+          <div class="gen-progress-head">
+            <span id="gen-progress-badge">Preparing...</span>
+            <span id="gen-progress-pct" style="font-variant-numeric: tabular-nums;">8%</span>
+          </div>
+          <div class="gen-progress-track">
+            <div class="gen-progress-fill" id="gen-progress-fill"></div>
+          </div>
+        </div>
+        <p id="loading-sub" class="loader-fun-hint" style="color: #cbd5e1; font-size: 0.87rem; max-width: 370px; margin: 0 0 12px; line-height: 1.45;">Hang tight! Getting your audio track ready in a flash...</p>
+        <div id="loading-timer" style="font-variant-numeric: tabular-nums; font-size: 0.8rem; color: #38bdf8; font-weight: 700; padding: 4px 12px; border-radius: 999px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.25);">⚡ Elapsed: 00:00</div>
+      </div>
     </div>
 
     <!-- UPLOAD ZONE -->
@@ -1373,7 +1531,7 @@
                 <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px;">
                   <label for="style-quality" style="margin:0; white-space:nowrap;">Export Speed</label>
                   <select id="style-quality" style="flex:1; max-width:240px;">
-                    <option value="fast" selected>⚡ Fast 720p (2x-4x Faster)</option>
+                    <option value="fast" selected>⚡ Turbo Fast 720p (Recommended)</option>
                     <option value="1080p">🎬 Full HD (1080p)</option>
                   </select>
                 </div>
@@ -1384,13 +1542,19 @@
                   🎬 Export Video with Captions (MP4)
                 </button>
 
-                <div class="burn-progress-wrap" id="burn-progress-wrap">
+                <div class="burn-progress-wrap" id="burn-progress-wrap" role="status" aria-live="polite">
                   <div class="burn-progress-track">
                     <div class="burn-progress-fill" id="burn-progress-fill"></div>
                   </div>
-                  <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
-                    <span id="burn-progress-label">Rendering video...</span>
-                    <button type="button" id="btn-cancel-burn" style="border:none; background:transparent; color:#ef4444; font-weight:700; cursor:pointer; font-size:0.8rem;">Cancel</button>
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--text-heading); font-weight: 600;">
+                    <span style="display:flex; align-items:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                      <span class="burn-live-dot" aria-hidden="true"></span>
+                      <span id="burn-progress-label">Preparing turbo renderer...</span>
+                    </span>
+                    <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                      <span id="burn-progress-pct" style="font-variant-numeric: tabular-nums; color: var(--primary); font-weight: 800;">5%</span>
+                      <button type="button" id="btn-cancel-burn" style="border:none; background:transparent; color:#ef4444; font-weight:700; cursor:pointer; font-size:0.8rem; padding:0;">Cancel</button>
+                    </span>
                   </div>
                 </div>
               </div>
@@ -1722,13 +1886,11 @@ async function extractFastSpeechAudioForUpload(file) {
     const dur = decoded.duration || 0;
     if (!Number.isFinite(dur) || dur <= 0.1) return null;
 
-    // Pick highest speech fidelity that stays well under 6MB (so upload + inline Gemini finishes fast)
-    const MAX_TARGET_BYTES = 6.0 * 1024 * 1024;
+    // Pick high-clarity speech bitrate within <= 3.0MB for instant remote uploads
+    const MAX_TARGET_BYTES = 3.0 * 1024 * 1024;
     let targetRate = 16000;
-    let bitDepth = 16;
-    if (dur * 32000 <= MAX_TARGET_BYTES) {
-      targetRate = 16000; bitDepth = 16;
-    } else if (dur * 16000 <= MAX_TARGET_BYTES) {
+    let bitDepth = 8;
+    if (dur * 16000 <= MAX_TARGET_BYTES) {
       targetRate = 16000; bitDepth = 8;
     } else if (dur * 12000 <= MAX_TARGET_BYTES) {
       targetRate = 12000; bitDepth = 8;
@@ -1759,21 +1921,84 @@ async function extractFastSpeechAudioForUpload(file) {
   }
 }
 
+const LOADER_FUN_HINTS = [
+  'Hang tight! Optimizing your audio in turbo mode ⚡',
+  'Listening closely and locking timestamps to your speech...',
+  'Separating speakers & crafting crisp subtitles ✨',
+  'Almost done - just polishing final timing!',
+  'Coming right up, almost ready for your studio! 🚀'
+];
+let currentLoaderPct = 8;
+let loaderUploadDone = false;
+
+function updateLoaderProgress(pct, badgeText) {
+  currentLoaderPct = Math.max(currentLoaderPct, Math.min(98, Math.round(pct)));
+  const fillEl = document.getElementById('gen-progress-fill');
+  const pctEl = document.getElementById('gen-progress-pct');
+  const badgeEl = document.getElementById('gen-progress-badge');
+  if (fillEl) fillEl.style.width = `${currentLoaderPct}%`;
+  if (pctEl) pctEl.textContent = `${currentLoaderPct}%`;
+  if (badgeText && badgeEl) badgeEl.textContent = badgeText;
+}
+
+function setLoaderStep(activeIdx) {
+  const pills = document.querySelectorAll('#loader-step-pills .loader-step-pill');
+  const labels = ['Upload', 'Audio Sync', 'AI Magic', 'Finishing'];
+  pills.forEach((pill, i) => {
+    pill.classList.remove('is-active', 'is-done');
+    if (i < activeIdx) {
+      pill.classList.add('is-done');
+      pill.textContent = `✓ ${labels[i]}`;
+    } else if (i === activeIdx) {
+      pill.classList.add('is-active');
+      pill.textContent = `${i + 1}. ${labels[i]}`;
+    } else {
+      pill.textContent = `${i + 1}. ${labels[i]}`;
+    }
+  });
+}
+
 function startLoadingOverlay() {
   const startedAt = Date.now();
+  currentLoaderPct = 8;
+  loaderUploadDone = false;
   overlay.style.display = 'flex';
-  loadingStage.textContent = 'Preparing Ultra-Fast Speech Extraction...';
-  loadingSub.textContent = 'Compressing speech track before streaming to AI.';
-  loadingTimer.textContent = 'Elapsed: 00:00';
+  setLoaderStep(0);
+  updateLoaderProgress(8, 'Starting up...');
+  loadingStage.textContent = 'Warming Up AI Studio...';
+  loadingSub.textContent = LOADER_FUN_HINTS[0];
+  loadingTimer.textContent = '⚡ Elapsed: 00:00';
 
   if (elapsedTimerHandle) clearInterval(elapsedTimerHandle);
+  let lastProcessSec = 0;
   elapsedTimerHandle = setInterval(() => {
-    const sec = Math.floor((Date.now() - startedAt) / 1000);
-    loadingTimer.textContent = `Elapsed: ${formatClock(sec)}`;
-    if (sec === 4) {
-      loadingStage.textContent = 'Running Parallel Speech AI & Diarization...';
-    } else if (sec === 14) {
-      loadingStage.textContent = 'Finalizing Captions, Translation & Summary...';
+    const totalSec = Math.floor((Date.now() - startedAt) / 1000);
+    loadingTimer.textContent = `⚡ Elapsed: ${formatClock(totalSec)}`;
+
+    const hintIdx = Math.min(LOADER_FUN_HINTS.length - 1, Math.floor(totalSec / 3));
+    if (totalSec > 0 && totalSec % 3 === 0) {
+      loadingSub.textContent = LOADER_FUN_HINTS[hintIdx];
+    }
+
+    if (!loaderUploadDone) return;
+    lastProcessSec += 1;
+
+    if (lastProcessSec <= 2) {
+      setLoaderStep(1);
+      updateLoaderProgress(Math.max(currentLoaderPct, 36 + lastProcessSec * 8), 'Tuning audio track...');
+      loadingStage.textContent = 'Extracting Crisp Speech Track...';
+    } else if (lastProcessSec <= 6) {
+      setLoaderStep(2);
+      updateLoaderProgress(Math.max(currentLoaderPct, 52 + (lastProcessSec - 2) * 6), 'AI transcribing & syncing...');
+      loadingStage.textContent = 'AI Syncing Captions to Speech...';
+    } else if (lastProcessSec <= 10) {
+      setLoaderStep(3);
+      updateLoaderProgress(Math.max(currentLoaderPct, 78 + (lastProcessSec - 6) * 3), 'Almost done!');
+      loadingStage.textContent = 'Almost Done - Polishing Cues! ✨';
+    } else {
+      setLoaderStep(3);
+      updateLoaderProgress(Math.min(95, currentLoaderPct + 1), 'Finishing up soon!');
+      loadingStage.textContent = 'Soon! Just Finishing Final Touches ⚡';
     }
   }, 1000);
 }
@@ -1805,22 +2030,20 @@ async function generateCaptionsAndTranscript() {
     const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
     const shouldUseClientExtraction = !includeVisualContext &&
       !isLocalDevHost &&
-      (!serverCapabilities.serverFfmpegBurnIn || currentFile.size > 15 * 1024 * 1024) &&
+      (!serverCapabilities.serverFfmpegBurnIn || currentFile.size > 4 * 1024 * 1024) &&
       (currentMediaKind === 'video' || currentFile.size > 1.2 * 1024 * 1024);
 
-    // Client-side WebAudio extraction only for large remote uploads where bandwidth matters;
-    // localhost & <=15MB send raw container so server FFmpeg preserves exact A/V container PTS sync!
+    // Client-side WebAudio extraction on remote/non-FFmpeg hosts saves ~90% upload bandwidth;
+    // localhost sends raw container so server FFmpeg preserves exact A/V container PTS sync!
     if (shouldUseClientExtraction) {
+      loadingStage.textContent = 'Compressing Speech Locally...';
+      updateLoaderProgress(14, 'Shrinking upload size...');
       const compactAudio = await extractFastSpeechAudioForUpload(currentFile);
       if (compactAudio && compactAudio.size > 0 && compactAudio.size < currentFile.size) {
         uploadFile = compactAudio;
         const pctSaved = Math.round((1 - (compactAudio.size / currentFile.size)) * 100);
-        loadingStage.textContent = 'Running Word-Level Speech AI & Diarization...';
-        loadingSub.textContent = `Edge Compression: ${formatFileSize(currentFile.size)} → ${formatFileSize(compactAudio.size)} (${pctSaved}% smaller upload!)`;
+        loadingSub.textContent = `Turbo Edge Pack: ${formatFileSize(currentFile.size)} → ${formatFileSize(compactAudio.size)} (${pctSaved}% smaller!)`;
       }
-    } else if (serverCapabilities.serverFfmpegBurnIn) {
-      loadingStage.textContent = 'Extracting Frame-Synced Audio & Running Word ASR...';
-      loadingSub.textContent = 'Locking container audio timeline & preparing word-level timestamps.';
     }
 
     const formData = new FormData();
@@ -1832,15 +2055,46 @@ async function generateCaptionsAndTranscript() {
     formData.append('includeVisualContext', String(includeVisualContext));
     formData.append('customVocabulary', customVocabulary);
 
-    const res = await fetch('/api/tools/transcribe-media', {
-      method: 'POST',
-      body: formData
+    const data = await new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', '/api/tools/transcribe-media', true);
+      xhr.timeout = 240000;
+      xhr.upload.onprogress = (ev) => {
+        if (ev.lengthComputable && ev.total > 0) {
+          const pct = Math.round((ev.loaded / ev.total) * 100);
+          if (pct < 100) {
+            setLoaderStep(0);
+            updateLoaderProgress(8 + pct * 0.22, `Uploading media (${pct}%)`);
+            loadingStage.textContent = `Sending Media to Studio (${pct}%)...`;
+          } else if (!loaderUploadDone) {
+            loaderUploadDone = true;
+            setLoaderStep(1);
+            updateLoaderProgress(34, 'Extracting speech & syncing...');
+            loadingStage.textContent = 'Extracting Crisp Speech Track...';
+          }
+        }
+      };
+      xhr.upload.onload = () => {
+        if (!loaderUploadDone) {
+          loaderUploadDone = true;
+          setLoaderStep(1);
+          updateLoaderProgress(34, 'Extracting speech & syncing...');
+          loadingStage.textContent = 'Extracting Crisp Speech Track...';
+        }
+      };
+      xhr.onload = () => {
+        try {
+          const parsed = JSON.parse(xhr.responseText || '{}');
+          if (xhr.status >= 200 && xhr.status < 300) resolve(parsed);
+          else reject(new Error(parsed.error || 'Transcription failed'));
+        } catch (e) {
+          reject(new Error('Invalid server response during transcription.'));
+        }
+      };
+      xhr.onerror = () => reject(new Error('Network error during media upload/transcription.'));
+      xhr.ontimeout = () => reject(new Error('Transcription request timed out.'));
+      xhr.send(formData);
     });
-
-    const data = await res.json();
-    if (!res.ok) {
-      throw new Error(data.error || 'Transcription failed');
-    }
 
     const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
 
@@ -2597,16 +2851,24 @@ async function exportBurnedInVideo() {
   const progWrap = document.getElementById('burn-progress-wrap');
   const progFill = document.getElementById('burn-progress-fill');
   const progLabel = document.getElementById('burn-progress-label');
+  const progPctEl = document.getElementById('burn-progress-pct');
+  const burnBtnOrigText = burnBtn.textContent;
+  const setBurnPct = (p) => {
+    const safe = Math.max(0, Math.min(100, Math.round(p)));
+    progFill.style.width = `${safe}%`;
+    if (progPctEl) progPctEl.textContent = `${safe}%`;
+  };
 
   burnBtn.disabled = true;
+  burnBtn.textContent = '⏳ Rendering Video... Hang Tight!';
   burnCancelRequested = false;
   progWrap.style.display = 'block';
-  progFill.style.width = '5%';
+  setBurnPct(5);
 
   if (serverCapabilities.serverFfmpegBurnIn) {
     let encodeTicker = null;
     try {
-      progLabel.textContent = 'Uploading video (0%)...';
+      progLabel.textContent = '🚀 Uploading clip to turbo engine...';
       const fd = new FormData();
       fd.append('file', currentFile);
       fd.append('srtContent', srtContent);
@@ -2626,21 +2888,32 @@ async function exportBurnedInVideo() {
 
         xhr.upload.onprogress = (ev) => {
           if (ev.lengthComputable && ev.total > 0) {
-            const pct = Math.min(35, Math.round((ev.loaded / ev.total) * 35));
-            progFill.style.width = `${Math.max(5, pct)}%`;
+            const upPct = Math.round((ev.loaded / ev.total) * 100);
+            const barPct = Math.min(35, Math.round((ev.loaded / ev.total) * 35));
+            setBurnPct(Math.max(5, barPct));
             if (ev.loaded < ev.total) {
-              progLabel.textContent = `Uploading video (${Math.round((ev.loaded / ev.total) * 100)}%)...`;
+              progLabel.textContent = `🚀 Uploading clip (${upPct}%)...`;
             } else {
-              progLabel.textContent = '⚡ Burning captions with FFmpeg Ultrafast... (0s)';
+              progLabel.textContent = '⚡ Splitting scenes for turbo render...';
               if (!encodeStartedAt) {
                 encodeStartedAt = Date.now();
                 let curPct = 36;
                 encodeTicker = setInterval(() => {
                   const sec = Math.floor((Date.now() - encodeStartedAt) / 1000);
-                  if (curPct < 88) curPct += (curPct < 65 ? 4 : 1.5);
-                  progFill.style.width = `${Math.min(88, Math.round(curPct))}%`;
-                  progLabel.textContent = `⚡ Burning captions with FFmpeg Ultrafast... (${sec}s)`;
-                }, 400);
+                  if (curPct < 88) curPct += (curPct < 65 ? 5 : 2.2);
+                  setBurnPct(Math.min(88, curPct));
+                  if (sec < 2) {
+                    progLabel.textContent = `⚡ Splitting scenes for turbo render (${sec}s)...`;
+                  } else if (sec < 5) {
+                    progLabel.textContent = `🎨 Painting stylish captions (${sec}s)...`;
+                  } else if (sec < 9) {
+                    progLabel.textContent = `🎬 Almost done - stitching MP4 fast (${sec}s)...`;
+                    burnBtn.textContent = '✨ Almost Done - Wait a Sec!';
+                  } else {
+                    progLabel.textContent = `✨ Finishing up soon - wait a moment (${sec}s)...`;
+                    burnBtn.textContent = '✨ Almost Done - Finishing Soon!';
+                  }
+                }, 350);
               }
             }
           }
@@ -2650,8 +2923,8 @@ async function exportBurnedInVideo() {
           if (ev.lengthComputable && ev.total > 0) {
             if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
             const pct = 90 + Math.round((ev.loaded / ev.total) * 9);
-            progFill.style.width = `${Math.min(99, pct)}%`;
-            progLabel.textContent = 'Downloading captioned MP4...';
+            setBurnPct(Math.min(99, pct));
+            progLabel.textContent = '📥 Almost yours - saving captioned MP4...';
           }
         };
 
@@ -2700,8 +2973,8 @@ async function exportBurnedInVideo() {
       const baseName = currentFile.name.replace(/\.[^/.]+$/, '');
       downloadFile(dlUrl, `${baseName}_captioned.mp4`);
       setTimeout(() => URL.revokeObjectURL(dlUrl), 10000);
-      progFill.style.width = '100%';
-      progLabel.textContent = 'Completed!';
+      setBurnPct(100);
+      progLabel.textContent = '🎉 Ready! Video downloaded!';
       if (window.PixelCraftAnalytics) {
         window.PixelCraftAnalytics.trackDownload('AI Captions & Transcript Studio', 'mp4', videoBlob.size, { mode: 'burn_in_ffmpeg' });
       }
@@ -2716,7 +2989,8 @@ async function exportBurnedInVideo() {
       if (encodeTicker) clearInterval(encodeTicker);
       activeBurnXhr = null;
       burnBtn.disabled = false;
-      setTimeout(() => { progWrap.style.display = 'none'; }, 2500);
+      burnBtn.textContent = burnBtnOrigText;
+      setTimeout(() => { progWrap.style.display = 'none'; }, 2600);
     }
     return;
   }
@@ -2729,7 +3003,8 @@ async function exportBurnedInVideo() {
     }
   } finally {
     burnBtn.disabled = false;
-    setTimeout(() => { progWrap.style.display = 'none'; }, 2500);
+    burnBtn.textContent = burnBtnOrigText;
+    setTimeout(() => { progWrap.style.display = 'none'; }, 2600);
   }
 }
 
@@ -2887,7 +3162,11 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
     const dur = vid.duration || 1;
     const pct = Math.min(99, Math.round((t / dur) * 100));
     progFill.style.width = `${pct}%`;
-    progLabel.textContent = `Rendering locally in browser: ${pct}% (${formatClock(t)} / ${formatClock(dur)})`;
+    const pctEl = document.getElementById('burn-progress-pct');
+    if (pctEl) pctEl.textContent = `${pct}%`;
+    progLabel.textContent = pct >= 80
+      ? `Almost done! Saving soon (${formatClock(t)} / ${formatClock(dur)})`
+      : `Rendering locally (${formatClock(t)} / ${formatClock(dur)})`;
   };
 
   vid.currentTime = 0;
@@ -2938,7 +3217,9 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
   setTimeout(() => URL.revokeObjectURL(dlUrl), 10000);
 
   progFill.style.width = '100%';
-  progLabel.textContent = 'Burned-in video exported!';
+  const donePctEl = document.getElementById('burn-progress-pct');
+  if (donePctEl) donePctEl.textContent = '100%';
+  progLabel.textContent = '🎉 Ready! Video downloaded!';
   if (window.PixelCraftAnalytics) {
     window.PixelCraftAnalytics.trackDownload('AI Captions & Transcript Studio', outExt, outBlob.size, { mode: 'burn_in_canvas' });
   }

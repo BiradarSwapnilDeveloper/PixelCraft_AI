@@ -495,8 +495,8 @@
  <td><strong>AI Captions &amp; Transcript Studio</strong></td>
  <td><span class="tag tag-server">Server + AI API + Canvas</span></td>
  <td><span class="code-chip">POST /api/tools/transcribe-media</span>, <span class="code-chip">POST /api/tools/burn-subtitles</span>, optional client <span class="code-chip">OfflineAudioContext</span> WAV</td>
- <td>Ephemeral scratch (<span class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</span> via <span class="code-chip">multer.diskStorage</span> &amp; FFmpeg <span class="code-chip">os.tmpdir()</span>). Local scratch, rendered MP4 &amp; Gemini Files API upload deleted <strong>immediately</strong> on completion/stream close + 30-min orphan sweep; Canvas fallback runs locally</td>
- <td>Google Gemini API (<span class="code-chip">gemini-3.5-transcribe</span> <span class="code-chip">store: false</span>, <span class="code-chip">gemini-3.5-flash-lite</span>)</td>
+ <td>Ephemeral scratch (<span class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</span> via <span class="code-chip">multer.diskStorage</span> &amp; FFmpeg <span class="code-chip">os.tmpdir()</span>). Local scratch, parallel segment chunks, rendered MP4 &amp; Gemini Files API upload deleted <strong>immediately</strong> on completion/stream close + 30-min orphan sweep; Canvas fallback runs locally</td>
+ <td>Google Gemini API (<span class="code-chip">gemini-3.5-flash-lite</span> / Flash models; optional <span class="code-chip">store: false</span>)</td>
  <td>No (unless Control Room toggled)</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
@@ -572,7 +572,7 @@
  <ul style="color: var(--text-muted); font-size: 0.92rem; padding-left: 20px; line-height: 1.8;">
  <li><strong>PDF-to-Link:</strong> Uploaded files are assigned cryptographic UUIDs and stored on isolated temporary disk storage (<span class="code-chip">public/uploads/pdf/</span>) for up to <strong>24 hours</strong>. <strong>Files, document contents, and metadata are NEVER inserted into MongoDB Atlas or database collections.</strong> An automated hourly cron job checks file creation timestamps and permanently unlinks expired files.</li>
  <li><strong>AI Dubbing:</strong> Audio and video chunks are written to temporary system storage (<span class="code-chip">os.tmpdir()</span>) and deleted <span class="code-chip">unlinkSync</span> immediately after processing.</li>
- <li><strong>AI Captions &amp; Transcript Studio:</strong> Media uploads (up to 100MB) are stored transiently in <span class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</span> for FFmpeg <span class="code-chip">silencedetect</span> FLAC extraction or <span class="code-chip">.ass</span> burn-in (<span class="code-chip">h264_mf</span> / <span class="code-chip">libx264</span>), unlinked immediately in <span class="code-chip">finally</span> / stream <span class="code-chip">close</span> handlers alongside explicit Gemini <span class="code-chip">ai.files.delete()</span>, and guarded by a 30-minute orphan sweep (&gt;30m).</li>
+ <li><strong>AI Captions &amp; Transcript Studio:</strong> Media uploads (up to 100MB) are stored transiently in <span class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</span> for FFmpeg <span class="code-chip">silencedetect</span> Opus/MP3/FLAC extraction or parallel <span class="code-chip">.ass</span> burn-in (<span class="code-chip">libx264</span> / <span class="code-chip">h264_mf</span>), unlinked immediately in <span class="code-chip">finally</span> / stream <span class="code-chip">close</span> handlers alongside explicit Gemini <span class="code-chip">ai.files.delete()</span>, and guarded by a 30-minute orphan sweep (&gt;30m).</li>
  <li><strong>Forensic Sanitizer:</strong> Operates entirely in memory buffers (<span class="code-chip">multer.memoryStorage()</span>); nothing is written to disk.</li>
  </ul>
  </section>
