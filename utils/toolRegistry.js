@@ -272,8 +272,12 @@
       gscPagePath: '/tools/watermark-adder.html',
       aliases: ['Watermark Adder', 'watermark-adder', 'watermark-adder.html'],
       subFeatureGroups: {
-        positions: ['center', 'tile', 'bottom-right', 'bottom-left', 'top-right', 'top-left'],
-        fonts: ['bold', 'normal', 'bold-italic']
+        studioModes: ['studio', 'canary', 'verify'],
+        layerTypes: ['text', 'logo', 'qr'],
+        stegoEngines: ['hybrid', 'macro-haar', 'dct-qim'],
+        positions: ['center', 'tile', 'staggered-tile', 'bottom-right', 'bottom-left', 'top-right', 'top-left', 'custom'],
+        fonts: ['bold', 'normal', 'bold-italic'],
+        exportFormats: ['png', 'jpg', 'webp', 'zip']
       },
       opsPanel: 'feature_breakdown'
     },

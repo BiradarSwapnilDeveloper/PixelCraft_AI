@@ -1229,6 +1229,45 @@
  border-color: var(--indigo-border) !important;
  box-shadow: var(--shadow-hover) !important;
  }
+ /* Scroll Blur-Reveal Animation (Strictly scoped to Homepage Tools Grid cards only) */
+ #tools-grid.tool-reveal-ready .tool-card {
+ transition:
+ opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1),
+ transform 0.74s cubic-bezier(0.22, 1, 0.36, 1),
+ filter 0.74s cubic-bezier(0.22, 1, 0.36, 1),
+ border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+ box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+ }
+ #tools-grid.tool-reveal-ready .tool-card:not(.is-revealed) {
+ opacity: 0 !important;
+ filter: blur(14px) saturate(0.85) !important;
+ transform: translateY(44px) scale(0.965) !important;
+ will-change: opacity, transform, filter;
+ }
+ #tools-grid.tool-reveal-ready .tool-card.is-revealed {
+ opacity: 1;
+ filter: blur(0px) saturate(1);
+ transform: translateY(0) scale(1);
+ }
+ #tools-grid.tool-reveal-ready .tool-card.is-revealed:not(.upcoming-card):hover {
+ transform: translateY(-4px) !important;
+ }
+ #tools-grid.tool-reveal-ready .tool-card.is-reveal-settled {
+ transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+ filter: none;
+ will-change: auto;
+ }
+ @media (prefers-reduced-motion: reduce) {
+ #tools-grid.tool-reveal-ready .tool-card,
+ #tools-grid.tool-reveal-ready .tool-card:not(.is-revealed),
+ #tools-grid.tool-reveal-ready .tool-card.is-revealed {
+ opacity: 1 !important;
+ filter: none !important;
+ transform: none !important;
+ transition: none !important;
+ will-change: auto !important;
+ }
+ }
  .tool-card-header {
  display: flex;
  align-items: flex-start;
@@ -4234,6 +4273,9 @@
  if (searchClearBtn) searchClearBtn.style.display = 'none';
  hideSuggestions();
  }
+ if (typeof window.__refreshToolReveal === 'function') {
+ window.__refreshToolReveal(Boolean(q || currentCategory !== 'all'));
+ }
  }
 
  // Input Event
@@ -4584,6 +4626,134 @@
  }, 2000);
  }
  });
+ })();
+
+ // Scroll Blur-Reveal Animation (Strictly scoped to Homepage #tools-grid .tool-card only)
+ (function initToolsScrollBlurReveal() {
+ const grid = document.getElementById('tools-grid');
+ if (!grid) return;
+
+ const cards = Array.from(grid.querySelectorAll('.tool-card'));
+ if (!cards.length) return;
+
+ grid.classList.add('tool-reveal-ready');
+
+ const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if (reducedMotion || !('IntersectionObserver' in window)) {
+ cards.forEach((card) => card.classList.add('is-revealed', 'is-reveal-settled'));
+ window.__refreshToolReveal = function() {};
+ return;
+ }
+
+ let scrollArmed = window.scrollY > 24 || window.location.hash === '#tools';
+ let observer = null;
+ let scrollSweepRaf = 0;
+
+ function settleCount() {
+ return cards.reduce((n, c) => n + (c.classList.contains('is-revealed') ? 1 : 0), 0);
+ }
+
+ function revealCard(card, delayMs, immediate) {
+ if (!card || card.classList.contains('is-revealed')) return;
+ if (immediate) {
+ card.style.transitionDelay = '0ms';
+ card.classList.add('is-revealed', 'is-reveal-settled');
+ if (observer) observer.unobserve(card);
+ return;
+ }
+ card.style.transitionDelay = delayMs > 0 ? `${delayMs}ms` : '0ms';
+ card.classList.add('is-revealed');
+ if (observer) observer.unobserve(card);
+ setTimeout(() => {
+ card.style.transitionDelay = '';
+ card.classList.add('is-reveal-settled');
+ }, delayMs + 820);
+ }
+
+ function sweepVisibleCards() {
+ if (!scrollArmed) return;
+ const vh = window.innerHeight || document.documentElement.clientHeight || 800;
+ const triggerBottom = vh * 0.94;
+ const visibleBatch = [];
+
+ for (const card of cards) {
+ if (card.classList.contains('is-revealed') || card.classList.contains('is-hidden')) continue;
+ const rect = card.getBoundingClientRect();
+ if (rect.width === 0 && rect.height === 0) continue;
+ if (rect.bottom <= 0) {
+ revealCard(card, 0, true);
+ } else if (rect.top <= triggerBottom) {
+ visibleBatch.push({ card, top: rect.top, left: rect.left });
+ }
+ }
+
+ visibleBatch.sort((a, b) => (a.top - b.top) || (a.left - b.left));
+ visibleBatch.forEach((item, idx) => {
+ revealCard(item.card, Math.min(idx * 75, 300), false);
+ });
+
+ if (settleCount() >= cards.length) {
+ window.removeEventListener('scroll', onScrollCheck);
+ }
+ }
+
+ function armAndSweep() {
+ if (!scrollArmed) scrollArmed = true;
+ sweepVisibleCards();
+ }
+
+ function onScrollCheck() {
+ if (!scrollArmed) scrollArmed = true;
+ if (scrollSweepRaf) return;
+ scrollSweepRaf = requestAnimationFrame(() => {
+ scrollSweepRaf = 0;
+ sweepVisibleCards();
+ });
+ }
+
+ observer = new IntersectionObserver((entries) => {
+ if (!scrollArmed) return;
+ const batch = [];
+ for (const entry of entries) {
+ const card = entry.target;
+ if (card.classList.contains('is-revealed') || card.classList.contains('is-hidden')) continue;
+ if (entry.boundingClientRect.bottom <= 0) {
+ revealCard(card, 0, true);
+ } else if (entry.isIntersecting) {
+ batch.push(entry);
+ }
+ }
+ batch.sort((a, b) => (a.boundingClientRect.top - b.boundingClientRect.top) || (a.boundingClientRect.left - b.boundingClientRect.left));
+ batch.forEach((entry, idx) => {
+ revealCard(entry.target, Math.min(idx * 75, 300), false);
+ });
+ if (settleCount() >= cards.length) {
+ window.removeEventListener('scroll', onScrollCheck);
+ }
+ }, {
+ root: null,
+ rootMargin: '0px 0px -6% 0px',
+ threshold: 0.08
+ });
+
+ cards.forEach((card) => observer.observe(card));
+
+ window.addEventListener('scroll', onScrollCheck, { passive: true });
+ window.addEventListener('wheel', armAndSweep, { passive: true, once: true });
+ window.addEventListener('touchmove', armAndSweep, { passive: true, once: true });
+
+ window.__refreshToolReveal = function(fromFilter) {
+ if (fromFilter) scrollArmed = true;
+ requestAnimationFrame(() => {
+ requestAnimationFrame(() => {
+ sweepVisibleCards();
+ });
+ });
+ };
+
+ if (scrollArmed) {
+ requestAnimationFrame(sweepVisibleCards);
+ }
  })();
  </script>
 

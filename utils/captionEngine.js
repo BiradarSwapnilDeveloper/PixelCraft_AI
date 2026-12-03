@@ -1411,7 +1411,7 @@ async function processAudioBufferFast({
       { text: prompt }
     ],
     null,
-    12000,
+    20000,
     0
   );
 
@@ -1985,7 +1985,8 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
       let width = dimMatch ? parseInt(dimMatch[1], 10) : 1280;
       let height = dimMatch ? parseInt(dimMatch[2], 10) : 720;
       const fps = fpsMatch ? parseFloat(fpsMatch[1]) : 30;
-      const rotMatch = stderr.match(/rotation\s+of\s+(-?\d+(?:\.\d+)?)\s+deg/i);
+      const rotMatch = stderr.match(/rotation\s+of\s+(-?\d+(?:\.\d+)?)\s+deg/i)
+        || stderr.match(/\brotate\s*:\s*(-?\d+(?:\.\d+)?)/i);
       if (rotMatch) {
         const deg = Math.abs(Math.round(parseFloat(rotMatch[1]))) % 180;
         if (deg >= 45 && deg <= 135) {
@@ -2290,16 +2291,18 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
       300000
     );
 
-    try {
+    const preferWinHwMf = process.platform === 'win32' && durationSec >= 5 && (outWidth * outHeight) >= 400000;
+    if (preferWinHwMf) {
+      try {
+        await runFfmpegEncode(['-c:v', 'h264_mf', '-b:v', isFullHd ? '8000k' : '4500k', '-pix_fmt', 'yuv420p']);
+        usedEncoder = 'h264_mf-hw';
+      } catch (mfErr) {
+        await runFfmpegEncode(makeX264Args(0));
+        usedEncoder = 'libx264-ultrafast';
+      }
+    } else {
       await runFfmpegEncode(makeX264Args(0));
       usedEncoder = 'libx264-ultrafast';
-    } catch (x264Err) {
-      if (process.platform === 'win32' && outWidth >= 128 && outHeight >= 128) {
-        await runFfmpegEncode(['-c:v', 'h264_mf', '-b:v', isFullHd ? '5500k' : '3800k']);
-        usedEncoder = 'h264_mf-hw';
-      } else {
-        throw x264Err;
-      }
     }
 
     console.log(`[AI Captions] Burned MP4 (${outWidth}x${outHeight} ${fps > 34 ? '30fps' : `${Math.round(fps)}fps`}) in ${Date.now() - tBurnStart}ms via ${usedEncoder}`);

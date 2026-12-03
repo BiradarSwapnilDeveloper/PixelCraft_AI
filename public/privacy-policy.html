@@ -69,17 +69,17 @@
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="css/style.css">
  <style>
- .legal-content h1 { font-size: clamp(2.2rem, 4.5vw, 3.2rem); font-weight: 800; margin-bottom: 8px; color: var(--text-main); font-family: 'Outfit', sans-serif; letter-spacing: -0.02em; }
- .legal-content .last-updated { font-size: 0.88rem; color: #0284c7; font-weight: 700; margin-bottom: 30px; display: inline-block; text-transform: uppercase; letter-spacing: 0.08em; background: rgba(2, 132, 199, 0.08); padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(2, 132, 199, 0.25); }
+ .legal-content h1 { font-size: clamp(2.1rem, 4.5vw, 3rem); font-weight: 800; margin-bottom: 8px; color: var(--text-main); font-family: 'Outfit', sans-serif; letter-spacing: -0.02em; }
+ .legal-content .last-updated { font-size: 0.85rem; color: #0284c7; font-weight: 700; margin-bottom: 18px; display: inline-block; text-transform: uppercase; letter-spacing: 0.08em; background: rgba(2, 132, 199, 0.08); padding: 4px 14px; border-radius: 999px; border: 1px solid rgba(2, 132, 199, 0.25); }
  [data-theme="dark"] .legal-content .last-updated, html.dark .legal-content .last-updated { color: #38bdf8; background: rgba(56, 189, 248, 0.12); border-color: rgba(56, 189, 248, 0.3); }
  
- .legal-content h2 { font-size: 1.55rem; font-weight: 700; margin-top: 44px; margin-bottom: 16px; color: #1d4ed8; font-family: 'Outfit', sans-serif; border-bottom: 1px solid var(--glass-border); padding-bottom: 10px; }
+ .legal-content h2 { font-size: 1.48rem; font-weight: 700; margin-top: 28px; margin-bottom: 12px; color: #1d4ed8; font-family: 'Outfit', sans-serif; border-bottom: 1px solid var(--glass-border); padding-bottom: 8px; }
  [data-theme="dark"] .legal-content h2, html.dark .legal-content h2 { color: #38bdf8; }
  
- .legal-content h3 { font-size: 1.22rem; font-weight: 700; margin-top: 26px; margin-bottom: 12px; color: var(--text-heading); font-family: 'Outfit', sans-serif; }
- .legal-content p, .legal-content li { font-size: 1.02rem; color: var(--text-body); font-weight: 400; line-height: 1.85; margin-bottom: 16px; }
- .legal-content ul, .legal-content ol { padding-left: 24px; margin-bottom: 24px; }
- .legal-content li { margin-bottom: 10px; }
+ .legal-content h3 { font-size: 1.18rem; font-weight: 700; margin-top: 20px; margin-bottom: 8px; color: var(--text-heading); font-family: 'Outfit', sans-serif; }
+ .legal-content p, .legal-content li { font-size: 1rem; color: var(--text-body); font-weight: 400; line-height: 1.75; margin-bottom: 12px; }
+ .legal-content ul, .legal-content ol { padding-left: 22px; margin-bottom: 18px; }
+ .legal-content li { margin-bottom: 8px; }
  .legal-content strong { color: var(--text-main); font-weight: 700; }
  .legal-content a { color: #2563eb; text-decoration: underline; font-weight: 600; transition: 0.2s ease; }
  [data-theme="dark"] .legal-content a, html.dark .legal-content a { color: #38bdf8; }
@@ -92,8 +92,8 @@
  border: 1px solid #fecaca;
  border-left: 5px solid #dc2626;
  border-radius: 12px;
- padding: 22px 24px;
- margin: 28px 0;
+ padding: 16px 18px;
+ margin: 18px 0;
  color: #7f1d1d;
  }
  .legal-notice-box p {
@@ -214,8 +214,7 @@
  align-items: flex-start;
  width: 100%;
  box-sizing: border-box;
- padding-top: 130px;
- padding-bottom: 60px;
+ padding: 88px 16px 28px;
  min-height: 80vh;
  }
  .legal-page-container {
@@ -224,14 +223,49 @@
  margin-left: auto !important;
  margin-right: auto !important;
  box-sizing: border-box;
+ background: var(--glass-bg);
+ padding: 28px 32px;
+ border-radius: 20px;
+ border: 1px solid var(--glass-border);
+ backdrop-filter: blur(14px);
+ }
+ .legal-contact-card {
+ background: rgba(255,255,255,0.03);
+ border: 1px solid var(--glass-border);
+ border-radius: 14px;
+ padding: 16px 20px;
+ margin-top: 16px;
+ }
+ .legal-table-wrap {
+ overflow-x: auto;
+ margin: 16px 0;
+ -webkit-overflow-scrolling: touch;
  }
  @media (max-width: 768px) {
- .legal-page-section { padding: 95px 12px 40px !important; }
- .legal-page-container { padding: 24px 16px !important; border-radius: 16px !important; }
- .legal-content h1 { font-size: 1.85rem; }
- .legal-content h2 { font-size: 1.35rem; margin-top: 32px; }
- .legal-content h3 { font-size: 1.12rem; }
- .legal-content p, .legal-content li { font-size: 0.95rem; line-height: 1.75; text-align: left !important; }
+ .legal-page-section { padding: 72px 0 0 !important; min-height: auto; }
+ .legal-page-container {
+ width: 100% !important;
+ max-width: 100% !important;
+ padding: 16px 12px 22px !important;
+ border-radius: 0 !important;
+ border: none !important;
+ }
+ .legal-content { padding: 0 !important; }
+ .legal-content h1 { font-size: 1.7rem !important; margin-bottom: 8px !important; }
+ .legal-content .last-updated { font-size: 0.78rem; padding: 4px 10px; margin-bottom: 14px; }
+ .legal-content h2 { font-size: 1.28rem !important; margin-top: 22px !important; margin-bottom: 10px !important; padding-bottom: 6px !important; }
+ .legal-content h3 { font-size: 1.08rem; margin-top: 16px; margin-bottom: 8px; }
+ .legal-content p, .legal-content li { font-size: 0.94rem; line-height: 1.65; margin-bottom: 10px; text-align: left !important; }
+ .legal-content ul, .legal-content ol { padding-left: 18px; margin-bottom: 14px; }
+ .legal-notice-box { padding: 14px 12px; margin: 14px 0; border-radius: 10px; }
+ .legal-contact-card { padding: 14px 12px; margin-top: 14px; border-radius: 12px; }
+ .legal-table-wrap table th, .legal-table-wrap table td { padding: 9px 10px !important; font-size: 0.85rem; }
+ .footer { padding: 24px 12px 20px !important; margin-top: 0 !important; }
+ .footer-links-row { gap: 14px !important; margin-bottom: 14px !important; }
+ }
+ @media (max-width: 560px) {
+ .legal-page-section { padding: 64px 0 0 !important; }
+ .legal-page-container { padding: 14px 10px 20px !important; }
  }
  </style>
 
@@ -272,7 +306,7 @@
 </nav>
 
  <section class="section legal-page-section">
- <div class="container legal-page-container" style="background: var(--glass-bg); padding: 50px 40px; border-radius: 24px; border: 1px solid var(--glass-border); backdrop-filter: blur(14px);">
+ <div class="container legal-page-container">
  <article class="legal-content">
  <h1>Privacy Policy</h1>
  <span class="last-updated">Official Revision: December 2026 &bull; Client-Side Browser-Sandboxed Privacy Standard</span>
@@ -395,7 +429,7 @@
  <h2>8. Third-Party Subprocessor Directory &amp; Cross-Border Transfers</h2>
  <p>To deliver cloud hosting, artificial intelligence, and infrastructure resilience, PixelCraft AI engages a limited roster of vetted third-party subprocessors. Each subprocessor is bound by rigorous Data Processing Agreements (DPAs) and international transfer safeguards (Standard Contractual Clauses - SCCs):</p>
  
- <div style="overflow-x: auto; margin: 24px 0;">
+ <div class="legal-table-wrap">
  <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 0.95rem; border: 1px solid var(--border-color);">
  <thead>
  <tr style="background: var(--surface-subtle); border-bottom: 2px solid var(--border-color);">
@@ -535,7 +569,7 @@
  <h2>15. Official Grievance Officer &amp; Supervisory Authority Contacts</h2>
  <p>In accordance with the <strong>Information Technology Act, 2000</strong>, the <strong>IT (Intermediary Guidelines) Rules, 2021</strong>, and the <strong>DPDPA 2023</strong>, inquiries, grievances, or legal notices should be addressed to our designated compliance desk:</p>
  
- <div style="background: rgba(255,255,255,0.03); border: 1px solid var(--glass-border); border-radius: 14px; padding: 22px 26px; margin-top: 24px;">
+ <div class="legal-contact-card">
  <p style="margin-bottom: 6px;"><strong>Legal Compliance Desk &bull; PixelCraft AI</strong></p>
  <p style="margin-bottom: 6px;">Designated Officer: Grievance Officer &amp; Data Protection Lead</p>
  <p style="margin-bottom: 6px;">Platform URL: <a href="https://pixelcraftaitools.com">https://pixelcraftaitools.com</a></p>
@@ -547,9 +581,9 @@
  </section>
  
  <!-- MASSIVE LEGAL FOOTER FOR ADSENSE -->
- <footer class="footer" style="background: var(--surface-card); padding: 50px 20px 30px; text-align: center; border-top: 1px solid var(--border-color); margin-top: 60px;">
+ <footer class="footer" style="background: var(--surface-card); padding: 32px 16px 24px; text-align: center; border-top: 1px solid var(--border-color); margin-top: 28px;">
  <div style="max-width: 1200px; margin: 0 auto;">
- <div style="display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-bottom: 24px;">
+ <div class="footer-links-row" style="display: flex; justify-content: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px;">
  <a href="about-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">About Us</a>
  <a href="privacy-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Privacy Policy</a>
  <a href="terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>

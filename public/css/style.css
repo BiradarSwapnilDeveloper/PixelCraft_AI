@@ -2323,21 +2323,27 @@ html.dark .code-snippet {
 
   /* Legal and Policy pages */
   .legal-content {
-    padding: 80px 10px 40px !important;
+    padding: 0 !important;
     font-size: 0.95rem !important;
     box-sizing: border-box !important;
   }
 
   .legal-content h1 {
-    font-size: 1.8rem !important;
-    margin-bottom: 20px !important;
+    font-size: 1.7rem !important;
+    margin-bottom: 12px !important;
     word-break: break-word !important;
   }
 
   .legal-content h2 {
-    font-size: 1.35rem !important;
-    margin-top: 28px !important;
+    font-size: 1.28rem !important;
+    margin-top: 22px !important;
     word-break: break-word !important;
+  }
+
+  .legal-content a,
+  .legal-content code,
+  .legal-content span {
+    overflow-wrap: anywhere !important;
   }
 
   /* Universal Tool & Card Reflow for 360px - 480px Screens */
@@ -2411,7 +2417,14 @@ html.dark .code-snippet {
     box-sizing: border-box !important;
   }
 
-  .legal-page-container,
+  .legal-page-container {
+    padding: 16px 12px 22px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 0 !important;
+    box-sizing: border-box !important;
+  }
+
   .contact-glass-section,
   .download-hero-card,
   .policy-section,
@@ -2474,7 +2487,11 @@ html.dark .code-snippet {
     padding-right: 8px !important;
   }
 
-  .legal-page-container,
+  .legal-page-container {
+    padding: 14px 10px 20px !important;
+    border-radius: 0 !important;
+  }
+
   .contact-glass-section,
   .download-hero-card,
   .policy-section,

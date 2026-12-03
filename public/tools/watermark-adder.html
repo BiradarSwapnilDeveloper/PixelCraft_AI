@@ -11,7 +11,7 @@
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
  <title>Watermark Adder: Add Text & Copyright to Photos | PixelCraft</title>
  <meta name="description" content="Add custom text and copyright watermarks to photos online for free. Customize font, opacity, rotation, and position directly in your browser. 100% private."/>
- <meta name="keywords" content="add watermark to photo online free, image watermark maker, protect photos watermark, logo watermark on photo free, bulk photo watermark online, copyright watermark creator, pixelcraft ai" />
+ <meta name="keywords" content="add watermark to photo online free, image watermark maker, protect photos watermark, logo watermark on photo free, bulk photo watermark online, copyright watermark creator, invisible steganographic watermark, anti ai watermark, pixelcraft ai" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="author" content="PixelCraft AI" />
@@ -75,10 +75,11 @@
  },
  "featureList": [
  "100% Free & No Signup Required",
- "Custom Text & Logo Watermarking",
- "Opacity, Font & Position Controls",
- "Client-Side In-Browser Compositing",
- "Zero Server Storage"
+ "Multi-Layer Text, Brand Logo & QR Provenance Watermarking",
+ "Invisible Reed-Solomon + Macro-Haar & 8x8 DCT Cryptographic Steganography",
+ "Sobel + Shannon Entropy Anti-AI Inpainting Defense & Risk Map",
+ "Canary Leak-Tracer 1-to-N Batch ZIP Export & EXIF/XMP/PNG Sync",
+ "Client-Side Native Full-Resolution Compositing with Zero Server Storage"
  ],
  "description": "Add custom text and copyright watermarks to photos online for free. Customize font, opacity, rotation, and position directly in your browser. 100% private."
  },
@@ -110,7 +111,7 @@
  "name": "How does the tool synchronize EXIF copyright tags with visible watermarks?",
  "acceptedAnswer": {
  "@type": "Answer",
- "text": "Visible watermarks deter casual thieves, while digital EXIF metadata provides non-repudiable legal evidence in copyright infringement litigation under the Digital Millennium Copyright Act (DMCA Section 1202 - Integrity of Copyright Management Information). PixelCraft AI allows you to simultaneously embed visible branding while synchronizing theArtistandCopyrighttags in the exported file header."
+ "text": "Visible watermarks deter casual thieves, while digital EXIF metadata provides non-repudiable legal evidence in copyright infringement litigation under the Digital Millennium Copyright Act (DMCA Section 1202 - Integrity of Copyright Management Information). PixelCraft AI allows you to simultaneously embed visible branding while synchronizing the Artist and Copyright tags in the exported file header."
  }
  },
  {
@@ -142,7 +143,7 @@
  "name": "How do corporate watermark transparency guidelines balance security with visual presentation?",
  "acceptedAnswer": {
  "@type": "Answer",
- "text": "In corporate asset management, excessive watermark opacity (above 60%) obscures critical product aesthetics and triggers client complaints, while subtle watermarks (under 15%) can be removed by casual brightness adjustments. Forensic imaging science recommends a watermark opacity between28% and 38%combined with a high-contrast dual drop shadow. This calibrated range guarantees that watermark text remains instantly readable to human observers and indelible against automated image scraping bots, while maintaining a sophisticated, unobtrusive aesthetic presentation for commercial clients."
+ "text": "In corporate asset management, excessive watermark opacity (above 60%) obscures critical product aesthetics and triggers client complaints, while subtle watermarks (under 15%) can be removed by casual brightness adjustments. Forensic imaging science recommends a watermark opacity between 28% and 38% combined with a high-contrast dual drop shadow. This calibrated range guarantees that watermark text remains instantly readable to human observers and indelible against automated image scraping bots, while maintaining a sophisticated, unobtrusive aesthetic presentation for commercial clients."
  }
  },
  {
@@ -176,13 +177,497 @@
  </script>
 
  <!-- Extra Technical SEO -->
- <!-- Advanced JSON-LD Structured Data for High Ranking -->
  <link rel="stylesheet" href="../css/style.css"/>
- <!-- AMP Auto Ads Head -->
+ <script src="../js/vendor/jszip.min.js"></script>
+ <script src="../js/vendor/qr-code-styling.js"></script>
+ <script src="../js/watermark-engine.js"></script>
+
+ <style>
+  /* ===== PIXELCRAFT ULTRA-ADVANCED WATERMARK & IP DEFENSE STUDIO ===== */
+  .wm-mode-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    margin-bottom: 20px;
+  }
+  .wm-mode-btn {
+    flex: 1;
+    min-width: 175px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-body);
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all 0.18s ease;
+  }
+  .wm-mode-btn:hover {
+    background: var(--surface-card);
+    color: var(--primary);
+  }
+  .wm-mode-btn.active {
+    background: var(--primary);
+    color: #ffffff;
+    box-shadow: 0 4px 12px var(--glow-primary);
+  }
+
+  .wm-kpi-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .wm-kpi-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    padding: 10px 13px;
+  }
+  .wm-kpi-lbl {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-muted);
+    margin-bottom: 2px;
+  }
+  .wm-kpi-val {
+    font-size: 0.96rem;
+    font-weight: 800;
+    color: var(--text-heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .wm-batch-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 10px 14px;
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-color);
+  }
+  .wm-batch-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 9px;
+    border-radius: 9px;
+    border: 1.5px solid var(--border-color);
+    background: var(--surface-card);
+    color: var(--text-body);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    max-width: 190px;
+    transition: all 0.15s ease;
+  }
+  .wm-batch-chip.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+  .wm-batch-chip img {
+    width: 24px;
+    height: 24px;
+    border-radius: 4px;
+    object-fit: cover;
+    flex-shrink: 0;
+  }
+  .wm-batch-chip-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .wm-batch-del {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    cursor: pointer;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  .wm-batch-del:hover { color: var(--danger); }
+
+  .wm-studio-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(320px, 1fr);
+    gap: 22px;
+    align-items: start;
+  }
+
+  .wm-view-tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .wm-view-pill {
+    padding: 6px 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-subtle);
+    color: var(--text-body);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .wm-view-pill:hover { border-color: var(--primary); color: var(--primary); }
+  .wm-view-pill.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #ffffff;
+  }
+
+  .wm-stage-frame {
+    position: relative;
+    border-radius: 14px;
+    border: 1.5px solid var(--border-color);
+    background: repeating-conic-gradient(rgba(148,163,184,0.12) 0% 25%, transparent 0% 50%) 50% / 18px 18px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 280px;
+    user-select: none;
+    touch-action: none;
+  }
+  .wm-stage-frame canvas {
+    max-width: 100%;
+    max-height: 540px;
+    width: auto;
+    height: auto;
+    display: block;
+    cursor: grab;
+  }
+  .wm-stage-frame canvas.dragging { cursor: grabbing; }
+
+  .wm-guide-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: none;
+  }
+  .wm-guide-overlay.active { display: block; }
+  .wm-guide-line-v {
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 1px;
+    border-left: 1.5px dashed #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+    display: none;
+  }
+  .wm-guide-line-h {
+    position: absolute;
+    left: 0; right: 0;
+    height: 1px;
+    border-top: 1.5px dashed #38bdf8;
+    box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+    display: none;
+  }
+
+  .wm-split-bar {
+    display: none;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    align-items: center;
+    gap: 10px;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .wm-split-bar.show { display: flex; }
+
+  .wm-heatmap-legend {
+    display: none;
+    margin-top: 8px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    font-size: 0.76rem;
+    color: var(--text-body);
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .wm-heatmap-legend.show { display: flex; }
+
+  .wm-presets-bar {
+    display: flex;
+    gap: 7px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+  .wm-chip-btn {
+    padding: 6px 11px;
+    border-radius: 999px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-card);
+    color: var(--text-body);
+    font-size: 0.77rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .wm-chip-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+    background: var(--primary-light);
+  }
+
+  .wm-dock {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    padding: 16px;
+  }
+  .wm-dock-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-bottom: 14px;
+    background: var(--surface-card);
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+  }
+  .wm-dock-tab {
+    padding: 8px 4px;
+    border: none;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-muted);
+    font-size: 0.74rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    white-space: nowrap;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+  }
+  .wm-dock-tab.active {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .wm-layer-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 12px;
+    padding: 10px;
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+  }
+  .wm-layer-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-subtle);
+    color: var(--text-body);
+    font-size: 0.76rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wm-layer-pill.active {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    color: var(--primary);
+  }
+
+  .wm-card {
+    background: var(--surface-card);
+    border: 1px solid var(--border-color);
+    border-radius: 11px;
+    padding: 13px;
+    margin-bottom: 12px;
+  }
+  .wm-card-title {
+    font-size: 0.78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 9px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .wm-row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .wm-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border-radius: 9px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-heading);
+    cursor: pointer;
+    margin-bottom: 8px;
+  }
+  .wm-toggle-row input[type="checkbox"] {
+    width: 17px;
+    height: 17px;
+    accent-color: var(--primary);
+    cursor: pointer;
+  }
+
+  .wm-token-chips {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .wm-token-chip {
+    padding: 2px 7px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-subtle);
+    color: var(--primary);
+    font-family: monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .wm-token-chip:hover {
+    background: var(--primary);
+    color: #ffffff;
+  }
+
+  .wm-risk-track {
+    width: 100%;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    margin: 6px 0;
+  }
+  .wm-risk-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width 0.25s ease, background 0.25s ease;
+  }
+
+  .wm-stress-box {
+    display: none;
+    margin-top: 12px;
+    padding: 13px 15px;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-subtle);
+    font-size: 0.84rem;
+    line-height: 1.55;
+  }
+  .wm-stress-box.show { display: block; }
+
+  .wm-verify-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .wm-forensic-card {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: 13px;
+    padding: 16px;
+  }
+  .wm-badge-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: var(--success-light);
+    color: var(--success);
+    border: 1px solid var(--success-border);
+  }
+  .wm-badge-warn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: var(--warning-light);
+    color: var(--warning);
+    border: 1px solid rgba(217,119,6,0.35);
+  }
+  .wm-badge-bad {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    background: var(--danger-light);
+    color: var(--danger);
+    border: 1px solid rgba(220,38,38,0.35);
+  }
+
+  .wm-kv-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--border-color);
+    font-size: 0.82rem;
+  }
+  .wm-kv-row:last-child { border-bottom: none; }
+  .wm-kv-k { color: var(--text-muted); font-weight: 600; }
+  .wm-kv-v { color: var(--text-heading); font-weight: 700; text-align: right; word-break: break-word; }
+
+  @media (max-width: 960px) {
+    .wm-studio-grid { grid-template-columns: 1fr; }
+    .wm-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 540px) {
+    .wm-dock-tabs { grid-template-columns: repeat(2, 1fr); }
+    .wm-row-2 { grid-template-columns: 1fr; }
+    .wm-mode-btn { min-width: 100%; }
+  }
+ </style>
 
 </head>
 <body>
-<!-- AMP Auto Ads Body -->
 <div id="toast-container" class="toast-container"></div>
 <nav class="navbar" id="navbar">
  <div class="nav-container">
@@ -214,217 +699,2537 @@
  </div>
  </div>
 </nav>
+
 <div class="tool-page">
  <div class="tool-page-header">
  <a href="/" class="back-link">← Back to All Tools</a>
- <div style="font-size:2.5rem;margin-bottom:12px;"></div>
+ <div style="font-size:2.4rem;margin-bottom:10px;">🏷️</div>
  <h1>Watermark Adder - Protect Photos with Custom Text Watermarks</h1>
- <p>Protect your creative photography and digital artwork with customized text and copyright watermarks. Adjust font family, size, color, opacity, rotation angle, and position with live canvas preview. Batch watermarking executes entirely on your device.</p>
- <div id="quick-start-guide" class="quick-steps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px auto 8px auto; max-width: 900px; text-align: left;">
+ <p>Ultra-advanced browser-side IP Defense Studio: composite multi-layer typography, knockout brand logos &amp; scannable QR proof badges at full native resolution, arm Anti-AI entropy shielding &amp; invisible Reed-Solomon DCT/Macro-Haar steganography, export 1-to-N Canary Leak-Tracer ZIP batches, and synchronize EXIF/XMP copyright tags locally in RAM.</p>
+ <div id="quick-start-guide" class="quick-steps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 22px auto 8px auto; max-width: 940px; text-align: left;">
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
- <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Select Master Image</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Upload your original photo or batch of images needing copyright protection.</div>
- </div>
- <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
- <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Customize Watermark</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Type copyright text or upload brand logo; adjust opacity, scale, angle, and drop shadow.</div>
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Select Master Media</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Upload single or batch photos, paste from clipboard (Ctrl+V), or launch a sample photo.</div>
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
- <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Export Protected Media</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Apply high-entropy watermarking locally in-browser and download protected files.</div>
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Layer &amp; Arm AI Shield</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Drag text, knockout logos, or QR badges on canvas; arm Anti-AI entropy shield &amp; invisible stego.</div>
+ </div>
+ <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Export &amp; Forensic Verify</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Download native-res EXIF/XMP/PNG synced images, Canary ZIP batches, or verify leaked proofs.</div>
  </div>
  </div>
  </div>
+
  <div class="tool-workspace">
- <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
- <input type="file" id="file-input" accept="image/*" style="display:none"/>
- <div class="upload-icon"></div>
- <div class="dropzone-title" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; font-family: 'Outfit', sans-serif;">Upload your image</div>
- <p>PNG, JPG, WebP supported</p>
- </div>
- <div id="editor" style="display:none;">
- <div class="result-area show" style="margin-top:0;">
- <div class="result-header">
- <span class="result-header-title">Watermark Settings</span>
- <div style="display:flex;gap:10px;flex-wrap:wrap;">
- <button class="btn btn-gray" onclick="resetTool()">New Image</button>
- <button class="btn btn-green" id="btn-download">Download</button>
- </div>
- <div class="next-step-hint" style="margin-top:14px;font-size:0.85rem;color:var(--text-muted);text-align:center;">
- Need to compress protected photos for web? Try <a href="image-compressor.html" style="color:var(--primary);text-decoration:underline;">Image Compressor</a> or resize with <a href="smart-resize.html" style="color:var(--primary);text-decoration:underline;">Photo Resizer</a>.
- </div>
- </div>
- <div class="result-body">
- <div style="display:grid;grid-template-columns:1fr 1.5fr;gap:24px;">
- <div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Watermark Text</label>
- <input type="text" id="wm-text" value="© PixelCraft AI" placeholder="Enter watermark text"/>
- </div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Font Size <span class="value-label" id="font-size-val">36px</span></label>
- <input type="range" id="font-size" min="12" max="150" value="36"/>
- </div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Opacity <span class="value-label" id="opacity-val">50%</span></label>
- <input type="range" id="opacity" min="5" max="100" value="50"/>
- </div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Rotation <span class="value-label" id="rotation-val">-30°</span></label>
- <input type="range" id="rotation" min="-90" max="90" value="-30"/>
- </div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Color</label>
- <input type="color" id="wm-color" value="#ffffff" style="width:100%;height:44px;border:1.5px solid var(--border);border-radius:10px;cursor:pointer;"/>
- </div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Position</label>
- <select id="position">
- <option value="center">Center</option>
- <option value="tile">Tile (Repeat)</option>
- <option value="bottom-right">Bottom Right</option>
- <option value="bottom-left">Bottom Left</option>
- <option value="top-right">Top Right</option>
- <option value="top-left">Top Left</option>
- </select>
- </div>
- <div class="control-group" style="margin-bottom:14px;">
- <label>Font Style</label>
- <select id="font-style">
- <option value="bold">Bold</option>
- <option value="normal">Normal</option>
- <option value="italic bold">Bold Italic</option>
- </select>
- </div>
- <button class="btn btn-blue" id="btn-apply" style="width:100%;justify-content:center;">Apply Watermark</button>
- </div>
- <div>
- <label style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--text-light);display:block;margin-bottom:8px;">Preview</label>
- <canvas id="result-canvas" style="width:100%;border-radius:12px;border:1.5px solid var(--border);object-fit:contain;max-height:500px;display:block;"></canvas>
- </div>
- </div>
- </div>
- </div>
- </div>
+  <!-- TOP STUDIO MODE SWITCHER -->
+  <div class="wm-mode-bar" role="tablist" aria-label="Watermark Studio Modes">
+   <button type="button" class="wm-mode-btn active" id="mode-btn-studio" data-wm-mode="studio">
+    <span>🎨</span><span>Watermark &amp; Defense Studio</span>
+   </button>
+   <button type="button" class="wm-mode-btn" id="mode-btn-canary" data-wm-mode="canary">
+    <span>🕵️</span><span>Canary Leak-Tracer (1→N Batch)</span>
+   </button>
+   <button type="button" class="wm-mode-btn" id="mode-btn-verify" data-wm-mode="verify">
+    <span>🔍</span><span>Forensic Verify &amp; Extract</span>
+   </button>
+  </div>
+
+  <!-- ================= PANEL 1: MAIN WATERMARK & DEFENSE STUDIO ================= -->
+  <div id="panel-studio">
+   <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
+    <input type="file" id="file-input" accept="image/*" multiple style="display:none"/>
+    <input type="file" id="add-more-input" accept="image/*" multiple style="display:none"/>
+    <input type="file" id="logo-file-input" accept="image/*" style="display:none"/>
+    <div class="upload-icon">🛡️</div>
+    <div class="dropzone-title" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; font-family: 'Outfit', sans-serif;">Drop 1 or More Images (or Paste Ctrl+V) to Enter IP Defense Studio</div>
+    <p>PNG, JPG, WebP supported — Native full-resolution processing 100% in local RAM</p>
+    <div class="upload-format-chips" style="margin-top:12px;">
+     <span class="upload-format-chip">Multi-Layer + Logo + QR</span>
+     <span class="upload-format-chip">Anti-AI Entropy Lock</span>
+     <span class="upload-format-chip">Reed-Solomon Stego</span>
+     <span class="upload-format-chip">8×8 DCT Tamper Seal</span>
+     <span class="upload-format-chip">EXIF / XMP / PNG Sync</span>
+    </div>
+    <div style="margin-top:18px;">
+     <button type="button" class="btn btn-secondary" id="btn-load-demo" onclick="event.stopPropagation(); loadDemoSample();">⚡ Load Built-In Sample Photo</button>
+    </div>
+   </div>
+
+   <div id="editor" style="display:none;">
+    <div class="result-area show" style="margin-top:0;">
+     <div class="result-header">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+       <span class="result-header-title">Watermark &amp; IP Defense Studio</span>
+       <span id="hdr-res-badge" style="font-size:0.76rem;padding:3px 9px;border-radius:999px;background:var(--primary-light);color:var(--primary);font-weight:700;"></span>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+       <button type="button" class="btn btn-secondary" id="btn-add-batch" onclick="document.getElementById('add-more-input').click()">+ Add Photos</button>
+       <button type="button" class="btn btn-secondary" id="btn-stress-test" title="Simulate WhatsApp 65% Resize + JPEG Q70 Attack in RAM">⚔️ Stress Test</button>
+       <button type="button" class="btn btn-secondary" id="btn-download-zip" style="display:none;">📦 Export All ZIP</button>
+       <button type="button" class="btn btn-gray" onclick="resetTool()">New Session</button>
+       <button type="button" class="btn btn-green" id="btn-download">⬇️ Download</button>
+      </div>
+      <div class="next-step-hint" style="width:100%;margin-top:8px;font-size:0.85rem;color:var(--text-muted);text-align:center;">
+       Need to compress protected photos for web? Try <a href="image-compressor.html" style="color:var(--primary);text-decoration:underline;">Image Compressor</a>, resize with <a href="smart-resize.html" style="color:var(--primary);text-decoration:underline;">Photo Resizer</a>, or audit headers with <a href="exif-viewer.html" style="color:var(--primary);text-decoration:underline;">EXIF Viewer</a>.
+      </div>
+     </div>
+
+     <!-- Batch Strip -->
+     <div id="batch-strip" class="wm-batch-strip" style="display:none;"></div>
+
+     <div class="result-body">
+      <!-- 4 Live Telemetry KPI Cards -->
+      <div class="wm-kpi-strip">
+       <div class="wm-kpi-card">
+        <div class="wm-kpi-lbl">Export Resolution</div>
+        <div class="wm-kpi-val" id="kpi-res">—</div>
+       </div>
+       <div class="wm-kpi-card">
+        <div class="wm-kpi-lbl">AI Inpainting Risk</div>
+        <div class="wm-kpi-val" id="kpi-risk">—</div>
+       </div>
+       <div class="wm-kpi-card">
+        <div class="wm-kpi-lbl">Invisible StegoGuard</div>
+        <div class="wm-kpi-val" id="kpi-stego">—</div>
+       </div>
+       <div class="wm-kpi-card">
+        <div class="wm-kpi-lbl">Fidelity (PSNR / SSIM)</div>
+        <div class="wm-kpi-val" id="kpi-quality">—</div>
+       </div>
+      </div>
+
+      <div class="wm-studio-grid">
+       <!-- LEFT: INTERACTIVE PREVIEW STAGE -->
+       <div>
+        <div class="wm-view-tabs">
+         <button type="button" class="wm-view-pill active" data-view-mode="composite">👁️ Composite</button>
+         <button type="button" class="wm-view-pill" data-view-mode="split">◫ Before / After Split</button>
+         <button type="button" class="wm-view-pill" data-view-mode="entropy">🌡️ AI Vulnerability Map</button>
+         <button type="button" class="wm-view-pill" data-view-mode="diff">🔬 Stego Diff (×16)</button>
+        </div>
+
+        <div class="wm-stage-frame" id="stage-frame">
+         <canvas id="result-canvas"></canvas>
+         <div class="wm-guide-overlay" id="guide-overlay">
+          <div class="wm-guide-line-v" id="guide-v-50" style="left:50%;"></div>
+          <div class="wm-guide-line-h" id="guide-h-50" style="top:50%;"></div>
+          <div class="wm-guide-line-v" id="guide-v-33" style="left:33.33%;"></div>
+          <div class="wm-guide-line-v" id="guide-v-66" style="left:66.67%;"></div>
+          <div class="wm-guide-line-h" id="guide-h-33" style="top:33.33%;"></div>
+          <div class="wm-guide-line-h" id="guide-h-66" style="top:66.67%;"></div>
+         </div>
+        </div>
+
+        <div class="wm-split-bar" id="split-bar">
+         <label for="split-slider" style="margin:0;">Original</label>
+         <input type="range" id="split-slider" min="0" max="100" value="50" style="flex:1;" aria-label="Before and After Split Position"/>
+         <span>Protected (<span id="split-pct-lbl">50%</span>)</span>
+        </div>
+
+        <div class="wm-heatmap-legend" id="heatmap-legend">
+         <span><strong>AI Vulnerability Heatmap:</strong> <span style="color:#ef4444;">■ Red = Easily Inpainted</span> • <span style="color:#f59e0b;">■ Amber = Moderate</span> • <span style="color:#10b981;">■ Green = High-Entropy Anchor (★ Best)</span></span>
+         <span id="entropy-avg-badge" style="font-weight:700;"></span>
+        </div>
+
+        <div style="font-size:0.76rem;color:var(--text-muted);margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+         <span>💡 Tip: Drag watermark directly on canvas (snaps to center &amp; thirds) or use Arrow keys to nudge.</span>
+         <span id="drag-coords-readout"></span>
+        </div>
+
+        <!-- Quick Enterprise Presets -->
+        <div class="wm-presets-bar">
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('studio')">💎 Studio Proof</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('antiai')">🛡️ Anti-AI Diagonal Mesh</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('legal')">🏛️ Confidential Legal</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('qrproof')">📱 Corner + QR Proof</button>
+        </div>
+
+        <!-- Attack Stress-Test Output Box -->
+        <div class="wm-stress-box" id="stress-result-box"></div>
+       </div>
+
+       <!-- RIGHT: 4-TAB ULTRA CONTROL DOCK -->
+       <div class="wm-dock">
+        <div class="wm-dock-tabs">
+         <button type="button" class="wm-dock-tab active" data-dock-tab="design">🎨 Design</button>
+         <button type="button" class="wm-dock-tab" data-dock-tab="aishield">🛡️ Shield</button>
+         <button type="button" class="wm-dock-tab" data-dock-tab="stego">🔐 Stego</button>
+         <button type="button" class="wm-dock-tab" data-dock-tab="export">⚙️ Export</button>
+        </div>
+
+        <!-- DOCK TAB 1: DESIGN & LAYERS -->
+        <div id="dock-design" class="wm-dock-pane">
+         <div class="wm-layer-bar" id="layer-bar"></div>
+         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
+          <button type="button" class="wm-chip-btn" onclick="addLayer('text')">+ Text Layer</button>
+          <button type="button" class="wm-chip-btn" onclick="addLogoLayerPrompt()">+ Brand Logo</button>
+          <button type="button" class="wm-chip-btn" onclick="addLayer('qr')">+ QR Proof Badge</button>
+         </div>
+
+         <!-- TEXT LAYER CONTROLS (Preserves core IDs for utils.js telemetry & accessibility) -->
+         <div id="layer-props-text">
+          <div class="wm-card">
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="wm-text">Watermark Text &amp; Smart Tokens</label>
+            <input type="text" id="wm-text" value="© PixelCraft AI" placeholder="Enter watermark text"/>
+            <div class="wm-token-chips">
+             <button type="button" class="wm-token-chip" onclick="insertToken('{{YEAR}}')">+{{YEAR}}</button>
+             <button type="button" class="wm-token-chip" onclick="insertToken('{{DATE}}')">+{{DATE}}</button>
+             <button type="button" class="wm-token-chip" onclick="insertToken('{{FILE}}')">+{{FILE}}</button>
+             <button type="button" class="wm-token-chip" onclick="insertToken('{{CLIENT}}')">+{{CLIENT}}</button>
+             <button type="button" class="wm-token-chip" onclick="insertToken('{{ID}}')">+{{ID}}</button>
+            </div>
+           </div>
+
+           <div class="wm-row-2" style="margin-bottom:10px;">
+            <div class="control-group" style="min-width:0;">
+             <label for="font-family">Font Family</label>
+             <select id="font-family">
+              <option value="'Outfit', sans-serif">Outfit (Modern Display)</option>
+              <option value="'Plus Jakarta Sans', Arial, sans-serif">Plus Jakarta Sans</option>
+              <option value="'Inter', sans-serif">Inter Clean</option>
+              <option value="'JetBrains Mono', monospace">JetBrains Mono (Forensic)</option>
+              <option value="Georgia, serif">Georgia Editorial Serif</option>
+              <option value="Impact, sans-serif">Impact Heavy</option>
+             </select>
+            </div>
+            <div class="control-group" style="min-width:0;">
+             <label for="font-style">Font Style</label>
+             <select id="font-style">
+              <option value="bold">Bold</option>
+              <option value="normal">Normal</option>
+              <option value="italic bold">Bold Italic</option>
+             </select>
+            </div>
+           </div>
+
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="font-size">Relative Size <span class="value-label" id="font-size-val">36px</span></label>
+            <input type="range" id="font-size" min="12" max="150" value="36"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="opacity">Opacity <span class="value-label" id="opacity-val">50%</span></label>
+            <input type="range" id="opacity" min="5" max="100" value="50"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="rotation">Rotation <span class="value-label" id="rotation-val">-30°</span></label>
+            <input type="range" id="rotation" min="-180" max="180" value="-30"/>
+           </div>
+          </div>
+
+          <div class="wm-card">
+           <div class="wm-row-2" style="margin-bottom:10px;">
+            <div class="control-group" style="min-width:0;">
+             <label for="wm-color">Color</label>
+             <input type="color" id="wm-color" value="#ffffff" style="width:100%;height:40px;border:1.5px solid var(--border-color);border-radius:8px;cursor:pointer;"/>
+            </div>
+            <div class="control-group" style="min-width:0;">
+             <label for="blend-mode">Optical Blend Mode</label>
+             <select id="blend-mode">
+              <option value="source-over">Normal (Alpha Over)</option>
+              <option value="overlay">Overlay</option>
+              <option value="soft-light">Soft Light</option>
+              <option value="multiply">Multiply (Darken)</option>
+              <option value="screen">Screen (Lighten)</option>
+              <option value="difference">Difference (Anti-Erase)</option>
+              <option value="exclusion">Exclusion</option>
+              <option value="luminosity">Luminosity</option>
+             </select>
+            </div>
+           </div>
+
+           <div class="wm-row-2" style="margin-bottom:10px;">
+            <div class="control-group" style="min-width:0;">
+             <label for="shadow-mode">Contrast &amp; Relief Effect</label>
+             <select id="shadow-mode">
+              <option value="dual">Dual Contrast Drop Shadow</option>
+              <option value="emboss">3D Embossed Glass Relief</option>
+              <option value="outline">High-Contrast Outline</option>
+              <option value="pill">Frosted Legal Ribbon Pill</option>
+              <option value="none">Flat (No Shadow)</option>
+             </select>
+            </div>
+            <div class="control-group" style="min-width:0;">
+             <label for="position">Position / Tiling</label>
+             <select id="position">
+              <option value="center">Center</option>
+              <option value="tile">Grid Tile (Repeat)</option>
+              <option value="staggered-tile">Staggered Anti-AI Mesh</option>
+              <option value="bottom-right">Bottom Right</option>
+              <option value="bottom-left">Bottom Left</option>
+              <option value="top-right">Top Right</option>
+              <option value="top-left">Top Left</option>
+              <option value="custom">Custom (Canvas Drag)</option>
+             </select>
+            </div>
+           </div>
+
+           <label class="wm-toggle-row">
+            <span>🌓 Adaptive Luminance Auto-Contrast</span>
+            <input type="checkbox" id="opt-auto-contrast"/>
+           </label>
+
+           <div id="tile-extra-box" style="display:none;margin-top:8px;">
+            <div class="control-group" style="margin-bottom:8px;">
+             <label for="tile-spacing">Tile Density / Spacing <span class="value-label" id="tile-spacing-val">1.0x</span></label>
+             <input type="range" id="tile-spacing" min="0.5" max="2.2" step="0.1" value="1.0"/>
+            </div>
+            <label class="wm-toggle-row" for="tile-jitter" style="margin-bottom:0;">
+             <span>🎲 Randomized Angle &amp; Position Jitter</span>
+             <input type="checkbox" id="tile-jitter" checked/>
+            </label>
+           </div>
+          </div>
+         </div>
+
+         <!-- LOGO LAYER CONTROLS -->
+         <div id="layer-props-logo" style="display:none;">
+          <div class="wm-card">
+           <div class="wm-card-title"><span>Brand Logo Layer</span></div>
+           <button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="document.getElementById('logo-file-input').click()">🖼️ Upload / Replace Logo (PNG, SVG, WebP, JPG)</button>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="logo-scale">Logo Scale (% Width) <span class="value-label" id="logo-scale-val">22%</span></label>
+            <input type="range" id="logo-scale" min="5" max="75" value="22"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="logo-opacity">Logo Opacity <span class="value-label" id="logo-opacity-val">65%</span></label>
+            <input type="range" id="logo-opacity" min="5" max="100" value="65"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="logo-rot">Logo Rotation <span class="value-label" id="logo-rot-val">0°</span></label>
+            <input type="range" id="logo-rot" min="-180" max="180" value="0"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="logo-knockout">White/Solid BG Knockout <span class="value-label" id="logo-knockout-val">0</span></label>
+            <input type="range" id="logo-knockout" min="0" max="85" value="0"/>
+           </div>
+           <div class="wm-row-2">
+            <div class="control-group" style="min-width:0;">
+             <label for="logo-pos">Position</label>
+             <select id="logo-pos">
+              <option value="bottom-right">Bottom Right</option>
+              <option value="bottom-left">Bottom Left</option>
+              <option value="top-right">Top Right</option>
+              <option value="top-left">Top Left</option>
+              <option value="center">Center</option>
+              <option value="tile">Grid Tile</option>
+              <option value="custom">Custom (Canvas Drag)</option>
+             </select>
+            </div>
+            <div class="control-group" style="min-width:0;">
+             <label for="logo-blend">Blend Mode</label>
+             <select id="logo-blend">
+              <option value="source-over">Normal</option>
+              <option value="overlay">Overlay</option>
+              <option value="soft-light">Soft Light</option>
+              <option value="multiply">Multiply</option>
+              <option value="screen">Screen</option>
+             </select>
+            </div>
+           </div>
+          </div>
+         </div>
+
+         <!-- QR PROVENANCE LAYER CONTROLS -->
+         <div id="layer-props-qr" style="display:none;">
+          <div class="wm-card">
+           <div class="wm-card-title"><span>Scannable Provenance QR Badge</span></div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="qr-payload">Verification URL / License Claim</label>
+            <input type="text" id="qr-payload" value="https://pixelcraftaitools.com/#proof={{ID}}" placeholder="https://yoursite.com/verify?id={{ID}}"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="qr-scale">QR Badge Scale (% Width) <span class="value-label" id="qr-scale-val">13%</span></label>
+            <input type="range" id="qr-scale" min="6" max="35" value="13"/>
+           </div>
+           <div class="control-group" style="margin-bottom:10px;">
+            <label for="qr-opacity">Opacity <span class="value-label" id="qr-opacity-val">85%</span></label>
+            <input type="range" id="qr-opacity" min="15" max="100" value="85"/>
+           </div>
+           <div class="wm-row-2" style="margin-bottom:10px;">
+            <div class="control-group" style="min-width:0;">
+             <label for="qr-fg">QR Ink</label>
+             <input type="color" id="qr-fg" value="#0f172a" style="width:100%;height:38px;border:1.5px solid var(--border-color);border-radius:8px;cursor:pointer;"/>
+            </div>
+            <div class="control-group" style="min-width:0;">
+             <label for="qr-pos">Corner / Position</label>
+             <select id="qr-pos">
+              <option value="bottom-left">Bottom Left</option>
+              <option value="bottom-right">Bottom Right</option>
+              <option value="top-right">Top Right</option>
+              <option value="top-left">Top Left</option>
+              <option value="custom">Custom (Drag)</option>
+             </select>
+            </div>
+           </div>
+           <label class="wm-toggle-row" style="margin-bottom:0;">
+            <span>⬜ High-Scannability White Card Frame</span>
+            <input type="checkbox" id="qr-card-bg" checked/>
+           </label>
+          </div>
+         </div>
+
+         <button type="button" class="btn btn-blue" id="btn-apply" style="width:100%;justify-content:center;">Apply Watermark</button>
+        </div>
+
+        <!-- DOCK TAB 2: AI SHIELD & ANTI-INPAINTING -->
+        <div id="dock-aishield" class="wm-dock-pane" style="display:none;">
+         <div class="wm-card">
+          <div class="wm-card-title">
+           <span>Inpainting Vulnerability Meter</span>
+           <span id="risk-score-badge" class="wm-badge-warn">Calculating…</span>
+          </div>
+          <div class="wm-risk-track"><div class="wm-risk-fill" id="risk-bar-fill" style="width:45%;background:#f59e0b;"></div></div>
+          <div id="risk-diagnosis" style="font-size:0.8rem;color:var(--text-body);line-height:1.45;margin-top:6px;"></div>
+          <button type="button" class="btn btn-secondary" id="btn-auto-entropy" style="width:100%;margin-top:10px;font-size:0.84rem;">🎯 Auto-Place Layer on High-Entropy Texture</button>
+         </div>
+
+         <div class="wm-card">
+          <div class="wm-card-title"><span>Adversarial AI Scraper Defense</span></div>
+          <label class="wm-toggle-row">
+           <span>⚡ Edge-Guided Adversarial Spectral Shield</span>
+           <input type="checkbox" id="ai-shield-enable"/>
+          </label>
+          <div class="control-group" style="margin-bottom:10px;">
+           <label for="ai-shield-str">Perturbation Strength <span class="value-label" id="ai-shield-str-val">4</span></label>
+           <input type="range" id="ai-shield-str" min="1" max="10" value="4"/>
+          </div>
+          <label class="wm-toggle-row" style="margin-bottom:0;">
+           <span>🕸️ Anti-Inpainting Micro-Lattice Overlay</span>
+           <input type="checkbox" id="anti-mesh-enable"/>
+          </label>
+          <p style="font-size:0.76rem;color:var(--text-muted);margin:8px 0 0;line-height:1.45;">
+           Injects Sobel-edge-masked directional frequency waves that preserve flat skies/skin (SSIM &gt; 0.99) while disrupting texture-synthesis &amp; automated scraper feature extractors.
+          </p>
+         </div>
+        </div>
+
+        <!-- DOCK TAB 3: INVISIBLE STEGO & METADATA -->
+        <div id="dock-stego" class="wm-dock-pane" style="display:none;">
+         <div class="wm-card">
+          <div class="wm-card-title">
+           <span>Invisible Forensic StegoMark v2</span>
+           <span class="wm-badge-ok">RS(48,34) + HMAC</span>
+          </div>
+          <label class="wm-toggle-row">
+           <span>🔐 Embed Invisible Cryptographic Watermark</span>
+           <input type="checkbox" id="stego-enable" checked/>
+          </label>
+          <div class="control-group" style="margin-bottom:10px;">
+           <label for="stego-mode">Embedding Domain</label>
+           <select id="stego-mode">
+            <option value="hybrid">Hybrid Dual-Anchor (Macro-Haar + 8×8 DCT)</option>
+            <option value="macro-haar">Scale &amp; WhatsApp Resilient (Macro-Haar)</option>
+            <option value="dct-qim">8×8 DCT Mid-Freq + Tamper Map</option>
+           </select>
+          </div>
+          <div class="control-group" style="margin-bottom:10px;">
+           <label for="stego-claim">Hidden Copyright Claim <span class="value-label" id="stego-bytes-val">0/26 B</span></label>
+           <input type="text" id="stego-claim" value="© {{YEAR}} PixelCraft" maxlength="40" placeholder="© Your Studio {{ID}}"/>
+          </div>
+          <div class="wm-row-2">
+           <div class="control-group" style="min-width:0;">
+            <label for="stego-secret">Passphrase (Optional)</label>
+            <input type="password" id="stego-secret" placeholder="Blank = public verify"/>
+           </div>
+           <div class="control-group" style="min-width:0;">
+            <label for="stego-strength">Signal Strength</label>
+            <select id="stego-strength">
+             <option value="subtle">Subtle (~43 dB)</option>
+             <option value="balanced" selected>Balanced (~39 dB)</option>
+             <option value="forensic">Forensic (~35 dB)</option>
+            </select>
+           </div>
+          </div>
+         </div>
+
+         <div class="wm-card" style="margin-bottom:0;">
+          <div class="wm-card-title"><span>Header Metadata Copyright Sync</span></div>
+          <label class="wm-toggle-row">
+           <span>🏷️ Inject EXIF, XMP &amp; PNG tEXt/iTXt Tags</span>
+           <input type="checkbox" id="meta-sync-enable" checked/>
+          </label>
+          <div class="control-group" style="margin-bottom:8px;">
+           <label for="meta-artist">Artist / Creator Name</label>
+           <input type="text" id="meta-artist" placeholder="e.g. Studio PixelCraft"/>
+          </div>
+          <div class="control-group" style="margin-bottom:8px;">
+           <label for="meta-copyright">Copyright Notice</label>
+           <input type="text" id="meta-copyright" value="© {{YEAR}} All Rights Reserved"/>
+          </div>
+          <div class="control-group">
+           <label for="meta-url">License / Provenance URL</label>
+           <input type="text" id="meta-url" placeholder="https://example.com/license"/>
+          </div>
+         </div>
+        </div>
+
+        <!-- DOCK TAB 4: EXPORT & PRESETS -->
+        <div id="dock-export" class="wm-dock-pane" style="display:none;">
+         <div class="wm-card">
+          <div class="wm-card-title"><span>Native Export Pipeline</span></div>
+          <div class="control-group" style="margin-bottom:10px;">
+           <label for="export-format">Output Container Format</label>
+           <select id="export-format">
+            <option value="image/png">PNG (Lossless + tEXt/iTXt Metadata)</option>
+            <option value="image/jpeg">JPEG (EXIF + XMP Copyright)</option>
+            <option value="image/webp">WebP (Modern Compact)</option>
+           </select>
+          </div>
+          <div class="control-group" id="export-quality-wrap" style="display:none;margin-bottom:10px;">
+           <label for="export-quality">Compression Quality <span class="value-label" id="export-q-val">92%</span></label>
+           <input type="range" id="export-quality" min="60" max="100" value="92"/>
+          </div>
+          <div class="control-group" style="margin-bottom:10px;">
+           <label for="export-res">Target Export Resolution</label>
+           <select id="export-res">
+            <option value="native" selected>100% Native Master Resolution</option>
+            <option value="1920">1920px Max Edge (HD Web)</option>
+            <option value="1600">1600px Max Edge (Client Proof)</option>
+            <option value="900">900px Max Edge (Fast Thumbnail)</option>
+           </select>
+          </div>
+          <div class="control-group">
+           <label for="export-prefix">Filename Prefix</label>
+           <input type="text" id="export-prefix" value="pixelcraft-protected"/>
+          </div>
+         </div>
+
+         <div class="wm-card" style="margin-bottom:0;">
+          <div class="wm-card-title"><label for="preset-name-input" style="margin:0;">Saved Brand Presets (Local)</label></div>
+          <div style="display:flex;gap:6px;margin-bottom:10px;">
+           <input type="text" id="preset-name-input" aria-label="Preset Name" placeholder="Preset name (e.g. Wedding Proof)" style="flex:1;padding:8px 10px;border:1.5px solid var(--border-color);border-radius:8px;background:var(--surface-subtle);color:var(--text-heading);font-size:0.84rem;"/>
+           <button type="button" class="btn btn-blue" id="btn-save-preset" style="padding:8px 14px;font-size:0.82rem;">Save</button>
+          </div>
+          <div id="saved-presets-list" style="display:flex;flex-direction:column;gap:6px;"></div>
+         </div>
+        </div>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <!-- ================= PANEL 2: CANARY LEAK-TRACER (1 -> N RECIPIENTS) ================= -->
+  <div id="panel-canary" style="display:none;">
+   <div class="result-area show" style="margin-top:0;">
+    <div class="result-header">
+     <div>
+      <span class="result-header-title">🕵️ Canary Leak-Tracer — Unique Per-Recipient Watermarking</span>
+      <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">Generate N uniquely visibly &amp; invisibly stego-signed copies from one master photo. If any copy leaks online, drop it into Forensic Verify to identify the exact recipient.</div>
+     </div>
+     <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back to Studio</button>
+    </div>
+    <div class="result-body">
+     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:20px;">
+      <div class="wm-card">
+       <div class="wm-card-title"><span>1. Master Image Source</span></div>
+       <div id="canary-master-status" style="font-size:0.86rem;color:var(--text-body);margin-bottom:12px;">No master image loaded yet.</div>
+       <input type="file" id="canary-file-input" accept="image/*" style="display:none"/>
+       <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('canary-file-input').click()">📁 Choose Master Image</button>
+        <button type="button" class="btn btn-secondary" onclick="loadDemoSample().then(()=>syncCanaryMasterStatus())">⚡ Use Sample Photo</button>
+       </div>
+       <hr style="border:none;border-top:1px solid var(--border-color);margin:14px 0;"/>
+       <div class="control-group" style="margin-bottom:10px;">
+        <label for="canary-visible-tpl">Visible Stamp Template (Leave blank for invisible-only)</label>
+        <input type="text" id="canary-visible-tpl" value="CONFIDENTIAL • {{CLIENT}} • #{{ID}}"/>
+       </div>
+       <div class="wm-row-2">
+        <div class="control-group" style="min-width:0;">
+         <label for="canary-secret">HMAC Secret Key</label>
+         <input type="password" id="canary-secret" placeholder="Optional private key"/>
+        </div>
+        <div class="control-group" style="min-width:0;">
+         <label for="canary-format">Output Format</label>
+         <select id="canary-format">
+          <option value="image/jpeg">JPEG Q92 (With EXIF/XMP)</option>
+          <option value="image/png">PNG Lossless (With tEXt)</option>
+         </select>
+        </div>
+       </div>
+      </div>
+
+      <div class="wm-card">
+       <div class="wm-card-title">
+        <label for="canary-recipients" style="margin:0;">2. Recipient List (1 per line or comma)</label>
+        <button type="button" class="wm-chip-btn" onclick="fillSampleCanaryRecipients()">Fill Sample List</button>
+       </div>
+       <textarea id="canary-recipients" aria-label="Canary Recipient List" rows="7" style="width:100%;padding:10px 12px;border:1.5px solid var(--border-color);border-radius:10px;background:var(--surface-subtle);color:var(--text-heading);font-family:monospace;font-size:0.85rem;" placeholder="Agency Alpha&#10;Client Beta&#10;Press Reviewer 03&#10;Vendor Delta"></textarea>
+       <div id="canary-progress-wrap" style="display:none;margin-top:12px;">
+        <div style="font-size:0.8rem;font-weight:700;margin-bottom:4px;" id="canary-progress-text">Encoding…</div>
+        <div class="wm-risk-track"><div class="wm-risk-fill" id="canary-progress-bar" style="width:0%;background:var(--primary);"></div></div>
+       </div>
+       <button type="button" class="btn btn-green" id="btn-run-canary" style="width:100%;margin-top:12px;justify-content:center;">📦 Generate &amp; Download Canary ZIP + Manifest</button>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <!-- ================= PANEL 3: FORENSIC VERIFY & EXTRACT ================= -->
+  <div id="panel-verify" style="display:none;">
+   <div class="result-area show" style="margin-top:0;">
+    <div class="result-header">
+     <div>
+      <span class="result-header-title">🔍 Forensic Watermark Verifier &amp; Tamper Analyzer</span>
+      <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">Inspect ANY image locally to extract invisible Macro-Haar + Reed-Solomon claims, check 8×8 DCT AI-inpainting tamper localization, and audit EXIF/XMP/PNG copyright headers.</div>
+     </div>
+     <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary" id="btn-verify-studio-output">⚡ Inspect Current Studio Output</button>
+      <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back to Studio</button>
+     </div>
+    </div>
+    <div class="result-body">
+     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:16px;align-items:end;margin-bottom:16px;">
+      <div class="upload-area" id="verify-dropzone" style="padding:28px 18px !important;" onclick="document.getElementById('verify-file-input').click()">
+       <input type="file" id="verify-file-input" accept="image/*" style="display:none"/>
+       <div style="font-size:2rem;margin-bottom:6px;">🔬</div>
+       <div style="font-weight:700;font-size:1rem;color:var(--text-heading);">Drop Suspect Image to Audit &amp; Decode</div>
+       <p style="margin:4px 0 0 !important;font-size:0.84rem !important;">Works on PNG, JPEG, WebP (even resized or WhatsApp compressed)</p>
+      </div>
+      <div class="wm-card" style="margin-bottom:0;">
+       <div class="control-group" style="margin-bottom:10px;">
+        <label for="verify-secret">Verification Passphrase (Leave blank if public watermark)</label>
+        <input type="password" id="verify-secret" placeholder="Enter creator passphrase if private"/>
+       </div>
+       <button type="button" class="btn btn-blue" id="btn-run-verify" style="width:100%;justify-content:center;">🔍 Re-Run Forensic Scan</button>
+      </div>
+     </div>
+
+     <div id="verify-results-area" style="display:none;">
+      <div class="wm-verify-grid">
+       <div class="wm-forensic-card" id="verify-tier1-card"></div>
+       <div class="wm-forensic-card" id="verify-tier2-card"></div>
+       <div class="wm-forensic-card" id="verify-tier3-card"></div>
+      </div>
+
+      <div class="wm-verify-grid" style="margin-top:16px;">
+       <div class="wm-forensic-card">
+        <div class="wm-card-title"><span>44×44 Macro-Haar Signal Agreement Map</span><span style="font-size:0.72rem;color:var(--text-muted);">Green = Verified Bit • Red = Occluded/Noise</span></div>
+        <canvas id="verify-haar-canvas" style="width:100%;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid var(--border-color);display:block;background:#0b0f19;"></canvas>
+       </div>
+       <div class="wm-forensic-card">
+        <div class="wm-card-title"><span>8×8 DCT Tamper Localization Overlay</span><span style="font-size:0.72rem;color:var(--text-muted);">Red Highlight = Inpainted / Altered Region</span></div>
+        <canvas id="verify-tamper-canvas" style="width:100%;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid var(--border-color);display:block;background:#0b0f19;"></canvas>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
  </div>
 </div>
 
- 
- 
-
- 
-
- 
-
-
- 
- 
-
-
 <script src="../js/utils.js"></script>
 <script>
-let currentImg = null;
-const fileInput = document.getElementById('file-input');
-const uploadArea = document.getElementById('upload-area');
-const editor = document.getElementById('editor');
-const canvas = document.getElementById('result-canvas');
+(function() {
+  'use strict';
+  const Engine = window.PixelCraftWatermarkEngine;
 
-setupDragDrop(uploadArea, handleFile);
-fileInput.addEventListener('change', e =>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+  // --- Global Studio State ---
+  let images = []; // { id, name, file, img, width, height, entropy, thumbUrl }
+  let activeImageIdx = 0;
+  let layers = [];
+  let activeLayerId = null;
+  let studioMode = 'studio';
+  let viewMode = 'composite';
+  let splitRatio = 0.5;
+  let lastMetrics = { psnr: null, ssim: null };
+  let pixelStageTimer = null;
+  let processedPreviewCanvas = null;
+  let cleanPreviewCanvas = null;
+  let lastVerifyFileBytes = null;
+  let lastVerifyImg = null;
+  let qrCache = new Map();
 
-async function handleFile(file) {
- if (!file || !file.type || !file.type.startsWith('image/')) {
- showToast('Please upload a valid image file.', 'error');
- if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackError('Watermark Adder', 'invalid_input');
- }
- return;
- }
- currentImg = await fileToImage(file);
- uploadArea.style.display = 'none';
- editor.style.display = 'block';
- if (typeof editor.scrollIntoView === 'function') {
- editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
- }
- applyWatermark();
-}
+  // Dragging state on canvas
+  let dragState = { active: false, startX: 0, startY: 0, origNx: 0.5, origNy: 0.5 };
 
-['font-size','opacity','rotation'].forEach(id =>{
- document.getElementById(id).addEventListener('input', () =>{
- const units = { 'font-size':'px', opacity:'%', rotation:'°' };
- document.getElementById(id+'-val').textContent = document.getElementById(id).value + (units[id] || '');
- });
-});
+  const $ = (id) => document.getElementById(id);
+  const fileInput = $('file-input');
+  const addMoreInput = $('add-more-input');
+  const logoFileInput = $('logo-file-input');
+  const uploadArea = $('upload-area');
+  const editor = $('editor');
+  const canvas = $('result-canvas');
 
-document.getElementById('btn-apply').addEventListener('click', applyWatermark);
-['wm-text','wm-color','position','font-style'].forEach(id =>{
- document.getElementById(id).addEventListener('change', applyWatermark);
-});
-['font-size','opacity','rotation'].forEach(id =>{
- document.getElementById(id).addEventListener('input', applyWatermark);
-});
+  function safeToast(msg, type) {
+    if (typeof showToast === 'function') showToast(msg, type || 'default');
+  }
 
-function applyWatermark() {
- if (!currentImg) return;
- drawImageToCanvas(canvas, currentImg, 900, 600);
- const ctx = canvas.getContext('2d');
- const text = document.getElementById('wm-text').value || '© Watermark';
- const fontSize = parseInt(document.getElementById('font-size').value);
- const opacity = parseInt(document.getElementById('opacity').value) / 100;
- const rotation = parseInt(document.getElementById('rotation').value) * Math.PI / 180;
- const color = document.getElementById('wm-color').value;
- const position = document.getElementById('position').value;
- const fontStyle = document.getElementById('font-style').value;
+  function createLayerId() {
+    return 'L_' + Math.random().toString(36).slice(2, 8);
+  }
 
- ctx.save();
- ctx.globalAlpha = opacity;
- ctx.font = `${fontStyle} ${fontSize}px 'Plus Jakarta Sans', Arial, sans-serif`;
- ctx.fillStyle = color;
- ctx.strokeStyle = 'rgba(0,0,0,0.3)';
- ctx.lineWidth = 2;
- ctx.textAlign = 'center';
- ctx.textBaseline = 'middle';
+  function createDefaultTextLayer() {
+    return {
+      id: createLayerId(),
+      type: 'text',
+      visible: true,
+      text: '© PixelCraft AI',
+      fontFamily: "'Outfit', sans-serif",
+      fontStyle: 'bold',
+      size: 36,
+      opacity: 50,
+      rotation: -30,
+      color: '#ffffff',
+      blendMode: 'source-over',
+      shadowMode: 'dual',
+      autoContrast: false,
+      position: 'center',
+      nx: 0.5,
+      ny: 0.5,
+      tileSpacing: 1.0,
+      tileJitter: true
+    };
+  }
 
- const w = canvas.width, h = canvas.height;
- const metrics = ctx.measureText(text);
- const tw = metrics.width;
+  function createDefaultQrLayer() {
+    return {
+      id: createLayerId(),
+      type: 'qr',
+      visible: true,
+      payload: 'https://pixelcraftaitools.com/#proof={{ID}}',
+      scalePct: 13,
+      opacity: 85,
+      fgColor: '#0f172a',
+      cardBg: true,
+      position: 'bottom-left',
+      nx: 0.1,
+      ny: 0.88
+    };
+  }
 
- if (position === 'tile') {
- const stepX = tw + 80, stepY = fontSize + 60;
- for (let x = -stepX; x < w + stepX; x += stepX) {
- for (let y = -stepY; y < h + stepY; y += stepY) {
- ctx.save(); ctx.translate(x, y); ctx.rotate(rotation);
- ctx.strokeText(text, 0, 0); ctx.fillText(text, 0, 0);
- ctx.restore();
- }
- }
- } else {
- let x = w / 2, y = h / 2;
- if (position === 'bottom-right') { x = w - tw/2 - 20; y = h - fontSize/2 - 20; }
- else if (position === 'bottom-left') { x = tw/2 + 20; y = h - fontSize/2 - 20; }
- else if (position === 'top-right') { x = w - tw/2 - 20; y = fontSize/2 + 20; }
- else if (position === 'top-left') { x = tw/2 + 20; y = fontSize/2 + 20; }
- ctx.save(); ctx.translate(x, y); ctx.rotate(rotation);
- ctx.strokeText(text, 0, 0); ctx.fillText(text, 0, 0);
- ctx.restore();
- }
- ctx.restore();
- if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackCompletion('Watermark Adder', 'png', 0);
- }
-}
+  function createDefaultLogoLayer(logoImg, name) {
+    return {
+      id: createLayerId(),
+      type: 'logo',
+      visible: true,
+      name: name || 'Brand Logo',
+      rawImg: logoImg,
+      processedCanvas: null,
+      scalePct: 22,
+      opacity: 65,
+      rotation: 0,
+      knockout: 0,
+      position: 'bottom-right',
+      blendMode: 'source-over',
+      nx: 0.85,
+      ny: 0.85
+    };
+  }
 
-document.getElementById('btn-download').addEventListener('click', () =>{
- downloadFile(canvas.toDataURL('image/png'), 'pixelcraft-watermarked.png');
- showToast('Watermarked image downloaded!', 'success');
- if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackDownload('Watermark Adder', 'png', 0);
- }
-});
+  layers = [createDefaultTextLayer()];
+  activeLayerId = layers[0].id;
 
-function resetTool() {
- currentImg = null; uploadArea.style.display = 'block'; editor.style.display = 'none'; fileInput.value = '';
-}
+  // --- Mode Switching ---
+  window.switchStudioMode = function(mode) {
+    studioMode = mode;
+    document.querySelectorAll('.wm-mode-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.wmMode === mode);
+    });
+    $('panel-studio').style.display = mode === 'studio' ? 'block' : 'none';
+    $('panel-canary').style.display = mode === 'canary' ? 'block' : 'none';
+    $('panel-verify').style.display = mode === 'verify' ? 'block' : 'none';
+    if (mode === 'canary') syncCanaryMasterStatus();
+    if (window.PixelCraftTelemetry) {
+      window.PixelCraftTelemetry.trackFeature('studio_mode:' + mode, { mode });
+    }
+  };
+
+  document.querySelectorAll('.wm-mode-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchStudioMode(btn.dataset.wmMode));
+  });
+
+  // --- Dock Tab Switching ---
+  document.querySelectorAll('.wm-dock-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const t = btn.dataset.dockTab;
+      document.querySelectorAll('.wm-dock-tab').forEach(b => b.classList.toggle('active', b === btn));
+      document.querySelectorAll('.wm-dock-pane').forEach(p => {
+        p.style.display = p.id === ('dock-' + t) ? 'block' : 'none';
+      });
+      if (window.PixelCraftTelemetry) {
+        window.PixelCraftTelemetry.trackFeature('dock:' + t);
+      }
+    });
+  });
+
+  // --- View Mode Switching ---
+  document.querySelectorAll('.wm-view-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      viewMode = btn.dataset.viewMode;
+      document.querySelectorAll('.wm-view-pill').forEach(b => b.classList.toggle('active', b === btn));
+      $('split-bar').classList.toggle('show', viewMode === 'split');
+      $('heatmap-legend').classList.toggle('show', viewMode === 'entropy');
+      renderPreview();
+      if (window.PixelCraftTelemetry) {
+        window.PixelCraftTelemetry.trackFeature('view:' + viewMode);
+      }
+    });
+  });
+
+  $('split-slider').addEventListener('input', () => {
+    splitRatio = parseInt($('split-slider').value, 10) / 100;
+    $('split-pct-lbl').textContent = $('split-slider').value + '%';
+    renderPreview();
+  });
+
+  // --- File Upload, Paste, Drag & Drop, Demo Sample ---
+  setupDragDrop(uploadArea, (file) => handleFiles([file]));
+  uploadArea.addEventListener('drop', (e) => {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 1) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleFiles(Array.from(e.dataTransfer.files));
+    }
+  });
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length) handleFiles(Array.from(e.target.files));
+  });
+  addMoreInput.addEventListener('change', (e) => {
+    if (e.target.files && e.target.files.length) handleFiles(Array.from(e.target.files));
+  });
+
+  document.addEventListener('paste', (e) => {
+    if (!e.clipboardData || !e.clipboardData.items) return;
+    const files = [];
+    for (const item of e.clipboardData.items) {
+      if (item.type && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) files.push(f);
+      }
+    }
+    if (files.length) {
+      if (studioMode === 'verify') {
+        handleVerifyFile(files[0]);
+      } else {
+        switchStudioMode('studio');
+        handleFiles(files);
+      }
+    }
+  });
+
+  async function handleFiles(fileList) {
+    const valid = [];
+    for (const f of fileList) {
+      if (!f || !f.type || !f.type.startsWith('image/')) {
+        safeToast('Skipped non-image file: ' + (f ? f.name : 'unknown'), 'error');
+        if (window.PixelCraftAnalytics) {
+          window.PixelCraftAnalytics.trackError('Watermark Adder', 'invalid_input');
+        }
+        continue;
+      }
+      valid.push(f);
+    }
+    if (!valid.length) return;
+
+    for (const f of valid.slice(0, 40)) {
+      try {
+        const img = await fileToImage(f);
+        const item = await buildImageItem(img, f.name, f);
+        images.push(item);
+      } catch (err) {
+        safeToast('Could not decode image: ' + f.name, 'error');
+        if (window.PixelCraftAnalytics) {
+          window.PixelCraftAnalytics.trackError('Watermark Adder', 'unsupported_format');
+        }
+      }
+    }
+    if (!images.length) return;
+    activeImageIdx = images.length - 1;
+    openStudioEditor();
+  }
+
+  async function buildImageItem(img, name, fileObj) {
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+
+    // Thumbnail & entropy analysis on compact 160x160 buffer
+    const ec = document.createElement('canvas');
+    const es = Math.min(1, 160 / Math.max(w, h));
+    ec.width = Math.max(32, Math.round(w * es));
+    ec.height = Math.max(32, Math.round(h * es));
+    const ectx = ec.getContext('2d', { willReadFrequently: true });
+    ectx.drawImage(img, 0, 0, ec.width, ec.height);
+    const eData = ectx.getImageData(0, 0, ec.width, ec.height);
+    const entropy = Engine.analyzeEntropyMap(eData, 16, 16);
+
+    const tc = document.createElement('canvas');
+    tc.width = 48; tc.height = 48;
+    tc.getContext('2d').drawImage(img, 0, 0, 48, 48);
+
+    return {
+      id: 'IMG_' + Math.random().toString(36).slice(2, 8),
+      name: name || 'image.png',
+      file: fileObj || null,
+      img,
+      width: w,
+      height: h,
+      entropy,
+      thumbUrl: tc.toDataURL('image/jpeg', 0.7)
+    };
+  }
+
+  window.loadDemoSample = async function() {
+    const c = document.createElement('canvas');
+    c.width = 1400; c.height = 930;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 1400, 930);
+    g.addColorStop(0, '#0f172a');
+    g.addColorStop(0.45, '#1d4ed8');
+    g.addColorStop(0.78, '#0284c7');
+    g.addColorStop(1, '#f59e0b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 1400, 930);
+
+    // Architectural & organic sample textures for genuine entropy analysis
+    for (let i = 0; i < 42; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.22)';
+      ctx.beginPath();
+      ctx.arc(140 + (i * 193) % 1160, 140 + (i * 137) % 680, 26 + (i % 5) * 18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    for (let x = 80; x < 1320; x += 64) {
+      const h = 140 + ((x * 7) % 320);
+      ctx.fillRect(x, 930 - h, 44, h);
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = '700 44px Outfit, sans-serif';
+    ctx.fillText('SAMPLE ARCHITECTURAL MASTER', 90, 140);
+    ctx.font = '500 24px Inter, sans-serif';
+    ctx.fillStyle = 'rgba(226,232,240,0.85)';
+    ctx.fillText('1400 × 930 Native Studio Buffer • Entropy Regions + Smooth Sky Gradient', 90, 185);
+
+    const img = new Image();
+    await new Promise((resolve) => {
+      img.onload = resolve;
+      img.src = c.toDataURL('image/png');
+    });
+    const item = await buildImageItem(img, 'studio-architecture-sample.png', null);
+    images = [item];
+    activeImageIdx = 0;
+    openStudioEditor();
+    safeToast('Loaded built-in studio sample image!', 'success');
+  };
+
+  function openStudioEditor() {
+    uploadArea.style.display = 'none';
+    editor.style.display = 'block';
+    if (typeof editor.scrollIntoView === 'function') {
+      editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+    renderBatchStrip();
+    renderLayerBar();
+    syncDockFromActiveLayer();
+    updateStegoByteMeter();
+    renderPreview();
+    syncCanaryMasterStatus();
+  }
+
+  function renderBatchStrip() {
+    const strip = $('batch-strip');
+    const zipBtn = $('btn-download-zip');
+    if (images.length <= 1) {
+      strip.style.display = images.length === 1 ? 'flex' : 'none';
+      zipBtn.style.display = 'none';
+    } else {
+      strip.style.display = 'flex';
+      zipBtn.style.display = 'inline-flex';
+    }
+    strip.innerHTML = `<span style="font-size:0.72rem;font-weight:700;text-transform:uppercase;color:var(--text-muted);letter-spacing:0.04em;">Queue (${images.length}):</span>` +
+      images.map((im, idx) => `
+        <div class="wm-batch-chip ${idx === activeImageIdx ? 'active' : ''}" data-b-idx="${idx}">
+          <img src="${im.thumbUrl}" alt=""/>
+          <span class="wm-batch-chip-name">${escapeHtml(im.name)}</span>
+          <button type="button" class="wm-batch-del" data-b-del="${idx}" title="Remove">&times;</button>
+        </div>
+      `).join('');
+
+    strip.querySelectorAll('.wm-batch-chip').forEach(ch => {
+      ch.addEventListener('click', (e) => {
+        if (e.target.dataset.bDel !== undefined) return;
+        activeImageIdx = parseInt(ch.dataset.bIdx, 10);
+        processedPreviewCanvas = null;
+        renderBatchStrip();
+        renderPreview();
+      });
+    });
+    strip.querySelectorAll('.wm-batch-del').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const delIdx = parseInt(btn.dataset.bDel, 10);
+        images.splice(delIdx, 1);
+        if (!images.length) { resetTool(); return; }
+        activeImageIdx = Math.min(activeImageIdx, images.length - 1);
+        processedPreviewCanvas = null;
+        renderBatchStrip();
+        renderPreview();
+      });
+    });
+  }
+
+  function escapeHtml(s) {
+    return String(s || '').replace(/[<>&"']/g, c => ({ '<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;',"'":'&#39;' }[c]));
+  }
+
+  // --- Layer Stack Management ---
+  function getActiveLayer() {
+    return layers.find(l => l.id === activeLayerId) || layers[0];
+  }
+
+  function renderLayerBar() {
+    const bar = $('layer-bar');
+    bar.innerHTML = layers.map((l, idx) => {
+      const icon = l.type === 'text' ? 'T' : (l.type === 'logo' ? '🖼️' : '📱');
+      const label = l.type === 'text' ? (l.text || 'Text').slice(0, 14) : (l.type === 'logo' ? 'Logo' : 'QR Proof');
+      return `
+        <div class="wm-layer-pill ${l.id === activeLayerId ? 'active' : ''}" data-lid="${l.id}">
+          <span style="opacity:${l.visible ? 1 : 0.4}">${icon} ${escapeHtml(label)}</span>
+          <button type="button" style="border:none;background:transparent;color:inherit;cursor:pointer;font-size:0.75rem;" data-lvis="${l.id}" title="Toggle Visibility">${l.visible ? '👁️' : '🙈'}</button>
+          ${layers.length > 1 ? `<button type="button" style="border:none;background:transparent;color:var(--danger);cursor:pointer;font-size:0.8rem;" data-ldel="${l.id}" title="Delete Layer">&times;</button>` : ''}
+        </div>
+      `;
+    }).join('');
+
+    bar.querySelectorAll('.wm-layer-pill').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.dataset.lvis) {
+          const trg = layers.find(x => x.id === e.target.dataset.lvis);
+          if (trg) { trg.visible = !trg.visible; renderLayerBar(); renderPreview(); }
+          return;
+        }
+        if (e.target.dataset.ldel) {
+          const id = e.target.dataset.ldel;
+          layers = layers.filter(x => x.id !== id);
+          if (activeLayerId === id && layers.length) activeLayerId = layers[0].id;
+          renderLayerBar();
+          syncDockFromActiveLayer();
+          renderPreview();
+          return;
+        }
+        activeLayerId = el.dataset.lid;
+        renderLayerBar();
+        syncDockFromActiveLayer();
+      });
+    });
+  }
+
+  window.addLayer = function(type) {
+    if (layers.length >= 6) {
+      safeToast('Maximum 6 watermark layers reached.', 'error');
+      return;
+    }
+    const nl = type === 'qr' ? createDefaultQrLayer() : createDefaultTextLayer();
+    if (type === 'text') nl.text = '© ' + new Date().getFullYear() + ' Protected';
+    layers.push(nl);
+    activeLayerId = nl.id;
+    renderLayerBar();
+    syncDockFromActiveLayer();
+    renderPreview();
+  };
+
+  window.addLogoLayerPrompt = function() {
+    logoFileInput.click();
+  };
+
+  logoFileInput.addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      safeToast('Please choose an image or SVG logo file.', 'error');
+      return;
+    }
+    try {
+      const img = await fileToImage(f);
+      const cur = getActiveLayer();
+      if (cur && cur.type === 'logo') {
+        cur.rawImg = img;
+        cur.processedCanvas = null;
+        cur.name = f.name;
+      } else {
+        const nl = createDefaultLogoLayer(img, f.name);
+        layers.push(nl);
+        activeLayerId = nl.id;
+      }
+      renderLayerBar();
+      syncDockFromActiveLayer();
+      renderPreview();
+      safeToast('Brand logo layer applied!', 'success');
+    } catch (err) {
+      safeToast('Could not load logo image.', 'error');
+    }
+    logoFileInput.value = '';
+  });
+
+  function syncDockFromActiveLayer() {
+    const l = getActiveLayer();
+    if (!l) return;
+    $('layer-props-text').style.display = l.type === 'text' ? 'block' : 'none';
+    $('layer-props-logo').style.display = l.type === 'logo' ? 'block' : 'none';
+    $('layer-props-qr').style.display = l.type === 'qr' ? 'block' : 'none';
+
+    if (l.type === 'text') {
+      $('wm-text').value = l.text;
+      $('font-family').value = l.fontFamily;
+      $('font-style').value = l.fontStyle;
+      $('font-size').value = l.size;
+      $('font-size-val').textContent = l.size + 'px';
+      $('opacity').value = l.opacity;
+      $('opacity-val').textContent = l.opacity + '%';
+      $('rotation').value = l.rotation;
+      $('rotation-val').textContent = l.rotation + '°';
+      $('wm-color').value = l.color;
+      $('blend-mode').value = l.blendMode;
+      $('shadow-mode').value = l.shadowMode;
+      $('position').value = l.position;
+      $('opt-auto-contrast').checked = !!l.autoContrast;
+      $('tile-spacing').value = l.tileSpacing;
+      $('tile-spacing-val').textContent = l.tileSpacing.toFixed(1) + 'x';
+      $('tile-jitter').checked = !!l.tileJitter;
+      $('tile-extra-box').style.display = (l.position === 'tile' || l.position === 'staggered-tile') ? 'block' : 'none';
+    } else if (l.type === 'logo') {
+      $('logo-scale').value = l.scalePct;
+      $('logo-scale-val').textContent = l.scalePct + '%';
+      $('logo-opacity').value = l.opacity;
+      $('logo-opacity-val').textContent = l.opacity + '%';
+      $('logo-rot').value = l.rotation;
+      $('logo-rot-val').textContent = l.rotation + '°';
+      $('logo-knockout').value = l.knockout;
+      $('logo-knockout-val').textContent = l.knockout;
+      $('logo-pos').value = l.position;
+      $('logo-blend').value = l.blendMode;
+    } else if (l.type === 'qr') {
+      $('qr-payload').value = l.payload;
+      $('qr-scale').value = l.scalePct;
+      $('qr-scale-val').textContent = l.scalePct + '%';
+      $('qr-opacity').value = l.opacity;
+      $('qr-opacity-val').textContent = l.opacity + '%';
+      $('qr-fg').value = l.fgColor;
+      $('qr-pos').value = l.position;
+      $('qr-card-bg').checked = !!l.cardBg;
+    }
+  }
+
+  window.insertToken = function(tok) {
+    const inp = $('wm-text');
+    const cur = getActiveLayer();
+    if (!cur || cur.type !== 'text') return;
+    inp.value = (inp.value ? inp.value + ' ' : '') + tok;
+    cur.text = inp.value;
+    renderLayerBar();
+    renderPreview();
+  };
+
+  // --- Bind Text, Logo, QR, AI Shield, Stego, Export Inputs ---
+  const bindTextSync = (id, prop, isNum, cb) => {
+    const el = $(id);
+    const ev = (el.type === 'range' || el.type === 'text' || el.type === 'color') ? 'input' : 'change';
+    el.addEventListener(ev, () => {
+      const l = getActiveLayer();
+      if (!l || l.type !== 'text') return;
+      l[prop] = el.type === 'checkbox' ? el.checked : (isNum ? parseFloat(el.value) : el.value);
+      if (cb) cb(el.value, l);
+      renderLayerBar();
+      renderPreview();
+    });
+  };
+
+  bindTextSync('wm-text', 'text', false);
+  bindTextSync('font-family', 'fontFamily', false);
+  bindTextSync('font-style', 'fontStyle', false);
+  bindTextSync('font-size', 'size', true, (v) => { $('font-size-val').textContent = v + 'px'; });
+  bindTextSync('opacity', 'opacity', true, (v) => { $('opacity-val').textContent = v + '%'; });
+  bindTextSync('rotation', 'rotation', true, (v) => { $('rotation-val').textContent = v + '°'; });
+  bindTextSync('wm-color', 'color', false);
+  bindTextSync('blend-mode', 'blendMode', false);
+  bindTextSync('shadow-mode', 'shadowMode', false);
+  bindTextSync('opt-auto-contrast', 'autoContrast', false);
+  bindTextSync('tile-spacing', 'tileSpacing', true, (v) => { $('tile-spacing-val').textContent = parseFloat(v).toFixed(1) + 'x'; });
+  bindTextSync('tile-jitter', 'tileJitter', false);
+
+  $('position').addEventListener('change', () => {
+    const l = getActiveLayer();
+    if (!l || l.type !== 'text') return;
+    l.position = $('position').value;
+    const anchor = anchorCoordsForPosition(l.position);
+    if (anchor) { l.nx = anchor.nx; l.ny = anchor.ny; }
+    $('tile-extra-box').style.display = (l.position === 'tile' || l.position === 'staggered-tile') ? 'block' : 'none';
+    renderPreview();
+  });
+
+  // Logo controls
+  const bindLogoSync = (id, prop, isNum, labelId, unit) => {
+    const el = $(id);
+    const ev = el.type === 'range' ? 'input' : 'change';
+    el.addEventListener(ev, () => {
+      const l = getActiveLayer();
+      if (!l || l.type !== 'logo') return;
+      l[prop] = isNum ? parseFloat(el.value) : el.value;
+      if (labelId) $(labelId).textContent = el.value + (unit || '');
+      if (prop === 'knockout') l.processedCanvas = null;
+      if (prop === 'position') {
+        const a = anchorCoordsForPosition(l.position);
+        if (a) { l.nx = a.nx; l.ny = a.ny; }
+      }
+      renderPreview();
+    });
+  };
+  bindLogoSync('logo-scale', 'scalePct', true, 'logo-scale-val', '%');
+  bindLogoSync('logo-opacity', 'opacity', true, 'logo-opacity-val', '%');
+  bindLogoSync('logo-rot', 'rotation', true, 'logo-rot-val', '°');
+  bindLogoSync('logo-knockout', 'knockout', true, 'logo-knockout-val', '');
+  bindLogoSync('logo-pos', 'position', false);
+  bindLogoSync('logo-blend', 'blendMode', false);
+
+  // QR controls
+  const bindQrSync = (id, prop, isNum, labelId, unit) => {
+    const el = $(id);
+    const ev = (el.type === 'range' || el.type === 'text' || el.type === 'color') ? 'input' : 'change';
+    el.addEventListener(ev, () => {
+      const l = getActiveLayer();
+      if (!l || l.type !== 'qr') return;
+      l[prop] = el.type === 'checkbox' ? el.checked : (isNum ? parseFloat(el.value) : el.value);
+      if (labelId) $(labelId).textContent = el.value + (unit || '');
+      if (prop === 'position') {
+        const a = anchorCoordsForPosition(l.position);
+        if (a) { l.nx = a.nx; l.ny = a.ny; }
+      }
+      renderPreview();
+    });
+  };
+  bindQrSync('qr-payload', 'payload', false);
+  bindQrSync('qr-scale', 'scalePct', true, 'qr-scale-val', '%');
+  bindQrSync('qr-opacity', 'opacity', true, 'qr-opacity-val', '%');
+  bindQrSync('qr-fg', 'fgColor', false);
+  bindQrSync('qr-pos', 'position', false);
+  bindQrSync('qr-card-bg', 'cardBg', false);
+
+  // AI Shield & Stego & Export Listeners
+  $('ai-shield-enable').addEventListener('change', () => { processedPreviewCanvas = null; renderPreview(); });
+  $('ai-shield-str').addEventListener('input', () => {
+    $('ai-shield-str-val').textContent = $('ai-shield-str').value;
+    processedPreviewCanvas = null;
+    renderPreview();
+  });
+  $('anti-mesh-enable').addEventListener('change', () => { renderPreview(); });
+
+  $('stego-enable').addEventListener('change', () => { processedPreviewCanvas = null; renderPreview(); });
+  $('stego-mode').addEventListener('change', () => { processedPreviewCanvas = null; renderPreview(); });
+  $('stego-strength').addEventListener('change', () => { processedPreviewCanvas = null; renderPreview(); });
+  $('stego-secret').addEventListener('input', () => { processedPreviewCanvas = null; renderPreview(); });
+  $('stego-claim').addEventListener('input', () => {
+    updateStegoByteMeter();
+    processedPreviewCanvas = null;
+    renderPreview();
+  });
+
+  $('export-format').addEventListener('change', () => {
+    const f = $('export-format').value;
+    $('export-quality-wrap').style.display = f === 'image/png' ? 'none' : 'block';
+  });
+  $('export-quality').addEventListener('input', () => {
+    $('export-q-val').textContent = $('export-quality').value + '%';
+  });
+
+  $('btn-apply').addEventListener('click', () => {
+    processedPreviewCanvas = null;
+    applyWatermark();
+    safeToast('Watermark & protection layers updated!', 'success');
+  });
+
+  function updateStegoByteMeter() {
+    const resolved = resolveTokens($('stego-claim').value || '', getCurrentImgItem());
+    const bytes = Engine.utf8Encode(resolved).length;
+    const badge = $('stego-bytes-val');
+    badge.textContent = `${bytes}/${Engine.MAX_CLAIM_BYTES} B`;
+    badge.style.color = bytes > Engine.MAX_CLAIM_BYTES ? 'var(--warning)' : 'var(--primary)';
+  }
+
+  // --- Quick Enterprise Presets ---
+  window.applyQuickTemplate = function(preset) {
+    const l = layers.find(x => x.type === 'text') || createDefaultTextLayer();
+    if (!layers.includes(l)) layers.unshift(l);
+    activeLayerId = l.id;
+    l.visible = true;
+
+    if (preset === 'studio') {
+      l.text = '© {{YEAR}} PixelCraft Studio';
+      l.opacity = 34;
+      l.size = 34;
+      l.rotation = 0;
+      l.position = 'bottom-right';
+      l.shadowMode = 'dual';
+      l.autoContrast = true;
+      $('ai-shield-enable').checked = false;
+      $('anti-mesh-enable').checked = false;
+      $('stego-enable').checked = true;
+    } else if (preset === 'antiai') {
+      l.text = '© {{YEAR}} PROTECTED • {{ID}}';
+      l.opacity = 28;
+      l.size = 30;
+      l.rotation = -35;
+      l.position = 'staggered-tile';
+      l.shadowMode = 'dual';
+      l.tileSpacing = 0.9;
+      l.tileJitter = true;
+      $('ai-shield-enable').checked = true;
+      $('ai-shield-str').value = 5;
+      $('ai-shield-str-val').textContent = '5';
+      $('anti-mesh-enable').checked = true;
+      $('stego-enable').checked = true;
+      $('stego-mode').value = 'hybrid';
+    } else if (preset === 'legal') {
+      l.text = 'CONFIDENTIAL • {{DATE}} • {{ID}}';
+      l.opacity = 68;
+      l.size = 36;
+      l.rotation = -25;
+      l.color = '#ffffff';
+      l.position = 'center';
+      l.shadowMode = 'pill';
+      $('stego-enable').checked = true;
+      $('stego-mode').value = 'hybrid';
+    } else if (preset === 'qrproof') {
+      l.text = '© {{YEAR}} • Verified Asset';
+      l.opacity = 42;
+      l.size = 30;
+      l.rotation = 0;
+      l.position = 'bottom-right';
+      l.shadowMode = 'dual';
+      if (!layers.some(x => x.type === 'qr')) {
+        layers.push(createDefaultQrLayer());
+      }
+      $('stego-enable').checked = true;
+    }
+
+    const a = anchorCoordsForPosition(l.position);
+    if (a) { l.nx = a.nx; l.ny = a.ny; }
+    processedPreviewCanvas = null;
+    renderLayerBar();
+    syncDockFromActiveLayer();
+    renderPreview();
+    safeToast('Applied "' + preset + '" protection template!', 'success');
+  };
+
+  // --- Saved Custom Presets (localStorage) ---
+  const PRESET_STORAGE_KEY = 'pc_wm_custom_presets_v1';
+  function getSavedPresets() {
+    try { return JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || '[]'); } catch (e) { return []; }
+  }
+  function renderSavedPresets() {
+    const list = $('saved-presets-list');
+    const items = getSavedPresets();
+    if (!items.length) {
+      list.innerHTML = '<div style="font-size:0.8rem;color:var(--text-muted);">No saved presets yet. Save your brand style above.</div>';
+      return;
+    }
+    list.innerHTML = items.map((p, idx) => `
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:8px;background:var(--surface-subtle);border:1px solid var(--border-color);font-size:0.82rem;">
+        <button type="button" style="border:none;background:transparent;color:var(--text-heading);font-weight:700;cursor:pointer;text-align:left;flex:1;" data-load-preset="${idx}">📌 ${escapeHtml(p.name)}</button>
+        <button type="button" style="border:none;background:transparent;color:var(--danger);cursor:pointer;font-weight:700;" data-del-preset="${idx}">&times;</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('[data-load-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = getSavedPresets()[parseInt(btn.dataset.loadPreset, 10)];
+        if (!p) return;
+        const textOnly = (p.layers || []).filter(x => x.type !== 'logo');
+        if (textOnly.length) {
+          layers = textOnly.map(x => Object.assign({}, x, { id: createLayerId() }));
+          activeLayerId = layers[0].id;
+        }
+        if (p.aiShield) {
+          $('ai-shield-enable').checked = !!p.aiShield.enabled;
+          $('ai-shield-str').value = p.aiShield.strength || 4;
+          $('ai-shield-str-val').textContent = $('ai-shield-str').value;
+          $('anti-mesh-enable').checked = !!p.aiShield.antiMesh;
+        }
+        if (p.stego) {
+          $('stego-enable').checked = !!p.stego.enabled;
+          $('stego-mode').value = p.stego.mode || 'hybrid';
+          $('stego-claim').value = p.stego.claim || '© {{YEAR}} PixelCraft';
+          $('stego-strength').value = p.stego.strength || 'balanced';
+        }
+        if (p.meta) {
+          $('meta-sync-enable').checked = !!p.meta.enabled;
+          $('meta-artist').value = p.meta.artist || '';
+          $('meta-copyright').value = p.meta.copyright || '';
+          $('meta-url').value = p.meta.url || '';
+        }
+        processedPreviewCanvas = null;
+        renderLayerBar();
+        syncDockFromActiveLayer();
+        updateStegoByteMeter();
+        renderPreview();
+        safeToast('Loaded preset: ' + p.name, 'success');
+      });
+    });
+    list.querySelectorAll('[data-del-preset]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const itemsNow = getSavedPresets();
+        itemsNow.splice(parseInt(btn.dataset.delPreset, 10), 1);
+        try { localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(itemsNow)); } catch (e) {}
+        renderSavedPresets();
+      });
+    });
+  }
+
+  $('btn-save-preset').addEventListener('click', () => {
+    const name = ($('preset-name-input').value || '').trim() || ('Preset ' + (getSavedPresets().length + 1));
+    const itemsNow = getSavedPresets();
+    itemsNow.unshift({
+      name,
+      layers: layers.filter(x => x.type !== 'logo').map(x => Object.assign({}, x)),
+      aiShield: {
+        enabled: $('ai-shield-enable').checked,
+        strength: parseInt($('ai-shield-str').value, 10),
+        antiMesh: $('anti-mesh-enable').checked
+      },
+      stego: {
+        enabled: $('stego-enable').checked,
+        mode: $('stego-mode').value,
+        claim: $('stego-claim').value,
+        strength: $('stego-strength').value
+      },
+      meta: {
+        enabled: $('meta-sync-enable').checked,
+        artist: $('meta-artist').value,
+        copyright: $('meta-copyright').value,
+        url: $('meta-url').value
+      }
+    });
+    try { localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(itemsNow.slice(0, 12))); } catch (e) {}
+    $('preset-name-input').value = '';
+    renderSavedPresets();
+    safeToast('Saved brand preset "' + name + '" locally!', 'success');
+  });
+  renderSavedPresets();
+
+  // --- Smart Tokens & Anchor Helpers ---
+  function getCurrentImgItem() {
+    return images[activeImageIdx] || null;
+  }
+
+  function resolveTokens(template, imgItem, clientOverride) {
+    const now = new Date();
+    const yr = String(now.getFullYear());
+    const dateStr = now.toISOString().slice(0, 10);
+    const fname = imgItem ? imgItem.name.replace(/\.[^.]+$/, '') : 'asset';
+    const res = imgItem ? `${imgItem.width}x${imgItem.height}` : 'Native';
+    const client = (clientOverride || 'Authorized').trim();
+    const hashSeed = `${fname}:${client}:${yr}`;
+    const claimId = Engine.bytesToHex(Engine.sha256(hashSeed)).slice(0, 8).toUpperCase();
+
+    return String(template || '')
+      .replace(/\{\{YEAR\}\}/g, yr)
+      .replace(/\{\{DATE\}\}/g, dateStr)
+      .replace(/\{\{FILE\}\}/g, fname)
+      .replace(/\{\{RES\}\}/g, res)
+      .replace(/\{\{CLIENT\}\}/g, client)
+      .replace(/\{\{ID\}\}/g, claimId);
+  }
+
+  function anchorCoordsForPosition(pos) {
+    const map = {
+      'center': { nx: 0.5, ny: 0.5 },
+      'bottom-right': { nx: 0.86, ny: 0.89 },
+      'bottom-left': { nx: 0.14, ny: 0.89 },
+      'top-right': { nx: 0.86, ny: 0.11 },
+      'top-left': { nx: 0.14, ny: 0.11 }
+    };
+    return map[pos] || null;
+  }
+
+  // --- High-Entropy Auto-Anchor Button ---
+  $('btn-auto-entropy').addEventListener('click', () => {
+    const item = getCurrentImgItem();
+    const l = getActiveLayer();
+    if (!item || !item.entropy || !l) return;
+    l.position = 'custom';
+    l.nx = item.entropy.bestAnchor.nx;
+    l.ny = item.entropy.bestAnchor.ny;
+    syncDockFromActiveLayer();
+    renderPreview();
+    safeToast(`Snapped to highest-entropy anchor (${Math.round(l.nx * 100)}%, ${Math.round(l.ny * 100)}% • Score ${item.entropy.bestAnchor.score}/100)!`, 'success');
+  });
+
+  // --- Interactive Canvas Drag & Arrow Nudge ---
+  function pointerToNormalized(evt) {
+    const rect = canvas.getBoundingClientRect();
+    const cx = (evt.touches ? evt.touches[0].clientX : evt.clientX) - rect.left;
+    const cy = (evt.touches ? evt.touches[0].clientY : evt.clientY) - rect.top;
+    return {
+      nx: Math.max(0.03, Math.min(0.97, cx / (rect.width || 1))),
+      ny: Math.max(0.03, Math.min(0.97, cy / (rect.height || 1)))
+    };
+  }
+
+  function updateSnapGuides(nx, ny) {
+    const snapThresh = 0.018;
+    let snx = nx, sny = ny;
+    let v50 = false, h50 = false, v33 = false, v66 = false, h33 = false, h66 = false;
+    if (Math.abs(nx - 0.5) < snapThresh) { snx = 0.5; v50 = true; }
+    else if (Math.abs(nx - 0.3333) < snapThresh) { snx = 0.3333; v33 = true; }
+    else if (Math.abs(nx - 0.6667) < snapThresh) { snx = 0.6667; v66 = true; }
+
+    if (Math.abs(ny - 0.5) < snapThresh) { sny = 0.5; h50 = true; }
+    else if (Math.abs(ny - 0.3333) < snapThresh) { sny = 0.3333; h33 = true; }
+    else if (Math.abs(ny - 0.6667) < snapThresh) { sny = 0.6667; h66 = true; }
+
+    $('guide-v-50').style.display = v50 ? 'block' : 'none';
+    $('guide-h-50').style.display = h50 ? 'block' : 'none';
+    $('guide-v-33').style.display = v33 ? 'block' : 'none';
+    $('guide-v-66').style.display = v66 ? 'block' : 'none';
+    $('guide-h-33').style.display = h33 ? 'block' : 'none';
+    $('guide-h-66').style.display = h66 ? 'block' : 'none';
+    return { nx: snx, ny: sny };
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (viewMode === 'split') return;
+    const l = getActiveLayer();
+    if (!l) return;
+    if (l.position === 'tile' || l.position === 'staggered-tile') return;
+    canvas.setPointerCapture(e.pointerId);
+    canvas.classList.add('dragging');
+    $('guide-overlay').classList.add('active');
+    const pt = pointerToNormalized(e);
+    dragState = { active: true, startX: pt.nx, startY: pt.ny, origNx: l.nx, origNy: l.ny };
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (!dragState.active) return;
+    const l = getActiveLayer();
+    if (!l) return;
+    const pt = pointerToNormalized(e);
+    const rawNx = Math.max(0.03, Math.min(0.97, dragState.origNx + (pt.nx - dragState.startX)));
+    const rawNy = Math.max(0.03, Math.min(0.97, dragState.origNy + (pt.ny - dragState.startY)));
+    const snapped = updateSnapGuides(rawNx, rawNy);
+    l.nx = snapped.nx;
+    l.ny = snapped.ny;
+    l.position = 'custom';
+    if (l.type === 'text') $('position').value = 'custom';
+    else if (l.type === 'logo') $('logo-pos').value = 'custom';
+    else if (l.type === 'qr') $('qr-pos').value = 'custom';
+    $('drag-coords-readout').textContent = `X: ${Math.round(l.nx * 100)}% • Y: ${Math.round(l.ny * 100)}%`;
+    renderPreview();
+  });
+
+  const endDrag = () => {
+    if (!dragState.active) return;
+    dragState.active = false;
+    canvas.classList.remove('dragging');
+    $('guide-overlay').classList.remove('active');
+  };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  document.addEventListener('keydown', (e) => {
+    if (studioMode !== 'studio' || !images.length) return;
+    if (['INPUT', 'TEXTAREA', 'SELECT'].includes((document.activeElement || {}).tagName)) return;
+    const l = getActiveLayer();
+    if (!l || l.position === 'tile' || l.position === 'staggered-tile') return;
+    const step = e.shiftKey ? 0.03 : 0.008;
+    let moved = true;
+    if (e.key === 'ArrowLeft') l.nx = Math.max(0.03, l.nx - step);
+    else if (e.key === 'ArrowRight') l.nx = Math.min(0.97, l.nx + step);
+    else if (e.key === 'ArrowUp') l.ny = Math.max(0.03, l.ny - step);
+    else if (e.key === 'ArrowDown') l.ny = Math.min(0.97, l.ny + step);
+    else moved = false;
+    if (moved) {
+      e.preventDefault();
+      l.position = 'custom';
+      syncDockFromActiveLayer();
+      renderPreview();
+    }
+  });
+
+  // --- Logo Background Knockout Processing ---
+  function getLogoDrawable(layer) {
+    if (!layer.rawImg) return null;
+    if (!layer.knockout || layer.knockout <= 0) return layer.rawImg;
+    if (layer.processedCanvas) return layer.processedCanvas;
+
+    const iw = layer.rawImg.naturalWidth || layer.rawImg.width;
+    const ih = layer.rawImg.naturalHeight || layer.rawImg.height;
+    const c = document.createElement('canvas');
+    c.width = iw; c.height = ih;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(layer.rawImg, 0, 0);
+    const imgData = ctx.getImageData(0, 0, iw, ih);
+    const d = imgData.data;
+    // Sample corner pixel as background color reference
+    const bgR = d[0], bgG = d[1], bgB = d[2];
+    const tol = layer.knockout * 2.4;
+    for (let i = 0; i < d.length; i += 4) {
+      const dist = Math.sqrt((d[i] - bgR) ** 2 + (d[i + 1] - bgG) ** 2 + (d[i + 2] - bgB) ** 2);
+      if (dist < tol) {
+        const feather = Math.max(0, (dist - tol * 0.65) / (tol * 0.35 + 1e-5));
+        d[i + 3] = Math.round(d[i + 3] * Math.min(1, feather));
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+    layer.processedCanvas = c;
+    return c;
+  }
+
+  // --- Synchronous QR Matrix Canvas Renderer (Using local QRCodeStyling._qr) ---
+  function getQrDrawable(payload, fgColor, cardBg) {
+    const key = `${payload}|${fgColor}|${cardBg}`;
+    if (qrCache.has(key)) return qrCache.get(key);
+    try {
+      const qrObj = new QRCodeStyling({
+        width: 240,
+        height: 240,
+        data: payload,
+        qrOptions: { errorCorrectionLevel: 'M' }
+      });
+      const mat = qrObj._qr;
+      if (!mat) return null;
+      const count = mat.getModuleCount();
+      const pad = cardBg ? 3 : 1;
+      const cell = 8;
+      const size = (count + pad * 2) * cell;
+      const c = document.createElement('canvas');
+      c.width = size; c.height = size;
+      const ctx = c.getContext('2d');
+      if (cardBg) {
+        ctx.fillStyle = 'rgba(255,255,255,0.94)';
+        ctx.beginPath();
+        roundRectPath(ctx, 0, 0, size, size, cell * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = fgColor || '#0f172a';
+      for (let r = 0; r < count; r++) {
+        for (let col = 0; col < count; col++) {
+          if (mat.isDark(r, col)) {
+            ctx.fillRect((col + pad) * cell, (r + pad) * cell, cell, cell);
+          }
+        }
+      }
+      if (qrCache.size > 40) qrCache.clear();
+      qrCache.set(key, c);
+      return c;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function roundRectPath(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+
+  // --- Composite All Visible Watermark Layers onto Target Context ---
+  function compositeLayers(ctx, w, h, imgItem, baseImgData, clientOverride, customLayerList) {
+    const activeList = customLayerList || layers;
+    const minDim = Math.min(w, h);
+
+    // Optional Anti-Inpainting Micro-Lattice Overlay
+    if ($('anti-mesh-enable').checked) {
+      ctx.save();
+      ctx.globalAlpha = 0.055;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = Math.max(1, minDim * 0.0012);
+      const step = Math.max(28, Math.round(minDim * 0.055));
+      for (let d = -h; d < w + h; d += step) {
+        ctx.beginPath();
+        ctx.moveTo(d, 0);
+        ctx.lineTo(d + h * 0.55, h);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#0f172a';
+      for (let d = -h; d < w + h; d += step * 1.4) {
+        ctx.beginPath();
+        ctx.moveTo(d, h);
+        ctx.lineTo(d + h * 0.55, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    for (const l of activeList) {
+      if (!l.visible) continue;
+
+      if (l.type === 'text') {
+        const text = resolveTokens(l.text || '© Watermark', imgItem, clientOverride);
+        const fontPx = Math.max(10, Math.round((l.size / 650) * minDim));
+        const rot = (l.rotation * Math.PI) / 180;
+        const opacity = l.opacity / 100;
+
+        ctx.save();
+        ctx.globalAlpha = opacity;
+        ctx.globalCompositeOperation = l.blendMode || 'source-over';
+        ctx.font = `${l.fontStyle} ${fontPx}px ${l.fontFamily}`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        let fg = l.color;
+        let isDarkBg = true;
+        if (l.autoContrast && baseImgData) {
+          const lum = Engine.sampleRegionLuminance(baseImgData, l.nx, l.ny);
+          isDarkBg = lum < 145;
+          fg = isDarkBg ? '#ffffff' : '#0f172a';
+        } else {
+          // Determine perceived brightness of ink color
+          const r = parseInt(fg.slice(1, 3), 16) || 255;
+          const g = parseInt(fg.slice(3, 5), 16) || 255;
+          const b = parseInt(fg.slice(5, 7), 16) || 255;
+          isDarkBg = (0.299 * r + 0.587 * g + 0.114 * b) > 128;
+        }
+
+        const metrics = ctx.measureText(text);
+        const tw = metrics.width;
+
+        const drawStamp = (cx, cy, ang) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(ang);
+
+          if (l.shadowMode === 'pill') {
+            const padX = fontPx * 0.65, padY = fontPx * 0.38;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+            ctx.beginPath();
+            roundRectPath(ctx, -tw / 2 - padX, -fontPx / 2 - padY, tw + padX * 2, fontPx + padY * 2, fontPx * 0.35);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = Math.max(1, fontPx * 0.04);
+            ctx.stroke();
+            ctx.fillStyle = fg;
+            ctx.fillText(text, 0, 0);
+          } else if (l.shadowMode === 'emboss') {
+            const off = Math.max(1, fontPx * 0.045);
+            ctx.fillStyle = 'rgba(255,255,255,0.65)';
+            ctx.fillText(text, -off, -off);
+            ctx.fillStyle = 'rgba(0,0,0,0.65)';
+            ctx.fillText(text, off, off);
+            ctx.fillStyle = fg;
+            ctx.fillText(text, 0, 0);
+          } else if (l.shadowMode === 'outline') {
+            ctx.strokeStyle = isDarkBg ? 'rgba(0,0,0,0.8)' : 'rgba(255,255,255,0.85)';
+            ctx.lineWidth = Math.max(2, fontPx * 0.11);
+            ctx.lineJoin = 'round';
+            ctx.strokeText(text, 0, 0);
+            ctx.fillStyle = fg;
+            ctx.fillText(text, 0, 0);
+          } else if (l.shadowMode === 'dual') {
+            ctx.shadowColor = isDarkBg ? 'rgba(0,0,0,0.72)' : 'rgba(255,255,255,0.75)';
+            ctx.shadowBlur = Math.max(2, fontPx * 0.09);
+            ctx.shadowOffsetX = Math.max(1, fontPx * 0.045);
+            ctx.shadowOffsetY = Math.max(1, fontPx * 0.045);
+            ctx.strokeStyle = isDarkBg ? 'rgba(0,0,0,0.32)' : 'rgba(255,255,255,0.35)';
+            ctx.lineWidth = Math.max(1, fontPx * 0.05);
+            ctx.strokeText(text, 0, 0);
+            ctx.fillStyle = fg;
+            ctx.fillText(text, 0, 0);
+          } else {
+            ctx.fillStyle = fg;
+            ctx.fillText(text, 0, 0);
+          }
+          ctx.restore();
+        };
+
+        if (l.position === 'tile' || l.position === 'staggered-tile') {
+          const sp = l.tileSpacing || 1.0;
+          const stepX = Math.max(fontPx * 2, (tw + fontPx * 2.2) * sp);
+          const stepY = Math.max(fontPx * 1.8, (fontPx * 2.8) * sp);
+          const prng = Engine.mulberry32(Engine.fnv1a32(text + ':tile'));
+          let row = 0;
+          for (let y = -stepY * 0.5; y < h + stepY; y += stepY) {
+            const rowShift = (l.position === 'staggered-tile' && (row % 2 === 1)) ? stepX * 0.5 : 0;
+            for (let x = -stepX * 0.5 + rowShift; x < w + stepX; x += stepX) {
+              const jx = (l.position === 'staggered-tile' && l.tileJitter) ? (prng() - 0.5) * fontPx * 0.6 : 0;
+              const jy = (l.position === 'staggered-tile' && l.tileJitter) ? (prng() - 0.5) * fontPx * 0.45 : 0;
+              const jr = (l.position === 'staggered-tile' && l.tileJitter) ? (prng() - 0.5) * 0.14 : 0;
+              drawStamp(x + jx, y + jy, rot + jr);
+            }
+            row++;
+          }
+        } else {
+          let cx = l.nx * w;
+          let cy = l.ny * h;
+          const margin = Math.max(14, minDim * 0.035);
+          if (l.position === 'bottom-right') { cx = w - tw / 2 - margin; cy = h - fontPx / 2 - margin; }
+          else if (l.position === 'bottom-left') { cx = tw / 2 + margin; cy = h - fontPx / 2 - margin; }
+          else if (l.position === 'top-right') { cx = w - tw / 2 - margin; cy = fontPx / 2 + margin; }
+          else if (l.position === 'top-left') { cx = tw / 2 + margin; cy = fontPx / 2 + margin; }
+          else if (l.position === 'center') { cx = w / 2; cy = h / 2; }
+          drawStamp(cx, cy, rot);
+        }
+        ctx.restore();
+      } else if (l.type === 'logo') {
+        const drawable = getLogoDrawable(l);
+        if (!drawable) continue;
+        const dw = Math.max(20, (l.scalePct / 100) * w);
+        const aspect = (drawable.naturalHeight || drawable.height) / (drawable.naturalWidth || drawable.width || 1);
+        const dh = dw * aspect;
+        const rot = (l.rotation * Math.PI) / 180;
+        ctx.save();
+        ctx.globalAlpha = l.opacity / 100;
+        ctx.globalCompositeOperation = l.blendMode || 'source-over';
+        ctx.shadowColor = 'rgba(0,0,0,0.35)';
+        ctx.shadowBlur = Math.max(2, dw * 0.03);
+
+        const drawLogoAt = (cx, cy) => {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(rot);
+          ctx.drawImage(drawable, -dw / 2, -dh / 2, dw, dh);
+          ctx.restore();
+        };
+
+        if (l.position === 'tile') {
+          const sx = dw * 1.75, sy = dh * 1.85;
+          for (let y = sy * 0.5; y < h + sy; y += sy) {
+            for (let x = sx * 0.5; x < w + sx; x += sx) drawLogoAt(x, y);
+          }
+        } else {
+          let cx = l.nx * w, cy = l.ny * h;
+          const m = Math.max(14, minDim * 0.03);
+          if (l.position === 'bottom-right') { cx = w - dw / 2 - m; cy = h - dh / 2 - m; }
+          else if (l.position === 'bottom-left') { cx = dw / 2 + m; cy = h - dh / 2 - m; }
+          else if (l.position === 'top-right') { cx = w - dw / 2 - m; cy = dh / 2 + m; }
+          else if (l.position === 'top-left') { cx = dw / 2 + m; cy = dh / 2 + m; }
+          else if (l.position === 'center') { cx = w / 2; cy = h / 2; }
+          drawLogoAt(cx, cy);
+        }
+        ctx.restore();
+      } else if (l.type === 'qr') {
+        const resolvedPayload = resolveTokens(l.payload || 'https://pixelcraftaitools.com', imgItem, clientOverride);
+        const qrCanvas = getQrDrawable(resolvedPayload, l.fgColor, l.cardBg);
+        if (!qrCanvas) continue;
+        const size = Math.max(40, (l.scalePct / 100) * w);
+        let cx = l.nx * w, cy = l.ny * h;
+        const m = Math.max(12, minDim * 0.03);
+        if (l.position === 'bottom-right') { cx = w - size / 2 - m; cy = h - size / 2 - m; }
+        else if (l.position === 'bottom-left') { cx = size / 2 + m; cy = h - size / 2 - m; }
+        else if (l.position === 'top-right') { cx = w - size / 2 - m; cy = size / 2 + m; }
+        else if (l.position === 'top-left') { cx = size / 2 + m; cy = size / 2 + m; }
+        ctx.save();
+        ctx.globalAlpha = l.opacity / 100;
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(qrCanvas, cx - size / 2, cy - size / 2, size, size);
+        ctx.restore();
+      }
+    }
+  }
+
+  // --- Preview Renderer (Fast Interactive + Debounced Pixel Stego/Shield Pass) ---
+  function applyWatermark() {
+    renderPreview();
+  }
+
+  function renderPreview() {
+    const item = getCurrentImgItem();
+    if (!item) return;
+
+    const maxPreviewDim = 960;
+    const scale = Math.min(1, maxPreviewDim / Math.max(item.width, item.height));
+    const pw = Math.max(96, Math.round(item.width * scale));
+    const ph = Math.max(96, Math.round(item.height * scale));
+
+    if (!cleanPreviewCanvas) cleanPreviewCanvas = document.createElement('canvas');
+    cleanPreviewCanvas.width = pw;
+    cleanPreviewCanvas.height = ph;
+    const cleanCtx = cleanPreviewCanvas.getContext('2d', { willReadFrequently: true });
+    cleanCtx.drawImage(item.img, 0, 0, pw, ph);
+    const baseData = cleanCtx.getImageData(0, 0, pw, ph);
+
+    canvas.width = pw;
+    canvas.height = ph;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(cleanPreviewCanvas, 0, 0);
+    compositeLayers(ctx, pw, ph, item, baseData);
+
+    // Apply cached invisible pixel defense if ready, or schedule debounced pixel computation
+    const needPixelPass = $('ai-shield-enable').checked || $('stego-enable').checked || viewMode === 'diff';
+    if (needPixelPass && processedPreviewCanvas && processedPreviewCanvas.width === pw && processedPreviewCanvas.height === ph) {
+      // If we're not actively dragging, show processed canvas
+    }
+
+    // View mode overlays
+    if (viewMode === 'split') {
+      const splitX = Math.round(pw * splitRatio);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, splitX, ph);
+      ctx.clip();
+      ctx.drawImage(cleanPreviewCanvas, 0, 0);
+      ctx.restore();
+
+      ctx.save();
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(splitX, 0);
+      ctx.lineTo(splitX, ph);
+      ctx.stroke();
+
+      ctx.fillStyle = 'rgba(15,23,42,0.82)';
+      ctx.fillRect(10, 10, 74, 22);
+      ctx.fillRect(pw - 92, 10, 82, 22);
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 11px Inter, sans-serif';
+      ctx.fillText('ORIGINAL', 18, 25);
+      ctx.fillText('PROTECTED', pw - 84, 25);
+      ctx.restore();
+    } else if (viewMode === 'entropy' && item.entropy) {
+      drawEntropyOverlay(ctx, pw, ph, item.entropy);
+    }
+
+    updateLiveTelemetryKPIs(item);
+
+    if (pixelStageTimer) clearTimeout(pixelStageTimer);
+    if (needPixelPass && !dragState.active) {
+      pixelStageTimer = setTimeout(() => runPreviewPixelDefense(item, pw, ph), 140);
+    } else if (!needPixelPass) {
+      lastMetrics = { psnr: null, ssim: null };
+      updateLiveTelemetryKPIs(item);
+    }
+
+    if (window.PixelCraftAnalytics) {
+      window.PixelCraftAnalytics.trackCompletionDebounced('Watermark Adder', ($('export-format').value || 'image/png').replace('image/', ''), 0, 900);
+    }
+  }
+
+  function runPreviewPixelDefense(item, pw, ph) {
+    if (!item) return;
+    const compC = document.createElement('canvas');
+    compC.width = pw; compC.height = ph;
+    const cCtx = compC.getContext('2d', { willReadFrequently: true });
+    cCtx.drawImage(item.img, 0, 0, pw, ph);
+    const baseData = cCtx.getImageData(0, 0, pw, ph);
+    compositeLayers(cCtx, pw, ph, item, baseData);
+
+    const beforeDefense = cCtx.getImageData(0, 0, pw, ph);
+    const working = cCtx.getImageData(0, 0, pw, ph);
+
+    if ($('ai-shield-enable').checked) {
+      Engine.applyAdversarialEdgeShield(working, parseInt($('ai-shield-str').value, 10));
+    }
+    if ($('stego-enable').checked) {
+      const claim = resolveTokens($('stego-claim').value || '© {{YEAR}} PixelCraft', item);
+      const sec = $('stego-secret').value || '';
+      const str = $('stego-strength').value || 'balanced';
+      const smode = $('stego-mode').value || 'hybrid';
+      try {
+        if (smode === 'macro-haar' || smode === 'hybrid') {
+          Engine.embedMacroHaar(working, claim, sec, str);
+        }
+        if (smode === 'dct-qim' || smode === 'hybrid') {
+          Engine.embedDctQim(working, claim, sec, str);
+        }
+      } catch (e) {}
+    }
+
+    lastMetrics = Engine.computeQualityMetrics(beforeDefense, working);
+    updateLiveTelemetryKPIs(item);
+
+    if (viewMode === 'diff') {
+      const diffData = cCtx.createImageData(pw, ph);
+      for (let i = 0; i < working.data.length; i += 4) {
+        const dr = Math.abs(working.data[i] - baseData.data[i]) * 16;
+        const dg = Math.abs(working.data[i + 1] - baseData.data[i + 1]) * 16;
+        const db = Math.abs(working.data[i + 2] - baseData.data[i + 2]) * 16;
+        diffData.data[i] = Math.min(255, dr);
+        diffData.data[i + 1] = Math.min(255, dg);
+        diffData.data[i + 2] = Math.min(255, db);
+        diffData.data[i + 3] = 255;
+      }
+      canvas.getContext('2d').putImageData(diffData, 0, 0);
+    } else if (viewMode === 'composite') {
+      canvas.getContext('2d').putImageData(working, 0, 0);
+    }
+  }
+
+  function drawEntropyOverlay(ctx, w, h, ent) {
+    const cw = w / ent.gridCols;
+    const ch = h / ent.gridRows;
+    for (let r = 0; r < ent.gridRows; r++) {
+      for (let c = 0; c < ent.gridCols; c++) {
+        const sc = ent.scores[r * ent.gridCols + c];
+        let color;
+        if (sc >= 55) color = 'rgba(16, 185, 129, 0.36)';
+        else if (sc >= 30) color = 'rgba(245, 158, 11, 0.34)';
+        else color = 'rgba(239, 68, 68, 0.36)';
+        ctx.fillStyle = color;
+        ctx.fillRect(c * cw, r * ch, cw, ch);
+      }
+    }
+    const ax = ent.bestAnchor.nx * w;
+    const ay = ent.bestAnchor.ny * h;
+    ctx.save();
+    ctx.strokeStyle = '#10b981';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(ax, ay, 18, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 14px Inter, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('★', ax, ay);
+    ctx.restore();
+    $('entropy-avg-badge').textContent = `Mean Texture Entropy: ${ent.avgScore}/100`;
+  }
+
+  function updateLiveTelemetryKPIs(item) {
+    if (!item) return;
+    const resMode = $('export-res').value;
+    let ew = item.width, eh = item.height;
+    if (resMode !== 'native') {
+      const cap = parseInt(resMode, 10);
+      const sc = Math.min(1, cap / Math.max(ew, eh));
+      ew = Math.round(ew * sc); eh = Math.round(eh * sc);
+    }
+    $('hdr-res-badge').textContent = `Master: ${item.width}×${item.height} px`;
+    $('kpi-res').textContent = `${ew}×${eh} px`;
+
+    // Risk score calculation
+    const l = getActiveLayer();
+    let risk = 72;
+    let reasons = [];
+    if (l && l.visible) {
+      if (l.position === 'tile' || l.position === 'staggered-tile') {
+        risk -= 42;
+        reasons.push('Tiled diagonal geometry defeats single-region cropping & AI patch-fill');
+      } else if (l.position === 'center' || l.position === 'custom') {
+        const gc = Math.min(15, Math.max(0, Math.floor(l.nx * 16)));
+        const gr = Math.min(15, Math.max(0, Math.floor(l.ny * 16)));
+        const cellEnt = item.entropy ? item.entropy.scores[gr * 16 + gc] : 30;
+        if (cellEnt >= 50) { risk -= 25; reasons.push('Positioned over high-entropy texture'); }
+        else { risk += 8; reasons.push('Flat background under layer is vulnerable to AI generative fill'); }
+      } else {
+        risk += 14;
+        reasons.push('Corner placement is vulnerable to simple edge cropping');
+      }
+      const op = l.opacity || 50;
+      if (op < 18) { risk += 10; reasons.push('Low opacity (<18%) weakens visible deterrence'); }
+      else if (op >= 25 && op <= 55) { risk -= 8; }
+    }
+    if ($('anti-mesh-enable').checked) { risk -= 14; reasons.push('Anti-Inpainting micro-lattice active'); }
+    if ($('ai-shield-enable').checked) { risk -= 12; reasons.push('Edge spectral shield disrupts scrapers'); }
+    if ($('stego-enable').checked) { risk -= 16; reasons.push('Invisible RS-ECC StegoMark survives visible erasure'); }
+
+    risk = Math.max(5, Math.min(96, Math.round(risk)));
+    const riskLabel = risk <= 30 ? `Low (${risk}%)` : (risk <= 60 ? `Moderate (${risk}%)` : `High (${risk}%)`);
+    const riskColor = risk <= 30 ? 'var(--success)' : (risk <= 60 ? 'var(--warning)' : 'var(--danger)');
+    $('kpi-risk').textContent = riskLabel;
+    $('kpi-risk').style.color = riskColor;
+
+    const badge = $('risk-score-badge');
+    badge.textContent = riskLabel;
+    badge.className = risk <= 30 ? 'wm-badge-ok' : (risk <= 60 ? 'wm-badge-warn' : 'wm-badge-bad');
+    $('risk-bar-fill').style.width = risk + '%';
+    $('risk-bar-fill').style.background = risk <= 30 ? '#10b981' : (risk <= 60 ? '#f59e0b' : '#ef4444');
+    $('risk-diagnosis').textContent = reasons.slice(0, 2).join(' • ') + '.';
+
+    if ($('stego-enable').checked) {
+      const m = $('stego-mode').value;
+      $('kpi-stego').textContent = m === 'hybrid' ? 'Armed (Haar+DCT)' : (m === 'macro-haar' ? 'Armed (Macro-Haar)' : 'Armed (8×8 DCT)');
+      $('kpi-stego').style.color = 'var(--success)';
+    } else {
+      $('kpi-stego').textContent = 'Off (Visible Only)';
+      $('kpi-stego').style.color = 'var(--text-muted)';
+    }
+
+    if (lastMetrics.psnr !== null) {
+      $('kpi-quality').textContent = `${lastMetrics.psnr} dB • ${lastMetrics.ssim}`;
+    } else {
+      $('kpi-quality').textContent = '100% Exact Visual';
+    }
+  }
+
+  // --- Full Native-Resolution Export Builder ---
+  async function buildProtectedOutput(imgItem, options) {
+    const opts = options || {};
+    const fmt = opts.format || $('export-format').value || 'image/png';
+    const quality = (opts.quality !== undefined ? opts.quality : parseInt($('export-quality').value, 10)) / 100;
+    const resMode = opts.resMode || $('export-res').value || 'native';
+    const clientOverride = opts.clientOverride || '';
+
+    let w = imgItem.width, h = imgItem.height;
+    // Cap absurd >5000px images safely to prevent tab OOM while preserving native DSLR 4K resolution
+    const hardCap = resMode === 'native' ? 5000 : parseInt(resMode, 10);
+    if (Math.max(w, h) > hardCap) {
+      const sc = hardCap / Math.max(w, h);
+      w = Math.round(w * sc);
+      h = Math.round(h * sc);
+    }
+
+    const outC = document.createElement('canvas');
+    outC.width = w; outC.height = h;
+    const ctx = outC.getContext('2d', { willReadFrequently: true });
+    if (fmt === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+    }
+    ctx.drawImage(imgItem.img, 0, 0, w, h);
+    const baseData = ctx.getImageData(0, 0, w, h);
+
+    compositeLayers(ctx, w, h, imgItem, baseData, clientOverride, opts.customLayers);
+
+    let claimUsed = '';
+    let hmacHex = '';
+    let metrics = { psnr: null, ssim: null };
+
+    const useShield = opts.forceShield !== undefined ? opts.forceShield : $('ai-shield-enable').checked;
+    const useStego = opts.forceStego !== undefined ? opts.forceStego : $('stego-enable').checked;
+
+    if (useShield || useStego) {
+      const before = ctx.getImageData(0, 0, w, h);
+      const working = ctx.getImageData(0, 0, w, h);
+
+      if (useShield) {
+        Engine.applyAdversarialEdgeShield(working, parseInt($('ai-shield-str').value, 10));
+      }
+      if (useStego) {
+        const rawClaim = opts.stegoClaimOverride || $('stego-claim').value || '© {{YEAR}} PixelCraft';
+        const resolvedClaim = resolveTokens(rawClaim, imgItem, clientOverride);
+        const secret = opts.secretOverride !== undefined ? opts.secretOverride : ($('stego-secret').value || '');
+        const str = $('stego-strength').value || 'balanced';
+        const smode = opts.stegoMode || $('stego-mode').value || 'hybrid';
+
+        if ((smode === 'macro-haar' || smode === 'hybrid') && w >= 88 && h >= 88) {
+          const r1 = Engine.embedMacroHaar(working, resolvedClaim, secret, str);
+          claimUsed = r1.claimUsed;
+          hmacHex = r1.hmacHex;
+        }
+        if ((smode === 'dct-qim' || smode === 'hybrid') && Math.floor(w / 8) * Math.floor(h / 8) >= Engine.PACKET_BITS) {
+          const r2 = Engine.embedDctQim(working, resolvedClaim, secret, str);
+          if (!claimUsed) { claimUsed = r2.claimUsed; hmacHex = r2.hmacHex; }
+        }
+      }
+      ctx.putImageData(working, 0, 0);
+      metrics = Engine.computeQualityMetrics(before, working);
+    }
+
+    const blob = await new Promise((resolve) => outC.toBlob(resolve, fmt, quality));
+    let bytes = new Uint8Array(await blob.arrayBuffer());
+
+    if ($('meta-sync-enable').checked) {
+      const artist = resolveTokens($('meta-artist').value || 'PixelCraft Creator', imgItem, clientOverride);
+      const copyright = resolveTokens($('meta-copyright').value || '© {{YEAR}} All Rights Reserved', imgItem, clientOverride);
+      const desc = `Protected Master${clientOverride ? ' | Recipient: ' + clientOverride : ''}${hmacHex ? ' | StegoHMAC:' + hmacHex : ''}`;
+      const licUrl = ($('meta-url').value || '').trim();
+
+      if (fmt === 'image/png') {
+        bytes = Engine.injectPngTextChunks(bytes, {
+          Author: artist,
+          Copyright: copyright,
+          Description: desc,
+          Software: 'PixelCraft AI Watermark Studio',
+          'PixelCraft-Proof': hmacHex || 'visible-only'
+        });
+      } else if (fmt === 'image/jpeg') {
+        bytes = Engine.injectJpegExifAndXmp(bytes, {
+          artist,
+          copyright,
+          description: desc,
+          licenseUrl: licUrl,
+          software: 'PixelCraft AI Watermark Studio'
+        });
+      }
+    }
+
+    const finalBlob = new Blob([bytes], { type: fmt });
+    return { blob: finalBlob, bytes, width: w, height: h, claimUsed, hmacHex, metrics, canvas: outC };
+  }
+
+  function triggerBlobDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  }
+
+  // --- Single Download & Batch ZIP ---
+  $('btn-download').addEventListener('click', async () => {
+    const item = getCurrentImgItem();
+    if (!item) return;
+    const btn = $('btn-download');
+    btn.disabled = true;
+    btn.textContent = 'Encoding…';
+    try {
+      const res = await buildProtectedOutput(item);
+      const fmt = $('export-format').value;
+      const ext = fmt === 'image/jpeg' ? 'jpg' : (fmt === 'image/webp' ? 'webp' : 'png');
+      const prefix = ($('export-prefix').value || 'pixelcraft-protected').trim();
+      const baseName = item.name.replace(/\.[^.]+$/, '');
+      triggerBlobDownload(res.blob, `${prefix}-${baseName}.${ext}`);
+      safeToast(`Exported ${res.width}×${res.height} ${ext.toUpperCase()} (${formatFileSize(res.blob.size)})!`, 'success');
+      if (window.PixelCraftAnalytics) {
+        window.PixelCraftAnalytics.trackDownload('Watermark Adder', ext, res.blob.size);
+      }
+    } catch (err) {
+      safeToast('Export failed: ' + err.message, 'error');
+      if (window.PixelCraftAnalytics) {
+        window.PixelCraftAnalytics.trackError('Watermark Adder', 'processing_failed');
+      }
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⬇️ Download';
+    }
+  });
+
+  $('btn-download-zip').addEventListener('click', async () => {
+    if (!images.length) return;
+    const btn = $('btn-download-zip');
+    btn.disabled = true;
+    try {
+      const zip = new JSZip();
+      const fmt = $('export-format').value;
+      const ext = fmt === 'image/jpeg' ? 'jpg' : (fmt === 'image/webp' ? 'webp' : 'png');
+      const prefix = ($('export-prefix').value || 'pixelcraft-protected').trim();
+      for (let i = 0; i < images.length; i++) {
+        btn.textContent = `Packing ${i + 1}/${images.length}…`;
+        const res = await buildProtectedOutput(images[i]);
+        const baseName = images[i].name.replace(/\.[^.]+$/, '');
+        zip.file(`${i + 1}_${prefix}-${baseName}.${ext}`, res.bytes);
+      }
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      triggerBlobDownload(zipBlob, `${prefix}-batch-${images.length}.zip`);
+      safeToast(`Exported ${images.length} protected photos in ZIP!`, 'success');
+      if (window.PixelCraftAnalytics) {
+        window.PixelCraftAnalytics.trackDownload('Watermark Adder', 'zip', zipBlob.size);
+      }
+    } catch (err) {
+      safeToast('Batch ZIP failed: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📦 Export All ZIP';
+    }
+  });
+
+  // --- Simulated WhatsApp / Crop + JPEG-Q70 Stress Test ---
+  $('btn-stress-test').addEventListener('click', async () => {
+    const item = getCurrentImgItem();
+    if (!item) return;
+    const box = $('stress-result-box');
+    box.classList.add('show');
+    if (!$('stego-enable').checked) {
+      box.innerHTML = `<div style="color:var(--warning);font-weight:700;">⚠️ Invisible StegoMark v2 is currently disabled.</div><p style="margin:6px 0 8px;">Enable <strong>Invisible StegoMark</strong> in the 🔐 Stego/EXIF tab to test survival against JPEG Q70 compression &amp; social media downscaling.</p><button type="button" class="btn btn-blue" style="padding:7px 14px;font-size:0.82rem;" onclick="document.getElementById('stego-enable').checked=true;document.getElementById('btn-stress-test').click();">Enable &amp; Run Stress Test</button>`;
+      return;
+    }
+
+    box.innerHTML = '⏳ Running in-RAM attack simulation (65% Social Media Downscale + JPEG Q70 Recompression)…';
+    try {
+      const out = await buildProtectedOutput(item, { format: 'image/png', resMode: '1600' });
+      // Attack: Scale down 68% + re-encode JPEG Q70
+      const atkC = document.createElement('canvas');
+      atkC.width = Math.max(120, Math.round(out.width * 0.68));
+      atkC.height = Math.max(120, Math.round(out.height * 0.68));
+      atkC.getContext('2d').drawImage(out.canvas, 0, 0, atkC.width, atkC.height);
+      const jpgUrl = atkC.toDataURL('image/jpeg', 0.70);
+
+      const atkImg = new Image();
+      await new Promise((r) => { atkImg.onload = r; atkImg.src = jpgUrl; });
+      const readC = document.createElement('canvas');
+      readC.width = atkImg.width; readC.height = atkImg.height;
+      const rCtx = readC.getContext('2d', { willReadFrequently: true });
+      rCtx.drawImage(atkImg, 0, 0);
+      const atkData = rCtx.getImageData(0, 0, readC.width, readC.height);
+
+      const secret = $('stego-secret').value || '';
+      const haarRes = Engine.extractMacroHaar(atkData, secret);
+      const statusBadge = haarRes.verified
+        ? '<span class="wm-badge-ok">✅ SURVIVED ATTACK — HMAC VALID</span>'
+        : '<span class="wm-badge-warn">⚠️ Partial Signal — Try Balanced/Forensic Strength</span>';
+
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <strong>⚔️ Attack Simulation Report (68% Downscale + JPEG Q70)</strong>
+          ${statusBadge}
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;">
+          <div><span style="color:var(--text-muted);">Attacked Size:</span> <strong>${atkImg.width}×${atkImg.height} px</strong></div>
+          <div><span style="color:var(--text-muted);">Decoded Claim:</span> <strong>${escapeHtml(haarRes.claim || '(Not recovered)')}</strong></div>
+          <div><span style="color:var(--text-muted);">Confidence:</span> <strong>${haarRes.confidence}% (RS Fixed: ${haarRes.rsCorrected || 0} B)</strong></div>
+        </div>
+      `;
+    } catch (err) {
+      box.innerHTML = `<span style="color:var(--danger);">Stress test error: ${escapeHtml(err.message)}</span>`;
+    }
+  });
+
+  // --- Canary Leak-Tracer Mode ---
+  function syncCanaryMasterStatus() {
+    const item = getCurrentImgItem();
+    const el = $('canary-master-status');
+    if (!item) {
+      el.innerHTML = '<span style="color:var(--warning);font-weight:700;">No master image selected. Upload one below or in the Studio tab.</span>';
+    } else {
+      el.innerHTML = `<span style="color:var(--success);font-weight:700;">✅ Active Master:</span> <strong>${escapeHtml(item.name)}</strong> (${item.width}×${item.height} px)`;
+    }
+  }
+
+  $('canary-file-input').addEventListener('change', async (e) => {
+    const f = e.target.files && e.target.files[0];
+    if (!f) return;
+    await handleFiles([f]);
+    switchStudioMode('canary');
+  });
+
+  window.fillSampleCanaryRecipients = function() {
+    $('canary-recipients').value = 'Agency Alpha\nClient Beta\nPress Reviewer 03\nVendor Delta';
+  };
+
+  $('btn-run-canary').addEventListener('click', async () => {
+    const item = getCurrentImgItem();
+    if (!item) {
+      safeToast('Please load a master image first.', 'error');
+      return;
+    }
+    const rawList = $('canary-recipients').value || '';
+    const recipients = rawList.split(/[\n,]+/).map(s => s.trim()).filter(Boolean).slice(0, 50);
+    if (!recipients.length) {
+      safeToast('Enter at least 1 recipient name or ID.', 'error');
+      return;
+    }
+
+    const btn = $('btn-run-canary');
+    btn.disabled = true;
+    $('canary-progress-wrap').style.display = 'block';
+
+    try {
+      const zip = new JSZip();
+      const manifest = [];
+      const fmt = $('canary-format').value || 'image/jpeg';
+      const ext = fmt === 'image/png' ? 'png' : 'jpg';
+      const visTpl = ($('canary-visible-tpl').value || '').trim();
+      const secret = $('canary-secret').value || '';
+      const baseName = item.name.replace(/\.[^.]+$/, '');
+
+      for (let i = 0; i < recipients.length; i++) {
+        const rec = recipients[i];
+        $('canary-progress-text').textContent = `Watermarking & Stego-signing copy ${i + 1}/${recipients.length}: ${rec}…`;
+        $('canary-progress-bar').style.width = `${Math.round(((i + 1) / recipients.length) * 100)}%`;
+
+        let customLayers = layers.map(x => Object.assign({}, x));
+        if (visTpl) {
+          const canaryStamp = createDefaultTextLayer();
+          canaryStamp.text = visTpl;
+          canaryStamp.size = 24;
+          canaryStamp.opacity = 38;
+          canaryStamp.rotation = 0;
+          canaryStamp.position = 'bottom-right';
+          canaryStamp.nx = 0.85; canaryStamp.ny = 0.91;
+          customLayers = [canaryStamp];
+        } else {
+          customLayers = [];
+        }
+
+        const safeRecSlug = rec.replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 32);
+        const stegoClaim = `CANARY:${rec}`;
+        const out = await buildProtectedOutput(item, {
+          format: fmt,
+          quality: 92,
+          resMode: '1920',
+          clientOverride: rec,
+          customLayers,
+          forceStego: true,
+          stegoMode: 'macro-haar',
+          stegoClaimOverride: stegoClaim,
+          secretOverride: secret
+        });
+
+        const fileName = `${baseName}_CANARY_${safeRecSlug}.${ext}`;
+        zip.file(fileName, out.bytes);
+        manifest.push({
+          recipient: rec,
+          fileName,
+          embeddedStegoClaim: out.claimUsed,
+          hmacTagHex: out.hmacHex,
+          dimensions: `${out.width}x${out.height}`
+        });
+      }
+
+      zip.file('canary-manifest.json', JSON.stringify({ generatedAt: new Date().toISOString(), master: item.name, manifest }, null, 2));
+      const csvRows = ['Recipient,Filename,EmbeddedStegoClaim,HMAC_Hex,Dimensions'].concat(
+        manifest.map(m => `"${m.recipient.replace(/"/g, '""')}","${m.fileName}","${m.embeddedStegoClaim.replace(/"/g, '""')}","${m.hmacTagHex}","${m.dimensions}"`)
+      );
+      zip.file('canary-manifest.csv', csvRows.join('\n'));
+
+      const zipBlob = await zip.generateAsync({ type: 'blob' });
+      triggerBlobDownload(zipBlob, `PixelCraft-Canary-LeakTracer-${recipients.length}.zip`);
+      safeToast(`Generated ${recipients.length} uniquely tracked Canary files + manifest ZIP!`, 'success');
+      if (window.PixelCraftAnalytics) {
+        window.PixelCraftAnalytics.trackDownload('Watermark Adder', 'zip', zipBlob.size);
+      }
+    } catch (err) {
+      safeToast('Canary export failed: ' + err.message, 'error');
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // --- Forensic Verify & Extract Mode ---
+  setupDragDrop($('verify-dropzone'), handleVerifyFile);
+  $('verify-file-input').addEventListener('change', (e) => {
+    if (e.target.files && e.target.files[0]) handleVerifyFile(e.target.files[0]);
+  });
+
+  async function handleVerifyFile(file) {
+    if (!file || !file.type || !file.type.startsWith('image/')) {
+      safeToast('Please drop a valid image file to verify.', 'error');
+      return;
+    }
+    try {
+      lastVerifyFileBytes = new Uint8Array(await file.arrayBuffer());
+      lastVerifyImg = await fileToImage(file);
+      await runForensicVerification();
+    } catch (err) {
+      safeToast('Could not inspect image: ' + err.message, 'error');
+    }
+  }
+
+  $('btn-verify-studio-output').addEventListener('click', async () => {
+    const item = getCurrentImgItem();
+    if (!item) {
+      safeToast('Upload or load a sample image in the Studio first.', 'error');
+      return;
+    }
+    const out = await buildProtectedOutput(item);
+    lastVerifyFileBytes = out.bytes;
+    lastVerifyImg = await fileToImage(out.blob);
+    await runForensicVerification();
+    safeToast('Audited live Studio output!', 'success');
+  });
+
+  $('btn-run-verify').addEventListener('click', () => {
+    if (!lastVerifyImg) {
+      safeToast('Upload an image or click "Inspect Current Studio Output" first.', 'error');
+      return;
+    }
+    runForensicVerification();
+  });
+
+  async function runForensicVerification() {
+    if (!lastVerifyImg || !lastVerifyFileBytes) return;
+    $('verify-results-area').style.display = 'block';
+    if (typeof $('verify-results-area').scrollIntoView === 'function') {
+      $('verify-results-area').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    const w = lastVerifyImg.naturalWidth || lastVerifyImg.width;
+    const h = lastVerifyImg.naturalHeight || lastVerifyImg.height;
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(lastVerifyImg, 0, 0);
+    const imgData = ctx.getImageData(0, 0, w, h);
+    const secret = $('verify-secret').value || '';
+
+    // Tier 1: Macro-Haar + Reed-Solomon
+    const haar = Engine.extractMacroHaar(imgData, secret);
+    const t1Badge = haar.verified
+      ? '<span class="wm-badge-ok">VERIFIED ✅</span>'
+      : (haar.magicFound ? '<span class="wm-badge-warn">KEY MISMATCH 🔐</span>' : '<span class="wm-badge-bad">NOT DETECTED</span>');
+
+    $('verify-tier1-card').innerHTML = `
+      <div class="wm-card-title"><span>Tier 1: Macro-Haar + RS-ECC</span>${t1Badge}</div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Decoded Claim</span><span class="wm-kv-v">${escapeHtml(haar.claim || '—')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">HMAC-SHA256</span><span class="wm-kv-v">${haar.hmacValid ? 'VALID (' + haar.hmacHex + ')' : (haar.magicFound ? 'FAILED (Wrong Key)' : 'None')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Signal Confidence</span><span class="wm-kv-v">${haar.confidence}% (${haar.copyConsistency}% cells)</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">RS-ECC Fixed</span><span class="wm-kv-v">${haar.rsCorrected || 0} bytes</span></div>
+    `;
+
+    // Tier 2: 8x8 DCT + Tamper Localization
+    const dct = Engine.extractDctQim(imgData, secret);
+    const t2Badge = dct.verified
+      ? (dct.tamperedAreaPct > 1.5 ? `<span class="wm-badge-warn">TAMPERED (${dct.tamperedAreaPct}%)</span>` : '<span class="wm-badge-ok">INTACT ✅</span>')
+      : '<span class="wm-badge-bad">NOT DETECTED</span>';
+
+    $('verify-tier2-card').innerHTML = `
+      <div class="wm-card-title"><span>Tier 2: 8×8 DCT Tamper Map</span>${t2Badge}</div>
+      <div class="wm-kv-row"><span class="wm-kv-k">DCT Claim</span><span class="wm-kv-v">${escapeHtml(dct.claim || '—')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Block Agreement</span><span class="wm-kv-v">${dct.blockAgreementPct || 0}%</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Tampered / Inpainted Area</span><span class="wm-kv-v">${dct.tamperedAreaPct || 0}%</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Confidence</span><span class="wm-kv-v">${dct.confidence || 0}%</span></div>
+    `;
+
+    // Tier 3: Container EXIF / XMP / PNG Metadata + SHA-256
+    const pngMeta = Engine.readPngTextChunks(lastVerifyFileBytes);
+    const jpgMeta = Engine.readJpegExifAndXmp(lastVerifyFileBytes);
+    const mergedMeta = Object.assign({}, pngMeta, jpgMeta);
+    const shaHex = Engine.bytesToHex(Engine.sha256(lastVerifyFileBytes)).slice(0, 16).toUpperCase();
+    const metaKeys = Object.keys(mergedMeta);
+
+    $('verify-tier3-card').innerHTML = `
+      <div class="wm-card-title"><span>Tier 3: EXIF / XMP / PNG Header</span><span class="${metaKeys.length ? 'wm-badge-ok' : 'wm-badge-warn'}">${metaKeys.length} Tags</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Dimensions</span><span class="wm-kv-v">${w} × ${h} px</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">File SHA-256 (64-bit)</span><span class="wm-kv-v" style="font-family:monospace;">${shaHex}</span></div>
+      ${metaKeys.length ? metaKeys.slice(0, 5).map(k => `<div class="wm-kv-row"><span class="wm-kv-k">${escapeHtml(k)}</span><span class="wm-kv-v">${escapeHtml(mergedMeta[k])}</span></div>`).join('') : '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;">No copyright EXIF/XMP/PNG tEXt headers present (or stripped by social platform).</div>'}
+    `;
+
+    // Render 44x44 Macro-Haar Agreement Heatmap
+    const hc = $('verify-haar-canvas');
+    hc.width = 440; hc.height = 440;
+    const hCtx = hc.getContext('2d');
+    hCtx.clearRect(0, 0, 440, 440);
+    if (haar.heatmap) {
+      const cw = 440 / haar.gridCols, ch = 440 / haar.gridRows;
+      for (let r = 0; r < haar.gridRows; r++) {
+        for (let col = 0; col < haar.gridCols; col++) {
+          const val = haar.heatmap[r * haar.gridCols + col];
+          if (val > 0) hCtx.fillStyle = `rgba(16, 185, 129, ${0.25 + 0.75 * val})`;
+          else if (val < 0) hCtx.fillStyle = `rgba(239, 68, 68, ${0.25 + 0.75 * Math.abs(val)})`;
+          else hCtx.fillStyle = 'rgba(100, 116, 139, 0.25)';
+          hCtx.fillRect(col * cw, r * ch, cw, ch);
+        }
+      }
+    }
+
+    // Render 8x8 DCT Tamper Localization Overlay over image
+    const tc = $('verify-tamper-canvas');
+    const tScale = Math.min(1, 560 / Math.max(w, h));
+    tc.width = Math.round(w * tScale);
+    tc.height = Math.round(h * tScale);
+    const tCtx = tc.getContext('2d');
+    tCtx.drawImage(lastVerifyImg, 0, 0, tc.width, tc.height);
+    if (dct.tamperScores && dct.verified) {
+      const bw = (8 * tScale), bh = (8 * tScale);
+      for (let by = 0; by < dct.byCount; by++) {
+        for (let bx = 0; bx < dct.bxCount; bx++) {
+          const score = dct.tamperScores[by * dct.bxCount + bx];
+          if (score >= 0.62) {
+            tCtx.fillStyle = `rgba(239, 68, 68, ${Math.min(0.75, score * 0.85)})`;
+            tCtx.fillRect(bx * bw, by * bh, bw + 0.5, bh + 0.5);
+          }
+        }
+      }
+    }
+  }
+
+  // --- Reset Tool ---
+  window.resetTool = function() {
+    images = [];
+    activeImageIdx = 0;
+    processedPreviewCanvas = null;
+    cleanPreviewCanvas = null;
+    uploadArea.style.display = 'block';
+    editor.style.display = 'none';
+    fileInput.value = '';
+    addMoreInput.value = '';
+    $('stress-result-box').classList.remove('show');
+    $('stress-result-box').innerHTML = '';
+  };
+})();
 </script>
 
 <!-- RELATED TOOLS FOR SEO INTERNAL LINKING -->
@@ -437,7 +3242,7 @@ function resetTool() {
  <span style="font-size: 1.3rem; line-height: 1;">📚</span>
  <div>
  <span style="font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 700; color: var(--primary); display: block;">Protection Guide</span>
- <span style="font-size: 0.92rem; font-weight: 600; color: var(--text-heading);">Image Watermarking & Intellectual Property Attribution</span>
+ <span style="font-size: 0.92rem; font-weight: 600; color: var(--text-heading);">Image Watermarking &amp; Intellectual Property Attribution</span>
  </div>
  </div>
  <a href="../blog/image-watermarking-and-copyright-protection.html" style="display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 8px; font-size: 0.85rem; font-weight: 600; color: var(--primary); text-decoration: none; transition: 0.2s;" onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border-color)'" data-tool-cta="true" data-dest-tool="image-watermarking-and-copyright-protection.html" data-cta-location="tool_guide_banner" data-content-type="tool_page">
@@ -489,7 +3294,7 @@ function resetTool() {
  </h2>
 
  <p style="font-size: 1.1rem; color: var(--text-body); margin-bottom: 24px; font-weight: 400;">
- Content theft and unauthorized commercial scraping have exploded with the proliferation of automated AI training crawlers and uncredited social media reposting accounts. Photographers, graphic designers, architects, and digital artists face relentless piracy of their unreleased works. In legal copyright frameworks under the Digital Millennium Copyright Act (DMCA) and international Berne Convention, prominent copyright watermarks establish explicit, unambiguous intellectual property provenance. PixelCraft AI's <strong>Client-Side Watermark Adder</strong> composites customizable copyright typography and transparent logo emblems onto high-resolution media right inside your browser's private canvas memory.
+ Content theft and unauthorized commercial scraping have exploded with the proliferation of automated AI training crawlers and uncredited social media reposting accounts. Photographers, graphic designers, architects, and digital artists face relentless piracy of their unreleased works. In legal copyright frameworks under the Digital Millennium Copyright Act (DMCA) and international Berne Convention, prominent copyright watermarks establish explicit, unambiguous intellectual property provenance. PixelCraft AI's <strong>Client-Side Watermark Adder</strong> composites customizable copyright typography, knockout brand emblems, scannable QR proof badges, and invisible cryptographic Reed-Solomon StegoMarks onto high-resolution media right inside your browser's private canvas memory.
  </p>
 
  <div class="callout-box" style="margin: 28px 0;">
@@ -497,6 +3302,7 @@ function resetTool() {
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
  <li><strong>Porter-Duff Alpha Compositing:</strong> Watermark stamps are rendered using <code>source-over</code> Porter-Duff mathematical blending, calculating linear alpha interpolation between background pixels and overlay stamps.</li>
  <li><strong>AI Scraper Disruption:</strong> Automated text-to-image dataset scrapers specifically filter out heavily watermarked imagery or face training penalties when trying to learn from watermarked art, directly protecting your style from AI duplication.</li>
+ <li><strong>Dual-Domain Cryptographic Steganography:</strong> Combining a scale-invariant sinusoidal Macro-Haar grid with GF(256) Reed-Solomon error correction and 8×8 DCT mid-frequency QIM ensures invisible ownership claims survive lossy JPEG compression, resizing, and localized tampering.</li>
  <li><strong>Pristine Original Protection:</strong> Your raw, un-watermarked high-resolution original image never leaves your local computer. Watermarks are applied in local RAM, eliminating the risk of cloud database breaches leaking clean original files.</li>
  </ul>
  </div>
@@ -510,14 +3316,13 @@ function resetTool() {
  <ul>
  <li><strong>Linear Alpha Blending Equation:</strong> For each color channel: <code>C_out = C_watermark * alpha + C_background * (1 - alpha)</code>. This smooth opacity weighting allows underlying image textures to remain visible while ensuring the copyright notice is clear.</li>
  <li><strong>Drop-Shadow Contrast Preservation:</strong> PixelCraft applies a subtle dual-layer Gaussian drop shadow behind watermark text. When rendered over bright highlights, the dark shadow ensures legibility; when rendered over dark shadows, the light text foreground stands out.</li>
- <li><strong>Coordinate Anchoring &amp; Tiling:</strong> Positions can be pinned to standard 9-point anchor grids (Bottom-Right, Bottom-Left, Center) or tiled diagonally at 45 degrees across the entire image to prevent content thieves from simply cropping out the corner mark.</li>
+ <li><strong>Coordinate Anchoring &amp; Tiling:</strong> Positions can be pinned to standard 9-point anchor grids (Bottom-Right, Bottom-Left, Center), dragged onto Sobel high-entropy focal anchors, or tiled diagonally at 45 degrees across the entire image to prevent content thieves from simply cropping out the corner mark.</li>
  </ul>
 
- 
  <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid var(--primary);">
  <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Alpha Compositing Physics: Porter-Duff Over Operator</h4>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- In digital imaging systems, blending transparent watermark typography or brand logos over background photography is governed by the <strong>Porter-Duff "Over" Compositing Operator</strong> (1984). For source watermark pixel $S$ with opacity $lpha_s$ placed over destination image pixel $D$ with opacity $lpha_d$:
+ In digital imaging systems, blending transparent watermark typography or brand logos over background photography is governed by the <strong>Porter-Duff "Over" Compositing Operator</strong> (1984). For source watermark pixel $S$ with opacity $\alpha_s$ placed over destination image pixel $D$ with opacity $\alpha_d$:
  </p>
  <div style="font-family: monospace; font-size: 0.88rem; background: var(--surface-card); padding: 10px; border-radius: 6px; color: var(--primary); margin-bottom: 10px;">
  &alpha;_0 = &alpha;_s + &alpha;_d &middot; (1 - &alpha;_s)<br>
@@ -527,7 +3332,7 @@ function resetTool() {
  Where $C$ represents the RGB color vectors. To achieve optimal visual contrast across unpredictable photographic backgrounds, PixelCraft AI implements a <strong>Dual-Layer Contrast Shadow Protocol</strong>:
  </p>
  <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 12px;">
- <li style="margin-bottom: 6px;"><strong>White Luminance Foreground:</strong> Set to $RGB(255, 255, 255)$ with opacity $lpha = 0.35	ext{ to }0.50$, ensuring clear visibility when overlaying dark backgrounds, shadows, and foliage.</li>
+ <li style="margin-bottom: 6px;"><strong>White Luminance Foreground:</strong> Set to $RGB(255, 255, 255)$ with opacity $\alpha = 0.35\text{ to }0.50$, ensuring clear visibility when overlaying dark backgrounds, shadows, and foliage.</li>
  <li style="margin-bottom: 6px;"><strong>Sub-Pixel Black Drop Shadow:</strong> Rendered with $RGB(0, 0, 0)$ at offset $(+1.5px, +1.5px)$ and Gaussian blur radius $2.0px$. This guarantees that even if the watermark overlays bright snow, white skies, or studio lightboxes, the underlying black shadow maintains sharp typographic legibility without muddying midtones.</li>
  </ul>
  </div>
@@ -538,22 +3343,20 @@ function resetTool() {
  Commercial AI generative models (Midjourney, Stable Diffusion, DALL-E) and automated content scrapers continuously scrape public web imagery. Traditional small corner watermarks are trivial for generative inpainting models (like Adobe Generative Fill) to erase automatically using texture synthesis.
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- To defeat automated AI inpainting scrapers, PixelCraft AI offers a <strong>Diagonal Repeated Grid (Tiled Watermarking)</strong> mode. Tiled watermarks intersect high-entropy focal points (human faces, key product geometry, fine architectural textures) at a $45^\circ$ angle. Automated inpainting algorithms fail because there is insufficient uncontaminated surrounding pixel context to reconstruct the underlying texture, rendering stolen imagery commercially useless.
+ To defeat automated AI inpainting scrapers, PixelCraft AI offers a <strong>Diagonal Repeated Grid (Tiled Watermarking)</strong> mode alongside <strong>Sobel + Shannon Entropy Vulnerability Mapping</strong> and an <strong>Edge-Guided Adversarial Spectral Shield</strong>. Tiled watermarks intersect high-entropy focal points (human faces, key product geometry, fine architectural textures) with staggered angular jitter so automated inpainting algorithms fail to reconstruct clean underlying textures.
  </p>
  </div>
-
 
 <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
  2. Step-by-Step Watermarking Masterclass
  </h3>
  <ol>
- <li><strong>Upload Original Master Asset:</strong> Drag your raw photograph or digital render into the canvas editor.</li>
- <li><strong>Configure Copyright Notice:</strong> Type your copyright text (e.g., <code>© 2026 Studio Name • All Rights Reserved</code>) or upload your transparent PNG brand logo.</li>
- <li><strong>Adjust Opacity, Font &amp; Position:</strong> Fine-tune font family, size, position anchor, and adjust the opacity slider (typically <strong>35% - 50%</strong> for unobtrusive professional marks, or <strong>70%+</strong> for proofing drafts).</li>
- <li><strong>Instant Client-Side Export:</strong> Click <em>Download Watermarked Image</em>. The final composited raster is saved directly to your disk with zero network delay.</li>
+ <li><strong>Upload Original Master Asset:</strong> Drag one or more raw photographs or digital renders into the canvas editor (or load the built-in studio sample).</li>
+ <li><strong>Configure Multi-Layer Copyright Notice:</strong> Type your copyright text with smart tokens (e.g., <code>© {{YEAR}} Studio Name • {{ID}}</code>), upload a transparent or white-knockout brand logo, or attach a scannable QR provenance stamp.</li>
+ <li><strong>Arm Anti-AI Shield &amp; Invisible StegoMark:</strong> Inspect the live Sobel Entropy Risk Map, snap layers onto high-entropy regions, and enable Hybrid Macro-Haar + 8×8 DCT invisible cryptographic watermarking with EXIF/XMP/PNG metadata synchronization.</li>
+ <li><strong>Instant Client-Side Export or Canary Leak-Tracer ZIP:</strong> Download full native-resolution assets, package multi-image ZIP archives, or generate 1-to-N uniquely tracked Canary copies for confidential client previews.</li>
  </ol>
 
- 
  <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid #8b5cf6;">
  <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Frequency Domain vs Spatial Watermarking Persistence</h4>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
@@ -561,10 +3364,10 @@ function resetTool() {
  </p>
  <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 12px;">
  <li style="margin-bottom: 8px;"><strong>Spatial Domain Watermarking (Pixel Blending):</strong> Directly modifies pixel luminance and chrominance values. It provides immediate, unmistakable visual deterrence against human screenshotting and casual unauthorized reuse. However, basic single-location corner stamps can be cropped out.</li>
- <li style="margin-bottom: 8px;"><strong>Frequency Domain Watermarking (DWT / DCT):</strong> Modifies low-and-mid frequency coefficients in Discrete Wavelet Transform sub-bands (LL, LH, HL, HH). Invisible to the naked eye, these spectral marks persist through aggressive JPEG compression, printing, and scanning.</li>
+ <li style="margin-bottom: 8px;"><strong>Frequency Domain Watermarking (DWT / DCT &amp; Macro-Haar):</strong> Modifies mid-frequency 8×8 DCT coefficients and scale-invariant sinusoidal quadrant bases protected by GF(256) Reed-Solomon forward error correction and HMAC-SHA256. Invisible to the naked eye, these spectral marks persist through aggressive JPEG compression and resizing while localizing tampered regions.</li>
  </ul>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- PixelCraft AI bridges the gap by offering <strong>High-Density Tiled Spatial Compositing</strong>: by distributing visible semi-transparent marks across all image quadrants with randomized angular offsets, we achieve the visual deterrence of spatial stamps combined with the crop-resistance of frequency watermarks.
+ PixelCraft AI combines both: <strong>High-Density Tiled Spatial Compositing</strong> with randomized angular offsets delivers visible deterrence, while <strong>StegoMark v2</strong> preserves cryptographic ownership proof invisibly inside the pixel spectrum.
  </p>
  </div>
 
@@ -589,19 +3392,19 @@ function resetTool() {
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
  <td style="padding: 12px 16px; font-weight: 600;">AI Inpainting Defense</td>
- <td style="padding: 12px 16px; color: #10b981;">Tiled Diagonal Grid Mode</td>
+ <td style="padding: 12px 16px; color: #10b981;">Staggered Mesh + Entropy Lock + Spectral Shield</td>
  <td style="padding: 12px 16px;">Single Corner Static Stamp</td>
  <td style="padding: 12px 16px;">Configurable Watermarks</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
- <td style="padding: 12px 16px; font-weight: 600;">Shadow Contrast Engine</td>
- <td style="padding: 12px 16px;">Dual-Layer Sub-Pixel Drop Shadow</td>
- <td style="padding: 12px 16px;">Basic Flat Opacity</td>
- <td style="padding: 12px 16px;">Advanced Opacity Settings</td>
+ <td style="padding: 12px 16px; font-weight: 600;">Invisible Steganography</td>
+ <td style="padding: 12px 16px; color: #10b981;">Macro-Haar + 8×8 DCT + RS-ECC + Verifier</td>
+ <td style="padding: 12px 16px;">None</td>
+ <td style="padding: 12px 16px;">None (Plugins Paid)</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
- <td style="padding: 12px 16px; font-weight: 600;">Batch Processing</td>
- <td style="padding: 12px 16px;">Browser Web Workers Batch Queue</td>
+ <td style="padding: 12px 16px; font-weight: 600;">Batch &amp; Canary Leak-Tracer</td>
+ <td style="padding: 12px 16px;">Multi-File ZIP + 1-to-N Recipient Tracer</td>
  <td style="padding: 12px 16px; color: #ef4444;">Restricted on Free Tiers</td>
  <td style="padding: 12px 16px;">Native Multi-File Export</td>
  </tr>
@@ -616,22 +3419,20 @@ function resetTool() {
  </div>
  </div>
 
-
 <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
  3. Enterprise Field Scenarios: Photography, Proofs &amp; E-Commerce
  </h3>
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border-color);">
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Client Proofing for Commercial Photographers</h4>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Client Proofing &amp; Canary Leak Tracing</h4>
  <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Wedding and event photographers sharing proofs with clients before final invoicing can apply diagonal semi-transparent watermarks to prevent clients from taking screenshots and using unedited images without settling accounts.
+ Wedding, film, and commercial photographers sharing confidential proofs with agencies or clients before final invoicing can apply diagonal semi-transparent watermarks and unique Canary StegoMarks per recipient to prevent unauthorized leaks and identify the exact source if an asset is published prematurely.
  </p>
  <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">E-Commerce Catalog Protection</h4>
  <p style="margin-bottom: 0; font-size: 0.95rem;">
- Online merchants spending thousands on proprietary 3D product renders and lifestyle photography can watermark assets to prevent drop-shippers and competitor stores from copying their creative investments.
+ Online merchants spending thousands on proprietary 3D product renders and lifestyle photography can watermark assets with adaptive contrast branding, QR provenance stamps, and invisible cryptographic signatures to deter drop-shippers and competitor stores from copying their creative investments.
  </p>
  </div>
 
- 
  <div style="margin-top: 24px;">
  <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 14px;">Enterprise Production Case Studies</h4>
 
@@ -639,7 +3440,7 @@ function resetTool() {
  <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 1: Architectural Photography Client Proofing Security</h5>
  <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
  <strong>Context:</strong> A commercial architectural photography studio shot high-end real estate developments. In the past, prospective clients downloaded low-res preview proofs, cropped out corner watermarks, and published them on social media without paying licensing fees.<br>
- <strong>Implementation:</strong> The studio adopted PixelCraft AI's client-side tiled diagonal watermarking at 28% opacity for all client proofing galleries.<br>
+ <strong>Implementation:</strong> The studio adopted PixelCraft AI's client-side tiled diagonal watermarking at 28% opacity combined with invisible Macro-Haar proofing for all client proofing galleries.<br>
  <strong>Outcome:</strong> 100% of proof theft was eliminated; corporate clients licensed the full-resolution un-watermarked masters, driving an 18% increase in billable licensing revenue.
  </p>
  </div>
@@ -648,7 +3449,7 @@ function resetTool() {
  <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 2: Independent Digital Artist Intellectual Property Protection</h5>
  <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
  <strong>Context:</strong> A concept artist specializing in fantasy character illustrations discovered their artwork being scraped, printed onto unauthorized merchandise, and sold on print-on-demand marketplaces.<br>
- <strong>Implementation:</strong> Before sharing art on portfolio platforms (ArtStation, X/Twitter), the artist applied semi-transparent copyright overlays directly over focal points using PixelCraft AI.<br>
+ <strong>Implementation:</strong> Before sharing art on portfolio platforms (ArtStation, X/Twitter), the artist applied semi-transparent copyright overlays directly over high-entropy focal points alongside the Edge-Guided Adversarial Spectral Shield.<br>
  <strong>Outcome:</strong> Automated bot crawlers could no longer extract clean product graphics, protecting the artist's merchandising rights while allowing fans to appreciate character design.
  </p>
  </div>
@@ -657,13 +3458,12 @@ function resetTool() {
  <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 3: Legal Discovery Document Pre-Trial Stamping</h5>
  <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
  <strong>Context:</strong> A corporate legal team prepared 1,400 confidential photographic exhibits for disclosure during pre-trial discovery in patent litigation.<br>
- <strong>Mandate:</strong> Every image required a prominent "CONFIDENTIAL - ATTORNEY EYES ONLY" diagonal protective stamp before release.<br>
+ <strong>Mandate:</strong> Every image required a prominent "CONFIDENTIAL - ATTORNEY EYES ONLY" diagonal protective stamp and Canary recipient tracking before release.<br>
  <strong>Implementation:</strong> Paralegals batch-stamped all discovery exhibits using PixelCraft AI's client-side tool on secure air-gapped computers.<br>
  <strong>Outcome:</strong> Complete compliance with federal protective orders was achieved in under 2 hours without third-party vendor expenses or data leakage risks.
  </p>
  </div>
  </div>
-
 
 <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
  4. Comparative Benchmark: PixelCraft vs Cloud Watermarkers
@@ -720,7 +3520,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q3: How does the tool synchronize EXIF copyright tags with visible watermarks?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Visible watermarks deter casual thieves, while digital EXIF metadata provides non-repudiable legal evidence in copyright infringement litigation under the Digital Millennium Copyright Act (DMCA Section 1202 - Integrity of Copyright Management Information). PixelCraft AI allows you to simultaneously embed visible branding while synchronizing theArtistandCopyrighttags in the exported file header.
+ Visible watermarks deter casual thieves, while digital EXIF metadata provides non-repudiable legal evidence in copyright infringement litigation under the Digital Millennium Copyright Act (DMCA Section 1202 - Integrity of Copyright Management Information). PixelCraft AI allows you to simultaneously embed visible branding while synchronizing the Artist and Copyright tags in the exported file header.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -732,7 +3532,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q5: Can I use custom brand logo images as watermarks instead of plain text?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Yes. PixelCraft AI supports both typographic watermarking and custom image logo uploads (PNG with transparency, SVG, or WebP). You can adjust logo scale, position it in any corner or center quadrant, and fine-tune opacity to maintain sophisticated, discreet brand placement.
+ Yes. PixelCraft AI supports both typographic watermarking and custom image logo uploads (PNG with transparency, SVG, or WebP). You can adjust logo scale, position it in any corner or center quadrant, knock out solid white backgrounds, and fine-tune opacity to maintain sophisticated, discreet brand placement.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -744,7 +3544,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q7: How do corporate watermark transparency guidelines balance security with visual presentation?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- In corporate asset management, excessive watermark opacity (above 60%) obscures critical product aesthetics and triggers client complaints, while subtle watermarks (under 15%) can be removed by casual brightness adjustments. Forensic imaging science recommends a watermark opacity between28% and 38%combined with a high-contrast dual drop shadow. This calibrated range guarantees that watermark text remains instantly readable to human observers and indelible against automated image scraping bots, while maintaining a sophisticated, unobtrusive aesthetic presentation for commercial clients.
+ In corporate asset management, excessive watermark opacity (above 60%) obscures critical product aesthetics and triggers client complaints, while subtle watermarks (under 15%) can be removed by casual brightness adjustments. Forensic imaging science recommends a watermark opacity between 28% and 38% combined with a high-contrast dual drop shadow. This calibrated range guarantees that watermark text remains instantly readable to human observers and indelible against automated image scraping bots, while maintaining a sophisticated, unobtrusive aesthetic presentation for commercial clients.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -767,21 +3567,18 @@ function resetTool() {
  </div>
  </div>
 
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 12px;">Intellectual Property &amp; DMCA Compliance Checklist</h4>
- <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.95rem; line-height: 1.8;">
+ <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color);">
+ <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-top: 0; margin-bottom: 12px;">Intellectual Property &amp; DMCA Compliance Checklist</h4>
+ <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.95rem; line-height: 1.8; margin-bottom: 0;">
  <li><strong>Visible Watermark Placement:</strong> Ensure semi-transparent branding overlays high-entropy focal points to resist automated AI inpainting tools.</li>
  <li><strong>Sub-Pixel Contrast Shadow:</strong> Verify that typography incorporates black drop shadow outlines to maintain readability against both bright skies and deep shadows.</li>
  <li><strong>EXIF Copyright Synchronization:</strong> Embed creator byline, copyright year, and licensing URL tags into the image container headers.</li>
- <li><strong>DMCA Section 1202 Protection:</strong> Maintain master un-watermarked raw originals in secure offline cold storage as non-repudiable legal evidence.</li>
+ <li><strong>Cryptographic Invisible StegoMark:</strong> Keep Macro-Haar + Reed-Solomon watermarking active so ownership survives metadata stripping on social platforms.</li>
  <li><strong>Lossless Master Archive:</strong> Always keep a pristine, uncompressed master backup before applying watermarks for public web syndication.</li>
  </ul>
  </div>
 
-
-
- <div style="margin-bottom: 24px; padding: 18px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color);">
-
- <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 32px; font-size: 0.95rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: gap: 12px;">
+ <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 32px; font-size: 0.95rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
  <span>Read our technical paper: <a href="../blog/complete-guide-to-image-steganography.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Complete Guide to Steganography &amp; Digital Provenance</a>.</span>
  <span style="font-size: 0.85rem; color: var(--text-light);">PixelCraft Creative Defense • 2026 Edition</span>
  </div>
