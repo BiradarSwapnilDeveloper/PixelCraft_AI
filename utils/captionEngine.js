@@ -99,7 +99,90 @@ const SUPPORTED_LANGUAGES = [
   'Chinese'
 ];
 
-let cachedFfmpegAvailable = null;
+let cachedFfmpegBin = null; // string path | false | null
+
+function runSpawnCapture(bin, args, timeoutMs = 120000) {
+  return new Promise((resolve, reject) => {
+    let proc;
+    try {
+      proc = spawn(bin, args, { windowsHide: true });
+    } catch (err) {
+      return reject(err);
+    }
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => {
+      try { proc.kill('SIGKILL'); } catch (e) {}
+      reject(new Error(`Command timed out after ${Math.round(timeoutMs / 1000)}s`));
+    }, timeoutMs);
+
+    if (proc.stdout) {
+      proc.stdout.on('data', d => { if (stdout.length < 4000) stdout += d.toString(); });
+    }
+    if (proc.stderr) {
+      proc.stderr.on('data', d => { if (stderr.length < 4000) stderr += d.toString(); });
+    }
+    proc.on('error', err => {
+      clearTimeout(timer);
+      reject(err);
+    });
+    proc.on('close', code => {
+      clearTimeout(timer);
+      if (code !== 0) {
+        return reject(new Error(stderr.trim() || `Process exited with code ${code}`));
+      }
+      resolve({ stdout, stderr });
+    });
+  });
+}
+
+async function resolveFfmpegBinary() {
+  if (cachedFfmpegBin !== null) {
+    return cachedFfmpegBin;
+  }
+
+  const candidates = [];
+  if (process.env.FFMPEG_PATH) candidates.push(process.env.FFMPEG_PATH);
+  candidates.push('ffmpeg');
+
+  try {
+    const ffmpegStatic = require('ffmpeg-static');
+    if (ffmpegStatic) candidates.push(ffmpegStatic);
+  } catch (e) {}
+
+  // Probe candidate binaries quickly
+  for (const bin of candidates) {
+    try {
+      await runSpawnCapture(bin, ['-version'], 5000);
+      cachedFfmpegBin = bin;
+      return bin;
+    } catch (e) {}
+  }
+
+  // Fallback on local dev environments with Python imageio_ffmpeg installed
+  for (const pyBin of ['python', 'python3']) {
+    try {
+      const { stdout } = await runSpawnCapture(
+        pyBin,
+        ['-c', 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())'],
+        5000
+      );
+      const found = stdout.trim().split(/\r?\n/).pop();
+      if (found && fs.existsSync(found)) {
+        await runSpawnCapture(found, ['-version'], 5000);
+        cachedFfmpegBin = found;
+        return found;
+      }
+    } catch (e) {}
+  }
+
+  cachedFfmpegBin = false;
+  return false;
+}
+
+async function checkFfmpegAvailable() {
+  return Boolean(await resolveFfmpegBinary());
+}
 
 function isSupportedMediaFile(mimetype, originalname) {
   const ext = path.extname(originalname || '').toLowerCase();
@@ -285,6 +368,25 @@ function buildTranscriptText(result, options = {}) {
     .join('\n');
 }
 
+function sanitizeInvalidJsonEscapes(str) {
+  return String(str || '').replace(
+    /\\(["\\/bfnrt]|u[0-9a-fA-F]{4}|u\{[0-9a-fA-F]{1,6}\}|[\s\S]?)/g,
+    (match, esc) => {
+      if (!esc) return '\\\\';
+      if (/^(?:["\\/bfnrt]|u[0-9a-fA-F]{4})$/.test(esc)) {
+        return match;
+      }
+      if (esc.startsWith('u{') && esc.endsWith('}')) {
+        const cp = parseInt(esc.slice(2, -1), 16);
+        if (Number.isFinite(cp) && cp >= 0 && cp <= 0x10ffff) {
+          return JSON.stringify(String.fromCodePoint(cp)).slice(1, -1);
+        }
+      }
+      return '\\\\' + esc;
+    }
+  );
+}
+
 function parseJsonResponseSafely(rawText) {
   if (!rawText || typeof rawText !== 'string') {
     throw new Error('Empty response received from AI model.');
@@ -298,10 +400,20 @@ function parseJsonResponseSafely(rawText) {
   } catch (e) {
     const firstBrace = cleaned.indexOf('{');
     const lastBrace = cleaned.lastIndexOf('}');
-    if (firstBrace !== -1 && lastBrace > firstBrace) {
-      return JSON.parse(cleaned.slice(firstBrace, lastBrace + 1));
+    const candidate = (firstBrace !== -1 && lastBrace > firstBrace)
+      ? cleaned.slice(firstBrace, lastBrace + 1)
+      : cleaned;
+    try {
+      return JSON.parse(candidate);
+    } catch (e2) {
+      const repaired = sanitizeInvalidJsonEscapes(candidate)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ' ');
+      try {
+        return JSON.parse(repaired);
+      } catch (e3) {
+        throw new Error(`Failed to parse structured JSON output from Gemini: ${e2.message}`);
+      }
     }
-    throw new Error('Failed to parse structured JSON output from Gemini.');
   }
 }
 
@@ -322,6 +434,32 @@ function normalizeSpeakerTag(rawSpeaker, includeSpeakers) {
   return str.slice(0, 60) || 'Speaker 1';
 }
 
+function tightenSequentialCueSync(segments) {
+  if (!Array.isArray(segments) || segments.length <= 1) return segments || [];
+  for (let i = 0; i < segments.length - 1; i++) {
+    const cur = segments[i];
+    const next = segments[i + 1];
+    if (next.startSeconds < cur.startSeconds) {
+      next.startSeconds = cur.startSeconds;
+      if (next.endSeconds <= next.startSeconds) {
+        next.endSeconds = Math.round((next.startSeconds + 0.15) * 1000) / 1000;
+      }
+    }
+    const gap = next.startSeconds - cur.endSeconds;
+    if (gap <= 0) {
+      // Strictly avoid overlaps so incoming fast speech captions appear without lag
+      const cappedEnd = Math.round((next.startSeconds - 0.005) * 1000) / 1000;
+      if (cappedEnd > cur.startSeconds + 0.04) {
+        cur.endSeconds = cappedEnd;
+      }
+    } else if (gap > 0 && gap <= 0.11) {
+      // Bridge tiny micro-gaps during continuous speech to avoid subtitle flicker
+      cur.endSeconds = Math.round((next.startSeconds - 0.005) * 1000) / 1000;
+    }
+  }
+  return segments;
+}
+
 function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard', includeSpeakers = true, timeOffsetSec = 0) {
   if (!Array.isArray(annotations) || annotations.length === 0) return [];
   const words = annotations
@@ -329,17 +467,18 @@ function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard',
     .map(a => ({
       text: String(a.text).trim(),
       start: parseOffsetSeconds(a.start_offset) + timeOffsetSec,
-      end: Math.max(parseOffsetSeconds(a.end_offset), parseOffsetSeconds(a.start_offset) + 0.08) + timeOffsetSec,
+      end: Math.max(parseOffsetSeconds(a.end_offset), parseOffsetSeconds(a.start_offset) + 0.06) + timeOffsetSec,
       speaker: normalizeSpeakerTag(a.speaker, includeSpeakers)
     }));
 
   if (words.length === 0) return [];
 
-  const maxWords = captionPace === 'short' ? 4 : 11;
-  const maxChars = captionPace === 'short' ? 28 : 68;
-  const maxDur = captionPace === 'short' ? 2.2 : 5.0;
-  const gapBreak = captionPace === 'short' ? 0.65 : 0.9;
-  const minSentenceWords = captionPace === 'short' ? 2 : 4;
+  const maxWords = captionPace === 'short' ? 4 : 8;
+  const maxChars = captionPace === 'short' ? 28 : 52;
+  const maxDur = captionPace === 'short' ? 2.0 : 3.4;
+  const gapBreak = captionPace === 'short' ? 0.38 : 0.48;
+  const minSentenceWords = captionPace === 'short' ? 2 : 3;
+  const minClauseWords = captionPace === 'short' ? 3 : 4;
 
   const groups = [];
   let cur = [];
@@ -348,7 +487,7 @@ function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard',
     if (!cur.length) return;
     groups.push({
       startSeconds: Math.round(cur[0].start * 1000) / 1000,
-      endSeconds: Math.round(Math.max(cur[cur.length - 1].end, cur[0].start + 0.35) * 1000) / 1000,
+      endSeconds: Math.round(Math.max(cur[cur.length - 1].end, cur[0].start + 0.18) * 1000) / 1000,
       speaker: cur[0].speaker,
       text: cur.map(w => w.text).join(' ').replace(/\s+/g, ' ').trim(),
       translatedText: ''
@@ -369,6 +508,7 @@ function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard',
     const curTextLen = cur.reduce((acc, x) => acc + x.text.length + 1, 0) + w.text.length;
     const curDur = w.end - cur[0].start;
     const prevEndedSentence = /[.?!।۔]$/.test(prev.text);
+    const prevEndedClause = /[,;:—–]$/.test(prev.text);
 
     if (
       speakerChanged ||
@@ -376,7 +516,8 @@ function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard',
       cur.length >= maxWords ||
       curTextLen > maxChars ||
       curDur > maxDur ||
-      (prevEndedSentence && cur.length >= minSentenceWords)
+      (prevEndedSentence && cur.length >= minSentenceWords) ||
+      (prevEndedClause && cur.length >= minClauseWords && curTextLen >= 22)
     ) {
       flush();
     }
@@ -384,6 +525,7 @@ function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard',
   }
   flush();
 
+  tightenSequentialCueSync(groups);
   return groups.map((g, idx) => ({ ...g, id: idx + 1 }));
 }
 
@@ -503,6 +645,7 @@ function isRetryableModelFallbackError(err) {
   const status = err?.response?.status || err?.status || err?.statusCode;
   const msg = extractGeminiErrorMessage(err).toLowerCase();
   return (
+    err instanceof SyntaxError ||
     status === 429 ||
     status === 503 ||
     status === 500 ||
@@ -515,7 +658,10 @@ function isRetryableModelFallbackError(err) {
     msg.includes('overloaded') ||
     msg.includes('high demand') ||
     msg.includes('timed out') ||
-    msg.includes('timeout')
+    msg.includes('timeout') ||
+    msg.includes('parse structured json') ||
+    msg.includes('unicode escape') ||
+    msg.includes('empty response')
   );
 }
 
@@ -608,7 +754,8 @@ function buildTranscriptionPrompt(options) {
     targetLanguage = 'Original',
     includeSpeakers = true,
     captionPace = 'standard',
-    customVocabulary = ''
+    customVocabulary = '',
+    speechOnsetSec = 0
   } = options;
 
   const isTranslated = targetLanguage && targetLanguage !== 'Original';
@@ -617,8 +764,8 @@ function buildTranscriptionPrompt(options) {
     : targetLanguage;
 
   const paceRule = captionPace === 'short'
-    ? 'Split captions into snappy short-form cues (2-6 words per cue, 1.0-2.8s each).'
-    : 'Split captions into natural subtitle phrases (1-2 short lines, 2.0-6.0s each).';
+    ? 'Split captions into ultra-snappy short-form cues (2-5 words, 0.8-2.0s each) tightly matched to spoken rhythm.'
+    : 'Split captions into crisp, tightly synced phrases (max 8 words, 1.2-3.5s each) aligned to pauses/clauses.';
 
   const modeRule = mode === 'verbatim'
     ? 'Preserve exact spoken words verbatim.'
@@ -633,16 +780,21 @@ function buildTranscriptionPrompt(options) {
     : 'Set "translated_text" and "translated_full_transcript" to "".';
 
   const vocabRule = customVocabulary ? `Preferred terms/names: ${customVocabulary}.` : '';
+  const onsetRule = (Number.isFinite(speechOnsetSec) && speechOnsetSec >= 0.35)
+    ? `ACOUSTIC VAD ANCHOR: Leading silence in this clip ends at ${speechOnsetSec.toFixed(2)}s. First speech segment MUST start at or after ${Math.max(0, speechOnsetSec - 0.1).toFixed(2)}s (do NOT start at 0.0s).`
+    : '';
 
   return [
     'Transcribe this media accurately and return VALID JSON ONLY (no markdown) matching this exact structure:',
-    '{"detected_language":"English","summary":"2-sentence summary","key_points":[{"timestamp_seconds":0,"title":"Topic"}],"full_transcript":"...","translated_full_transcript":"...","segments":[{"start_seconds":0.0,"end_seconds":3.2,"speaker":"Speaker 1","text":"...","translated_text":"..."}]}',
+    '{"detected_language":"English","summary":"2-sentence summary","key_points":[{"timestamp_seconds":0,"title":"Topic"}],"full_transcript":"...","translated_full_transcript":"...","segments":[{"start_seconds":0.0,"end_seconds":2.1,"speaker":"Speaker 1","text":"...","translated_text":"..."}]}',
+    'CRITICAL SYNC RULE: Anchor EVERY segment start_seconds and end_seconds strictly to acoustic speech onset/offset on the true timeline (0.1s resolution). Never drift forward/backward or accumulate delay during fast speech.',
+    onsetRule,
     modeRule,
     paceRule,
     speakerRule,
     translationRule,
     vocabRule,
-    'Handle Hindi/Urdu/English/Hinglish code-switching faithfully. Never hallucinate speech if silent (return empty segments).'
+    'Handle Hindi/Urdu/English/Hinglish code-switching faithfully. Use raw UTF-8 characters directly (never \\uXXXX escapes). Never hallucinate speech if silent (return empty segments).'
   ].filter(Boolean).join('\n');
 }
 
@@ -765,76 +917,103 @@ async function runWithModelFallback(apiKey, parts, _unusedSchema, timeoutMs = 45
 }
 
 /**
- * Fast text-only enrichment pass after ultra-fast gemini-3.5-transcribe ASR:
- * Produces detected_language, summary, key_points, cleaned transcript (if smart mode), and translations.
+ * Fast text-only parallel enrichment pass after ultra-fast gemini-3.5-transcribe ASR:
+ * Produces detected_language, summary, key_points, cleaned text (smart mode), and translations
+ * while keeping exact acoustic timestamps 100% locked to word_info segments.
  */
-async function enrichTranscriptWithFastLlm({ apiKey, segments, rawTranscript, targetLanguage, mode, customVocabulary = '' }) {
+async function enrichTranscriptWithFastLlm({ apiKey, segments, targetLanguage, mode, customVocabulary = '' }) {
   const hasTranslation = targetLanguage && targetLanguage !== 'Original';
   const langInstruction = targetLanguage === 'Roman Urdu'
     ? 'Roman Urdu (Urdu/Hindi written naturally in Latin/English alphabet)'
     : targetLanguage;
 
-  const compactInput = segments.map(s => ({
-    id: s.id,
-    t: Math.round(s.startSeconds * 10) / 10,
-    text: s.text
-  }));
-
-  const schema = {
-    type: 'object',
-    properties: {
-      detected_language: { type: 'string' },
-      summary: { type: 'string' },
-      key_points: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            timestamp_seconds: { type: 'number' },
-            title: { type: 'string' }
-          },
-          required: ['timestamp_seconds', 'title']
-        }
-      },
-      items: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            id: { type: 'number' },
-            ...(mode === 'smart' ? { clean_text: { type: 'string' } } : {}),
-            ...(hasTranslation ? { translated_text: { type: 'string' } } : {})
-          },
-          required: [
-            'id',
-            ...(mode === 'smart' ? ['clean_text'] : []),
-            ...(hasTranslation ? ['translated_text'] : [])
-          ]
-        }
-      }
-    },
-    required: ['detected_language', 'summary', 'key_points', 'items']
-  };
+  const BATCH_SIZE = 45;
+  const batches = [];
+  for (let i = 0; i < segments.length; i += BATCH_SIZE) {
+    batches.push(segments.slice(i, i + BATCH_SIZE));
+  }
 
   const vocabNote = customVocabulary
-    ? `Preferred spelling if matched: ${customVocabulary}.`
+    ? `Fix misspelled domain terms using preferred vocabulary: ${customVocabulary}.`
     : '';
 
-  const prompt = [
-    `Analyze these timestamped speech segments (${rawTranscript.length} chars).`,
-    '1. Set detected_language and a 2-sentence summary.',
-    '2. Set 2-4 key_points using exact timestamps from t.',
-    mode === 'smart'
-      ? `3. In items[].clean_text, fix punctuation/capitalization & remove fillers (um/uh). ${vocabNote}`
-      : '',
-    hasTranslation
-      ? `4. Translate EVERY item accurately into ${langInstruction} in items[].translated_text.`
-      : '',
-    `Segments:\n${JSON.stringify(compactInput)}`
-  ].filter(Boolean).join('\n');
+  const batchResults = await runWithConcurrency(batches, 3, async (batch, bIdx) => {
+    const compactInput = batch.map(s => ({
+      id: s.id,
+      t: Math.round(s.startSeconds * 10) / 10,
+      text: s.text
+    }));
 
-  const { parsed, modelUsed } = await runWithModelFallback(apiKey, [{ text: prompt }], schema, 30000);
-  return { parsed, modelUsed };
+    const exampleItem = {
+      id: compactInput[0]?.id || 1,
+      ...(mode === 'smart' ? { clean_text: '...' } : {}),
+      ...(hasTranslation ? { translated_text: '...' } : {})
+    };
+
+    const prompt = [
+      `Process these time-locked speech segments and return VALID JSON ONLY (no markdown):`,
+      JSON.stringify({
+        detected_language: 'English',
+        summary: bIdx === 0 ? '2-sentence summary' : '',
+        key_points: [{ timestamp_seconds: compactInput[0]?.t || 0, title: 'Topic' }],
+        items: [exampleItem]
+      }),
+      bIdx === 0
+        ? '1. Set detected_language and a concise 2-sentence summary.'
+        : '1. Set detected_language and summary="".',
+      '2. Set 1-3 key_points using exact t values from these segments.',
+      mode === 'smart'
+        ? `3. In items[].clean_text, fix punctuation, capitalization, minor ASR misspellings, & filler sounds ("um"/"uh") WITHIN each exact ID (never move words between IDs). ${vocabNote}`
+        : '',
+      hasTranslation
+        ? `4. Translate EVERY item accurately into ${langInstruction} in items[].translated_text using raw UTF-8 characters directly (never \\uXXXX escapes).`
+        : '',
+      `Segments:\n${JSON.stringify(compactInput)}`
+    ].filter(Boolean).join('\n');
+
+    return runWithModelFallback(apiKey, [{ text: prompt }], null, 30000, bIdx);
+  });
+
+  let detectedLanguage = 'Auto-Detected';
+  const summaries = [];
+  const keyPoints = [];
+  const mapById = new Map();
+  let modelUsed = 'gemini-3.5-flash-lite';
+
+  for (const res of batchResults) {
+    const parsed = res?.parsed || {};
+    if (res?.modelUsed) modelUsed = res.modelUsed;
+    if (parsed.detected_language && detectedLanguage === 'Auto-Detected') {
+      detectedLanguage = String(parsed.detected_language).trim();
+    }
+    if (parsed.summary) summaries.push(String(parsed.summary).trim());
+    if (Array.isArray(parsed.key_points)) {
+      for (const k of parsed.key_points) {
+        if (k && Number.isFinite(Number(k.timestamp_seconds)) && k.title) {
+          keyPoints.push({
+            timestampSeconds: Math.max(0, Number(k.timestamp_seconds)),
+            timeLabel: formatDisplayTime(Math.max(0, Number(k.timestamp_seconds))),
+            title: String(k.title).trim().slice(0, 140)
+          });
+        }
+      }
+    }
+    if (Array.isArray(parsed.items)) {
+      for (const it of parsed.items) {
+        if (it && it.id != null) {
+          mapById.set(Number(it.id), it);
+        }
+      }
+    }
+  }
+
+  return {
+    modelUsed,
+    detectedLanguage,
+    summary: summaries[0] || '',
+    keyPoints: keyPoints.sort((a, b) => a.timestampSeconds - b.timestampSeconds).slice(0, 8),
+    mapById
+  };
 }
 
 function getFileStateName(fileObj) {
@@ -938,12 +1117,109 @@ async function ensureTranslatedSegments(apiKey, segments, targetLanguage, detect
   }
 }
 
-async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeOffsetSec = 0, chunkIndex = 0 }) {
+function parseSilencedetectEnds(stderrText) {
+  const ranges = [];
+  if (!stderrText || typeof stderrText !== 'string') return ranges;
+  let openStart = null;
+  for (const line of stderrText.split(/\r?\n/)) {
+    const ms = line.match(/silence_start:\s*([0-9.]+)/i);
+    if (ms) {
+      openStart = parseFloat(ms[1]);
+      continue;
+    }
+    const me = line.match(/silence_end:\s*([0-9.]+)/i);
+    if (me) {
+      const end = parseFloat(me[1]);
+      const start = Number.isFinite(openStart) ? openStart : 0;
+      if (Number.isFinite(end) && end >= start) {
+        ranges.push({ start, end });
+      }
+      openStart = null;
+    }
+  }
+  return ranges;
+}
+
+function findChunkSpeechOnset(silenceRanges, chunkOffsetSec) {
+  if (!Array.isArray(silenceRanges) || silenceRanges.length === 0) return 0;
+  for (const r of silenceRanges) {
+    // Check if silence covers start of this chunk cleanly (starts before or within 0.08s of chunk start)
+    if (r.start <= chunkOffsetSec + 0.08 && r.end > chunkOffsetSec + 0.2) {
+      const relEnd = r.end - chunkOffsetSec;
+      if (relEnd > 0.2 && relEnd < 24) {
+        return Math.round(relEnd * 1000) / 1000;
+      }
+    }
+  }
+  return 0;
+}
+
+async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeOffsetSec = 0, chunkIndex = 0, speechOnsetSec = 0 }) {
   const b64 = buffer.toString('base64');
   const { mode, captionPace, includeSpeakers, targetLanguage, customVocabulary } = options;
 
-  // Single-pass ultra-fast streaming JSON path (5-12s vs 2-pass 30-70s)
-  const prompt = buildTranscriptionPrompt({ mode, targetLanguage, includeSpeakers, captionPace, customVocabulary });
+  // PRIMARY ENGINE: Frame-aligned word-level ASR (gemini-3.5-transcribe) -> skipped immediately if cooled down (429/RPD)
+  const asrReady = (modelCooldownUntil.get('gemini-3.5-transcribe') || 0) <= Date.now();
+  if (asrReady) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const asr = await callGemini35TranscribeRest({
+          apiKey,
+          base64Audio: b64,
+          mimeType,
+          includeSpeakers,
+          customVocabulary,
+          timeoutMs: 22000
+        });
+        const wordSegments = groupWordAnnotationsIntoSegments(
+          asr.annotations,
+          captionPace,
+          includeSpeakers,
+          timeOffsetSec
+        );
+        if (wordSegments.length > 0) {
+          return {
+            modelUsed: 'gemini-3.5-transcribe',
+            detectedLanguage: '',
+            summary: '',
+            keyPoints: [],
+            rawTranscript: asr.fullText,
+            fullTranscript: '',
+            translatedTranscript: '',
+            segments: wordSegments,
+            needsEnrichment: true
+          };
+        }
+        break;
+      } catch (asrErr) {
+        const status = asrErr?.response?.status;
+        const msg = extractGeminiErrorMessage(asrErr).toLowerCase();
+        if (status === 429 || msg.includes('quota') || msg.includes('rate limit') || msg.includes('429')) {
+          const cdMs = Math.max(5 * 60 * 1000, getCooldownDurationMs(asrErr));
+          modelCooldownUntil.set('gemini-3.5-transcribe', Date.now() + cdMs);
+          console.warn(`[AI Captions] ASR primary hit quota (cooldown ${Math.round(cdMs / 60000)}m), switching to parallel Flash-Lite`);
+          break;
+        }
+        const retryable = !status || status >= 500 || /timeout|socket|reset|econn/i.test(String(asrErr?.message || ''));
+        if (attempt === 0 && retryable) {
+          await new Promise(r => setTimeout(r, 250));
+          continue;
+        }
+        console.warn(`[AI Captions] ASR primary fell back to streaming JSON (${status || 'err'}): ${extractGeminiErrorMessage(asrErr)}`);
+        break;
+      }
+    }
+  }
+
+  // HIGH-SPEED PARALLEL ENGINE: 25s micro-chunk Flash-Lite streaming + local FFmpeg acoustic VAD anchor
+  const prompt = buildTranscriptionPrompt({
+    mode,
+    targetLanguage,
+    includeSpeakers,
+    captionPace,
+    customVocabulary,
+    speechOnsetSec
+  });
   const { parsed, modelUsed } = await runWithModelFallback(
     apiKey,
     [
@@ -951,16 +1227,26 @@ async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeO
       { text: prompt }
     ],
     null,
-    40000,
+    22000,
     chunkIndex
   );
 
-  const segments = sanitizeSegments(parsed.segments).map((s, idx) => ({
-    ...s,
-    id: idx + 1,
-    startSeconds: Math.round((s.startSeconds + timeOffsetSec) * 1000) / 1000,
-    endSeconds: Math.round((s.endSeconds + timeOffsetSec) * 1000) / 1000
-  }));
+  const sanitized = sanitizeSegments(parsed.segments);
+  if (sanitized.length > 0 && speechOnsetSec >= 0.35 && sanitized[0].startSeconds < speechOnsetSec - 0.25) {
+    const anchoredStart = Math.round(Math.max(0, speechOnsetSec - 0.08) * 1000) / 1000;
+    if (anchoredStart < sanitized[0].endSeconds - 0.15) {
+      sanitized[0].startSeconds = anchoredStart;
+    }
+  }
+
+  const segments = tightenSequentialCueSync(
+    sanitized.map((s, idx) => ({
+      ...s,
+      id: idx + 1,
+      startSeconds: Math.round((s.startSeconds + timeOffsetSec) * 1000) / 1000,
+      endSeconds: Math.round((s.endSeconds + timeOffsetSec) * 1000) / 1000
+    }))
+  );
 
   return {
     modelUsed,
@@ -981,12 +1267,153 @@ async function processAudioBufferFast({ apiKey, buffer, mimeType, options, timeO
   };
 }
 
+async function extractAlignedFlacChunks(ffmpegBin, inputPath, tmpDir, baseTag, scratchFiles) {
+  const csvPath = path.join(tmpDir, `${baseTag}_segments.csv`);
+  const chunkPattern = path.join(tmpDir, `${baseTag}_seg_%03d.flac`);
+  scratchFiles.push(csvPath);
+
+  const { stderr } = await runSpawnCapture(
+    ffmpegBin,
+    [
+      '-y', '-i', inputPath,
+      '-vn',
+      '-af', 'aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2',
+      '-ac', '1', '-ar', '16000',
+      '-c:a', 'flac',
+      '-f', 'segment', '-segment_time', '25', '-reset_timestamps', '1',
+      '-segment_list', csvPath, '-segment_list_type', 'csv',
+      chunkPattern
+    ],
+    180000
+  );
+
+  const silenceRanges = parseSilencedetectEnds(stderr);
+
+  const chunks = [];
+  if (fs.existsSync(csvPath)) {
+    const lines = fs.readFileSync(csvPath, 'utf8')
+      .split(/\r?\n/)
+      .map(l => l.trim())
+      .filter(Boolean);
+    for (const line of lines) {
+      const cols = line.split(',');
+      const segName = path.basename(String(cols[0] || '').trim());
+      if (!segName) continue;
+      const fp = path.join(tmpDir, segName);
+      scratchFiles.push(fp);
+      if (fs.existsSync(fp)) {
+        const buf = await fs.promises.readFile(fp);
+        const rawStart = Number.parseFloat(cols[1]);
+        const offsetSeconds = Number.isFinite(rawStart) && rawStart >= 0 ? rawStart : chunks.length * 25;
+        if (buf.length > 0) {
+          chunks.push({
+            buffer: buf,
+            offsetSeconds,
+            speechOnsetSec: findChunkSpeechOnset(silenceRanges, offsetSeconds)
+          });
+        }
+      }
+    }
+  }
+
+  if (chunks.length === 0) {
+    const segFiles = fs.readdirSync(tmpDir)
+      .filter(n => n.startsWith(`${baseTag}_seg_`) && n.endsWith('.flac'))
+      .sort();
+    for (let i = 0; i < segFiles.length; i++) {
+      const fp = path.join(tmpDir, segFiles[i]);
+      scratchFiles.push(fp);
+      const buf = await fs.promises.readFile(fp);
+      const offsetSeconds = i * 25;
+      if (buf.length > 0) {
+        chunks.push({
+          buffer: buf,
+          offsetSeconds,
+          speechOnsetSec: findChunkSpeechOnset(silenceRanges, offsetSeconds)
+        });
+      }
+    }
+  }
+
+  return chunks;
+}
+
+async function prepareOptimizedMediaForGemini({ filePath, mimeType, mediaKind, includeVisualContext }) {
+  const ffmpegBin = await resolveFfmpegBinary();
+  if (!ffmpegBin) return null;
+
+  const stat = await fs.promises.stat(filePath);
+  const scratchFiles = [];
+  const baseTag = `pc_opt_${crypto.randomBytes(8).toString('hex')}`;
+  const tmpDir = os.tmpdir();
+
+  try {
+    // 1. Video without Visual OCR -> Extract PTS-locked 16kHz Mono FLAC chunks with exact CSV timestamps
+    if (mediaKind === 'video' && !includeVisualContext) {
+      const chunks = await extractAlignedFlacChunks(ffmpegBin, filePath, tmpDir, baseTag, scratchFiles);
+      if (chunks.length > 0) {
+        return { mediaKind: 'audio', mimeType: 'audio/flac', chunks, scratchFiles };
+      }
+    }
+
+    // 2. Video WITH Visual OCR and > 3.5MB -> Shrink to 640p 1fps ultra-fast MP4 (fits inline <= 10MB!)
+    if (mediaKind === 'video' && includeVisualContext && stat.size > 3.5 * 1024 * 1024) {
+      const vidPath = path.join(tmpDir, `${baseTag}.mp4`);
+      scratchFiles.push(vidPath);
+      await runSpawnCapture(
+        ffmpegBin,
+        [
+          '-y', '-i', filePath,
+          '-vf', "scale='min(640,iw)':-2,fps=1",
+          '-af', 'aresample=async=1:first_pts=0',
+          '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '32',
+          '-ac', '1', '-ar', '16000', '-c:a', 'aac', '-b:a', '32k',
+          '-movflags', '+faststart',
+          vidPath
+        ],
+        180000
+      );
+      const vidStat = await fs.promises.stat(vidPath);
+      if (vidStat.size > 0 && vidStat.size < stat.size) {
+        return {
+          mediaKind: 'video',
+          mimeType: 'video/mp4',
+          filePath: vidPath,
+          sizeBytes: vidStat.size,
+          scratchFiles
+        };
+      }
+    }
+
+    // 3. Audio (> 150KB or compressed container with possible priming delay) -> PTS-locked 60s FLAC chunks
+    if (mediaKind === 'audio' && (stat.size > 150 * 1024 || mimeType !== 'audio/wav')) {
+      const chunks = await extractAlignedFlacChunks(ffmpegBin, filePath, tmpDir, baseTag, scratchFiles);
+      if (chunks.length > 0) {
+        return { mediaKind: 'audio', mimeType: 'audio/flac', chunks, scratchFiles };
+      }
+    }
+  } catch (optErr) {
+    // Cleanup any partial scratch files and fall back seamlessly to original media
+    for (const f of scratchFiles) {
+      try { if (fs.existsSync(f)) await fs.promises.unlink(f); } catch (e) {}
+    }
+    return null;
+  }
+
+  // No optimization needed; clean any empty tracked files
+  for (const f of scratchFiles) {
+    try { if (fs.existsSync(f)) await fs.promises.unlink(f); } catch (e) {}
+  }
+  return null;
+}
+
 async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, originalName, options = {} }) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured on the server.');
   }
 
+  const tJobStart = Date.now();
   const targetLanguage = SUPPORTED_LANGUAGES.includes(options.targetLanguage)
     ? options.targetLanguage
     : 'Original';
@@ -998,172 +1425,145 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
 
   const cleanOptions = { mode, targetLanguage, includeSpeakers, captionPace, includeVisualContext, customVocabulary };
 
-  const stat = await fs.promises.stat(filePath);
-  const useInlineFastPath = stat.size <= INLINE_FAST_PATH_BYTES;
+  let optimized = null;
+  let effectivePath = filePath;
+  let effectiveMime = mimeType;
+  let effectiveKind = mediaKind;
 
-  let segments = [];
-  let detectedLanguage = 'Auto-Detected';
-  let summary = '';
-  let keyPoints = [];
-  let fullTranscript = '';
-  let translatedTranscript = '';
-  let modelUsed = 'gemini-3.5-flash-lite';
-
-  // ULTRA-FAST PATH A: Audio inline (including client-extracted PCM WAV from video!)
-  if (mediaKind === 'audio' && useInlineFastPath) {
-    const fileBuf = await fs.promises.readFile(filePath);
-    const wavChunks = mimeType === 'audio/wav' ? splitPcmWavBuffer(fileBuf, 150) : null;
-    const workChunks = wavChunks || [{ buffer: fileBuf, offsetSeconds: 0 }];
-
-    const chunkResults = await runWithConcurrency(workChunks, 2, async (chunk, idx) => {
-      return processAudioBufferFast({
-        apiKey,
-        buffer: chunk.buffer,
-        mimeType,
-        options: cleanOptions,
-        timeOffsetSec: chunk.offsetSeconds,
-        chunkIndex: idx
-      });
+  try {
+    optimized = await prepareOptimizedMediaForGemini({
+      filePath,
+      mimeType,
+      mediaKind,
+      includeVisualContext
     });
 
-    const anyNeedsEnrichment = chunkResults.some(r => r.needsEnrichment);
-    const mergedSegments = [];
-    const rawParts = [];
-    const fallbackSummaries = [];
-    const mergedKeyPoints = [];
-
-    for (const cr of chunkResults) {
-      if (cr.modelUsed) modelUsed = cr.modelUsed;
-      if (cr.rawTranscript) rawParts.push(cr.rawTranscript);
-      if (cr.fullTranscript) rawParts.push(cr.fullTranscript);
-      if (cr.summary) fallbackSummaries.push(cr.summary);
-      if (cr.detectedLanguage && detectedLanguage === 'Auto-Detected') detectedLanguage = cr.detectedLanguage;
-      if (Array.isArray(cr.keyPoints)) mergedKeyPoints.push(...cr.keyPoints);
-      for (const s of (cr.segments || [])) {
-        mergedSegments.push({ ...s, id: mergedSegments.length + 1 });
-      }
+    if (optimized && optimized.filePath) {
+      effectivePath = optimized.filePath;
+      effectiveMime = optimized.mimeType;
+      effectiveKind = optimized.mediaKind;
     }
 
-    segments = mergedSegments;
-    fullTranscript = rawParts.join(' ').trim() || segments.map(s => s.text).join(' ');
+    const stat = await fs.promises.stat(effectivePath);
+    const useInlineFastPath = stat.size <= INLINE_FAST_PATH_BYTES;
 
-    if (segments.length > 0 && anyNeedsEnrichment) {
-      try {
-        const enriched = await enrichTranscriptWithFastLlm({
-          apiKey,
-          segments,
-          rawTranscript: fullTranscript,
-          targetLanguage,
-          mode,
-          customVocabulary
-        });
-        const ep = enriched.parsed;
-        if (ep.detected_language) detectedLanguage = String(ep.detected_language).trim();
-        if (ep.summary) summary = String(ep.summary).trim();
-        if (Array.isArray(ep.key_points)) {
-          keyPoints = ep.key_points
-            .filter(k => k && Number.isFinite(Number(k.timestamp_seconds)) && k.title)
-            .map(k => ({
-              timestampSeconds: Math.max(0, Number(k.timestamp_seconds)),
-              timeLabel: formatDisplayTime(Math.max(0, Number(k.timestamp_seconds))),
-              title: String(k.title).trim().slice(0, 140)
-            }));
-        }
-        const byId = new Map();
-        if (Array.isArray(ep.items)) {
-          for (const it of ep.items) {
-            if (it && it.id != null) byId.set(Number(it.id), it);
-          }
-        }
-        segments = segments.map(s => {
-          const match = byId.get(s.id);
-          return {
-            ...s,
-            text: (match && match.clean_text && mode === 'smart') ? String(match.clean_text).trim() : s.text,
-            translatedText: (targetLanguage !== 'Original' && match && match.translated_text)
-              ? String(match.translated_text).trim()
-              : s.translatedText
-          };
-        });
-        if (mode === 'smart') {
-          fullTranscript = segments.map(s => s.text).join(' ').trim();
-        }
-        if (targetLanguage !== 'Original') {
-          translatedTranscript = segments.map(s => s.translatedText).filter(Boolean).join(' ').trim();
-        }
-        modelUsed = `${modelUsed} + ${enriched.modelUsed}`;
-      } catch (enrichErr) {
-        summary = fallbackSummaries.join(' ').trim() || `Transcribed ${segments.length} segments.`;
+    let segments = [];
+    let detectedLanguage = 'Auto-Detected';
+    let summary = '';
+    let keyPoints = [];
+    let fullTranscript = '';
+    let translatedTranscript = '';
+    let modelUsed = 'gemini-3.5-flash-lite';
+
+    // ULTRA-FAST PATH A: Audio chunks or inline audio (FFmpeg PTS-locked FLAC / client WAV)
+    if ((optimized && Array.isArray(optimized.chunks)) || (effectiveKind === 'audio' && useInlineFastPath)) {
+      let workChunks;
+      let chunkMime = effectiveMime;
+      if (optimized && Array.isArray(optimized.chunks)) {
+        workChunks = optimized.chunks;
+        chunkMime = optimized.mimeType;
+      } else {
+        const fileBuf = await fs.promises.readFile(effectivePath);
+        const wavChunks = effectiveMime === 'audio/wav' ? splitPcmWavBuffer(fileBuf, 60) : null;
+        workChunks = wavChunks || [{ buffer: fileBuf, offsetSeconds: 0 }];
       }
-    } else {
+
+      const chunkResults = await runWithConcurrency(workChunks, 4, async (chunk, idx) => {
+        return processAudioBufferFast({
+          apiKey,
+          buffer: chunk.buffer,
+          mimeType: chunkMime,
+          options: cleanOptions,
+          timeOffsetSec: chunk.offsetSeconds,
+          chunkIndex: idx,
+          speechOnsetSec: chunk.speechOnsetSec || 0
+        });
+      });
+
+      const mergedSegments = [];
+      const rawParts = [];
+      const fallbackSummaries = [];
+      const mergedKeyPoints = [];
+      let hasAsrSegments = false;
+
+      for (const cr of chunkResults) {
+        if (cr.modelUsed) modelUsed = cr.modelUsed;
+        if (cr.rawTranscript) rawParts.push(cr.rawTranscript);
+        if (cr.fullTranscript) rawParts.push(cr.fullTranscript);
+        if (cr.summary) fallbackSummaries.push(cr.summary);
+        if (cr.detectedLanguage && detectedLanguage === 'Auto-Detected') detectedLanguage = cr.detectedLanguage;
+        if (Array.isArray(cr.keyPoints)) mergedKeyPoints.push(...cr.keyPoints);
+        if (cr.needsEnrichment) hasAsrSegments = true;
+        for (const s of (cr.segments || [])) {
+          mergedSegments.push({ ...s, id: mergedSegments.length + 1 });
+        }
+      }
+
+      segments = tightenSequentialCueSync(mergedSegments);
+      fullTranscript = rawParts.join(' ').trim() || segments.map(s => s.text).join(' ');
       summary = fallbackSummaries.join(' ').trim();
       keyPoints = mergedKeyPoints.map(k => ({
         timestampSeconds: k.timestampSeconds,
         timeLabel: formatDisplayTime(k.timestampSeconds),
         title: k.title
       }));
-    }
-  } else {
-    // PATH B: Inline Video <= 10MB OR Large Files API upload (10MB - 100MB)
-    const prompt = buildTranscriptionPrompt(cleanOptions);
-    const schema = buildTranscriptionSchema(targetLanguage !== 'Original');
 
-    if (useInlineFastPath) {
-      const b64 = (await fs.promises.readFile(filePath)).toString('base64');
-      const { parsed, modelUsed: mUsed } = await runWithModelFallback(
-        apiKey,
-        [
-          { inlineData: { mimeType, data: b64 } },
-          { text: prompt }
-        ],
-        schema,
-        90000
-      );
-      modelUsed = mUsed;
-      segments = sanitizeSegments(parsed.segments);
-      detectedLanguage = String(parsed.detected_language || 'Auto-Detected').trim();
-      summary = String(parsed.summary || '').trim();
-      fullTranscript = String(parsed.full_transcript || '').trim() || segments.map(s => s.text).join(' ');
-      translatedTranscript = targetLanguage !== 'Original' ? String(parsed.translated_full_transcript || '').trim() : '';
-      keyPoints = Array.isArray(parsed.key_points)
-        ? parsed.key_points
-            .filter(k => k && Number.isFinite(Number(k.timestamp_seconds)) && k.title)
-            .map(k => ({
-              timestampSeconds: Math.max(0, Number(k.timestamp_seconds)),
-              timeLabel: formatDisplayTime(Math.max(0, Number(k.timestamp_seconds))),
-              title: String(k.title).trim().slice(0, 140)
-            }))
-        : [];
+      // Enrich word-aligned ASR segments in parallel (cleaning, custom vocabulary, summary, chapters, translation)
+      // while preserving exact acoustic word timestamps 100% locked!
+      if (hasAsrSegments && segments.length > 0) {
+        try {
+          const enriched = await enrichTranscriptWithFastLlm({
+            apiKey,
+            segments,
+            targetLanguage,
+            mode,
+            customVocabulary
+          });
+          if (enriched.detectedLanguage && enriched.detectedLanguage !== 'Auto-Detected') {
+            detectedLanguage = enriched.detectedLanguage;
+          }
+          if (enriched.summary && !summary) summary = enriched.summary;
+          if (Array.isArray(enriched.keyPoints) && enriched.keyPoints.length > 0) {
+            keyPoints = enriched.keyPoints;
+          }
+          for (const seg of segments) {
+            const item = enriched.mapById.get(seg.id);
+            if (!item) continue;
+            if (mode === 'smart' && typeof item.clean_text === 'string' && item.clean_text.trim()) {
+              seg.text = item.clean_text.replace(/\s+/g, ' ').trim();
+            }
+            if (targetLanguage !== 'Original' && typeof item.translated_text === 'string' && item.translated_text.trim()) {
+              seg.translatedText = item.translated_text.replace(/\s+/g, ' ').trim();
+            }
+          }
+          fullTranscript = segments.map(s => s.text).join(' ').trim() || fullTranscript;
+          if (targetLanguage !== 'Original') {
+            translatedTranscript = segments.map(s => s.translatedText || s.text).join(' ').trim();
+          }
+          if (enriched.modelUsed) {
+            modelUsed = `gemini-3.5-transcribe + ${enriched.modelUsed}`;
+          }
+        } catch (enrichErr) {
+          // Non-fatal: keep word-synced ASR segments and let translation safety-net handle translations below
+        }
+      }
     } else {
-      // > 10MB up to 100MB via Files API + direct generateContent REST
-      const ai = new GoogleGenAI({
-        apiKey,
-        httpOptions: { timeout: 240000, retryOptions: { attempts: 1 } }
-      });
-      const safeDisplayName = String(originalName || 'media_upload')
-        .replace(/[^a-zA-Z0-9._-]/g, '_')
-        .slice(0, 80);
-      let uploadedFile = null;
-      try {
-        uploadedFile = await ai.files.upload({
-          file: filePath,
-          config: { mimeType, displayName: safeDisplayName }
-        });
-        const activeFile = await waitForGeminiFileActive(ai, uploadedFile.name);
-        const fileUri = activeFile.uri || uploadedFile.uri;
-        const resolvedMime = activeFile.mimeType || mimeType;
+      // PATH B: Inline Video <= 10MB OR Large Files API upload (10MB - 100MB)
+      const prompt = buildTranscriptionPrompt(cleanOptions);
 
+      if (useInlineFastPath) {
+        const b64 = (await fs.promises.readFile(effectivePath)).toString('base64');
         const { parsed, modelUsed: mUsed } = await runWithModelFallback(
           apiKey,
           [
-            { fileData: { fileUri, mimeType: resolvedMime } },
+            { inlineData: { mimeType: effectiveMime, data: b64 } },
             { text: prompt }
           ],
-          schema,
-          180000
+          null,
+          60000
         );
         modelUsed = mUsed;
-        segments = sanitizeSegments(parsed.segments);
+        segments = tightenSequentialCueSync(sanitizeSegments(parsed.segments));
         detectedLanguage = String(parsed.detected_language || 'Auto-Detected').trim();
         summary = String(parsed.summary || '').trim();
         fullTranscript = String(parsed.full_transcript || '').trim() || segments.map(s => s.text).join(' ');
@@ -1177,91 +1577,120 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
                 title: String(k.title).trim().slice(0, 140)
               }))
           : [];
-      } finally {
-        if (uploadedFile && uploadedFile.name) {
-          try { await ai.files.delete({ name: uploadedFile.name }); } catch (e) {}
+      } else {
+        const ai = new GoogleGenAI({
+          apiKey,
+          httpOptions: { timeout: 240000, retryOptions: { attempts: 1 } }
+        });
+        const safeDisplayName = String(originalName || 'media_upload')
+          .replace(/[^a-zA-Z0-9._-]/g, '_')
+          .slice(0, 80);
+        let uploadedFile = null;
+        try {
+          uploadedFile = await ai.files.upload({
+            file: effectivePath,
+            config: { mimeType: effectiveMime, displayName: safeDisplayName }
+          });
+          const activeFile = await waitForGeminiFileActive(ai, uploadedFile.name);
+          const fileUri = activeFile.uri || uploadedFile.uri;
+          const resolvedMime = activeFile.mimeType || effectiveMime;
+
+          const { parsed, modelUsed: mUsed } = await runWithModelFallback(
+            apiKey,
+            [
+              { fileData: { fileUri, mimeType: resolvedMime } },
+              { text: prompt }
+            ],
+            null,
+            120000
+          );
+          modelUsed = mUsed;
+          segments = tightenSequentialCueSync(sanitizeSegments(parsed.segments));
+          detectedLanguage = String(parsed.detected_language || 'Auto-Detected').trim();
+          summary = String(parsed.summary || '').trim();
+          fullTranscript = String(parsed.full_transcript || '').trim() || segments.map(s => s.text).join(' ');
+          translatedTranscript = targetLanguage !== 'Original' ? String(parsed.translated_full_transcript || '').trim() : '';
+          keyPoints = Array.isArray(parsed.key_points)
+            ? parsed.key_points
+                .filter(k => k && Number.isFinite(Number(k.timestamp_seconds)) && k.title)
+                .map(k => ({
+                  timestampSeconds: Math.max(0, Number(k.timestamp_seconds)),
+                  timeLabel: formatDisplayTime(Math.max(0, Number(k.timestamp_seconds))),
+                  title: String(k.title).trim().slice(0, 140)
+                }))
+            : [];
+        } finally {
+          if (uploadedFile && uploadedFile.name) {
+            try { await ai.files.delete({ name: uploadedFile.name }); } catch (e) {}
+          }
         }
       }
     }
-  }
 
-  // Translation safety net
-  if (targetLanguage !== 'Original' && segments.length > 0) {
-    const checked = await ensureTranslatedSegments(apiKey, segments, targetLanguage, detectedLanguage);
-    segments = checked.segments;
-    if (!translatedTranscript || translatedTranscript === fullTranscript) {
-      translatedTranscript = checked.translatedTranscript;
+    // Translation safety net
+    if (targetLanguage !== 'Original' && segments.length > 0) {
+      const checked = await ensureTranslatedSegments(apiKey, segments, targetLanguage, detectedLanguage);
+      segments = checked.segments;
+      if (!translatedTranscript || translatedTranscript === fullTranscript) {
+        translatedTranscript = checked.translatedTranscript;
+      }
+    }
+
+    const speakersMap = new Map();
+    for (const seg of segments) {
+      if (!speakersMap.has(seg.speaker)) {
+        speakersMap.set(seg.speaker, { id: seg.speaker, label: seg.speaker });
+      }
+    }
+
+    console.log(`[AI Captions] Completed ${mediaKind} (${originalName}) in ${Date.now() - tJobStart}ms via ${modelUsed} (${segments.length} cues)`);
+
+    const normalizedResult = {
+      modelUsed,
+      detectedLanguage,
+      targetLanguage,
+      mode,
+      captionPace,
+      includeSpeakers,
+      summary,
+      keyPoints,
+      speakers: Array.from(speakersMap.values()),
+      fullTranscript,
+      translatedTranscript,
+      segments
+    };
+
+    const exportTextMode = targetLanguage !== 'Original' ? 'translated' : 'original';
+
+    return {
+      ...normalizedResult,
+      stats: {
+        segmentCount: segments.length,
+        speakerCount: normalizedResult.speakers.length,
+        wordCount: fullTranscript ? fullTranscript.split(/\s+/).filter(Boolean).length : 0,
+        durationSeconds: segments.length > 0 ? segments[segments.length - 1].endSeconds : 0
+      },
+      exports: {
+        srtOriginal: buildSrt(segments, { textMode: 'original', includeSpeakers }),
+        vttOriginal: buildVtt(segments, { textMode: 'original', includeSpeakers }),
+        srtTranslated: targetLanguage !== 'Original' ? buildSrt(segments, { textMode: 'translated', includeSpeakers }) : '',
+        vttTranslated: targetLanguage !== 'Original' ? buildVtt(segments, { textMode: 'translated', includeSpeakers }) : '',
+        srtDual: targetLanguage !== 'Original' ? buildSrt(segments, { textMode: 'dual', includeSpeakers }) : '',
+        vttDual: targetLanguage !== 'Original' ? buildVtt(segments, { textMode: 'dual', includeSpeakers }) : '',
+        txtTimestamped: buildTranscriptText(normalizedResult, {
+          textMode: exportTextMode,
+          includeSpeakers,
+          includeTimestamps: true
+        })
+      }
+    };
+  } finally {
+    if (optimized && Array.isArray(optimized.scratchFiles)) {
+      for (const f of optimized.scratchFiles) {
+        try { if (fs.existsSync(f)) await fs.promises.unlink(f); } catch (e) {}
+      }
     }
   }
-
-  const speakersMap = new Map();
-  for (const seg of segments) {
-    if (!speakersMap.has(seg.speaker)) {
-      speakersMap.set(seg.speaker, { id: seg.speaker, label: seg.speaker });
-    }
-  }
-
-  const normalizedResult = {
-    modelUsed,
-    detectedLanguage,
-    targetLanguage,
-    mode,
-    captionPace,
-    includeSpeakers,
-    summary,
-    keyPoints,
-    speakers: Array.from(speakersMap.values()),
-    fullTranscript,
-    translatedTranscript,
-    segments
-  };
-
-  const exportTextMode = targetLanguage !== 'Original' ? 'translated' : 'original';
-
-  return {
-    ...normalizedResult,
-    stats: {
-      segmentCount: segments.length,
-      speakerCount: normalizedResult.speakers.length,
-      wordCount: fullTranscript ? fullTranscript.split(/\s+/).filter(Boolean).length : 0,
-      durationSeconds: segments.length > 0 ? segments[segments.length - 1].endSeconds : 0
-    },
-    exports: {
-      srtOriginal: buildSrt(segments, { textMode: 'original', includeSpeakers }),
-      vttOriginal: buildVtt(segments, { textMode: 'original', includeSpeakers }),
-      srtTranslated: targetLanguage !== 'Original' ? buildSrt(segments, { textMode: 'translated', includeSpeakers }) : '',
-      vttTranslated: targetLanguage !== 'Original' ? buildVtt(segments, { textMode: 'translated', includeSpeakers }) : '',
-      srtDual: targetLanguage !== 'Original' ? buildSrt(segments, { textMode: 'dual', includeSpeakers }) : '',
-      vttDual: targetLanguage !== 'Original' ? buildVtt(segments, { textMode: 'dual', includeSpeakers }) : '',
-      txtTimestamped: buildTranscriptText(normalizedResult, {
-        textMode: exportTextMode,
-        includeSpeakers,
-        includeTimestamps: true
-      })
-    }
-  };
-}
-
-async function checkFfmpegAvailable() {
-  if (cachedFfmpegAvailable !== null) {
-    return cachedFfmpegAvailable;
-  }
-  return new Promise((resolve) => {
-    try {
-      const proc = spawn('ffmpeg', ['-version'], { windowsHide: true });
-      proc.on('error', () => {
-        cachedFfmpegAvailable = false;
-        resolve(false);
-      });
-      proc.on('close', (code) => {
-        cachedFfmpegAvailable = code === 0;
-        resolve(cachedFfmpegAvailable);
-      });
-    } catch (e) {
-      cachedFfmpegAvailable = false;
-      resolve(false);
-    }
-  });
 }
 
 function hexToAssColor(hexColor, alphaHex = '00') {
@@ -1282,9 +1711,128 @@ function escapeFfmpegSubtitlesPath(filePath) {
     .replace(/'/g, "\\'");
 }
 
+async function probeVideoDimensions(ffmpegBin, videoPath) {
+  return new Promise((resolve) => {
+    const proc = spawn(ffmpegBin, ['-i', videoPath], { windowsHide: true });
+    let stderr = '';
+    const timer = setTimeout(() => {
+      try { proc.kill('SIGKILL'); } catch (e) {}
+      resolve({ width: 1280, height: 720, fps: 30 });
+    }, 5000);
+
+    proc.stderr.on('data', chunk => {
+      if (stderr.length < 8000) stderr += chunk.toString();
+    });
+    proc.on('error', () => {
+      clearTimeout(timer);
+      resolve({ width: 1280, height: 720, fps: 30 });
+    });
+    proc.on('close', () => {
+      clearTimeout(timer);
+      const vidLine = stderr.match(/Stream\s+#\d+:\d+[^\n]*Video:[^\n]+/i);
+      const dimMatch = vidLine ? vidLine[0].match(/,\s*(\d{2,5})x(\d{2,5})(?:[\s,[]|$)/) : null;
+      const fpsMatch = vidLine ? vidLine[0].match(/,\s*(\d+(?:\.\d+)?)\s*(?:fps|tbr)/i) : null;
+      let width = dimMatch ? parseInt(dimMatch[1], 10) : 1280;
+      let height = dimMatch ? parseInt(dimMatch[2], 10) : 720;
+      const fps = fpsMatch ? parseFloat(fpsMatch[1]) : 30;
+      const rotMatch = stderr.match(/rotation\s+of\s+(-?\d+(?:\.\d+)?)\s+deg/i);
+      if (rotMatch) {
+        const deg = Math.abs(Math.round(parseFloat(rotMatch[1]))) % 180;
+        if (deg >= 45 && deg <= 135) {
+          const tmp = width;
+          width = height;
+          height = tmp;
+        }
+      }
+      if (!width || !height || width < 64 || height < 64) {
+        resolve({ width: 1280, height: 720, fps: Number.isFinite(fps) && fps > 0 ? fps : 30 });
+      } else {
+        resolve({ width, height, fps: Number.isFinite(fps) && fps > 0 ? fps : 30 });
+      }
+    });
+  });
+}
+
+function srtTimestampToAss(ts) {
+  const m = String(ts || '').trim().match(/^(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})$/);
+  if (!m) return '0:00:00.00';
+  const h = parseInt(m[1], 10);
+  const min = parseInt(m[2], 10);
+  const sec = parseInt(m[3], 10);
+  const ms = parseInt(m[4].padEnd(3, '0').slice(0, 3), 10);
+  const totalCs = Math.max(0, Math.round(((h * 3600 + min * 60 + sec) * 1000 + ms) / 10));
+  const ah = Math.floor(totalCs / 360000);
+  const am = Math.floor((totalCs % 360000) / 6000);
+  const as = Math.floor((totalCs % 6000) / 100);
+  const acs = totalCs % 100;
+  return `${ah}:${String(am).padStart(2, '0')}:${String(as).padStart(2, '0')}.${String(acs).padStart(2, '0')}`;
+}
+
+function buildAssFromSrt({ srtContent, width, height, style = {} }) {
+  const fontSize = Math.min(48, Math.max(12, Math.round(Number(style.fontSize) || 24)));
+  const position = ['top', 'middle', 'bottom'].includes(style.position) ? style.position : 'bottom';
+  // True ASS V4+ Numpad Alignment: 8 = Top Center, 5 = Middle Center, 2 = Bottom Center
+  const alignment = position === 'top' ? 8 : (position === 'middle' ? 5 : 2);
+  const bgStyle = style.bgStyle === 'outline' ? 'outline' : 'box';
+  const primaryColor = hexToAssColor(style.textColor || '#FFFFFF', '00');
+
+  const scaleBase = Math.min(height, Math.round(width * 1.15));
+  const assFontSize = Math.max(16, Math.round((scaleBase / 720) * fontSize * 1.35));
+  const marginLR = Math.max(24, Math.round(width * 0.055));
+  const marginV = position === 'middle'
+    ? 0
+    : position === 'top'
+      ? Math.max(16, Math.round(height * 0.05))
+      : Math.max(20, Math.round(height * 0.06));
+
+  const outlineColour = bgStyle === 'box' ? '&H42020617' : '&H00000000';
+  const backColour = bgStyle === 'box' ? '&H42020617' : '&H80000000';
+  const borderStyle = bgStyle === 'box' ? 3 : 1;
+  const outline = bgStyle === 'box' ? Math.max(5, Math.round(assFontSize * 0.25)) : Math.max(2, Math.round(assFontSize * 0.09));
+  const shadow = bgStyle === 'box' ? 0 : Math.max(1, Math.round(assFontSize * 0.06));
+  const fontName = process.platform === 'win32' ? 'Segoe UI' : 'DejaVu Sans';
+
+  const events = [];
+  const blocks = String(srtContent || '').trim().split(/\r?\n\s*\r?\n/);
+  for (const block of blocks) {
+    const lines = block.split(/\r?\n/);
+    const timeIdx = lines.findIndex(l => /(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})/.test(l));
+    if (timeIdx === -1) continue;
+    const tm = lines[timeIdx].match(/(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})\s*-->\s*(\d{1,2}:\d{2}:\d{2}[,.]\d{1,3})/);
+    const startAss = srtTimestampToAss(tm[1]);
+    const endAss = srtTimestampToAss(tm[2]);
+    const textBody = lines
+      .slice(timeIdx + 1)
+      .join('\n')
+      .trim()
+      .replace(/\{/g, '\\{')
+      .replace(/\}/g, '\\}')
+      .replace(/\r?\n/g, '\\N');
+    if (!textBody) continue;
+    events.push(`Dialogue: 0,${startAss},${endAss},Default,,0,0,0,,${textBody}`);
+  }
+
+  return [
+    '[Script Info]',
+    'ScriptType: v4.00+',
+    `PlayResX: ${width}`,
+    `PlayResY: ${height}`,
+    'WrapStyle: 0',
+    'ScaledBorderAndShadow: yes',
+    '',
+    '[V4+ Styles]',
+    'Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding',
+    `Style: Default,${fontName},${assFontSize},${primaryColor},${primaryColor},${outlineColour},${backColour},-1,0,0,0,100,100,0,0,${borderStyle},${outline},${shadow},${alignment},${marginLR},${marginLR},${marginV},1`,
+    '',
+    '[Events]',
+    'Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text',
+    ...events
+  ].join('\n') + '\n';
+}
+
 async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outputPath }) {
-  const available = await checkFfmpegAvailable();
-  if (!available) {
+  const ffmpegBin = await resolveFfmpegBinary();
+  if (!ffmpegBin) {
     const err = new Error('FFmpeg is not installed on this host.');
     err.code = 'FFMPEG_UNAVAILABLE';
     throw err;
@@ -1295,51 +1843,47 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
     throw new Error('Subtitle content is empty or exceeds size limit.');
   }
 
-  const fontSize = Math.min(48, Math.max(12, Math.round(Number(style.fontSize) || 22)));
-  const position = ['top', 'middle', 'bottom'].includes(style.position) ? style.position : 'bottom';
-  const alignment = position === 'top' ? 8 : (position === 'middle' ? 5 : 2);
-  const marginV = position === 'middle' ? 0 : 28;
-  const bgStyle = style.bgStyle === 'outline' ? 'outline' : 'box';
-  const primaryColor = hexToAssColor(style.textColor || '#FFFFFF', '00');
-  const backColor = bgStyle === 'box' ? '&H66000000' : '&H80000000';
-  const borderStyle = bgStyle === 'box' ? 3 : 1;
-  const outline = bgStyle === 'box' ? 1 : 2;
-  const shadow = bgStyle === 'box' ? 0 : 1;
+  const tBurnStart = Date.now();
+  const { width, height, fps } = await probeVideoDimensions(ffmpegBin, videoPath);
+  const targetMaxShort = style.quality === '1080p' ? 1080 : 720;
+  const shortSide = Math.min(width, height);
+  let outWidth = width;
+  let outHeight = height;
+  const vfChain = [];
 
-  const tempSrtPath = path.join(os.tmpdir(), `pc_subs_${crypto.randomBytes(10).toString('hex')}.srt`);
-  await fs.promises.writeFile(tempSrtPath, safeSrt + '\n', 'utf8');
+  if (fps > 34) {
+    vfChain.push('fps=30');
+  }
+  if (shortSide > targetMaxShort) {
+    const scaleFactor = targetMaxShort / shortSide;
+    outWidth = Math.max(2, Math.round((width * scaleFactor) / 2) * 2);
+    outHeight = Math.max(2, Math.round((height * scaleFactor) / 2) * 2);
+    vfChain.push(`scale=${outWidth}:${outHeight}:flags=fast_bilinear`);
+  }
+
+  const assDocument = buildAssFromSrt({ srtContent: safeSrt, width: outWidth, height: outHeight, style });
+  const tempAssPath = path.join(os.tmpdir(), `pc_subs_${crypto.randomBytes(10).toString('hex')}.ass`);
+  await fs.promises.writeFile(tempAssPath, assDocument, 'utf8');
 
   try {
-    const escapedPath = escapeFfmpegSubtitlesPath(tempSrtPath);
-    const forceStyle = [
-      'FontName=DejaVu Sans',
-      `FontSize=${fontSize}`,
-      `PrimaryColour=${primaryColor}`,
-      `OutlineColour=&H80000000`,
-      `BackColour=${backColor}`,
-      `BorderStyle=${borderStyle}`,
-      `Outline=${outline}`,
-      `Shadow=${shadow}`,
-      `Alignment=${alignment}`,
-      `MarginV=${marginV}`
-    ].join(',');
+    const escapedPath = escapeFfmpegSubtitlesPath(tempAssPath);
+    vfChain.push(`subtitles='${escapedPath}'`);
+    const filterArg = vfChain.join(',');
 
-    const filterArg = `subtitles='${escapedPath}':force_style='${forceStyle}'`;
-
-    await new Promise((resolve, reject) => {
+    const runFfmpegEncode = (codecArgs) => new Promise((resolve, reject) => {
       const args = [
         '-y',
+        '-threads', '0',
+        '-filter_threads', '0',
         '-i', videoPath,
         '-vf', filterArg,
-        '-c:v', 'libx264',
-        '-preset', 'veryfast',
-        '-crf', '23',
+        ...codecArgs,
         '-c:a', 'copy',
         '-movflags', '+faststart',
         outputPath
       ];
 
-      const proc = spawn('ffmpeg', args, { windowsHide: true });
+      const proc = spawn(ffmpegBin, args, { windowsHide: true });
       let stderr = '';
       const timer = setTimeout(() => {
         try { proc.kill('SIGKILL'); } catch (e) {}
@@ -1363,9 +1907,33 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
         resolve();
       });
     });
+
+    const cpuArgs = [
+      '-c:v', 'libx264',
+      '-preset', 'ultrafast',
+      '-crf', '23',
+      '-x264-params', 'rc-lookahead=0:sync-lookahead=0:bframes=0:ref=1',
+      '-pix_fmt', 'yuv420p'
+    ];
+
+    let usedEncoder = 'libx264-ultrafast';
+    // Try Windows MediaFoundation GPU encoder first when available, falling back seamlessly to libx264 ultrafast
+    if (process.platform === 'win32' && outWidth >= 128 && outHeight >= 128) {
+      const bitrate = outWidth * outHeight >= 1000000 ? '5500k' : '3800k';
+      try {
+        await runFfmpegEncode(['-c:v', 'h264_mf', '-b:v', bitrate]);
+        usedEncoder = 'h264_mf-hw';
+      } catch (mfErr) {
+        await runFfmpegEncode(cpuArgs);
+      }
+    } else {
+      await runFfmpegEncode(cpuArgs);
+    }
+
+    console.log(`[AI Captions] Burned MP4 (${outWidth}x${outHeight} ${fps > 34 ? '30fps' : `${Math.round(fps)}fps`}) in ${Date.now() - tBurnStart}ms via ${usedEncoder}`);
   } finally {
     try {
-      if (fs.existsSync(tempSrtPath)) await fs.promises.unlink(tempSrtPath);
+      if (fs.existsSync(tempAssPath)) await fs.promises.unlink(tempAssPath);
     } catch (e) {}
   }
 }
@@ -1385,6 +1953,7 @@ module.exports = {
   groupWordAnnotationsIntoSegments,
   splitPcmWavBuffer,
   transcribeAndCaptionMedia,
+  resolveFfmpegBinary,
   checkFfmpegAvailable,
   burnSubtitlesWithFfmpeg
 };

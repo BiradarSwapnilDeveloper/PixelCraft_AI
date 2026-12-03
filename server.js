@@ -1669,6 +1669,8 @@ app.post('/api/tools/transcribe-media', handleCaptionUpload, async (req, res) =>
       options
     });
 
+    await unlinkQuietly(uploadedPath);
+
     return res.json({
       success: true,
       mediaKind: normalized.mediaKind,
@@ -1761,10 +1763,13 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
         fontSize: body.fontSize,
         position: body.position,
         textColor: body.textColor,
-        bgStyle: body.bgStyle
+        bgStyle: body.bgStyle,
+        quality: body.quality === '1080p' ? '1080p' : 'fast'
       },
       outputPath: outputVideoPath
     });
+
+    await unlinkQuietly(uploadedPath);
 
     const safeOutName = String(req.file.originalname || 'video')
       .replace(/\.[^/.]+$/, '')
@@ -1777,9 +1782,19 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
     res.setHeader('Content-Disposition', `attachment; filename="${safeOutName}"`);
 
     const stream = fs.createReadStream(outputVideoPath);
-    stream.on('error', () => cleanupAll());
-    res.on('finish', () => cleanupAll());
-    res.on('close', () => cleanupAll());
+    const cleanupStreamedOutput = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      setTimeout(() => { unlinkQuietly(outputVideoPath); }, 15);
+    };
+    stream.on('error', () => {
+      try { stream.destroy(); } catch (e) {}
+      cleanupStreamedOutput();
+    });
+    stream.on('close', cleanupStreamedOutput);
+    res.on('close', () => {
+      try { stream.destroy(); } catch (e) {}
+    });
     stream.pipe(res);
   } catch (err) {
     cleanupAll();

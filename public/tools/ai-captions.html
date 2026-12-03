@@ -296,7 +296,9 @@
       position: absolute;
       left: 5%;
       right: 5%;
+      top: auto;
       bottom: 48px;
+      transform: none;
       display: flex;
       justify-content: center;
       pointer-events: none;
@@ -304,8 +306,9 @@
       text-align: center;
     }
     .live-caption-overlay.pos-top {
-      top: 16px;
+      top: 14px;
       bottom: auto;
+      transform: none;
     }
     .live-caption-overlay.pos-middle {
       top: 50%;
@@ -595,6 +598,496 @@
       border-color: var(--primary);
       color: var(--primary);
     }
+
+    /* Base layout overflow & control safety across all screens */
+    .studio-grid > *,
+    .studio-panel,
+    .burn-box,
+    .burn-controls-grid > div,
+    .cue-card,
+    .field-card {
+      min-width: 0;
+      max-width: 100%;
+      box-sizing: border-box;
+    }
+    .export-bar .btn {
+      width: 100%;
+      min-width: 0;
+      justify-content: center;
+      text-align: center;
+      padding: 10px 10px;
+      border-radius: 10px;
+      box-sizing: border-box;
+    }
+    #btn-burn-video {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      white-space: normal;
+      line-height: 1.3;
+      box-sizing: border-box;
+    }
+
+    /* Clean Sync Tuner layout (single row desktop, tidy 2-row mobile without overlap) */
+    .sync-tuner-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 9px 12px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      background: var(--surface-subtle, rgba(148, 163, 184, 0.06));
+      box-sizing: border-box;
+      max-width: 100%;
+    }
+    .sync-tuner-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      white-space: nowrap;
+    }
+    .sync-tuner-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 200px;
+      min-width: 0;
+      justify-content: flex-end;
+      flex-wrap: nowrap;
+    }
+    .sync-tuner-controls input[type="range"] {
+      flex: 1 1 80px;
+      min-width: 60px;
+      max-width: 130px;
+      accent-color: var(--primary);
+    }
+
+    /* Mobile-only UI helpers: completely invisible on Laptop / Desktop */
+    .mobile-studio-tabs,
+    .privacy-notice-mobile-toggle,
+    .mob-settings-toggle-btn,
+    .mobile-bottom-export-slot {
+      display: none;
+    }
+
+    /* Dedicated Mobile UI/UX (<= 768px): compact, clean buttons, single-screen tabbed studio, zero-scroll */
+    @media (max-width: 768px) {
+      .hero-icon-badge,
+      #quick-start-guide {
+        display: none !important;
+      }
+      .tool-page.has-active-file .tool-page-header {
+        margin-bottom: 6px !important;
+      }
+      .tool-page.has-active-file .tool-page-header .back-link {
+        font-size: 0.76rem !important;
+        margin-bottom: 2px !important;
+        display: inline-block !important;
+      }
+      .tool-page.has-active-file .tool-page-header h1 {
+        font-size: 1.15rem !important;
+        margin-bottom: 0 !important;
+      }
+      .tool-page.has-active-file .tool-page-header p {
+        display: none !important;
+      }
+      .tool-page.has-results .tool-page-header {
+        display: none !important;
+      }
+      .tool-page.has-results #editor-config-card .result-header {
+        padding: 6px 8px !important;
+        justify-content: space-between !important;
+      }
+      .tool-page.has-results #editor-config-card .result-header h3 {
+        display: none !important;
+      }
+      .tool-page.has-results #editor-config-card .result-header > div {
+        width: 100% !important;
+        justify-content: space-between !important;
+      }
+      .tool-page.has-results #editor-config-card.mob-collapsed .result-body {
+        display: none !important;
+      }
+      .tool-page.has-results .mob-settings-toggle-btn {
+        display: inline-flex !important;
+        align-items: center;
+        gap: 4px;
+        background: var(--primary-light);
+        color: var(--primary);
+        border: 1px solid var(--primary-border);
+        border-radius: 7px;
+        padding: 5px 9px;
+        font-size: 0.74rem;
+        font-weight: 700;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      .burn-box > p {
+        display: none !important;
+      }
+      .tool-page {
+        padding: 68px 8px 20px !important;
+      }
+      .tool-page-header {
+        margin-bottom: 10px !important;
+      }
+      .tool-page-header h1 {
+        font-size: 1.35rem !important;
+        margin-bottom: 4px !important;
+      }
+      .tool-page-header p {
+        font-size: 0.84rem !important;
+        line-height: 1.4 !important;
+        margin-bottom: 0 !important;
+      }
+      .tool-workspace {
+        padding: 10px !important;
+        border-radius: 14px !important;
+        overflow-x: hidden;
+      }
+      .upload-area {
+        padding: 26px 12px !important;
+      }
+      .upload-format-chips {
+        gap: 5px !important;
+      }
+      .upload-format-chip {
+        font-size: 0.7rem !important;
+        padding: 3px 7px !important;
+      }
+
+      /* Pre-Gen Configuration on Mobile: fits neatly on 1 screen */
+      #editor .result-header {
+        padding: 10px 12px !important;
+        flex-wrap: nowrap !important;
+        gap: 8px !important;
+      }
+      #editor .result-header h3 {
+        font-size: 0.94rem !important;
+        margin: 0 !important;
+      }
+      #editor .result-header .btn {
+        padding: 6px 10px !important;
+        min-height: 34px !important;
+        font-size: 0.76rem !important;
+        border-radius: 8px !important;
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      #editor .result-body {
+        padding: 10px !important;
+      }
+      .file-summary-bar {
+        padding: 9px 11px !important;
+        margin-bottom: 10px !important;
+        gap: 6px !important;
+      }
+      .file-summary-bar > div {
+        min-width: 0 !important;
+        width: 100%;
+      }
+      .config-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        margin-bottom: 10px !important;
+      }
+      .field-card {
+        padding: 8px 9px !important;
+        border-radius: 10px !important;
+      }
+      .field-card label {
+        font-size: 0.7rem !important;
+        margin-bottom: 4px !important;
+      }
+      .field-card select,
+      .field-card input[type="text"] {
+        font-size: 0.84rem !important;
+        padding: 7px 8px !important;
+        min-height: 36px !important;
+      }
+      .toggle-row {
+        gap: 6px !important;
+        margin-bottom: 10px !important;
+      }
+      .toggle-pill {
+        padding: 6px 10px !important;
+        font-size: 0.76rem !important;
+        border-radius: 10px !important;
+      }
+      #ai-privacy-notice-box {
+        padding: 8px 10px !important;
+        margin-bottom: 10px !important;
+        font-size: 0.77rem !important;
+      }
+      .privacy-notice-mobile-toggle {
+        display: flex !important;
+        width: 100%;
+        align-items: center;
+        justify-content: space-between;
+        border: none;
+        background: transparent;
+        color: var(--primary);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 2px 0;
+        cursor: pointer;
+        font-family: inherit;
+        text-align: left;
+      }
+      #ai-privacy-notice-box.is-collapsed #ai-privacy-notice-body {
+        display: none;
+      }
+      #ai-privacy-notice-box:not(.is-collapsed) #ai-privacy-notice-body {
+        margin-top: 6px;
+        display: block;
+      }
+      #ai-privacy-notice-desktop-title {
+        display: none !important;
+      }
+      #btn-generate-captions {
+        padding: 12px 14px !important;
+        font-size: 0.94rem !important;
+        border-radius: 12px !important;
+        min-height: 46px !important;
+      }
+
+      /* Post-Gen Studio on Mobile: Zero-Scroll Single-Screen Tabbed Experience */
+      #result-section {
+        margin-top: 10px !important;
+        flex-direction: column;
+        gap: 10px;
+      }
+      #result-section[style*="display: block"],
+      #result-section.is-visible {
+        display: flex !important;
+      }
+      .studio-grid {
+        display: contents !important;
+      }
+      #preview-column {
+        order: 1;
+        padding: 10px !important;
+        border-radius: 12px !important;
+      }
+      #cues-column {
+        order: 2;
+        padding: 10px !important;
+        border-radius: 12px !important;
+      }
+      #summary-stats-panel {
+        order: 3;
+        padding: 9px 10px !important;
+        margin-bottom: 0 !important;
+        border-radius: 12px !important;
+      }
+      #summary-box {
+        font-size: 0.82rem !important;
+        line-height: 1.4 !important;
+        margin-bottom: 6px !important;
+      }
+      .mobile-bottom-export-slot {
+        order: 4;
+        display: block;
+        margin-top: 2px;
+      }
+      .preview-header-title {
+        display: none !important;
+      }
+      .preview-top-bar {
+        justify-content: center !important;
+        margin-bottom: 8px !important;
+      }
+      #lang-mode-tabs {
+        display: inline-flex;
+        width: auto;
+        max-width: 100%;
+        justify-content: center;
+      }
+      #lang-mode-tabs .seg-tab-btn {
+        padding: 7px 6px !important;
+        font-size: 0.8rem !important;
+        text-align: center;
+      }
+      .video-stage {
+        margin-bottom: 8px !important;
+        border-radius: 10px !important;
+      }
+      .video-stage video {
+        max-height: 162px !important;
+      }
+      .audio-caption-stage {
+        padding: 10px !important;
+        margin-bottom: 8px !important;
+      }
+
+      /* 3-Button Mobile Workspace Switcher */
+      .mobile-studio-tabs {
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        background: var(--surface-card);
+        border: 1px solid var(--border-color);
+        padding: 4px;
+        border-radius: 11px;
+        margin-top: 4px;
+      }
+      .mob-tab-btn {
+        border: none;
+        background: transparent;
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 0.77rem;
+        font-weight: 700;
+        padding: 9px 4px;
+        border-radius: 8px;
+        cursor: pointer;
+        text-align: center;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: background 0.15s ease, color 0.15s ease;
+      }
+      .mob-tab-btn.active {
+        background: var(--primary);
+        color: #ffffff;
+        box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+      }
+
+      /* Mobile tab visibility routing */
+      #result-section[data-mobile-tab="cues"] #sync-tuner-bar,
+      #result-section[data-mobile-tab="cues"] #export-bar-wrap,
+      #result-section[data-mobile-tab="cues"] #burn-in-panel,
+      #result-section[data-mobile-tab="cues"] #summary-stats-panel {
+        display: none !important;
+      }
+
+      #result-section[data-mobile-tab="style"] #cues-column,
+      #result-section[data-mobile-tab="style"] #export-bar-wrap,
+      #result-section[data-mobile-tab="style"] #summary-stats-panel {
+        display: none !important;
+      }
+
+      #result-section[data-mobile-tab="export"] #cues-column,
+      #result-section[data-mobile-tab="export"] #sync-tuner-bar,
+      #result-section[data-mobile-tab="export"] #burn-in-panel {
+        display: none !important;
+      }
+
+      /* Clean non-overlapping Sync Bar on Mobile */
+      .sync-tuner-bar {
+        padding: 7px 9px;
+        gap: 4px;
+        margin-top: 6px;
+      }
+      .sync-tuner-controls {
+        flex: 1 1 100%;
+        justify-content: space-between;
+        gap: 5px;
+      }
+      .sync-tuner-controls .seg-tab-btn {
+        padding: 6px 8px !important;
+        font-size: 0.76rem !important;
+      }
+      .sync-tuner-controls .meta-pill {
+        min-width: 48px !important;
+        font-size: 0.74rem !important;
+        padding: 3px 6px !important;
+      }
+
+      /* Clean Export Buttons Grid on Mobile */
+      .export-bar {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        margin-top: 10px !important;
+      }
+      .export-bar .btn {
+        padding: 10px 6px !important;
+        font-size: 0.83rem !important;
+        min-height: 42px !important;
+        border-radius: 10px !important;
+      }
+      #btn-copy-transcript {
+        grid-column: 1 / -1;
+      }
+
+      /* Clean Burn-in Controls on Mobile */
+      .burn-box {
+        padding: 9px 10px !important;
+        margin-top: 7px !important;
+        border-radius: 11px !important;
+      }
+      .burn-controls-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        margin: 6px 0 4px !important;
+      }
+      .burn-controls-grid label {
+        font-size: 0.72rem !important;
+      }
+      .burn-controls-grid select {
+        font-size: 0.82rem !important;
+        padding: 7px 6px !important;
+        text-overflow: ellipsis;
+      }
+      #btn-burn-video {
+        padding: 11px 10px !important;
+        font-size: 0.88rem !important;
+        min-height: 44px !important;
+      }
+
+      /* Clean Captions Cue Panel on Mobile (scrolls inside cue-list, not entire page!) */
+      .cue-toolbar {
+        gap: 8px !important;
+        margin-bottom: 8px !important;
+      }
+      .cue-toolbar .segmented-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .cue-toolbar .toggle-pill {
+        padding: 4px 8px !important;
+        font-size: 0.72rem !important;
+      }
+      .speaker-chips-bar {
+        gap: 5px !important;
+        margin-bottom: 8px !important;
+      }
+      .cue-search {
+        font-size: 0.85rem !important;
+        padding: 7px 10px !important;
+        margin-bottom: 8px !important;
+      }
+      .cue-list {
+        max-height: 168px !important;
+        gap: 8px !important;
+      }
+      .cue-card {
+        padding: 8px 10px !important;
+      }
+      .cue-card-top {
+        margin-bottom: 4px !important;
+      }
+      .cue-text-input {
+        font-size: 0.86rem !important;
+        min-height: 30px !important;
+        padding: 2px 4px !important;
+      }
+      .cue-trans-input {
+        font-size: 0.82rem !important;
+        min-height: 28px !important;
+        padding: 3px 6px !important;
+      }
+      .full-doc-box {
+        min-height: 145px !important;
+        max-height: 168px !important;
+        font-size: 0.85rem !important;
+        padding: 10px !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -631,10 +1124,10 @@
   </div>
 </nav>
 
-<div class="tool-page">
+<div class="tool-page" id="tool-page-root">
   <div class="tool-page-header">
     <a href="/" class="back-link">&larr; Back to All Tools</a>
-    <div style="margin-bottom:12px; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--primary-light); color: var(--primary);">
+    <div class="hero-icon-badge" style="margin-bottom:12px; display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; border-radius: var(--radius-md); background: var(--primary-light); color: var(--primary);">
       <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="4" width="20" height="16" rx="3"></rect>
         <path d="M7 12h4"></path>
@@ -695,10 +1188,13 @@
 
     <!-- EDITOR / CONFIGURATION -->
     <div id="editor" style="display:none;">
-      <div class="result-area show" style="margin-top:0;">
+      <div class="result-area show" id="editor-config-card" style="margin-top:0;">
         <div class="result-header">
           <h3>Configure Transcription &amp; Captions</h3>
-          <button class="btn btn-secondary" type="button" onclick="resetTool()">Select Different File</button>
+          <div style="display:flex; gap:6px; align-items:center; flex-shrink:0;">
+            <button type="button" class="mob-settings-toggle-btn" id="btn-mob-toggle-settings">⚙️ Options ▾</button>
+            <button class="btn btn-secondary" type="button" onclick="resetTool()">Select Different File</button>
+          </div>
         </div>
         <div class="result-body">
           <div class="file-summary-bar">
@@ -764,11 +1260,17 @@
           </div>
 
           <!-- Pre-Submission AI Data Practices Notice -->
-          <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.83rem; color: var(--text-body); line-height: 1.55; text-align: left;">
-            <strong style="color: var(--primary); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
+          <div id="ai-privacy-notice-box" class="is-collapsed" style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px 14px; margin-bottom: 18px; font-size: 0.83rem; color: var(--text-body); line-height: 1.55; text-align: left;">
+            <button type="button" class="privacy-notice-mobile-toggle" id="btn-toggle-privacy-notice" aria-expanded="false">
+              <span>🔒 Zero-Retention AI Processing Notice</span>
+              <span id="privacy-chevron">Details ▾</span>
+            </button>
+            <strong id="ai-privacy-notice-desktop-title" style="color: var(--primary); display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
               <span>🔒</span> Third-Party AI Data Processing &amp; Zero-Retention Notice
             </strong>
-            Media files (up to 100MB) are streamed to <code>/api/tools/transcribe-media</code> into temporary server scratch storage and transmitted securely to the <strong>Google Gemini API</strong> with <code>store: false</code>. Both server scratch files and Gemini Files API uploads are erased immediately upon completion. Burned-in video export runs either via server FFmpeg (<code>/api/tools/burn-subtitles</code>) or 100% locally inside your browser Canvas.
+            <div id="ai-privacy-notice-body">
+              Media files (up to 100MB) are streamed to <code>/api/tools/transcribe-media</code> into temporary server scratch storage and transmitted securely to the <strong>Google Gemini API</strong> with <code>store: false</code>. Both server scratch files and Gemini Files API uploads are erased immediately upon completion. Burned-in video export runs either via server FFmpeg (<code>/api/tools/burn-subtitles</code>) or 100% locally inside your browser Canvas.
+            </div>
           </div>
 
           <button type="button" id="btn-generate-captions" class="btn btn-primary" style="width: 100%; padding: 14px; font-size: 1rem;" onclick="generateCaptionsAndTranscript()">
@@ -778,9 +1280,9 @@
       </div>
 
       <!-- RESULTS STUDIO -->
-      <div id="result-section" style="display:none; margin-top: 24px;">
+      <div id="result-section" data-mobile-tab="cues" style="display:none; margin-top: 24px;">
         <!-- Summary & Stats -->
-        <div class="studio-panel" style="margin-bottom: 18px;">
+        <div class="studio-panel" id="summary-stats-panel" style="margin-bottom: 18px;">
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
             <div style="font-weight: 700; color: var(--success); font-size: 1rem;">✓ Captions &amp; Transcript Ready</div>
             <div class="file-badges" id="result-stats-badges"></div>
@@ -791,9 +1293,9 @@
 
         <div class="studio-grid">
           <!-- LEFT COLUMN: SYNCED PLAYER & BURN-IN STUDIO -->
-          <div class="studio-panel">
-            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
-              <strong style="color: var(--text-heading); font-size: 0.98rem;">Synced Media Preview</strong>
+          <div class="studio-panel" id="preview-column">
+            <div class="preview-top-bar" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+              <strong class="preview-header-title" style="color: var(--text-heading); font-size: 0.98rem;">Synced Media Preview</strong>
               <div class="segmented-tabs" id="lang-mode-tabs">
                 <button type="button" class="seg-tab-btn active" data-lang-mode="original">Original</button>
                 <button type="button" class="seg-tab-btn" data-lang-mode="translated" style="display:none;">Translated</button>
@@ -803,8 +1305,27 @@
 
             <div id="player-wrapper"></div>
 
+            <!-- Mobile-Only Workspace Tab Bar (Hidden on Desktop) -->
+            <div class="mobile-studio-tabs" id="mobile-studio-tabs" role="tablist" aria-label="Studio Mobile View">
+              <button type="button" class="mob-tab-btn active" data-mob-tab="cues" role="tab" aria-selected="true">📝 Captions</button>
+              <button type="button" class="mob-tab-btn" data-mob-tab="style" id="mob-tab-style-btn" role="tab" aria-selected="false">🎨 Style</button>
+              <button type="button" class="mob-tab-btn" data-mob-tab="export" role="tab" aria-selected="false">⬇️ Files</button>
+            </div>
+
+            <!-- Live Sync Fine-Tuner -->
+            <div class="sync-tuner-bar" id="sync-tuner-bar">
+              <span class="sync-tuner-label">⚡ Audio Sync Offset</span>
+              <div class="sync-tuner-controls">
+                <button type="button" class="seg-tab-btn" id="btn-sync-earlier" title="Show captions 0.2s earlier">-0.2s</button>
+                <input type="range" id="sync-offset-range" min="-2.0" max="2.0" step="0.05" value="0" aria-label="Caption audio sync offset in seconds" />
+                <button type="button" class="seg-tab-btn" id="btn-sync-later" title="Show captions 0.2s later">+0.2s</button>
+                <span class="meta-pill" id="sync-offset-badge" style="min-width:58px; text-align:center;">0.00s</span>
+                <button type="button" class="seg-tab-btn" id="btn-sync-reset" style="font-size:0.74rem;">Reset</button>
+              </div>
+            </div>
+
             <!-- Export Buttons -->
-            <div class="export-bar">
+            <div class="export-bar" id="export-bar-wrap">
               <button type="button" class="btn btn-primary" id="btn-dl-srt">Download .SRT</button>
               <button type="button" class="btn btn-primary" id="btn-dl-vtt">Download .VTT</button>
               <button type="button" class="btn btn-secondary" id="btn-dl-txt">Download .TXT</button>
@@ -836,39 +1357,48 @@
                 <div>
                   <label for="style-color">Text Color</label>
                   <select id="style-color">
-                    <option value="#FFFFFF" selected>White (#FFFFFF)</option>
-                    <option value="#FACC15">Creator Yellow (#FACC15)</option>
-                    <option value="#22D3EE">Cyan (#22D3EE)</option>
-                    <option value="#4ADE80">Neon Green (#4ADE80)</option>
+                    <option value="#FFFFFF" selected>White</option>
+                    <option value="#FACC15">Yellow</option>
+                    <option value="#22D3EE">Cyan</option>
+                    <option value="#4ADE80">Neon Green</option>
                   </select>
                 </div>
                 <div>
-                  <label for="style-bg">Caption Background</label>
+                  <label for="style-bg">Background</label>
                   <select id="style-bg">
                     <option value="box" selected>Dark Pill Box</option>
-                    <option value="outline">Bold Outline + Shadow</option>
+                    <option value="outline">Outline + Shadow</option>
+                  </select>
+                </div>
+                <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <label for="style-quality" style="margin:0; white-space:nowrap;">Export Speed</label>
+                  <select id="style-quality" style="flex:1; max-width:240px;">
+                    <option value="fast" selected>⚡ Fast 720p (2x–4x Faster)</option>
+                    <option value="1080p">🎬 Full HD (1080p)</option>
                   </select>
                 </div>
               </div>
 
-              <button type="button" class="btn btn-success" id="btn-burn-video" style="width: 100%; padding: 12px;" onclick="exportBurnedInVideo()">
-                Export Video with Burned-In Captions
-              </button>
+              <div id="burn-action-footer">
+                <button type="button" class="btn btn-success" id="btn-burn-video" style="width: 100%; padding: 12px;" onclick="exportBurnedInVideo()">
+                  🎬 Export Video with Captions (MP4)
+                </button>
 
-              <div class="burn-progress-wrap" id="burn-progress-wrap">
-                <div class="burn-progress-track">
-                  <div class="burn-progress-fill" id="burn-progress-fill"></div>
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
-                  <span id="burn-progress-label">Rendering video...</span>
-                  <button type="button" id="btn-cancel-burn" style="border:none; background:transparent; color:#ef4444; font-weight:700; cursor:pointer; font-size:0.8rem;">Cancel</button>
+                <div class="burn-progress-wrap" id="burn-progress-wrap">
+                  <div class="burn-progress-track">
+                    <div class="burn-progress-fill" id="burn-progress-fill"></div>
+                  </div>
+                  <div style="display: flex; align-items: center; justify-content: space-between; font-size: 0.8rem; color: var(--text-muted);">
+                    <span id="burn-progress-label">Rendering video...</span>
+                    <button type="button" id="btn-cancel-burn" style="border:none; background:transparent; color:#ef4444; font-weight:700; cursor:pointer; font-size:0.8rem;">Cancel</button>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
 
           <!-- RIGHT COLUMN: INTERACTIVE CUE & TRANSCRIPT EDITOR -->
-          <div class="studio-panel">
+          <div class="studio-panel" id="cues-column">
             <div class="cue-toolbar">
               <div class="segmented-tabs" id="doc-view-tabs">
                 <button type="button" class="seg-tab-btn active" data-doc-view="cues">Timeline Cues</button>
@@ -902,6 +1432,7 @@
             </div>
           </div>
         </div>
+        <div id="mobile-bottom-export-slot" class="mobile-bottom-export-slot" style="display:none;"></div>
       </div>
     </div>
   </div>
@@ -987,6 +1518,8 @@ let mediaElement = null;
 let serverCapabilities = { serverFfmpegBurnIn: false };
 let elapsedTimerHandle = null;
 let burnCancelRequested = false;
+let syncOffsetSec = 0;
+let syncRafId = null;
 
 (async function fetchCapabilities() {
   try {
@@ -1050,6 +1583,8 @@ function handleFile(file) {
   currentObjectUrl = URL.createObjectURL(file);
   captionState = null;
   activeCueIndex = -1;
+  syncOffsetSec = 0;
+  resetSyncControlsUi();
 
   document.getElementById('file-name').textContent = file.name;
   document.getElementById('file-kind-pill').textContent = currentMediaKind === 'video' ? 'VIDEO' : 'AUDIO';
@@ -1061,6 +1596,9 @@ function handleFile(file) {
 
   uploadArea.style.display = 'none';
   editor.style.display = 'block';
+  document.getElementById('tool-page-root').classList.add('has-active-file');
+  document.getElementById('tool-page-root').classList.remove('has-results');
+  document.getElementById('editor-config-card').classList.remove('mob-collapsed');
   document.getElementById('result-section').style.display = 'none';
   if (typeof editor.scrollIntoView === 'function') {
     editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -1081,7 +1619,15 @@ function probeLocalDuration(objUrl, kind) {
   probe.src = objUrl;
 }
 
+function stopSyncLoop() {
+  if (syncRafId !== null) {
+    cancelAnimationFrame(syncRafId);
+    syncRafId = null;
+  }
+}
+
 function cleanupMediaUrls() {
+  stopSyncLoop();
   if (currentObjectUrl) {
     try { URL.revokeObjectURL(currentObjectUrl); } catch (e) {}
     currentObjectUrl = null;
@@ -1166,26 +1712,24 @@ function encodeMonoPcmWav(floatSamples, sampleRate, bitsPerSample) {
 }
 
 async function extractFastSpeechAudioForUpload(file) {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-  if (!AudioCtx || !OfflineCtx) return null;
+  if (!OfflineCtx) return null;
 
-  let ctx = null;
   try {
-    ctx = new AudioCtx();
+    const decoderCtx = new OfflineCtx(1, 1, 16000);
     const rawBuf = await file.arrayBuffer();
-    const decoded = await ctx.decodeAudioData(rawBuf);
+    const decoded = await decoderCtx.decodeAudioData(rawBuf);
     const dur = decoded.duration || 0;
     if (!Number.isFinite(dur) || dur <= 0.1) return null;
 
-    // Pick highest speech fidelity that stays well under the 8.5MB inline fast path
-    const MAX_TARGET_BYTES = 8.5 * 1024 * 1024;
+    // Pick highest speech fidelity that stays well under 6MB (so upload + inline Gemini finishes fast)
+    const MAX_TARGET_BYTES = 6.0 * 1024 * 1024;
     let targetRate = 16000;
     let bitDepth = 16;
     if (dur * 32000 <= MAX_TARGET_BYTES) {
       targetRate = 16000; bitDepth = 16;
-    } else if (dur * 24000 <= MAX_TARGET_BYTES) {
-      targetRate = 12000; bitDepth = 16;
+    } else if (dur * 16000 <= MAX_TARGET_BYTES) {
+      targetRate = 16000; bitDepth = 8;
     } else if (dur * 12000 <= MAX_TARGET_BYTES) {
       targetRate = 12000; bitDepth = 8;
     } else {
@@ -1212,10 +1756,6 @@ async function extractFastSpeechAudioForUpload(file) {
     return new File([wavBlob], `${baseName}_speech.wav`, { type: 'audio/wav' });
   } catch (e) {
     return null;
-  } finally {
-    if (ctx) {
-      try { await ctx.close(); } catch (e) {}
-    }
   }
 }
 
@@ -1223,7 +1763,7 @@ function startLoadingOverlay() {
   const startedAt = Date.now();
   overlay.style.display = 'flex';
   loadingStage.textContent = 'Preparing Ultra-Fast Speech Extraction...';
-  loadingSub.textContent = 'Compressing audio track locally in browser RAM before streaming to Gemini.';
+  loadingSub.textContent = 'Compressing speech track before streaming to AI.';
   loadingTimer.textContent = 'Elapsed: 00:00';
 
   if (elapsedTimerHandle) clearInterval(elapsedTimerHandle);
@@ -1232,10 +1772,8 @@ function startLoadingOverlay() {
     loadingTimer.textContent = `Elapsed: ${formatClock(sec)}`;
     if (sec === 4) {
       loadingStage.textContent = 'Running Parallel Speech AI & Diarization...';
-      loadingSub.textContent = 'Word-level timestamps, speaker attribution, and localization in progress.';
     } else if (sec === 14) {
       loadingStage.textContent = 'Finalizing Captions, Translation & Summary...';
-      loadingSub.textContent = 'Almost ready!';
     }
   }, 1000);
 }
@@ -1264,16 +1802,25 @@ async function generateCaptionsAndTranscript() {
 
   try {
     let uploadFile = currentFile;
+    const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+    const shouldUseClientExtraction = !includeVisualContext &&
+      !isLocalDevHost &&
+      (!serverCapabilities.serverFfmpegBurnIn || currentFile.size > 15 * 1024 * 1024) &&
+      (currentMediaKind === 'video' || currentFile.size > 1.2 * 1024 * 1024);
 
-    // Ultra-fast client-side WebAudio speech track extraction (skips uploading 50-100MB raw video pixels!)
-    if (!includeVisualContext && (currentMediaKind === 'video' || currentFile.size > 1.2 * 1024 * 1024)) {
+    // Client-side WebAudio extraction only for large remote uploads where bandwidth matters;
+    // localhost & <=15MB send raw container so server FFmpeg preserves exact A/V container PTS sync!
+    if (shouldUseClientExtraction) {
       const compactAudio = await extractFastSpeechAudioForUpload(currentFile);
       if (compactAudio && compactAudio.size > 0 && compactAudio.size < currentFile.size) {
         uploadFile = compactAudio;
         const pctSaved = Math.round((1 - (compactAudio.size / currentFile.size)) * 100);
-        loadingStage.textContent = 'Running Parallel Speech AI & Diarization...';
+        loadingStage.textContent = 'Running Word-Level Speech AI & Diarization...';
         loadingSub.textContent = `Edge Compression: ${formatFileSize(currentFile.size)} → ${formatFileSize(compactAudio.size)} (${pctSaved}% smaller upload!)`;
       }
+    } else if (serverCapabilities.serverFfmpegBurnIn) {
+      loadingStage.textContent = 'Extracting Frame-Synced Audio & Running Word ASR...';
+      loadingSub.textContent = 'Locking container audio timeline & preparing word-level timestamps.';
     }
 
     const formData = new FormData();
@@ -1357,12 +1904,36 @@ function getCueDisplayText(seg, langMode, showSpeakers) {
   return `${spkPrefix}${orig}`;
 }
 
+function getEffectiveSegTimes(seg) {
+  const start = Math.max(0, Math.round((Number(seg.startSeconds || 0) + syncOffsetSec) * 1000) / 1000);
+  const rawEnd = Math.round((Number(seg.endSeconds || 0) + syncOffsetSec) * 1000) / 1000;
+  const end = Math.max(start + 0.06, rawEnd);
+  return { start, end };
+}
+
+function resetSyncControlsUi() {
+  const rangeEl = document.getElementById('sync-offset-range');
+  const badgeEl = document.getElementById('sync-offset-badge');
+  if (rangeEl) rangeEl.value = String(syncOffsetSec);
+  if (badgeEl) badgeEl.textContent = `${syncOffsetSec > 0 ? '+' : ''}${syncOffsetSec.toFixed(2)}s`;
+}
+
+function applySyncOffset(nextSec) {
+  const clamped = Math.max(-2.0, Math.min(2.0, Math.round(Number(nextSec || 0) * 100) / 100));
+  syncOffsetSec = Number.isFinite(clamped) ? clamped : 0;
+  resetSyncControlsUi();
+  refreshTrackBlobUrl();
+  renderCueList();
+  handleMediaTimeUpdate();
+}
+
 function generateSrtFromState() {
   if (!captionState || !captionState.segments.length) return '';
   const showSpeakers = document.getElementById('view-show-speakers').checked;
   return captionState.segments.map((seg, i) => {
+    const { start, end } = getEffectiveSegTimes(seg);
     const body = getCueDisplayText(seg, activeLangMode, showSpeakers);
-    return `${i + 1}\n${formatSrtTime(seg.startSeconds)} --> ${formatSrtTime(seg.endSeconds)}\n${body}`;
+    return `${i + 1}\n${formatSrtTime(start)} --> ${formatSrtTime(end)}\n${body}`;
   }).join('\n\n') + '\n';
 }
 
@@ -1370,8 +1941,9 @@ function generateVttFromState() {
   if (!captionState || !captionState.segments.length) return 'WEBVTT\n\n';
   const showSpeakers = document.getElementById('view-show-speakers').checked;
   const body = captionState.segments.map((seg) => {
+    const { start, end } = getEffectiveSegTimes(seg);
     const text = getCueDisplayText(seg, activeLangMode, showSpeakers);
-    return `${formatVttTime(seg.startSeconds)} --> ${formatVttTime(seg.endSeconds)}\n${text}`;
+    return `${formatVttTime(start)} --> ${formatVttTime(end)}\n${text}`;
   }).join('\n\n');
   return `WEBVTT\n\n${body}\n`;
 }
@@ -1389,7 +1961,8 @@ function generatePlainTextFromState() {
   }
 
   return captionState.segments.map((seg) => {
-    const ts = showTimestamps ? `[${formatClock(seg.startSeconds)}] ` : '';
+    const { start } = getEffectiveSegTimes(seg);
+    const ts = showTimestamps ? `[${formatClock(start)}] ` : '';
     const spk = showSpeakers && seg.speaker ? `${seg.speaker}: ` : '';
     const orig = seg.text;
     const trans = seg.translatedText;
@@ -1405,6 +1978,8 @@ function generatePlainTextFromState() {
 
 function renderStudioResults() {
   if (!captionState) return;
+  syncOffsetSec = 0;
+  resetSyncControlsUi();
 
   // 1. Stats badges
   const badgesEl = document.getElementById('result-stats-badges');
@@ -1466,9 +2041,23 @@ function renderStudioResults() {
   // 4. Mount player
   mountMediaPlayer();
 
-  // 5. Burn-in studio visibility
-  document.getElementById('burn-in-panel').style.display = currentMediaKind === 'video' ? 'block' : 'none';
+  // 5. Burn-in studio visibility & Mobile Tab label
+  const isVideo = currentMediaKind === 'video';
+  document.getElementById('burn-in-panel').style.display = isVideo ? 'block' : 'none';
+  document.getElementById('tool-page-root').classList.add('has-active-file', 'has-results');
+  document.getElementById('editor-config-card').classList.add('mob-collapsed');
+  const mobOptsBtn = document.getElementById('btn-mob-toggle-settings');
+  if (mobOptsBtn) mobOptsBtn.textContent = '⚙️ Options ▾';
+  const mobStyleBtn = document.getElementById('mob-tab-style-btn');
+  if (mobStyleBtn) {
+    mobStyleBtn.textContent = isVideo ? '🎨 Style' : '⚡ Sync';
+  }
+  setMobileStudioTab('cues');
+  syncResponsiveBurnButtonSlot();
   updateBurnEngineBadge();
+  if (window.innerWidth <= 768) {
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  }
 
   // 6. Render speakers, cues, and full transcript
   renderSpeakerChips();
@@ -1489,6 +2078,7 @@ function mountMediaPlayer() {
     const video = document.createElement('video');
     video.controls = true;
     video.playsInline = true;
+    video.setAttribute('controlsList', 'nodownload');
     video.src = currentObjectUrl;
 
     const track = document.createElement('track');
@@ -1496,6 +2086,15 @@ function mountMediaPlayer() {
     track.label = activeLangMode === 'translated' ? captionState.targetLanguage : 'Captions';
     track.srclang = 'en';
     track.default = true;
+    const hideNativeTrack = () => {
+      if (video.textTracks) {
+        for (let i = 0; i < video.textTracks.length; i++) {
+          video.textTracks[i].mode = 'hidden';
+        }
+      }
+    };
+    track.addEventListener('load', hideNativeTrack);
+    video.addEventListener('loadedmetadata', hideNativeTrack);
     video.appendChild(track);
 
     const overlayDiv = document.createElement('div');
@@ -1530,8 +2129,29 @@ function mountMediaPlayer() {
   }
 
   refreshTrackBlobUrl();
+  stopSyncLoop();
   mediaElement.addEventListener('timeupdate', handleMediaTimeUpdate);
   mediaElement.addEventListener('seeked', handleMediaTimeUpdate);
+  mediaElement.addEventListener('play', startSyncLoop);
+  mediaElement.addEventListener('playing', startSyncLoop);
+  mediaElement.addEventListener('pause', () => { stopSyncLoop(); handleMediaTimeUpdate(); });
+  mediaElement.addEventListener('ended', () => { stopSyncLoop(); handleMediaTimeUpdate(); });
+  if (!mediaElement.paused) {
+    startSyncLoop();
+  }
+}
+
+function startSyncLoop() {
+  stopSyncLoop();
+  const tick = () => {
+    if (!mediaElement || mediaElement.paused || mediaElement.ended) {
+      syncRafId = null;
+      return;
+    }
+    handleMediaTimeUpdate();
+    syncRafId = requestAnimationFrame(tick);
+  };
+  syncRafId = requestAnimationFrame(tick);
 }
 
 function refreshTrackBlobUrl() {
@@ -1557,9 +2177,10 @@ function refreshTrackBlobUrl() {
 
 function findCueIndexAtTime(t) {
   if (!captionState || !captionState.segments.length) return -1;
-  for (let i = 0; i < captionState.segments.length; i++) {
-    const s = captionState.segments[i];
-    if (t >= s.startSeconds && t <= s.endSeconds) {
+  // Reverse scan prioritizes newly triggered fast-speech cue cleanly if boundaries touch
+  for (let i = captionState.segments.length - 1; i >= 0; i--) {
+    const { start, end } = getEffectiveSegTimes(captionState.segments[i]);
+    if (t >= start && t <= end) {
       return i;
     }
   }
@@ -1684,12 +2305,13 @@ function renderCueList() {
     top.className = 'cue-card-top';
 
     if (showTimestamps) {
+      const { start, end } = getEffectiveSegTimes(seg);
       const timeBtn = document.createElement('button');
       timeBtn.type = 'button';
       timeBtn.className = 'cue-time-btn';
-      timeBtn.textContent = `${formatClock(seg.startSeconds)} → ${formatClock(seg.endSeconds)}`;
+      timeBtn.textContent = `${formatClock(start)} → ${formatClock(end)}`;
       timeBtn.title = 'Jump to this timestamp';
-      timeBtn.addEventListener('click', () => seekMediaTo(seg.startSeconds));
+      timeBtn.addEventListener('click', () => seekMediaTo(start));
       top.appendChild(timeBtn);
     }
 
@@ -1766,20 +2388,82 @@ function syncLiveOverlayStyle() {
   else if (position === 'middle') overlayDiv.classList.add('pos-middle');
 
   // Scale preview bubble gently relative to video container width
-  const previewPx = Math.max(13, Math.round(fontSize * 0.72));
+  const isNarrowMob = window.innerWidth <= 768;
+  const previewPx = Math.max(isNarrowMob ? 11 : 13, Math.round(fontSize * (isNarrowMob ? 0.56 : 0.72)));
   bubble.style.fontSize = `${previewPx}px`;
   bubble.style.color = textColor;
 
   if (bgStyle === 'box') {
     bubble.style.background = 'rgba(2, 6, 23, 0.78)';
     bubble.style.textShadow = 'none';
-    bubble.style.padding = '6px 14px';
+    bubble.style.padding = isNarrowMob ? '4px 10px' : '6px 14px';
   } else {
     bubble.style.background = 'transparent';
     bubble.style.textShadow = '0 2px 6px rgba(0,0,0,0.95), -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
-    bubble.style.padding = '2px 8px';
+    bubble.style.padding = isNarrowMob ? '2px 6px' : '2px 8px';
   }
 }
+
+function setMobileStudioTab(tabName) {
+  const sec = document.getElementById('result-section');
+  if (!sec) return;
+  const safeTab = ['cues', 'style', 'export'].includes(tabName) ? tabName : 'cues';
+  sec.setAttribute('data-mobile-tab', safeTab);
+  document.querySelectorAll('#mobile-studio-tabs .mob-tab-btn').forEach(btn => {
+    const active = btn.dataset.mobTab === safeTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+}
+
+document.querySelectorAll('#mobile-studio-tabs .mob-tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setMobileStudioTab(btn.dataset.mobTab);
+  });
+});
+
+const btnTogglePrivacyNotice = document.getElementById('btn-toggle-privacy-notice');
+if (btnTogglePrivacyNotice) {
+  btnTogglePrivacyNotice.addEventListener('click', () => {
+    const box = document.getElementById('ai-privacy-notice-box');
+    const chev = document.getElementById('privacy-chevron');
+    if (!box) return;
+    const collapsed = box.classList.toggle('is-collapsed');
+    btnTogglePrivacyNotice.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    if (chev) chev.textContent = collapsed ? 'Details ▾' : 'Hide ▴';
+  });
+}
+
+const btnMobToggleSettings = document.getElementById('btn-mob-toggle-settings');
+if (btnMobToggleSettings) {
+  btnMobToggleSettings.addEventListener('click', () => {
+    const cfgCard = document.getElementById('editor-config-card');
+    if (!cfgCard) return;
+    const isCol = cfgCard.classList.toggle('mob-collapsed');
+    btnMobToggleSettings.textContent = isCol ? '⚙️ Options ▾' : '⚙️ Hide ▴';
+  });
+}
+
+function syncResponsiveBurnButtonSlot() {
+  const footer = document.getElementById('burn-action-footer');
+  const mobSlot = document.getElementById('mobile-bottom-export-slot');
+  const burnPanel = document.getElementById('burn-in-panel');
+  if (!footer || !mobSlot || !burnPanel) return;
+
+  const isMobVideo = window.innerWidth <= 768 && Boolean(captionState) && currentMediaKind === 'video';
+  if (isMobVideo) {
+    if (footer.parentElement !== mobSlot) mobSlot.appendChild(footer);
+    mobSlot.style.display = 'block';
+  } else {
+    if (footer.parentElement !== burnPanel) burnPanel.appendChild(footer);
+    mobSlot.style.display = 'none';
+  }
+}
+
+window.addEventListener('resize', () => {
+  syncLiveOverlayStyle();
+  syncResponsiveBurnButtonSlot();
+});
 
 // Event bindings for UI tabs, toggles, and style controls
 document.querySelectorAll('#lang-mode-tabs .seg-tab-btn').forEach(btn => {
@@ -1853,8 +2537,29 @@ document.getElementById('btn-dl-txt').addEventListener('click', () => {
 
 document.getElementById('btn-dl-json').addEventListener('click', () => {
   if (!captionState) return;
-  const payload = JSON.stringify(captionState, null, 2);
+  const exportObj = {
+    ...captionState,
+    syncOffsetSeconds: syncOffsetSec,
+    segments: captionState.segments.map(seg => {
+      const { start, end } = getEffectiveSegTimes(seg);
+      return { ...seg, startSeconds: start, endSeconds: end };
+    })
+  };
+  const payload = JSON.stringify(exportObj, null, 2);
   downloadTextPayload(payload, 'json', 'application/json;charset=utf-8');
+});
+
+document.getElementById('sync-offset-range').addEventListener('input', (e) => {
+  applySyncOffset(e.target.value);
+});
+document.getElementById('btn-sync-earlier').addEventListener('click', () => {
+  applySyncOffset(syncOffsetSec - 0.2);
+});
+document.getElementById('btn-sync-later').addEventListener('click', () => {
+  applySyncOffset(syncOffsetSec + 0.2);
+});
+document.getElementById('btn-sync-reset').addEventListener('click', () => {
+  applySyncOffset(0);
 });
 
 document.getElementById('btn-copy-transcript').addEventListener('click', async () => {
@@ -1869,6 +2574,8 @@ document.getElementById('btn-copy-transcript').addEventListener('click', async (
 });
 
 // ===== BURNED-IN SUBTITLE VIDEO EXPORT (SERVER FFMPEG + BROWSER CANVAS FALLBACK) =====
+let activeBurnXhr = null;
+
 async function exportBurnedInVideo() {
   if (!currentFile || !captionState || currentMediaKind !== 'video') {
     return showToast('Burned-in export requires a video file.', 'error');
@@ -1882,7 +2589,8 @@ async function exportBurnedInVideo() {
     fontSize: Number(document.getElementById('style-fontsize').value) || 24,
     position: document.getElementById('style-position').value,
     textColor: document.getElementById('style-color').value,
-    bgStyle: document.getElementById('style-bg').value
+    bgStyle: document.getElementById('style-bg').value,
+    quality: (document.getElementById('style-quality')?.value === '1080p') ? '1080p' : 'fast'
   };
 
   const burnBtn = document.getElementById('btn-burn-video');
@@ -1893,11 +2601,12 @@ async function exportBurnedInVideo() {
   burnBtn.disabled = true;
   burnCancelRequested = false;
   progWrap.style.display = 'block';
-  progFill.style.width = '15%';
+  progFill.style.width = '5%';
 
   if (serverCapabilities.serverFfmpegBurnIn) {
+    let encodeTicker = null;
     try {
-      progLabel.textContent = 'Uploading video & burning subtitles on server FFmpeg...';
+      progLabel.textContent = 'Uploading video (0%)...';
       const fd = new FormData();
       fd.append('file', currentFile);
       fd.append('srtContent', srtContent);
@@ -1905,27 +2614,88 @@ async function exportBurnedInVideo() {
       fd.append('position', style.position);
       fd.append('textColor', style.textColor);
       fd.append('bgStyle', style.bgStyle);
+      fd.append('quality', style.quality);
 
-      const res = await fetch('/api/tools/burn-subtitles', {
-        method: 'POST',
-        body: fd
+      const xhrResult = await new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        activeBurnXhr = xhr;
+        let encodeStartedAt = 0;
+
+        xhr.open('POST', '/api/tools/burn-subtitles', true);
+        xhr.responseType = 'blob';
+
+        xhr.upload.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            const pct = Math.min(35, Math.round((ev.loaded / ev.total) * 35));
+            progFill.style.width = `${Math.max(5, pct)}%`;
+            if (ev.loaded < ev.total) {
+              progLabel.textContent = `Uploading video (${Math.round((ev.loaded / ev.total) * 100)}%)...`;
+            } else {
+              progLabel.textContent = '⚡ Burning captions with FFmpeg Ultrafast... (0s)';
+              if (!encodeStartedAt) {
+                encodeStartedAt = Date.now();
+                let curPct = 36;
+                encodeTicker = setInterval(() => {
+                  const sec = Math.floor((Date.now() - encodeStartedAt) / 1000);
+                  if (curPct < 88) curPct += (curPct < 65 ? 4 : 1.5);
+                  progFill.style.width = `${Math.min(88, Math.round(curPct))}%`;
+                  progLabel.textContent = `⚡ Burning captions with FFmpeg Ultrafast... (${sec}s)`;
+                }, 400);
+              }
+            }
+          }
+        };
+
+        xhr.onprogress = (ev) => {
+          if (ev.lengthComputable && ev.total > 0) {
+            if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
+            const pct = 90 + Math.round((ev.loaded / ev.total) * 9);
+            progFill.style.width = `${Math.min(99, pct)}%`;
+            progLabel.textContent = 'Downloading captioned MP4...';
+          }
+        };
+
+        xhr.onload = () => {
+          if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
+          activeBurnXhr = null;
+          resolve({ status: xhr.status, blob: xhr.response });
+        };
+
+        xhr.onerror = () => {
+          if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
+          activeBurnXhr = null;
+          reject(new Error('Network error while exporting captioned video.'));
+        };
+
+        xhr.onabort = () => {
+          if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
+          activeBurnXhr = null;
+          const abortErr = new Error('Burn-in export cancelled.');
+          abortErr.isAbort = true;
+          reject(abortErr);
+        };
+
+        xhr.send(fd);
       });
 
-      if (res.status === 501) {
+      if (xhrResult.status === 501) {
         serverCapabilities.serverFfmpegBurnIn = false;
         updateBurnEngineBadge();
         await runBrowserCanvasBurnIn(style, progFill, progLabel);
         return;
       }
 
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.error || 'Server FFmpeg burn-in failed.');
+      if (xhrResult.status >= 400 || !xhrResult.blob) {
+        let msg = 'Server FFmpeg burn-in failed.';
+        try {
+          const txt = await xhrResult.blob.text();
+          const parsed = JSON.parse(txt);
+          if (parsed?.error) msg = parsed.error;
+        } catch (e) {}
+        throw new Error(msg);
       }
 
-      progFill.style.width = '90%';
-      progLabel.textContent = 'Downloading captioned MP4...';
-      const videoBlob = await res.blob();
+      const videoBlob = xhrResult.blob;
       const dlUrl = URL.createObjectURL(videoBlob);
       const baseName = currentFile.name.replace(/\.[^/.]+$/, '');
       downloadFile(dlUrl, `${baseName}_captioned.mp4`);
@@ -1937,8 +2707,14 @@ async function exportBurnedInVideo() {
       }
       return;
     } catch (err) {
-      showToast(err.message || 'Server burn-in failed.', 'error');
+      if (err && err.isAbort) {
+        showToast('Burn-in export cancelled.', 'default');
+      } else {
+        showToast(err.message || 'Server burn-in failed.', 'error');
+      }
     } finally {
+      if (encodeTicker) clearInterval(encodeTicker);
+      activeBurnXhr = null;
       burnBtn.disabled = false;
       setTimeout(() => { progWrap.style.display = 'none'; }, 2500);
     }
@@ -1959,6 +2735,9 @@ async function exportBurnedInVideo() {
 
 document.getElementById('btn-cancel-burn').addEventListener('click', () => {
   burnCancelRequested = true;
+  if (activeBurnXhr) {
+    try { activeBurnXhr.abort(); } catch (e) {}
+  }
 });
 
 function wrapCanvasText(ctx, text, maxWidth) {
@@ -2173,8 +2952,11 @@ function resetTool() {
   activeCueIndex = -1;
   document.getElementById('player-wrapper').textContent = '';
   document.getElementById('result-section').style.display = 'none';
+  document.getElementById('tool-page-root').classList.remove('has-active-file', 'has-results');
+  document.getElementById('editor-config-card').classList.remove('mob-collapsed');
   uploadArea.style.display = 'block';
   editor.style.display = 'none';
+  syncResponsiveBurnButtonSlot();
   fileInput.value = '';
 }
 </script>
