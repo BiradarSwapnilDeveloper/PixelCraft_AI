@@ -267,6 +267,11 @@
     .loader-fun-hint {
       transition: opacity 0.25s ease, transform 0.25s ease;
     }
+    @media (max-width: 480px) {
+      .loader-glass-card { padding: 22px 16px 18px; border-radius: 18px; }
+      .loader-step-pill { font-size: 0.66rem; padding: 5px 3px; }
+      #burn-progress-wrap { padding: 8px 10px; }
+    }
 
     .config-grid {
       display: grid;
@@ -1301,9 +1306,9 @@
         <div id="loading-stage" style="color: #ffffff; font-weight: 800; font-size: 1.12rem; margin-bottom: 4px; letter-spacing: -0.01em;">Starting Turbo AI Studio...</div>
         <div class="loader-steps" id="loader-step-pills">
           <div class="loader-step-pill is-active" data-step="0">1. Upload</div>
-          <div class="loader-step-pill" data-step="1">2. Audio Sync</div>
+          <div class="loader-step-pill" data-step="1">2. Sync</div>
           <div class="loader-step-pill" data-step="2">3. AI Magic</div>
-          <div class="loader-step-pill" data-step="3">4. Finishing</div>
+          <div class="loader-step-pill" data-step="3">4. Finish</div>
         </div>
         <div class="gen-progress-wrap">
           <div class="gen-progress-head">
@@ -1943,7 +1948,7 @@ function updateLoaderProgress(pct, badgeText) {
 
 function setLoaderStep(activeIdx) {
   const pills = document.querySelectorAll('#loader-step-pills .loader-step-pill');
-  const labels = ['Upload', 'Audio Sync', 'AI Magic', 'Finishing'];
+  const labels = ['Upload', 'Sync', 'AI Magic', 'Finish'];
   pills.forEach((pill, i) => {
     pill.classList.remove('is-active', 'is-done');
     if (i < activeIdx) {
