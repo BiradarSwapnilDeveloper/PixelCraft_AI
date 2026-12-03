@@ -1438,7 +1438,7 @@ window.PixelCraftTelemetry = (function() {
       sendEvent('session_end', null, true);
     });
 
-    // Centralized declarative sub-feature instrumentation across all 15 tools
+    // Centralized declarative sub-feature instrumentation across all 16 tools
     document.addEventListener('click', function(e) {
       if (!isTelemetryAllowed()) return;
       var target = e.target && e.target.closest ? e.target.closest('button, a, [data-tab], [data-studio-mode], [data-type], [data-cust-tab], [data-preset-id], [data-frame-id], [data-icon-id], [data-kv-style], .kv-style-btn, .btn-preset-kb, .download-qr-btn, .format-choice-btn, .tab-btn-item, .preset-filter-btn') : null;

@@ -114,7 +114,7 @@
              "name": "Are my files uploaded to any remote server?",
              "acceptedAnswer": {
                  "@type": "Answer",
-                 "text": "Most of our tools run entirely client-side in your browser sandbox without sending your media to our servers. Specialized utilities (like temporary PDF-to-Link sharing and AI Dubbing) operate ephemerally with strict 24-hour cleanup and zero persistent storage."
+                 "text": "Most of our tools run entirely client-side in your browser sandbox without sending your media to our servers. Specialized server-assisted utilities (such as temporary 24-hour PDF-to-Link sharing, AI Dubbing, and AI Captions & Transcript Studio up to 100MB via Google Gemini API with store=false) operate ephemerally with immediate scratch unlinking, 30-minute orphan sweeps, and zero persistent database media storage."
              }
          },
          {
@@ -122,7 +122,7 @@
              "name": "Is PixelCraft AI really completely free?",
              "acceptedAnswer": {
                  "@type": "Answer",
-                 "text": "Yes, all 15+ tools are completely free with no hidden charges, required subscriptions, or watermarks placed on exported files. No usage limits or quotas are enforced."
+                 "text": "Yes, all 16+ tools are completely free with no hidden charges, required subscriptions, or watermarks placed on exported files. No usage limits or quotas are enforced."
              }
          },
          {
@@ -162,7 +162,7 @@
              "name": "Do I need to create an account or sign up to use the tools?",
              "acceptedAnswer": {
                  "@type": "Answer",
-                 "text": "No account creation, email registration, or login is required. You can immediately access and use all 15+ utilities without entering a password, phone number, or payment card."
+                 "text": "No account creation, email registration, or login is required. You can immediately access and use all 16+ utilities without entering a password, phone number, or payment card."
              }
          },
          {
@@ -2285,7 +2285,7 @@
  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
  </svg>
  </div>
- <input type="text" id="hero-tool-search" class="hero-search-input" placeholder="Search 15+ AI tools (e.g. steganography, PDF, EXIF, compressor)..." autocomplete="off" />
+ <input type="text" id="hero-tool-search" class="hero-search-input" placeholder="Search 16+ AI tools (e.g. captions, steganography, PDF, EXIF, compressor)..." autocomplete="off" />
  <button id="hero-search-clear" class="hero-search-clear" aria-label="Clear search">&times;</button>
  <div class="hero-search-shortcut">⌘K</div>
 
@@ -2333,7 +2333,7 @@
  <!-- Action CTAs -->
  <div class="hero-actions-row">
  <a href="#tools" class="btn btn-primary">
- <span>Explore All 15+ Tools</span>
+ <span>Explore All 16+ Tools</span>
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
  <path d="M7 13l5 5 5-5M7 6l5 5 5-5"/>
  </svg>
@@ -2349,7 +2349,7 @@
  <!-- Trust Metric Strip -->
  <div class="hero-trust-strip">
  <div class="trust-item">
- <strong>15+</strong>
+ <strong>16+</strong>
  <span>Free Utilities</span>
  </div>
  <div class="trust-item">
@@ -2474,7 +2474,7 @@
  </section>
 
  <!-- ========================================================
- ENTERPRISE TOOLS SUITE (15+ Cards)
+ ENTERPRISE TOOLS SUITE (16+ Cards)
  ======================================================== -->
  <section class="section-wrap" id="tools">
  <div class="section-header-block">
@@ -2485,9 +2485,9 @@
 
  <!-- Category Filter Bar -->
  <div class="tools-filter-bar">
- <button class="filter-btn-pill active" data-filter="all">All Tools <span class="filter-count">15</span></button>
+ <button class="filter-btn-pill active" data-filter="all">All Tools <span class="filter-count">16</span></button>
  <button class="filter-btn-pill" data-filter="security">Privacy &amp; Security <span class="filter-count">5</span></button>
- <button class="filter-btn-pill" data-filter="ai">AI Intelligence <span class="filter-count">2</span></button>
+ <button class="filter-btn-pill" data-filter="ai">AI Intelligence <span class="filter-count">3</span></button>
  <button class="filter-btn-pill" data-filter="convert">Convert &amp; PDF <span class="filter-count">4</span></button>
  <button class="filter-btn-pill" data-filter="edit">Image Processing <span class="filter-count">4</span></button>
  </div>
@@ -2905,7 +2905,7 @@
  </svg>
  </div>
  <h3>100% Free &amp; Transparent</h3>
- <p>Full access to all 15+ utilities without paywalls, hidden credit-card requirements, tier limitations, or daily artificial quotas.</p>
+ <p>Full access to all 16+ utilities without paywalls, hidden credit-card requirements, tier limitations, or daily artificial quotas.</p>
  </div>
 
  <div class="feature-card">
@@ -3213,7 +3213,7 @@
  <span class="faq-icon">+</span>
  </button>
  <div class="faq-a">
- Most of our tools run entirely client-side in your browser sandbox without sending your media to our servers. Advanced tools operate differently based on technical requirements: <strong>PDF-to-Link</strong> temporarily stores files on disk for up to 24 hours (with hourly automated cleanup) to generate your public link; <strong>AI Dubbing</strong> processes media ephemerally in server RAM/temp directories via Groq and Google Cloud TTS and deletes temporary files immediately upon completion; <strong>Forensic Sanitizer</strong> analyzes images entirely in-memory with zero disk retention. If you log in via Google, we store basic profile details (name, email, avatar) in our database. See our complete <a href="data-practices.html" style="color: var(--primary);">Privacy & Data Practices</a> page for exact specifications.
+ Most of our tools run entirely client-side in your browser sandbox without sending your media to our servers. Advanced tools operate differently based on technical requirements: <strong>PDF-to-Link</strong> temporarily stores files on disk for up to 24 hours (with hourly automated cleanup) to generate your public link; <strong>AI Dubbing</strong> processes media ephemerally in server RAM/temp directories via Groq and Google Cloud TTS and deletes temporary files immediately upon completion; <strong>AI Captions &amp; Transcript Studio</strong> (up to 100MB) optionally compacts audio via browser Web Audio or streams ephemerally through <span style="font-family: monospace;">os.tmpdir()/pixelcraft_captions_tmp</span> to Google Gemini API (<span style="font-family: monospace;">store: false</span>, explicit <span style="font-family: monospace;">ai.files.delete()</span> cleanup) and unlinks temporary scratch &amp; burned-in MP4 renders immediately upon completion (with a 30-minute orphan sweep and 100% local Canvas fallback); <strong>Forensic Sanitizer</strong> analyzes images entirely in-memory with zero disk retention. If you log in via Google, we store basic profile details (name, email, avatar) in our database. See our complete <a href="data-practices.html" style="color: var(--primary);">Privacy & Data Practices</a> page for exact specifications.
  </div>
  </div>
 
@@ -3223,7 +3223,7 @@
  <span class="faq-icon">+</span>
  </button>
  <div class="faq-a">
- Yes, all 15+ tools are completely free with no hidden charges, required subscriptions, or watermarks placed on exported files. No usage limits or quotas are enforced.
+ Yes, all 16+ tools are completely free with no hidden charges, required subscriptions, or watermarks placed on exported files. No usage limits or quotas are enforced.
  </div>
  </div>
 
@@ -3273,7 +3273,7 @@
             <span class="faq-icon">+</span>
           </button>
           <div class="faq-a">
-            No account creation, email registration, or login is required. You can immediately access and use all 15+ utilities without entering a password, phone number, or payment card. We intentionally eliminate registration barriers to ensure maximum speed and protect your personal privacy from database leaks. (Optional Google Login is available only if you choose to sync your personal preferences).
+            No account creation, email registration, or login is required. You can immediately access and use all 16+ utilities without entering a password, phone number, or payment card. We intentionally eliminate registration barriers to ensure maximum speed and protect your personal privacy from database leaks. (Optional Google Login is available only if you choose to sync your personal preferences).
           </div>
         </div>
 

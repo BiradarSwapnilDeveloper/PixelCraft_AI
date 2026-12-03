@@ -148,7 +148,50 @@ function runPrivacyTests() {
     assert.ok(html.includes('Complete Tool Processing & Data Inventory'), 'Must contain inventory table');
     assert.ok(html.includes('VERIFIED IN CODE'), 'Must show verification tiers');
     assert.ok(html.includes('CERT-In Direction 2(iv)'), 'Must explain 180-day log retention');
-    assert.ok(html.includes('Third-Party AI Services (Groq, Google Cloud, Hugging Face)'), 'Must disclose third-party limitations');
+    assert.ok(html.includes('Third-Party AI Services (Google Gemini, Groq, Google Cloud, Hugging Face)'), 'Must disclose third-party limitations');
+  });
+
+  // 12. AI Captions & Transcript Studio Compliance Across All Public & Legal Docs
+  test('AI Captions & Transcript Studio disclosures are accurate and consistent across tool UI, inventory, legal pages, and whitepaper', () => {
+    const captionHtml = fs.readFileSync(path.join(__dirname, 'public', 'tools', 'ai-captions.html'), 'utf8');
+    const noticeIdx = captionHtml.indexOf('Third-Party AI Data Processing &amp; Zero-Retention Notice');
+    const triggerIdx = captionHtml.indexOf('id="btn-generate-captions"');
+    assert.ok(noticeIdx !== -1, 'ai-captions.html must display pre-submission notice');
+    assert.ok(triggerIdx !== -1, 'Generate Captions button must exist');
+    assert.ok(noticeIdx < triggerIdx, 'Pre-submission notice must appear prior to upload trigger');
+    assert.ok(captionHtml.includes('/api/tools/transcribe-media'), 'Must disclose transcribe endpoint');
+    assert.ok(captionHtml.includes('/api/tools/burn-subtitles'), 'Must disclose burn-subtitles endpoint');
+    assert.ok(captionHtml.includes('Google Gemini API'), 'Must disclose Google Gemini API');
+    assert.ok(captionHtml.includes('store: false'), 'Must disclose store: false');
+    assert.strictEqual(captionHtml.includes('Files never leave your device'), false, 'Must not claim files never leave device');
+
+    const inv = fs.readFileSync(path.join(__dirname, 'docs', 'privacy-data-inventory.md'), 'utf8');
+    assert.ok(inv.includes('AI Captions & Transcript Studio'), 'Inventory must cover AI Captions');
+    assert.ok(inv.includes('pixelcraft_captions_tmp') && inv.includes('ai.files.delete()') && inv.includes('sweepOrphanCaptionFiles'), 'Inventory must document temp dir, Gemini deletion, and orphan sweep');
+
+    const dp = fs.readFileSync(path.join(__dirname, 'public', 'data-practices.html'), 'utf8');
+    assert.ok(dp.includes('AI Captions &amp; Transcript Studio') && dp.includes('pixelcraft_captions_tmp') && dp.includes('Google Gemini API'), 'data-practices.html must disclose AI Captions & Gemini API');
+
+    const pp = fs.readFileSync(path.join(__dirname, 'public', 'privacy-policy.html'), 'utf8');
+    assert.ok(pp.includes('AI Captions &amp; Transcript Studio') && pp.includes('Google LLC (Gemini API)') && pp.includes('pixelcraft_captions_tmp') && pp.includes('ai.files.delete()'), 'privacy-policy.html must disclose AI Captions & Gemini subprocessor');
+
+    const tc = fs.readFileSync(path.join(__dirname, 'public', 'terms-conditions.html'), 'utf8');
+    assert.ok(tc.includes('AI Captions &amp; Transcript Studio') && tc.includes('pixelcraft_captions_tmp') && tc.includes('not certified legal, medical, or court transcripts'), 'terms-conditions.html must disclose AI Captions scope');
+
+    const disc = fs.readFileSync(path.join(__dirname, 'public', 'disclaimer.html'), 'utf8');
+    assert.ok(disc.includes('AI Captions &amp; Transcript Studio') && disc.includes('Google LLC Gemini API') && disc.includes('certified court stenography'), 'disclaimer.html must cover AI Captions & Gemini API limitations');
+
+    const wp = fs.readFileSync(path.join(__dirname, 'public', 'security-whitepaper.html'), 'utf8');
+    assert.ok(wp.includes('16 Tools Documented') && wp.includes('id="tool-ai-captions"') && wp.includes('All Tools (16)') && wp.includes('Threat Defense &amp; AI (3)'), 'security-whitepaper.html must document Tool 16 AI Captions');
+
+    const idx = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    assert.ok(idx.includes('AI Captions &amp; Transcript Studio') && idx.includes('16+'), 'index.html must mention AI Captions & 16+ tools');
+
+    const about = fs.readFileSync(path.join(__dirname, 'public', 'about-us.html'), 'utf8');
+    assert.ok(about.includes('AI Captions &amp; Transcript Studio') && about.includes('16+'), 'about-us.html must cover AI Captions & 16+ tools');
+
+    const pwa = fs.readFileSync(path.join(__dirname, 'public', 'download-app.html'), 'utf8');
+    assert.ok(pwa.includes('AI Captions &amp; Transcript Studio'), 'download-app.html must list AI Captions');
   });
 
   console.log(`\n📊 Privacy Compliance Test Suite Summary: ${passed}/${total} Tests Passed.`);

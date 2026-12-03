@@ -275,7 +275,7 @@
  <div class="container legal-page-container" style="background: var(--glass-bg); padding: 50px 40px; border-radius: 24px; border: 1px solid var(--glass-border); backdrop-filter: blur(14px);">
  <article class="legal-content">
  <h1>Privacy Policy</h1>
- <span class="last-updated">Official Revision: November 2026 &bull; Client-Side Browser-Sandboxed Privacy Standard</span>
+ <span class="last-updated">Official Revision: December 2026 &bull; Client-Side Browser-Sandboxed Privacy Standard</span>
  
  <!-- EXECUTIVE PRIVACY BY DESIGN NOTICE -->
  <div class="legal-notice-box info">
@@ -323,6 +323,7 @@
  <li><strong>Forensic Image Sanitizer &amp; Cryptographic Scanner:</strong> Uploaded images are transmitted to <span style="font-family: monospace;">/api/tools/forensic-sanitize</span> and <span style="font-family: monospace;">/api/tools/verify-seal</span>. Processing operates exclusively in volatile server RAM (<span style="font-family: monospace;">multer.memoryStorage()</span>, 50MB limit) to inspect EXIF/GPS metadata, scan for trailing binary malware/stego payloads, strip non-conforming headers via Libvips (<span style="font-family: monospace;">sharp</span>), and embed an HMAC-SHA256 dual-anchor cryptographic seal. <strong>Uploaded files are never written to persistent disk</strong> and are discarded immediately upon HTTP response completion.</li>
  <li><strong>PDF-to-Link Ephemeral File Sharing:</strong> Uploaded PDF files are stored on isolated, unindexed server storage for a strict, maximum lifecycle of <strong>24 hours</strong> to serve user-requested public download links (<span style="font-family: monospace;">/p/:id</span>). Documents are <strong>never stored in our MongoDB database</strong>, are never indexed by web search engines, and are never utilized for AI model training. An automated hourly cron job permanently unlinks, shreds, and purges all expired files. For full technical retention specifics, consult our <a href="data-practices.html">data-practices.html</a> inventory.</li>
  <li><strong>AI Audio &amp; Video Dubbing:</strong> Audio and video chunks are written to temporary system storage (<span style="font-family: monospace;">os.tmpdir()</span>) and deleted (<span style="font-family: monospace;">unlinkSync</span>) immediately after processing. Transcripts and synthesized speech are passed to trusted AI APIs (Groq for speech-to-text, Google Cloud for TTS) under transient inference rules. Media is never retained for training.</li>
+ <li><strong>AI Captions &amp; Transcript Studio:</strong> Uploaded media (up to 100MB via <span style="font-family: monospace;">/api/tools/transcribe-media</span> and <span style="font-family: monospace;">/api/tools/burn-subtitles</span>) may be pre-compressed locally in your browser via Web Audio (<span style="font-family: monospace;">OfflineAudioContext</span>) or streamed over HTTPS into temporary server scratch storage (<span style="font-family: monospace;">os.tmpdir()/pixelcraft_captions_tmp</span> via <span style="font-family: monospace;">multer.diskStorage()</span>) for FFmpeg FLAC audio chunking, silence detection (<span style="font-family: monospace;">silencedetect</span>), or <span style="font-family: monospace;">.ass</span> subtitle burn-in. Speech audio chunks and optional low-frame video clips are transmitted securely to the <strong>Google Gemini API</strong> (<span style="font-family: monospace;">gemini-3.5-transcribe</span> with <span style="font-family: monospace;">store: false</span> on Interactions API, plus <span style="font-family: monospace;">gemini-3.5-flash-lite</span> streaming fallback). Any transient Gemini Files API upload used for oversized media is explicitly deleted in <span style="font-family: monospace;">finally</span> via <span style="font-family: monospace;">ai.files.delete()</span>. All server temporary uploads, intermediate chunks, and rendered MP4 outputs are unlinked immediately upon request or stream completion, backed by a startup and 30-minute orphan file cleanup sweep (&gt;30 minutes), with zero MongoDB persistence. When FFmpeg is unavailable on the server, burned-in subtitle export executes 100% locally inside your browser using HTML5 Canvas and <span style="font-family: monospace;">MediaRecorder</span>.</li>
  <li><strong>Phishing &amp; Threat Link Scanner:</strong> URLs submitted to <span style="font-family: monospace;">/api/scan-link</span> undergo automated server-side DNS resolution, TLS certificate validation, heuristic entropy analysis, and homoglyph evaluation. Destination server headers and redirect hops are evaluated in real-time. Target URLs are analyzed transiently and are not tied to user identity records.</li>
  </ul>
 
@@ -414,6 +415,13 @@
  <td style="padding: 12px 16px;">Ephemeral for TTS &bull; Rolling 14 months for GA4</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
+ <td style="padding: 12px 16px; font-weight: 600;">Google LLC (Gemini API)</td>
+ <td style="padding: 12px 16px;">United States</td>
+ <td style="padding: 12px 16px;">AI Captions &amp; Transcript Studio Speech/Video Inference</td>
+ <td style="padding: 12px 16px;">Transient 16kHz audio chunks / sampled video &amp; caption options</td>
+ <td style="padding: 12px 16px;"><span style="font-family: monospace;">store: false</span> (Interactions API) &bull; Files deleted immediately via <span style="font-family: monospace;">ai.files.delete()</span> &bull; Subject to Google Gemini API terms</td>
+ </tr>
+ <tr style="border-bottom: 1px solid var(--border-color);">
  <td style="padding: 12px 16px; font-weight: 600;">Groq Inc.</td>
  <td style="padding: 12px 16px;">United States</td>
  <td style="padding: 12px 16px;">Whisper Speech-to-Text AI Inference</td>
@@ -425,7 +433,7 @@
  <td style="padding: 12px 16px;">United States</td>
  <td style="padding: 12px 16px;">Cloud Application Compute &amp; Reverse Proxy</td>
  <td style="padding: 12px 16px;">Inbound HTTPS traffic &bull; Server process execution</td>
- <td style="padding: 12px 16px;">Volatile RAM only &bull; 24h for ephemeral PDF disk</td>
+ <td style="padding: 12px 16px;">Volatile RAM &bull; Immediate unlink (&le;30m sweep) for caption scratch &bull; 24h for PDF disk</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
  <td style="padding: 12px 16px; font-weight: 600;">MongoDB Inc. (Atlas)</td>

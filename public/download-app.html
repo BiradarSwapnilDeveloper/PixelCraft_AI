@@ -1130,7 +1130,7 @@
  <span class="matrix-badge-cloud"><span class="pulse-dot-amber"></span> Cloud &amp; Server-Assisted</span>
  <h3>Live Network &amp; Heavy AI Utilities</h3>
  </div>
- <p class="matrix-desc">The following specialized tools require an active internet connection to communicate with dedicated backend APIs, cloud GPUs, or live threat databases. All processing operates in ephemeral RAM with 0 bytes written to permanent disk:</p>
+ <p class="matrix-desc">The following specialized tools require an active internet connection to communicate with dedicated backend APIs, cloud AI models, or live threat databases. Processing operates in volatile RAM or ephemeral temporary scratch storage purged immediately upon completion (with 24h auto-purge for PDF-to-Link) and zero permanent disk or MongoDB media retention:</p>
  <ul class="matrix-tools-list">
  <li class="matrix-tool-item">
  <div class="matrix-tool-header">
@@ -1161,6 +1161,16 @@
  </div>
  </div>
  <p class="tool-desc">Multi-lingual neural translation pipeline leveraging Groq Whisper STT and Google Cloud TTS with instant ephemeral file cleanup (<code>os.tmpdir()</code>).</p>
+ </li>
+ <li class="matrix-tool-item">
+ <div class="matrix-tool-header">
+ <a href="tools/ai-captions.html" class="tool-name-link">AI Captions &amp; Transcript Studio</a>
+ <div class="tool-tags">
+ <span class="badge-cloud">Google Gemini API</span>
+ <span class="badge-sec">Immediate Unlink / Canvas</span>
+ </div>
+ </div>
+ <p class="tool-desc">100MB transcription, <code>silencedetect</code> VAD sync, multilingual translation, and subtitle burn-in via Google Gemini API (<code>store: false</code>, <code>ai.files.delete()</code> cleanup) with immediate scratch deletion, 30-min orphan sweep, and local HTML5 Canvas fallback.</p>
  </li>
  <li class="matrix-tool-item">
  <div class="matrix-tool-header">
@@ -1215,7 +1225,7 @@
 
  <div class="faq-card-box">
  <h3>Is my privacy protected when running the installed app?</h3>
- <p>Yes. The PWA operates under strict zero-knowledge, local-sandbox guarantees. The vast majority of utilities (Image Compressor, Format Converter, Smart Resizer, Color Palette, EXIF Stripper, Advanced Steganography, Audio Steganography, Fingerprint Wiper, Images to PDF, Password Generator, and Standard QR) execute <strong>100% client-side in your device RAM</strong> via WebAssembly and Web Crypto APIs: zero bytes of your media ever leave your device. For specialized server-assisted tools (Forensic Sanitizer, PDF-to-Link, AI Voice Dubbing, and Phishing Scanner), data is processed exclusively in ephemeral, volatile memory buffers and purged immediately upon request completion. For complete technical documentation, read our <a href="data-practices.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Data Practices</a> and <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a>.</p>
+ <p>Yes. The PWA enforces strict local-sandbox isolation for client-side tools. Most utilities (Image Compressor, Format Converter, Smart Resizer, Color Palette, EXIF Stripper, Advanced Steganography, Audio Steganography, Fingerprint Wiper, Images to PDF, Password Generator, and Standard QR) execute <strong>100% client-side in your device RAM</strong> via WebAssembly and Web Crypto APIs: zero bytes of your media ever leave your device. For specialized server-assisted tools (Forensic Sanitizer, PDF-to-Link, AI Voice Dubbing, AI Captions &amp; Transcript Studio, and Phishing Scanner), data is processed transiently in volatile memory buffers or immediately-unlinked ephemeral scratch directories (with 24-hour auto-purge for PDF-to-Link and local Canvas fallback for burned-in captions). For complete technical documentation, read our <a href="data-practices.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Data Practices</a> and <a href="security-whitepaper.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a>.</p>
  </div>
 
  <div class="faq-card-box">
