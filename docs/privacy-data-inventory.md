@@ -74,6 +74,18 @@ The following tools transmit data to the PixelCraft AI backend server or third-p
 * **Deletion Limitations & Exceptions:** Unhandled container termination or power failures during FFmpeg processing could leave temp files in `os.tmpdir()` until OS boot cleanup. `[PARTIALLY VERIFIED]`
 * **Authentication Required:** No. `[VERIFIED IN CODE]`
 
+#### Tool: AI Captions & Transcript Studio (`public/tools/ai-captions.html`)
+* **Endpoints:** `POST /api/tools/transcribe-media`, `POST /api/tools/burn-subtitles`, `GET /api/tools/captions-capabilities` (`server.js:L1609-1725`, `utils/captionEngine.js`) `[VERIFIED IN CODE]`
+* **Data Collected:** Audio or video file (max 100MB / `MAX_MEDIA_SIZE_BYTES`), transcription/pacing options (`clean`/`verbatim`, `standard`/`short`), diarization toggle, visual OCR toggle, target translation language, optional custom vocabulary terms, and subtitle burn-in styling preferences (`fontSize`, `position`, `textColor`, `bgStyle`, `quality`).
+* **Browser Pre-Processing & Fallback:** In browser (`public/tools/ai-captions.html`), `extractFastSpeechAudioForUpload()` may decode and compact audio locally via Web Audio `OfflineAudioContext` into mono PCM WAV (`<= 6.0MB`) in browser RAM when server FFmpeg is absent or >15MB uploads benefit on remote hosts. Burned-in video export falls back 100% locally to HTML5 Canvas + `MediaRecorder` when server FFmpeg is unavailable. `[VERIFIED IN CODE]`
+* **Storage Location:**
+  * Ephemeral disk upload directory (`os.tmpdir()/pixelcraft_captions_tmp`) via `multer.diskStorage()` + randomized FFmpeg scratch files in `os.tmpdir()` (`.flac`, `.csv`, `.ass`, resized 640p 1fps `.mp4`, and burned `.mp4` output). `[VERIFIED IN CODE]`
+  * Inline base64 fast-path (`<= 10MB` `INLINE_FAST_PATH_BYTES` / 25s PTS-locked `16kHz` mono FLAC chunks with `silencedetect` VAD anchor) sent directly over HTTPS with zero persistent cloud file registration; oversized files (>10MB non-chunked / full visual video) use transient Gemini Files API upload (`ai.files.upload`). `[VERIFIED IN CODE]`
+* **Retention Mechanism:** Local temp uploads, FLAC/CSV/ASS scratch files, and FFmpeg output `.mp4` files are **unlinked immediately** in `finally` / `res`/`stream` completion handlers (`unlinkQuietly` / `fs.promises.unlink()`), backed by a startup and 30-minute orphan sweep (`sweepOrphanCaptionFiles`, `> 30 * 60 * 1000` ms) in `server.js`. Gemini Interactions calls set `store: false` (`gemini-3.5-transcribe`), SSE fallback uses stateless `gemini-3.5-flash-lite` / Flash REST calls, and any Gemini Files API upload is explicitly deleted via `ai.files.delete()` in `finally`. Zero media bytes are stored in MongoDB. `[VERIFIED IN CODE]`
+* **Third-Party Recipients:**
+  1. **Google LLC - Gemini API (`v1beta` REST & `@google/genai`):** Receives transient 16kHz audio chunks (or sampled 640p 1fps video / Files API upload when visual context is enabled) for speech transcription, acoustic timestamp alignment, speaker diarization, summarization, and translation (`gemini-3.5-transcribe` with `store: false`, `gemini-3.5-flash-lite`, `gemini-flash-lite-latest`, `gemini-3.5-flash`). `[VERIFIED IN CODE]`
+* **Authentication Required:** No (unless toggled by Control Room maintenance/login policy; localhost dev bypass excluded). `[VERIFIED IN CODE]`
+
 #### Tool: Forensic Image Sanitizer (`public/tools/forensic-sanitizer.html`)
 * **Endpoints:** `POST /api/tools/forensic-sanitize` and `POST /api/tools/verify-seal` (`server.js:L1762-1887`) `[VERIFIED IN CODE]`
 * **Data Collected:** Raw user image file uploaded via multipart `FormData`.
@@ -155,6 +167,7 @@ The following tools transmit data to the PixelCraft AI backend server or third-p
 
 | Provider | Purpose | Data Transmitted | Legal Basis / Policy Reference |
 | :--- | :--- | :--- | :--- |
+| **Google LLC (Gemini API, USA)** | AI Captions Speech Transcription, Diarization & Translation (`gemini-3.5-transcribe`, `gemini-3.5-flash-lite`) | Transient 16kHz audio chunks / sampled video & caption options (`store: false`, `ai.files.delete()` cleanup) | User action initiating AI Captions `[VERIFIED IN CODE]` / `[EXTERNAL PROVIDER PRACTICE]` |
 | **Groq Inc. (USA)** | Whisper Audio Transcription & LLM Translation | Raw audio media stream and transcript text strings | User consent upon initiating AI Dubbing `[EXTERNAL PROVIDER PRACTICE]` |
 | **Google LLC (USA)** | Text-to-Speech (Google TTS API) | Translated text strings | User consent upon initiating AI Dubbing `[EXTERNAL PROVIDER PRACTICE]` |
 | **Hugging Face Inc. (USA)** | Optional Phishing Threat Reasoning (`zephyr-7b-beta`) & AudioLDM2 (SFX) | Heuristic URL threat summaries when `HF_API_KEY` is configured | Ephemeral server inference `[EXTERNAL PROVIDER PRACTICE]` |
@@ -171,6 +184,6 @@ The following tools transmit data to the PixelCraft AI backend server or third-p
 To prevent misleading claims, the following terms are **prohibited across all PixelCraft AI documentation and marketing**:
 1. ❌ **"Zero-Knowledge"** when describing standard client-side browser execution. (Use: *"Client-Side Browser-Sandboxed Architecture"*).
 2. ❌ **"100% Anonymous"** or **"Guaranteed Anonymity"**. (Use: *"Metadata Removal with Statistical Disruption"*).
-3. ❌ **"Files never leave your device"** on network-assisted tools (Forensic Sanitizer, Dubbing, PDF-to-Link, Phishing Scanner).
+3. ❌ **"Files never leave your device"** on network-assisted tools (Forensic Sanitizer, AI Dubbing, AI Captions & Transcript Studio, PDF-to-Link, Phishing Scanner).
 4. ❌ **"Guaranteed Immediate Deletion"** when referring to cron jobs or TTL monitors. (Use: *"Scheduled 24-Hour Purge Window"* or *"Automated TTL Monitor"*).
 5. ❌ **"Immune to Law Enforcement"** or absolute cryptographic guarantees.

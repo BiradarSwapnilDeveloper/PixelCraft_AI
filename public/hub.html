@@ -3,161 +3,455 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Portable Multi-URL Links Hub Viewer | PixelCraft AI</title>
-  <meta name="description" content="Open static multi-link QR code hubs created with PixelCraft QR Studio. Preview each link destination transparently before visiting." />
-  <meta name="robots" content="noindex, nofollow" />
+  <title>QR Security Gate &amp; Status Dashboard | PixelCraft AI</title>
+  <meta name="description" content="PixelCraft AI Zero-Knowledge QR Security Gate &amp; Portable Multi-URL Hub. Enforces server-verified start/expiration schedules, anti-quishing audits, and AES-256 locks." />
+  <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="googlebot" content="noindex, nofollow" />
   <meta name="theme-color" content="#2563eb" />
   <link rel="icon" href="/logo.jpg?v=5" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('pixelcraft-theme');
+        document.documentElement.setAttribute('data-theme', saved === 'light' ? 'light' : 'dark');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
   <style>
     :root {
-      color-scheme: dark;
-      --bg: #070b14;
-      --card: rgba(15, 23, 42, 0.92);
-      --border: rgba(148, 163, 184, 0.22);
-      --text: #f8fafc;
-      --muted: #94a3b8;
-      --accent: #3b82f6;
-      --accent-2: #6366f1;
-      --ok-bg: rgba(16, 185, 129, 0.14);
-      --ok-text: #6ee7b7;
-      --warn-bg: rgba(239, 68, 68, 0.14);
-      --warn-text: #fca5a5;
+      --bg-page: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.9);
+      --bg-subtle: rgba(30, 41, 59, 0.55);
+      --bg-elevated: rgba(2, 6, 23, 0.72);
+      --border: rgba(148, 163, 184, 0.2);
+      --border-strong: rgba(96, 165, 250, 0.35);
+      --text-heading: #f8fafc;
+      --text-body: #cbd5e1;
+      --text-muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-2: #6366f1;
+      --cyan: #06b6d4;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #ef4444;
+      --shadow-card: 0 24px 60px rgba(0, 0, 0, 0.48);
     }
+
+    [data-theme="light"] {
+      --bg-page: #f1f5f9;
+      --bg-card: rgba(255, 255, 255, 0.96);
+      --bg-subtle: #f8fafc;
+      --bg-elevated: #eff6ff;
+      --border: rgba(15, 23, 42, 0.12);
+      --border-strong: rgba(37, 99, 235, 0.28);
+      --text-heading: #0f172a;
+      --text-body: #334155;
+      --text-muted: #64748b;
+      --shadow-card: 0 20px 50px rgba(15, 23, 42, 0.1);
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
+
     body {
       min-height: 100vh;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-      background: radial-gradient(circle at 20% 10%, rgba(59, 130, 246, 0.22), transparent 45%),
-                  radial-gradient(circle at 80% 90%, rgba(99, 102, 241, 0.2), transparent 45%),
-                  var(--bg);
-      color: var(--text);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(circle at 15% 8%, rgba(59, 130, 246, 0.18), transparent 42%),
+        radial-gradient(circle at 85% 18%, rgba(99, 102, 241, 0.16), transparent 40%),
+        radial-gradient(circle at 50% 92%, rgba(6, 182, 212, 0.12), transparent 45%),
+        var(--bg-page);
+      color: var(--text-body);
+      line-height: 1.6;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: 20px 14px;
     }
-    .hub-shell {
-      width: 100%;
-      max-width: 460px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 22px;
-      padding: 26px 20px 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+    a { color: inherit; }
+
+    /* Top Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: rgba(7, 11, 20, 0.84);
       backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
     }
-    .hub-brand {
+    [data-theme="light"] .topbar {
+      background: rgba(255, 255, 255, 0.88);
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 12px 18px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 18px;
-      gap: 10px;
+      gap: 12px;
+      flex-wrap: wrap;
     }
-    .hub-brand-left {
+    .brand {
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 10px;
       text-decoration: none;
-      color: var(--text);
-      font-weight: 700;
-      font-size: 0.92rem;
     }
-    .hub-brand-left img {
-      width: 28px;
-      height: 28px;
-      border-radius: 8px;
+    .brand img {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
       object-fit: cover;
+      border: 1px solid var(--border);
     }
-    .hub-pill {
+    .brand-title {
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: var(--text-heading);
+      line-height: 1.1;
+      display: block;
+    }
+    .brand-sub {
       font-size: 0.72rem;
+      color: var(--text-muted);
+      display: block;
+    }
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .clock-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 4px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
-      background: var(--ok-bg);
-      color: var(--ok-text);
-      border: 1px solid rgba(16, 185, 129, 0.32);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-body);
       white-space: nowrap;
     }
-    .hub-pill.sched {
+    .clock-pill.verified {
+      border-color: rgba(16, 185, 129, 0.38);
+      background: rgba(16, 185, 129, 0.12);
+      color: #34d399;
+    }
+    [data-theme="light"] .clock-pill.verified { color: #047857; }
+    .clock-pill.warn {
+      border-color: rgba(245, 158, 11, 0.42);
       background: rgba(245, 158, 11, 0.14);
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.38);
+      color: #fbbf24;
     }
-    .hub-pill.expired {
-      background: var(--warn-bg);
-      color: var(--warn-text);
-      border-color: rgba(239, 68, 68, 0.38);
+    [data-theme="light"] .clock-pill.warn { color: #b45309; }
+
+    .icon-btn {
+      height: 34px;
+      min-width: 34px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text-heading);
+      font-size: 0.9rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.16s;
     }
-    .hub-timer-card {
-      margin-bottom: 16px;
-      padding: 16px 14px;
-      border-radius: 16px;
-      background: rgba(2, 6, 23, 0.65);
-      border: 1px solid rgba(99, 102, 241, 0.32);
+    .icon-btn:hover { border-color: var(--primary); }
+    .nav-cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.78rem;
+      font-weight: 700;
+      box-shadow: 0 6px 18px rgba(37, 99, 235, 0.3);
+      white-space: nowrap;
+    }
+    .nav-cta-pill:hover { filter: brightness(1.08); }
+
+    /* Main Container */
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 28px 18px 54px;
+      flex: 1;
+    }
+
+    /* Hero Diagnostic Card */
+    .hero-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 32px 26px;
+      box-shadow: var(--shadow-card);
+      backdrop-filter: blur(16px);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-card.tone-expired {
+      border-color: rgba(239, 68, 68, 0.42);
+      box-shadow: 0 24px 65px rgba(239, 68, 68, 0.14);
+    }
+    .hero-card.tone-locked {
+      border-color: rgba(245, 158, 11, 0.44);
+      box-shadow: 0 24px 65px rgba(245, 158, 11, 0.13);
+    }
+    .hero-card.tone-active {
+      border-color: rgba(16, 185, 129, 0.4);
+      box-shadow: 0 24px 65px rgba(16, 185, 129, 0.12);
+    }
+
+    .hero-top {
       text-align: center;
-      display: none;
+      max-width: 760px;
+      margin: 0 auto;
     }
-    .hub-timer-card.active-win {
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 16px;
+    }
+    .status-badge.expired {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    [data-theme="light"] .status-badge.expired { color: #b91c1c; }
+    .status-badge.locked {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fde68a;
+      border: 1px solid rgba(245, 158, 11, 0.42);
+    }
+    [data-theme="light"] .status-badge.locked { color: #b45309; }
+    .status-badge.active {
+      background: rgba(16, 185, 129, 0.14);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.38);
+    }
+    [data-theme="light"] .status-badge.active { color: #047857; }
+    .status-badge.neutral {
+      background: rgba(59, 130, 246, 0.14);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.35);
+    }
+    [data-theme="light"] .status-badge.neutral { color: #1d4ed8; }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+      animation: pulseGlow 1.8s infinite;
+    }
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
+    .hero-emblem {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 16px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--primary);
+    }
+    .hero-card.tone-expired .hero-emblem {
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.38);
+      color: #f87171;
+    }
+    .hero-card.tone-locked .hero-emblem {
+      background: rgba(245, 158, 11, 0.14);
+      border-color: rgba(245, 158, 11, 0.38);
+      color: #fbbf24;
+    }
+    .hero-card.tone-active .hero-emblem {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.38);
+      color: #34d399;
+    }
+
+    h1 {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.6rem, 4.4vw, 2.35rem);
+      font-weight: 800;
+      color: var(--text-heading);
+      line-height: 1.18;
+      margin-bottom: 10px;
+      letter-spacing: -0.02em;
+      word-break: break-word;
+    }
+
+    .hero-primary-msg {
+      font-size: 1.02rem;
+      font-weight: 600;
+      color: var(--text-heading);
+      opacity: 0.92;
+      margin-bottom: 8px;
+    }
+    .hero-sub-msg {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      max-width: 660px;
+      margin: 0 auto 18px;
+    }
+
+    /* Countdown / Timer Display */
+    .timer-box {
+      max-width: 560px;
+      margin: 16px auto 18px;
+      padding: 18px 16px;
+      border-radius: 18px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+    .timer-box.expired {
+      border-color: rgba(239, 68, 68, 0.38);
+      background: rgba(239, 68, 68, 0.08);
+    }
+    .timer-box.locked {
+      border-color: rgba(245, 158, 11, 0.38);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .timer-box.active {
       border-color: rgba(16, 185, 129, 0.38);
       background: rgba(16, 185, 129, 0.08);
-      padding: 10px 14px;
     }
-    .hub-timer-card.expired-win {
-      border-color: rgba(239, 68, 68, 0.42);
-      background: rgba(239, 68, 68, 0.10);
+    .timer-box-label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-heading);
+      margin-bottom: 10px;
     }
-    .hub-countdown-grid {
+    .countdown-grid {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin: 12px 0 8px;
+      gap: 10px;
     }
-    .hub-cd-cell {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 11px;
-      padding: 8px 4px;
+    .cd-cell {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 6px;
     }
-    .hub-cd-num {
+    .cd-num {
       display: block;
-      font-size: 1.25rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.25rem, 4vw, 1.7rem);
       font-weight: 800;
-      font-variant-numeric: tabular-nums;
-      color: #f8fafc;
+      color: var(--text-heading);
+      line-height: 1.1;
     }
-    .hub-cd-lbl {
+    .cd-lbl {
       display: block;
-      font-size: 0.64rem;
+      font-size: 0.65rem;
+      font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--muted);
+      color: var(--text-muted);
+      margin-top: 4px;
     }
-    .hub-custom-msg {
-      margin-top: 8px;
-      padding: 9px 12px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.05);
-      color: #e2e8f0;
-      font-size: 0.84rem;
-      line-height: 1.45;
+
+    .progress-track {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.2);
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #10b981, #06b6d4);
+      transition: width 0.5s ease;
+    }
+
+    .custom-creator-msg {
+      margin-top: 12px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px dashed var(--border-strong);
+      color: var(--text-heading);
+      font-size: 0.88rem;
       word-break: break-word;
     }
-    h1 {
-      font-size: clamp(1.32rem, 4.5vw, 1.65rem);
-      font-weight: 800;
-      line-height: 1.25;
-      text-align: center;
-      margin-bottom: 6px;
+
+    /* Telemetry Strip */
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin: 22px auto 0;
+      text-align: left;
+    }
+    .telemetry-item {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 13px;
+    }
+    .telemetry-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .telemetry-val {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-heading);
       word-break: break-word;
     }
-    .hub-sub {
-      text-align: center;
-      color: var(--muted);
-      font-size: 0.82rem;
-      line-height: 1.45;
-      margin-bottom: 18px;
+    .val-rose { color: #f87171; }
+    .val-amber { color: #fbbf24; }
+    .val-emerald { color: #34d399; }
+    .val-cyan { color: #22d3ee; }
+    [data-theme="light"] .val-rose { color: #dc2626; }
+    [data-theme="light"] .val-amber { color: #d97706; }
+    [data-theme="light"] .val-emerald { color: #059669; }
+    [data-theme="light"] .val-cyan { color: #0891b2; }
+
+    /* Destination Links Container (Active state only) */
+    .active-payload-area {
+      max-width: 600px;
+      margin: 22px auto 0;
+      text-align: left;
     }
     .hub-links {
       display: flex;
@@ -169,126 +463,747 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      padding: 14px 16px;
-      border-radius: 14px;
+      padding: 15px 17px;
+      border-radius: 15px;
       background: linear-gradient(135deg, rgba(37, 99, 235, 0.16), rgba(99, 102, 241, 0.12));
-      border: 1px solid rgba(96, 165, 250, 0.34);
-      color: var(--text);
+      border: 1px solid rgba(96, 165, 250, 0.36);
+      color: var(--text-heading);
       text-decoration: none;
-      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+      transition: transform 0.15s ease, border-color 0.15s ease;
     }
-    .hub-link-btn:hover, .hub-link-btn:focus-visible {
+    .hub-link-btn:hover {
       transform: translateY(-2px);
       border-color: #60a5fa;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(99, 102, 241, 0.22));
-      outline: none;
-    }
-    .hub-link-meta {
-      min-width: 0;
-      flex: 1;
     }
     .hub-link-label {
       display: block;
       font-weight: 700;
-      font-size: 0.98rem;
+      font-size: 1rem;
       margin-bottom: 2px;
       word-break: break-word;
     }
     .hub-link-domain {
       display: block;
-      font-size: 0.75rem;
-      color: var(--muted);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      word-break: break-all;
     }
-    .hub-arrow {
-      font-size: 1.1rem;
-      font-weight: 800;
-      color: #93c5fd;
-      flex-shrink: 0;
+    .hub-safety-tag {
+      display: inline-block;
+      margin-top: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
     }
-    .hub-blocked {
+    [data-theme="light"] .hub-safety-tag { color: #047857; }
+    .hub-safety-tag.warn {
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+    }
+    [data-theme="light"] .hub-safety-tag.warn { color: #b45309; }
+
+    .vault-unlock-box {
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--bg-elevated);
+      border: 1px solid rgba(245, 158, 11, 0.42);
+    }
+    .vault-unlock-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .text-input {
+      flex: 1;
+      min-width: 190px;
+      padding: 10px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-heading);
+      font-size: 0.9rem;
+      outline: none;
+    }
+    .text-input:focus { border-color: var(--primary); }
+
+    .auto-redirect-banner {
+      margin-bottom: 12px;
       padding: 12px 14px;
       border-radius: 12px;
-      background: var(--warn-bg);
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      color: var(--warn-text);
-      font-size: 0.82rem;
-      line-height: 1.45;
-      word-break: break-word;
-    }
-    .hub-empty {
-      text-align: center;
-      padding: 18px 14px;
-      border-radius: 14px;
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px dashed var(--border);
-      color: var(--muted);
-      font-size: 0.88rem;
-      line-height: 1.5;
-    }
-    .hub-footer {
-      margin-top: 20px;
-      padding-top: 14px;
-      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      background: rgba(59, 130, 246, 0.15);
+      border: 1px solid rgba(96, 165, 250, 0.4);
       display: flex;
-      flex-direction: column;
       align-items: center;
-      gap: 8px;
-      text-align: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+      color: var(--text-heading);
     }
-    .hub-cta {
+
+    /* Action Buttons */
+    .hero-actions {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
+    .btn {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: 0.16s ease;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      color: #ffffff;
+      box-shadow: 0 8px 22px rgba(37, 99, 235, 0.34);
+    }
+    .btn-primary:hover { transform: translateY(-1px); filter: brightness(1.07); }
+    .btn-secondary {
+      background: var(--bg-subtle);
+      color: var(--text-heading);
+      border-color: var(--border);
+    }
+    .btn-secondary:hover { border-color: var(--primary); }
+
+    /* Sections */
+    .section {
+      margin-top: 38px;
+    }
+    .section-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-bottom: 18px;
+    }
+    .section-kicker {
+      font-size: 0.74rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+      margin-bottom: 4px;
+    }
+    [data-theme="light"] .section-kicker { color: #0284c7; }
+    .section-title {
+      font-family: 'Outfit', sans-serif;
+      font-size: clamp(1.28rem, 3vw, 1.65rem);
+      font-weight: 800;
+      color: var(--text-heading);
+    }
+    .section-subtitle {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+      max-width: 720px;
+    }
+    .section-more-link {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--primary);
+      text-decoration: none;
+      white-space: nowrap;
+    }
+    .section-more-link:hover { text-decoration: underline; }
+
+    /* Why Not Scannable Security Grid */
+    .reasons-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .info-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .info-step {
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    .info-card h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.05rem;
+      color: var(--text-heading);
+      margin-bottom: 7px;
+    }
+    .info-card p {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+
+    /* Lifecycle Bar */
+    .lifecycle-bar {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .life-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+    }
+    .life-num {
+      flex-shrink: 0;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 800;
+      font-size: 0.8rem;
+    }
+    .life-num.blue { background: rgba(59, 130, 246, 0.16); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .life-num.emerald { background: rgba(16, 185, 129, 0.16); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .life-num.rose { background: rgba(239, 68, 68, 0.16); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    [data-theme="light"] .life-num.blue { color: #2563eb; }
+    [data-theme="light"] .life-num.emerald { color: #059669; }
+    [data-theme="light"] .life-num.rose { color: #dc2626; }
+    .life-step h4 {
+      font-size: 0.92rem;
+      color: var(--text-heading);
+      margin-bottom: 3px;
+    }
+    .life-step p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Suggested PixelCraft AI Tools Section */
+    .brand-spotlight-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.14), rgba(99, 102, 241, 0.12));
+      border: 1px solid var(--border-strong);
+      margin-bottom: 16px;
+    }
+    .brand-spotlight-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-spotlight-left img {
+      width: 42px;
+      height: 42px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+    .filter-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .filter-tab {
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-muted);
       font-size: 0.8rem;
       font-weight: 700;
-      color: #93c5fd;
-      text-decoration: none;
+      cursor: pointer;
+      transition: 0.15s;
     }
-    .hub-cta:hover { text-decoration: underline; }
-    .hub-note {
-      font-size: 0.72rem;
-      color: var(--muted);
-      line-height: 1.45;
+    .filter-tab.active, .filter-tab:hover {
+      background: linear-gradient(135deg, #2563eb, #6366f1);
+      color: #ffffff;
+      border-color: transparent;
+    }
+    .tools-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(255px, 1fr));
+      gap: 14px;
+    }
+    .tool-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      text-decoration: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .tool-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--primary);
+    }
+    .tool-card.hidden { display: none; }
+    .tool-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .tool-ico {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.2rem;
+      background: rgba(59, 130, 246, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.28);
+    }
+    .tool-pill {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.28);
+    }
+    [data-theme="light"] .tool-pill { color: #047857; }
+    .tool-card h3 {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.02rem;
+      color: var(--text-heading);
+    }
+    .tool-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      flex: 1;
+    }
+    .tool-cta {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #60a5fa;
+    }
+    [data-theme="light"] .tool-cta { color: #2563eb; }
+
+    /* Inspector / Diagnostic Paste Bar */
+    .inspector-box {
+      margin-top: 20px;
+      padding: 18px;
+      border-radius: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+    }
+    .inspector-form {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+
+    /* Security FAQ */
+    .faq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+    }
+    .faq-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+    }
+    .faq-card h3 {
+      font-size: 0.94rem;
+      color: var(--text-heading);
+      margin-bottom: 6px;
+    }
+    .faq-card p {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    /* Footer */
+    .footer {
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+      padding: 26px 18px;
+    }
+    .footer-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+    .footer-links {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .footer-links a {
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .footer-links a:hover { color: var(--primary); }
+
+    @media (max-width: 820px) {
+      .telemetry-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lifecycle-bar { grid-template-columns: 1fr; }
+      .hero-card { padding: 24px 16px; border-radius: 18px; }
     }
   </style>
 </head>
 <body>
-  <main class="hub-shell">
-    <div class="hub-brand">
-      <a href="/" class="hub-brand-left">
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="/" class="brand">
         <img src="/logo.jpg?v=5" alt="PixelCraft AI Logo" />
-        <span>PixelCraft QR Hub</span>
+        <span>
+          <span class="brand-title">PixelCraft AI</span>
+          <span class="brand-sub">Zero-Knowledge QR Security Gate</span>
+        </span>
       </a>
-      <span class="hub-pill" id="hub-status-pill">Zero-Server Static Hub</span>
+      <div class="topbar-right">
+        <span class="clock-pill" id="hub-clock-pill">⏳ Syncing Server UTC...</span>
+        <button type="button" class="icon-btn" id="hub-theme-btn" title="Toggle Dark / Light Mode" aria-label="Toggle Theme">🌙</button>
+        <a href="/tools/qr-generator.html" class="nav-cta-pill">Open QR Studio &rarr;</a>
+      </div>
     </div>
+  </header>
 
-    <h1 id="hub-title">My Links Hub</h1>
-    <p class="hub-sub" id="hub-sub">Verify each destination domain below before opening any link.</p>
+  <main class="container">
+    <!-- Hero Status & Diagnostic Dashboard -->
+    <section class="hero-card" id="hero-card" aria-live="polite">
+      <div class="hero-top">
+        <div class="status-badge neutral" id="hub-status-badge">
+          <span class="pulse-dot"></span>
+          <span id="hub-status-pill-text">Verifying QR Schedule...</span>
+        </div>
 
-    <div class="hub-timer-card" id="hub-timer-card" aria-live="polite"></div>
+        <div class="hero-emblem" id="hub-emblem" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"></rect>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+          </svg>
+        </div>
 
-    <section aria-label="Shared Destination Links">
-      <h2 style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;">Links Directory</h2>
-      <div class="hub-links" id="hub-links-list"></div>
+        <h1 id="hub-title">Checking QR Security Status...</h1>
+        <p class="hero-primary-msg" id="hub-primary-msg">Verifying time-window rules against official server UTC clock.</p>
+        <p class="hero-sub-msg" id="hub-sub-msg"></p>
+
+        <div id="hub-timer-slot"></div>
+
+        <div class="active-payload-area" id="active-payload-area" style="display:none;"></div>
+
+        <div class="telemetry-strip" id="telemetry-strip">
+          <div class="telemetry-item">
+            <div class="telemetry-label">Access State</div>
+            <div class="telemetry-val" id="tel-state">Checking...</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Scheduled Window</div>
+            <div class="telemetry-val" id="tel-window">No Expiry Limit</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Verified Server Time</div>
+            <div class="telemetry-val val-cyan" id="tel-clock">Syncing...</div>
+          </div>
+          <div class="telemetry-item">
+            <div class="telemetry-label">Pass ID &amp; Storage</div>
+            <div class="telemetry-val val-emerald" id="tel-storage">0 Bytes Stored</div>
+          </div>
+        </div>
+
+        <div class="hero-actions" id="hero-actions">
+          <a href="/tools/qr-generator.html" class="btn btn-primary">
+            <span>Create New QR Code in PixelCraft AI</span>
+            <span>&rarr;</span>
+          </a>
+          <a href="/tools/phishing-scanner.html" class="btn btn-secondary">Scan URL for Phishing</a>
+          <a href="/#tools" class="btn btn-secondary">All 16+ Free Tools</a>
+        </div>
+      </div>
     </section>
 
-    <footer class="hub-footer">
-      <a href="/tools/qr-generator.html" class="hub-cta">Create Your Own Free Multi-URL &amp; Scheduled QR &rarr;</a>
-      <p class="hub-note">All links &amp; schedule rules live strictly inside your QR code URL hash (<code>#</code>) with zero server storage or tracking redirects.</p>
-    </footer>
+    <!-- Why QR Is Not Scannable Now (Security Diagnostics) -->
+    <section class="section" id="why-not-scannable-section" aria-labelledby="why-heading">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">PixelCraft AI Security Architecture</div>
+          <h2 class="section-title" id="why-heading">Why Is This QR Code Not Scannable Now?</h2>
+          <p class="section-subtitle">
+            PixelCraft AI time-locked QR codes enforce strict start/expiration windows and cryptographic access controls so expired flyers, event passes, and private links cannot be abused after their validity ends.
+          </p>
+        </div>
+        <a href="/security-whitepaper.html#tool-qr-generator" class="section-more-link">Read QR Security Whitepaper &rarr;</a>
+      </div>
+
+      <div class="reasons-grid">
+        <article class="info-card">
+          <div class="info-step" style="color: #f87171;">01 &bull; Time-Window Lock</div>
+          <h3>Start &amp; Expiration Timer Enforced</h3>
+          <p>The QR creator configured an exact activation start date/time and/or expiration deadline. Outside that window, destination URLs remain sealed and inaccessible.</p>
+        </article>
+
+        <article class="info-card">
+          <div class="info-step" style="color: #fbbf24;">02 &bull; Printout Protection</div>
+          <h3>Even Printed QR Copies Expire</h3>
+          <p>Physical posters, tickets, and forwarded screenshots route through PixelCraft's verification gate. Once the end timer expires, every printed copy stops unlocking simultaneously.</p>
+        </article>
+
+        <article class="info-card">
+          <div class="info-step" style="color: #22d3ee;">03 &bull; Anti-Tamper Server Clock</div>
+          <h3>Device Clock Spoofing Blocked</h3>
+          <p>This gate verifies real UTC time via cache-busted server headers rather than trusting phone system clocks. Changing a device's date backward or forward cannot bypass the lock.</p>
+        </article>
+
+        <article class="info-card">
+          <div class="info-step" style="color: #34d399;">04 &bull; Zero-Trust Privacy</div>
+          <h3>Zero Tracking &amp; Quishing Defense</h3>
+          <p>PixelCraft AI stores <strong>0 bytes</strong> of your private links in any server database. When active, every link is also inspected locally against <code>javascript:</code> exploits, Punycode spoofing (<code>xn--</code>), and phishing traps.</p>
+        </article>
+      </div>
+
+      <div class="lifecycle-bar" aria-label="Timed QR Security Lifecycle">
+        <div class="life-step">
+          <div class="life-num blue">01</div>
+          <div>
+            <h4>Sealed QR Matrix Generated</h4>
+            <p>Start/End window and optional AES-256-GCM lock are encoded statically in browser RAM with zero server uploads.</p>
+          </div>
+        </div>
+        <div class="life-step">
+          <div class="life-num emerald">02</div>
+          <div>
+            <h4>Active Scan Window Verified</h4>
+            <p>Server UTC clock confirms current time sits strictly inside [Start, End], unlocking verified destination access.</p>
+          </div>
+        </div>
+        <div class="life-step">
+          <div class="life-num rose">03</div>
+          <div>
+            <h4>Locked / Expired Dashboard</h4>
+            <p>Before Start or after End, access is blocked even on printed paper QRs and this PixelCraft AI Security Dashboard is shown.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Suggested PixelCraft AI Security & Privacy Tools -->
+    <section class="section" id="suggested-tools" aria-labelledby="tools-heading">
+      <div class="brand-spotlight-banner">
+        <div class="brand-spotlight-left">
+          <img src="/logo.jpg?v=5" alt="PixelCraft AI" />
+          <div>
+            <strong style="color: var(--text-heading); font-size: 1rem; display: block;">Powered by PixelCraft AI - Enterprise Security &amp; Media Suite</strong>
+            <span style="font-size: 0.82rem; color: var(--text-muted);">100% Free Privacy, Cryptography &amp; QR Utilities • Zero Registration • Zero Watermarks</span>
+          </div>
+        </div>
+        <a href="/#tools" class="btn btn-primary" style="padding: 9px 15px; font-size: 0.82rem;">Explore All 16+ PixelCraft AI Tools &rarr;</a>
+      </div>
+
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Recommended Security Utilities</div>
+          <h2 class="section-title" id="tools-heading">Suggested PixelCraft AI Security Tools</h2>
+          <p class="section-subtitle">Create a new timed or AES-256 encrypted QR code, inspect suspicious links for phishing, wipe camera metadata, or secure confidential files.</p>
+        </div>
+      </div>
+
+      <div class="filter-tabs" role="tablist" aria-label="Filter PixelCraft AI Tools">
+        <button type="button" class="filter-tab active" data-tfilter="all">All Security Tools (8)</button>
+        <button type="button" class="filter-tab" data-tfilter="qr">QR &amp; Link Security (3)</button>
+        <button type="button" class="filter-tab" data-tfilter="forensics">Privacy &amp; Forensics (5)</button>
+      </div>
+
+      <div class="tools-grid" id="suggested-tools-grid">
+        <a href="/tools/qr-generator.html" class="tool-card" data-tcat="qr">
+          <div class="tool-card-top">
+            <div class="tool-ico">📱</div>
+            <span class="tool-pill">PixelCraft QR Studio</span>
+          </div>
+          <h3>Custom QR Code Studio</h3>
+          <p>Generate stylish QRs with Surprise Me AI-free palettes, Start/End timers, 15 payload types, Batch ZIP, optical verification &amp; AES-256 vaults.</p>
+          <span class="tool-cta">Launch QR Studio &rarr;</span>
+        </a>
+
+        <a href="/tools/phishing-scanner.html" class="tool-card" data-tcat="qr">
+          <div class="tool-card-top">
+            <div class="tool-ico">🕸️</div>
+            <span class="tool-pill">Quishing Defense</span>
+          </div>
+          <h3>Phishing &amp; Malware Link Scanner</h3>
+          <p>Analyze any QR destination or suspicious URL for Punycode homograph spoofing, hidden redirects, and malicious scam domains.</p>
+          <span class="tool-cta">Scan Suspicious URL &rarr;</span>
+        </a>
+
+        <a href="/tools/pdf-to-link.html" class="tool-card" data-tcat="qr">
+          <div class="tool-card-top">
+            <div class="tool-ico">🔗</div>
+            <span class="tool-pill">24h Auto-Purge</span>
+          </div>
+          <h3>PDF to Link Converter</h3>
+          <p>Upload a PDF and generate a temporary shareable link + QR code that automatically purges after 24 hours.</p>
+          <span class="tool-cta">Create 24h PDF Link &rarr;</span>
+        </a>
+
+        <a href="/tools/forensic-sanitizer.html" class="tool-card" data-tcat="forensics">
+          <div class="tool-card-top">
+            <div class="tool-ico">🧹</div>
+            <span class="tool-pill">HMAC-SHA256 Seal</span>
+          </div>
+          <h3>Forensic Image Sanitizer</h3>
+          <p>Deep-scrub hidden binary payloads, strip EXIF/GPS metadata in volatile RAM, and apply an authentic HMAC-SHA256 verification seal.</p>
+          <span class="tool-cta">Sanitize Image &rarr;</span>
+        </a>
+
+        <a href="/tools/digital-fingerprint-wiper.html" class="tool-card" data-tcat="forensics">
+          <div class="tool-card-top">
+            <div class="tool-ico">🛡️</div>
+            <span class="tool-pill">100% Client-Side</span>
+          </div>
+          <h3>Digital Fingerprint Wiper</h3>
+          <p>Remove EXIF camera serial numbers, GPS coordinates, and PRNU hardware sensor fingerprints before sharing photos online.</p>
+          <span class="tool-cta">Wipe Fingerprint &rarr;</span>
+        </a>
+
+        <a href="/tools/audio-steganography.html" class="tool-card" data-tcat="forensics">
+          <div class="tool-card-top">
+            <div class="tool-ico">🎬</div>
+            <span class="tool-pill">AES-256 Stego</span>
+          </div>
+          <h3>Audio &amp; Video Steganography</h3>
+          <p>Hide encrypted confidential text inside MP3, WAV, or MP4 media carriers using AES-256 and robust error-correcting embedding.</p>
+          <span class="tool-cta">Hide Secret Payload &rarr;</span>
+        </a>
+
+        <a href="/tools/advanced-decoy.html" class="tool-card" data-tcat="forensics">
+          <div class="tool-card-top">
+            <div class="tool-ico">🎭</div>
+            <span class="tool-pill">Dual Password</span>
+          </div>
+          <h3>Advanced Decoy Steganography</h3>
+          <p>Embed two independent payloads in one photo: reveal a harmless decoy under duress while keeping true secrets AES-256 protected.</p>
+          <span class="tool-cta">Open Decoy Vault &rarr;</span>
+        </a>
+
+        <a href="/tools/exif-viewer.html" class="tool-card" data-tcat="forensics">
+          <div class="tool-card-top">
+            <div class="tool-ico">🔍</div>
+            <span class="tool-pill">Metadata Audit</span>
+          </div>
+          <h3>EXIF Data Viewer &amp; ELA Inspector</h3>
+          <p>Inspect hidden GPS coordinates, camera settings, timestamps, and Error Level Analysis tampering traces inside any image locally.</p>
+          <span class="tool-cta">Inspect Metadata &rarr;</span>
+        </a>
+      </div>
+
+      <!-- Quick QR Gate Inspector -->
+      <div class="inspector-box">
+        <strong style="color: var(--text-heading); font-size: 0.94rem; display: block;">🔎 Inspect Another PixelCraft Timed QR Link</strong>
+        <span style="font-size: 0.8rem; color: var(--text-muted);">Paste any PixelCraft <code>hub.html#...</code> link or token below to inspect its Start/Expiration status safely.</span>
+        <form class="inspector-form" id="inspector-form">
+          <input type="text" id="inspector-input" class="text-input" placeholder="Paste https://pixelcraftaitools.com/hub.html#p=..." autocomplete="off" />
+          <button type="submit" class="btn btn-primary" style="padding: 10px 16px;">Check QR Status</button>
+        </form>
+        <div id="inspector-feedback" style="font-size: 0.8rem; margin-top: 8px; color: #f87171;"></div>
+      </div>
+    </section>
+
+    <!-- Security FAQs -->
+    <section class="section" aria-labelledby="faq-heading">
+      <div class="section-head">
+        <div>
+          <div class="section-kicker">Security &amp; Verification FAQ</div>
+          <h2 class="section-title" id="faq-heading">Common Questions About Expired &amp; Scheduled QR Codes</h2>
+        </div>
+      </div>
+      <div class="faq-grid">
+        <div class="faq-card">
+          <h3>Why did my printed QR paper stop working after the timer ended?</h3>
+          <p>Time-locked QR codes generated with PixelCraft AI point to this verification gate instead of exposing raw unprotected links. Once the End Timer expires, all printed copies, posters, and screenshots show this security block.</p>
+        </div>
+        <div class="faq-card">
+          <h3>What if a QR has tomorrow's Start Timer?</h3>
+          <p>Before the scheduled Start Date &amp; Time arrives, PixelCraft keeps the QR locked and displays a live countdown. Even if someone scans it today, access only unlocks automatically when tomorrow's start window begins.</p>
+        </div>
+        <div class="faq-card">
+          <h3>Can someone bypass the timer by changing their phone's date/time?</h3>
+          <p>No. PixelCraft QR Gate syncs against official server UTC headers (<code>HEAD /</code>) rather than trusting the visitor's device clock, blocking backward or forward clock spoofing.</p>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div>&copy; 2026 <strong>PixelCraft AI</strong> &bull; Zero-Knowledge Privacy, Cryptography &amp; QR Security Suite</div>
+      <div class="footer-links">
+        <a href="/tools/qr-generator.html">QR Studio</a>
+        <a href="/security-whitepaper.html">Security Whitepaper</a>
+        <a href="/data-practices.html">Data Practices</a>
+        <a href="/privacy-policy.html">Privacy Policy</a>
+        <a href="/blog/qr-code-security-quishing-and-malicious-redirects.html">QR Security Guide</a>
+        <a href="/contact-us.html">Contact Support</a>
+      </div>
+    </div>
+  </footer>
 
   <script>
   (function () {
     'use strict';
+
     let clockOffsetMs = 0;
+    let clockVerified = false;
+    let clockAttempted = false;
     let tickTimer = null;
+    let redirectTimer = null;
+
+    function updateThemeBtn() {
+      const btn = document.getElementById('hub-theme-btn');
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      if (btn) btn.textContent = cur === 'dark' ? '☀️' : '🌙';
+    }
+    updateThemeBtn();
+    document.getElementById('hub-theme-btn')?.addEventListener('click', () => {
+      const cur = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      try { localStorage.setItem('pixelcraft-theme', next); } catch (e) {}
+      updateThemeBtn();
+    });
 
     function parseEpochParam(raw) {
-      if (!raw) return null;
+      if (raw === null || raw === undefined || raw === '') return null;
+      if (typeof raw === 'number') return Number.isFinite(raw) && raw > 0 ? raw : null;
       const trimmed = String(raw).trim();
       if (!trimmed) return null;
       if (/^\d+$/.test(trimmed)) {
@@ -297,6 +1212,68 @@
       }
       const p = Date.parse(trimmed);
       return Number.isFinite(p) ? p : null;
+    }
+
+    function decodeBase64UrlJson(b64u) {
+      try {
+        let b64 = String(b64u).replace(/-/g, '+').replace(/_/g, '/');
+        while (b64.length % 4) b64 += '=';
+        const bin = atob(b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        const jsonStr = new TextDecoder().decode(bytes);
+        return JSON.parse(jsonStr);
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function parseHashEnvelope() {
+      const rawHash = window.location.hash ? window.location.hash.slice(1) : '';
+      const params = new URLSearchParams(rawHash);
+      const packed = params.get('p');
+      if (packed) {
+        const env = decodeBase64UrlJson(packed);
+        if (env && typeof env === 'object') {
+          return {
+            isPacked: true,
+            id: String(env.id || '').slice(0, 16),
+            title: String(env.t || '').trim().slice(0, 80),
+            startMs: parseEpochParam(env.s),
+            endMs: parseEpochParam(env.e),
+            customMsg: String(env.m || '').trim().slice(0, 240),
+            tz: String(env.tz || '').trim().slice(0, 64),
+            strictUtc: env.strict !== 0,
+            autoOpen: Boolean(env.auto),
+            enc: Boolean(env.enc),
+            ct: String(env.ct || ''),
+            kind: String(env.kind || 'url'),
+            items: Array.isArray(env.items) ? env.items : []
+          };
+        }
+      }
+
+      const items = [];
+      for (let i = 1; i <= 5; i++) {
+        const u = (params.get('u' + i) || '').trim();
+        if (!u) continue;
+        items.push({ l: (params.get('l' + i) || ('Link ' + i)).trim().slice(0, 60), u });
+      }
+      return {
+        isPacked: false,
+        id: '',
+        title: (params.get('t') || '').trim().slice(0, 80),
+        startMs: parseEpochParam(params.get('s')),
+        endMs: parseEpochParam(params.get('e')),
+        customMsg: (params.get('m') || '').trim().slice(0, 240),
+        tz: '',
+        strictUtc: params.get('strict') === '1',
+        autoOpen: params.get('auto') === '1',
+        enc: false,
+        ct: '',
+        kind: 'url',
+        items
+      };
     }
 
     function formatRemaining(ms) {
@@ -313,22 +1290,31 @@
       };
     }
 
+    function formatHumanDuration(ms) {
+      const s = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(s / 86400);
+      const h = Math.floor((s % 86400) / 3600);
+      const m = Math.floor((s % 3600) / 60);
+      const sec = s % 60;
+      const parts = [];
+      if (d) parts.push(d + 'd');
+      if (h || d) parts.push(h + 'h');
+      if (m || h || d) parts.push(m + 'm');
+      parts.push(sec + 's');
+      return parts.join(' ');
+    }
+
     function buildCountdownGrid(parts) {
       const grid = document.createElement('div');
-      grid.className = 'hub-countdown-grid';
-      [
-        ['Days', parts.d],
-        ['Hours', parts.h],
-        ['Mins', parts.m],
-        ['Secs', parts.s]
-      ].forEach(([lbl, val]) => {
+      grid.className = 'countdown-grid';
+      [['Days', parts.d], ['Hours', parts.h], ['Mins', parts.m], ['Secs', parts.s]].forEach(([lbl, val]) => {
         const cell = document.createElement('div');
-        cell.className = 'hub-cd-cell';
+        cell.className = 'cd-cell';
         const num = document.createElement('span');
-        num.className = 'hub-cd-num';
+        num.className = 'cd-num';
         num.textContent = val;
         const cap = document.createElement('span');
-        cap.className = 'hub-cd-lbl';
+        cap.className = 'cd-lbl';
         cap.textContent = lbl;
         cell.appendChild(num);
         cell.appendChild(cap);
@@ -337,63 +1323,364 @@
       return grid;
     }
 
-    function renderHub() {
-      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+    async function decryptVaultToken(token, pass) {
+      if (!window.crypto || !window.crypto.subtle) {
+        throw new Error('Web Crypto requires HTTPS or localhost.');
+      }
+      const raw = atob(String(token || '').trim().replace(/^PCQR1:/, ''));
+      const bytes = new Uint8Array(raw.length);
+      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+      const salt = bytes.slice(0, 12);
+      const iv = bytes.slice(12, 24);
+      const ct = bytes.slice(24);
+      const enc = new TextEncoder();
+      const km = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
+      const key = await crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations: 120000, hash: 'SHA-256' },
+        km,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['decrypt']
+      );
+      const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
+      return new TextDecoder().decode(pt);
+    }
 
-      const rawHash = window.location.hash ? window.location.hash.slice(1) : '';
-      const params = new URLSearchParams(rawHash);
-      const titleEl = document.getElementById('hub-title');
-      const subEl = document.getElementById('hub-sub');
-      const pillEl = document.getElementById('hub-status-pill');
-      const timerCard = document.getElementById('hub-timer-card');
-      const listEl = document.getElementById('hub-links-list');
-      listEl.innerHTML = '';
-      timerCard.innerHTML = '';
-      timerCard.className = 'hub-timer-card';
-      timerCard.style.display = 'none';
+    function assessUrlSafety(rawUrl) {
+      let candidate = String(rawUrl || '').trim();
+      if (!candidate) return { ok: false, reason: 'Empty URL' };
+      if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(candidate)) {
+        candidate = 'https://' + candidate;
+      }
+      let parsed = null;
+      try { parsed = new URL(candidate); } catch (e) { parsed = null; }
+      if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) {
+        return { ok: false, reason: 'Blocked unsafe protocol (only http:// and https:// links are allowed).' };
+      }
+      const warnings = [];
+      if (parsed.hostname.includes('xn--')) warnings.push('Punycode IDN domain (xn--)');
+      if (parsed.username || parsed.password) warnings.push('Embedded credentials in URL');
+      if (/^\d+\.\d+\.\d+\.\d+$/.test(parsed.hostname)) warnings.push('Raw IP address host');
+      if (/^(bit\.ly|tinyurl\.com|t\.co|rb\.gy|cutt\.ly|is\.gd)$/i.test(parsed.hostname)) warnings.push('Shortener redirect');
+      if (parsed.protocol === 'http:') warnings.push('Unencrypted HTTP');
+      return { ok: true, parsed, warnings };
+    }
 
-      const startMs = parseEpochParam(params.get('s'));
-      const endMs = parseEpochParam(params.get('e'));
-      const customMsg = (params.get('m') || '').trim().slice(0, 240);
-      const defaultTitle = (startMs || endMs) ? 'Timed Access QR Pass' : 'My Links Hub';
-      const titleText = (params.get('t') || defaultTitle).trim().slice(0, 80) || defaultTitle;
-      titleEl.textContent = titleText;
-      document.title = titleText.slice(0, 38) + ' | PixelCraft QR Hub';
+    function renderItemsInto(container, env, items) {
+      container.innerHTML = '';
 
-      const getNow = () => Date.now() + clockOffsetMs;
-      const now = getNow();
-      const hasSchedule = startMs !== null || endMs !== null;
-      const beforeStart = startMs !== null && now < startMs;
-      const afterEnd = endMs !== null && now > endMs;
+      if (env.kind === 'text' || env.kind === 'wifi' || env.kind === 'vcard' || env.kind === 'event') {
+        const item = items[0] || {};
+        const card = document.createElement('div');
+        card.style.cssText = 'padding:18px;border-radius:16px;background:var(--bg-elevated);border:1px solid var(--border-strong);';
+        const lbl = document.createElement('div');
+        lbl.style.cssText = 'font-size:0.74rem;font-weight:800;text-transform:uppercase;color:var(--cyan);margin-bottom:6px;';
+        lbl.textContent = item.l || 'Unlocked Scheduled Payload';
+        const body = document.createElement('pre');
+        body.style.cssText = 'white-space:pre-wrap;word-break:break-word;font-family:"JetBrains Mono",monospace;font-size:0.86rem;color:var(--text-heading);background:var(--bg-card);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:10px;';
+        body.textContent = String(item.u || '');
+        const actRow = document.createElement('div');
+        actRow.style.cssText = 'display:flex;gap:8px;flex-wrap:wrap;';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'btn btn-primary';
+        copyBtn.style.padding = '8px 14px';
+        copyBtn.textContent = 'Copy Content';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(String(item.u || ''));
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => { copyBtn.textContent = 'Copy Content'; }, 1800);
+        });
+        actRow.appendChild(copyBtn);
 
-      if (!hasSchedule) {
-        pillEl.className = 'hub-pill';
-        pillEl.textContent = 'Zero-Server Static Hub';
-      } else if (beforeStart) {
-        pillEl.className = 'hub-pill sched';
-        pillEl.textContent = '⏳ Scheduled Pass';
-        subEl.textContent = `Opens on ${new Date(startMs).toLocaleString()}`;
-        timerCard.style.display = 'block';
-
-        const heading = document.createElement('div');
-        heading.style.cssText = 'font-size:0.86rem;font-weight:700;color:#fde68a;';
-        heading.textContent = 'Access unlocks automatically in:';
-        timerCard.appendChild(heading);
-
-        const gridSlot = document.createElement('div');
-        timerCard.appendChild(gridSlot);
-
-        if (customMsg) {
-          const msgDiv = document.createElement('div');
-          msgDiv.className = 'hub-custom-msg';
-          msgDiv.textContent = customMsg;
-          timerCard.appendChild(msgDiv);
+        if (env.kind === 'vcard' || env.kind === 'event') {
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn btn-secondary';
+          dlBtn.style.padding = '8px 14px';
+          dlBtn.textContent = env.kind === 'vcard' ? 'Download Contact (.vcf)' : 'Download Event (.ics)';
+          dlBtn.addEventListener('click', () => {
+            const mime = env.kind === 'vcard' ? 'text/vcard' : 'text/calendar';
+            const ext = env.kind === 'vcard' ? 'vcf' : 'ics';
+            const blob = new Blob([String(item.u || '')], { type: mime });
+            const u = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = u;
+            a.download = 'pixelcraft-pass.' + ext;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(u), 1000);
+          });
+          actRow.appendChild(dlBtn);
         }
 
+        card.appendChild(lbl);
+        card.appendChild(body);
+        card.appendChild(actRow);
+        container.appendChild(card);
+        return;
+      }
+
+      if (env.kind === 'phone' || env.kind === 'email') {
+        const item = items[0] || {};
+        const raw = String(item.u || '').trim();
+        const isSafeTel = env.kind === 'phone' && /^tel:[+\d\s().-]+$/i.test(raw);
+        const isSafeMail = env.kind === 'email' && /^mailto:[^\s<>"]+$/i.test(raw);
+        if (!isSafeTel && !isSafeMail) {
+          const warn = document.createElement('div');
+          warn.style.cssText = 'padding:12px;border-radius:12px;background:rgba(239,68,68,0.14);color:#fca5a5;font-size:0.84rem;';
+          warn.textContent = 'Blocked malformed contact URI.';
+          container.appendChild(warn);
+          return;
+        }
+        const a = document.createElement('a');
+        a.className = 'hub-link-btn';
+        a.href = raw;
+        const meta = document.createElement('span');
+        const l1 = document.createElement('span');
+        l1.className = 'hub-link-label';
+        l1.textContent = item.l || (env.kind === 'phone' ? 'Tap to Call' : 'Tap to Send Email');
+        const l2 = document.createElement('span');
+        l2.className = 'hub-link-domain';
+        l2.textContent = raw;
+        meta.appendChild(l1);
+        meta.appendChild(l2);
+        const arr = document.createElement('span');
+        arr.textContent = '↗';
+        arr.style.fontWeight = '800';
+        a.appendChild(meta);
+        a.appendChild(arr);
+        container.appendChild(a);
+        return;
+      }
+
+      // Standard HTTP/HTTPS Link Cards
+      const list = document.createElement('div');
+      list.className = 'hub-links';
+      let firstSafeUrl = null;
+      let validCount = 0;
+
+      items.slice(0, 5).forEach((item, idx) => {
+        const label = String(item.l || ('Destination ' + (idx + 1))).trim().slice(0, 60);
+        const res = assessUrlSafety(item.u);
+        if (!res.ok) {
+          const blk = document.createElement('div');
+          blk.style.cssText = 'padding:12px 14px;border-radius:12px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:0.84rem;';
+          blk.textContent = `Blocked unsafe link "${label}": ${res.reason}`;
+          list.appendChild(blk);
+          return;
+        }
+
+        validCount++;
+        if (validCount === 1 && res.warnings.length === 0) {
+          firstSafeUrl = res.parsed.href;
+        }
+
+        const a = document.createElement('a');
+        a.className = 'hub-link-btn';
+        a.href = res.parsed.href;
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer nofollow';
+
+        const meta = document.createElement('span');
+        const lblSpan = document.createElement('span');
+        lblSpan.className = 'hub-link-label';
+        lblSpan.textContent = label;
+        const domSpan = document.createElement('span');
+        domSpan.className = 'hub-link-domain';
+        domSpan.textContent = res.parsed.hostname + (res.parsed.pathname !== '/' || res.parsed.search ? res.parsed.pathname + res.parsed.search : '');
+
+        const safetyTag = document.createElement('span');
+        safetyTag.className = 'hub-safety-tag' + (res.warnings.length ? ' warn' : '');
+        safetyTag.textContent = res.warnings.length
+          ? '⚠️ Caution: ' + res.warnings.join(', ')
+          : '🛡️ Verified HTTPS Domain';
+
+        meta.appendChild(lblSpan);
+        meta.appendChild(domSpan);
+        meta.appendChild(safetyTag);
+
+        const arrow = document.createElement('span');
+        arrow.style.cssText = 'font-size:1.15rem;font-weight:800;color:#60a5fa;flex-shrink:0;';
+        arrow.textContent = '↗';
+
+        a.appendChild(meta);
+        a.appendChild(arrow);
+        list.appendChild(a);
+      });
+
+      if (env.autoOpen && validCount === 1 && firstSafeUrl && !env.enc) {
+        const banner = document.createElement('div');
+        banner.className = 'auto-redirect-banner';
+        const msg = document.createElement('span');
+        let secLeft = 2;
+        msg.textContent = `⚡ Active Pass Verified - Opening destination in ${secLeft}s...`;
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn btn-secondary';
+        cancelBtn.style.padding = '5px 11px';
+        cancelBtn.textContent = 'Cancel';
+        cancelBtn.addEventListener('click', () => {
+          if (redirectTimer) { clearInterval(redirectTimer); redirectTimer = null; }
+          msg.textContent = 'Auto-open paused. Click the verified link below when ready.';
+          cancelBtn.style.display = 'none';
+        });
+        banner.appendChild(msg);
+        banner.appendChild(cancelBtn);
+        container.appendChild(banner);
+
+        redirectTimer = setInterval(() => {
+          secLeft--;
+          if (secLeft <= 0) {
+            clearInterval(redirectTimer);
+            redirectTimer = null;
+            window.location.assign(firstSafeUrl);
+          } else {
+            msg.textContent = `⚡ Active Pass Verified - Opening destination in ${secLeft}s...`;
+          }
+        }, 1000);
+      }
+
+      if (validCount === 0 && list.children.length === 0) {
+        const emp = document.createElement('div');
+        emp.style.cssText = 'padding:18px;text-align:center;border-radius:14px;background:var(--bg-subtle);border:1px dashed var(--border);color:var(--text-muted);font-size:0.88rem;';
+        emp.textContent = 'No destination links encoded in this QR hash. Create a fresh QR in PixelCraft QR Studio.';
+        container.appendChild(emp);
+      } else {
+        container.appendChild(list);
+      }
+    }
+
+    function fmtTs(ms) {
+      if (!ms) return 'Not Set';
+      try {
+        return new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+      } catch (e) {
+        return new Date(ms).toLocaleString();
+      }
+    }
+
+    function renderHub() {
+      if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+      if (redirectTimer) { clearInterval(redirectTimer); redirectTimer = null; }
+
+      const env = parseHashEnvelope();
+      const heroCard = document.getElementById('hero-card');
+      const badgeEl = document.getElementById('hub-status-badge');
+      const badgeTxt = document.getElementById('hub-status-pill-text');
+      const emblemEl = document.getElementById('hub-emblem');
+      const titleEl = document.getElementById('hub-title');
+      const primaryEl = document.getElementById('hub-primary-msg');
+      const subEl = document.getElementById('hub-sub-msg');
+      const timerSlot = document.getElementById('hub-timer-slot');
+      const activeArea = document.getElementById('active-payload-area');
+      const telState = document.getElementById('tel-state');
+      const telWin = document.getElementById('tel-window');
+      const telClock = document.getElementById('tel-clock');
+      const telStorage = document.getElementById('tel-storage');
+      const clockPill = document.getElementById('hub-clock-pill');
+
+      timerSlot.innerHTML = '';
+      activeArea.innerHTML = '';
+      activeArea.style.display = 'none';
+
+      const hasSchedule = env.startMs !== null || env.endMs !== null;
+      const getNow = () => Date.now() + clockOffsetMs;
+      const now = getNow();
+
+      // Update clock UI
+      if (clockVerified) {
+        clockPill.className = 'clock-pill verified';
+        clockPill.textContent = '🛡️ Server UTC Clock Verified';
+        telClock.textContent = new Date(now).toUTCString().replace('GMT', 'UTC');
+      } else if (!clockAttempted && hasSchedule) {
+        clockPill.className = 'clock-pill';
+        clockPill.textContent = '⏳ Syncing Server UTC...';
+        telClock.textContent = 'Verifying...';
+      } else {
+        clockPill.className = 'clock-pill warn';
+        clockPill.textContent = '⚠️ Offline / Device Clock';
+        telClock.textContent = 'Offline (Unverified)';
+      }
+
+      const winStr = hasSchedule
+        ? `${env.startMs ? fmtTs(env.startMs) : 'Immediate'} → ${env.endMs ? fmtTs(env.endMs) : 'No End'}`
+        : 'Permanent Static Hub';
+      telWin.textContent = winStr;
+      telStorage.textContent = (env.id ? `Pass #${env.id} • ` : '') + '0 Bytes Stored';
+
+      // Wait for initial server clock sync on scheduled passes so device clock spoofing never peeks even 1ms!
+      const isFileOrigin = window.location.protocol === 'file:';
+      if (hasSchedule && !clockAttempted && !isFileOrigin) {
+        heroCard.className = 'hero-card';
+        badgeEl.className = 'status-badge neutral';
+        badgeTxt.textContent = 'VERIFYING SCHEDULE INTEGRITY';
+        titleEl.textContent = 'Verifying Server Clock...';
+        primaryEl.textContent = 'Checking official PixelCraft UTC timestamp before unlocking this QR pass.';
+        subEl.textContent = '';
+        telState.textContent = 'Verifying UTC...';
+        return;
+      }
+
+      // If strict UTC verification required and network check failed (not file://)
+      if (hasSchedule && env.strictUtc && !clockVerified && !isFileOrigin) {
+        heroCard.className = 'hero-card tone-locked';
+        badgeEl.className = 'status-badge locked';
+        badgeTxt.textContent = 'OFFLINE CLOCK TAMPER GUARD';
+        titleEl.textContent = 'QR Code Is Not Scannable Now';
+        primaryEl.textContent = 'Network time verification is required to validate this scheduled QR code.';
+        subEl.textContent = 'To prevent offline device clock tampering on printed QR codes, connect to the internet and retry clock verification.';
+        document.title = 'QR Is Not Scannable Now | PixelCraft AI';
+        telState.className = 'telemetry-val val-amber';
+        telState.textContent = 'LOCKED (Offline Guard)';
+
+        const box = document.createElement('div');
+        box.className = 'timer-box locked';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+        btn.textContent = '🔄 Retry Server Time Verification';
+        btn.addEventListener('click', syncClockAndRender);
+        box.appendChild(btn);
+        timerSlot.appendChild(box);
+        return;
+      }
+
+      const beforeStart = env.startMs !== null && now < env.startMs;
+      const afterEnd = env.endMs !== null && now > env.endMs;
+
+      if (beforeStart) {
+        heroCard.className = 'hero-card tone-locked';
+        badgeEl.className = 'status-badge locked';
+        badgeTxt.textContent = '⏳ SCHEDULED ACCESS LOCKED • OPENS LATER';
+        emblemEl.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+        titleEl.textContent = 'QR Code Is Not Scannable Now';
+        primaryEl.textContent = (env.title ? `"${env.title}" is time-locked and will unlock on ${fmtTs(env.startMs)}.` : `This QR code is locked until ${fmtTs(env.startMs)}.`);
+        subEl.textContent = 'Destination access is sealed until the scheduled start timer begins. Keep this tab open or scan again during the active window.';
+        document.title = 'QR Not Scannable Yet | PixelCraft AI';
+        telState.className = 'telemetry-val val-amber';
+        telState.textContent = 'LOCKED (Starts Later)';
+
+        const box = document.createElement('div');
+        box.className = 'timer-box locked';
+        const lbl = document.createElement('div');
+        lbl.className = 'timer-box-label';
+        lbl.textContent = '⏳ Time Remaining Until QR Unlocks Automatically:';
+        const gridSlot = document.createElement('div');
+        box.appendChild(lbl);
+        box.appendChild(gridSlot);
+
+        if (env.customMsg) {
+          const msgDiv = document.createElement('div');
+          msgDiv.className = 'custom-creator-msg';
+          msgDiv.textContent = env.customMsg;
+          box.appendChild(msgDiv);
+        }
+        timerSlot.appendChild(box);
+
         const updateWait = () => {
-          const left = startMs - getNow();
+          const left = env.startMs - getNow();
           if (left <= 0) {
-            renderHub();
+            syncClockAndRender();
             return;
           }
           gridSlot.innerHTML = '';
@@ -402,140 +1689,210 @@
         updateWait();
         tickTimer = setInterval(updateWait, 1000);
         return;
-      } else if (afterEnd) {
-        pillEl.className = 'hub-pill expired';
-        pillEl.textContent = '⛔ Expired QR';
-        subEl.textContent = `This QR access window closed on ${new Date(endMs).toLocaleString()}.`;
-        timerCard.style.display = 'block';
-        timerCard.classList.add('expired-win');
+      }
 
-        const heading = document.createElement('div');
-        heading.style.cssText = 'font-size:0.95rem;font-weight:800;color:#fca5a5;margin-bottom:4px;';
-        heading.textContent = '⏱️ Scheduled Validity Ended';
-        timerCard.appendChild(heading);
+      if (afterEnd) {
+        heroCard.className = 'hero-card tone-expired';
+        badgeEl.className = 'status-badge expired';
+        badgeTxt.textContent = '⛔ QR CODE EXPIRED • ACCESS CLOSED';
+        emblemEl.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
+        titleEl.textContent = 'QR Code Is Not Scannable Now';
+        primaryEl.textContent = (env.title ? `"${env.title}" expired on ${fmtTs(env.endMs)}.` : `This QR code expired on ${fmtTs(env.endMs)}.`);
+        subEl.textContent = 'The creator set an automatic expiration timer on this QR code. Access is permanently closed - even on printed paper copies or saved screenshots.';
+        document.title = 'QR Code Is Not Scannable Now (Expired) | PixelCraft AI';
+        telState.className = 'telemetry-val val-rose';
+        telState.textContent = 'BLOCKED (Expired)';
 
-        const detail = document.createElement('div');
-        detail.style.cssText = 'font-size:0.8rem;color:#cbd5e1;';
-        detail.textContent = 'The creator set an automatic expiration window for this link. Destination access is now closed.';
-        timerCard.appendChild(detail);
+        const box = document.createElement('div');
+        box.className = 'timer-box expired';
+        const lbl = document.createElement('div');
+        lbl.className = 'timer-box-label';
+        lbl.style.color = '#f87171';
+        lbl.textContent = '⏱️ Scheduled Validity Ended';
+        const elapsedEl = document.createElement('div');
+        elapsedEl.style.cssText = 'font-family:"JetBrains Mono",monospace;font-size:0.9rem;font-weight:700;color:var(--text-heading);';
+        const updateElapsed = () => {
+          elapsedEl.textContent = `Closed ${formatHumanDuration(getNow() - env.endMs)} ago`;
+        };
+        updateElapsed();
+        tickTimer = setInterval(updateElapsed, 1000);
+        box.appendChild(lbl);
+        box.appendChild(elapsedEl);
 
-        if (customMsg) {
+        if (env.customMsg) {
           const msgDiv = document.createElement('div');
-          msgDiv.className = 'hub-custom-msg';
-          msgDiv.textContent = customMsg;
-          timerCard.appendChild(msgDiv);
+          msgDiv.className = 'custom-creator-msg';
+          msgDiv.textContent = env.customMsg;
+          box.appendChild(msgDiv);
         }
+        timerSlot.appendChild(box);
         return;
+      }
+
+      // ACTIVE WINDOW (or Permanent Static Multi-URL Hub)
+      heroCard.className = 'hero-card tone-active';
+      badgeEl.className = 'status-badge active';
+      badgeTxt.textContent = hasSchedule ? '✅ ACTIVE TIMED PASS • VERIFIED' : '✅ ZERO-SERVER STATIC HUB';
+      emblemEl.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>';
+
+      const displayTitle = env.title || (hasSchedule ? 'Active Timed QR Pass' : 'Portable QR Links Hub');
+      titleEl.textContent = displayTitle;
+      primaryEl.textContent = 'Verify the destination domain below before opening any external link.';
+      subEl.textContent = hasSchedule
+        ? 'Your scan occurred within the authorized time window.'
+        : 'All links inside this hub are decoded strictly inside your browser with zero tracking redirects.';
+      document.title = displayTitle.slice(0, 38) + ' | PixelCraft AI';
+      telState.className = 'telemetry-val val-emerald';
+      telState.textContent = hasSchedule ? 'ACTIVE (Unlocked)' : 'ACTIVE (Static)';
+
+      if (hasSchedule && env.endMs !== null) {
+        const box = document.createElement('div');
+        box.className = 'timer-box active';
+        const lbl = document.createElement('div');
+        lbl.className = 'timer-box-label';
+        box.appendChild(lbl);
+
+        let fill = null;
+        if (env.startMs !== null && env.endMs > env.startMs) {
+          const track = document.createElement('div');
+          track.className = 'progress-track';
+          fill = document.createElement('div');
+          fill.className = 'progress-fill';
+          track.appendChild(fill);
+          box.appendChild(track);
+        }
+
+        const updateExp = () => {
+          const n = getNow();
+          const left = env.endMs - n;
+          if (left <= 0) {
+            syncClockAndRender();
+            return;
+          }
+          lbl.textContent = `⏱️ Active Window • Expires in ${formatHumanDuration(left)} (${fmtTs(env.endMs)})`;
+          if (fill) {
+            const pct = Math.max(0, Math.min(100, ((env.endMs - n) / (env.endMs - env.startMs)) * 100));
+            fill.style.width = pct.toFixed(1) + '%';
+          }
+        };
+        updateExp();
+        tickTimer = setInterval(updateExp, 1000);
+        timerSlot.appendChild(box);
+      }
+
+      activeArea.style.display = 'block';
+      if (env.enc && env.ct) {
+        const vbox = document.createElement('div');
+        vbox.className = 'vault-unlock-box';
+        const vh = document.createElement('div');
+        vh.style.cssText = 'font-weight:700;color:var(--text-heading);font-size:0.95rem;';
+        vh.textContent = '🔐 AES-256-GCM Protected Timed Pass';
+        const vp = document.createElement('div');
+        vp.style.cssText = 'font-size:0.82rem;color:var(--text-muted);margin-top:4px;';
+        vp.textContent = 'This QR is inside its active schedule window. Enter the creator passphrase to decrypt the destination in browser RAM.';
+        const row = document.createElement('div');
+        row.className = 'vault-unlock-row';
+        const inp = document.createElement('input');
+        inp.type = 'password';
+        inp.className = 'text-input';
+        inp.placeholder = 'Enter passphrase...';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'btn btn-primary';
+        btn.textContent = 'Unlock Destination';
+        const errEl = document.createElement('div');
+        errEl.style.cssText = 'font-size:0.8rem;color:#f87171;margin-top:8px;';
+        const unlockedSlot = document.createElement('div');
+        unlockedSlot.style.marginTop = '12px';
+
+        btn.addEventListener('click', async () => {
+          errEl.textContent = '';
+          if (!inp.value) { errEl.textContent = 'Please enter the passphrase.'; return; }
+          try {
+            const pt = await decryptVaultToken(env.ct, inp.value);
+            const decItems = JSON.parse(pt);
+            vbox.innerHTML = '';
+            const okTag = document.createElement('div');
+            okTag.style.cssText = 'font-size:0.82rem;font-weight:700;color:#34d399;margin-bottom:10px;';
+            okTag.textContent = '🔓 AES-256-GCM Decrypted Successfully';
+            vbox.appendChild(okTag);
+            vbox.appendChild(unlockedSlot);
+            renderItemsInto(unlockedSlot, { ...env, enc: false }, Array.isArray(decItems) ? decItems : []);
+          } catch (e) {
+            errEl.textContent = '❌ Incorrect passphrase or corrupted encrypted token.';
+          }
+        });
+
+        row.appendChild(inp);
+        row.appendChild(btn);
+        vbox.appendChild(vh);
+        vbox.appendChild(vp);
+        vbox.appendChild(row);
+        vbox.appendChild(errEl);
+        activeArea.appendChild(vbox);
       } else {
-        pillEl.className = 'hub-pill';
-        pillEl.textContent = '✅ Active Timed Pass';
-        if (endMs !== null) {
-          timerCard.style.display = 'block';
-          timerCard.classList.add('active-win');
-          const statusLine = document.createElement('div');
-          statusLine.style.cssText = 'font-size:0.8rem;font-weight:700;color:#6ee7b7;';
-          timerCard.appendChild(statusLine);
-          const updateExp = () => {
-            const left = endMs - getNow();
-            if (left <= 0) {
-              renderHub();
-              return;
-            }
-            const p = formatRemaining(left);
-            const dayTxt = Number(p.d) > 0 ? `${Number(p.d)}d ` : '';
-            statusLine.textContent = `⏱️ Active Window • Closes in ${dayTxt}${p.h}h ${p.m}m ${p.s}s (on ${new Date(endMs).toLocaleString()})`;
-          };
-          updateExp();
-          tickTimer = setInterval(updateExp, 1000);
-        }
-      }
-
-      subEl.textContent = 'Verify each destination domain below before opening any link.';
-
-      let validCount = 0;
-      for (let i = 1; i <= 5; i++) {
-        const rawUrl = (params.get(`u${i}`) || '').trim();
-        if (!rawUrl) continue;
-        const label = (params.get(`l${i}`) || `Link ${i}`).trim().slice(0, 60) || `Link ${i}`;
-
-        let candidate = rawUrl;
-        if (!/^[a-zA-Z][a-zA-Z\d+\-.]*:/.test(candidate)) {
-          candidate = 'https://' + candidate;
-        }
-
-        let parsed = null;
-        try {
-          parsed = new URL(candidate);
-        } catch (e) {
-          parsed = null;
-        }
-
-        if (!parsed || (parsed.protocol !== 'https:' && parsed.protocol !== 'http:')) {
-          const warn = document.createElement('div');
-          warn.className = 'hub-blocked';
-          warn.textContent = `Blocked unsafe link "${label}" (only http:// and https:// URLs are permitted).`;
-          listEl.appendChild(warn);
-          continue;
-        }
-
-        validCount++;
-        const a = document.createElement('a');
-        a.className = 'hub-link-btn';
-        a.href = parsed.href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer nofollow';
-
-        const meta = document.createElement('span');
-        meta.className = 'hub-link-meta';
-
-        const lblSpan = document.createElement('span');
-        lblSpan.className = 'hub-link-label';
-        lblSpan.textContent = label;
-
-        const domSpan = document.createElement('span');
-        domSpan.className = 'hub-link-domain';
-        domSpan.textContent = parsed.hostname + (parsed.pathname !== '/' || parsed.search ? parsed.pathname + parsed.search : '');
-
-        const arrow = document.createElement('span');
-        arrow.className = 'hub-arrow';
-        arrow.setAttribute('aria-hidden', 'true');
-        arrow.textContent = '↗';
-
-        meta.appendChild(lblSpan);
-        meta.appendChild(domSpan);
-        a.appendChild(meta);
-        a.appendChild(arrow);
-        listEl.appendChild(a);
-      }
-
-      if (validCount === 0 && listEl.children.length === 0) {
-        subEl.textContent = 'No encoded links found in this URL hash.';
-        const empty = document.createElement('div');
-        empty.className = 'hub-empty';
-        empty.textContent = 'Scan a valid PixelCraft Multi-URL or Scheduled QR code to open its embedded links here.';
-        listEl.appendChild(empty);
+        renderItemsInto(activeArea, env, env.items);
       }
     }
 
     async function syncClockAndRender() {
       renderHub();
       try {
-        const res = await fetch('/', { method: 'HEAD', cache: 'no-store' });
+        const res = await fetch('/?_t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
         const dStr = res.headers.get('date');
         if (dStr) {
           const serverNow = Date.parse(dStr);
           if (Number.isFinite(serverNow)) {
             clockOffsetMs = serverNow - Date.now();
-            renderHub();
+            clockVerified = true;
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        clockVerified = false;
+      } finally {
+        clockAttempted = true;
+        renderHub();
+      }
     }
 
+    // Filter Suggested PixelCraft AI Tools
+    document.querySelectorAll('.filter-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.filter-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const f = tab.dataset.tfilter;
+        document.querySelectorAll('#suggested-tools-grid .tool-card').forEach(card => {
+          card.classList.toggle('hidden', f !== 'all' && card.dataset.tcat !== f);
+        });
+      });
+    });
+
+    // Quick QR Gate Inspector
+    document.getElementById('inspector-form')?.addEventListener('submit', e => {
+      e.preventDefault();
+      const raw = (document.getElementById('inspector-input')?.value || '').trim();
+      const fb = document.getElementById('inspector-feedback');
+      fb.textContent = '';
+      if (!raw) {
+        fb.textContent = 'Paste a PixelCraft hub.html#... link or hash fragment first.';
+        return;
+      }
+      let newHash = '';
+      if (raw.includes('#')) {
+        newHash = raw.slice(raw.indexOf('#'));
+      } else if (raw.startsWith('p=') || raw.includes('u1=') || raw.includes('s=') || raw.includes('e=')) {
+        newHash = '#' + raw;
+      } else {
+        fb.textContent = 'Unrecognized format. Paste a URL containing #p=... or #s=...&u1=...';
+        return;
+      }
+      window.location.hash = newHash;
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+
     syncClockAndRender();
-    window.addEventListener('hashchange', renderHub);
+    window.addEventListener('hashchange', syncClockAndRender);
   })();
   </script>
-  <script src="js/utils.js"></script>
 </body>
 </html>

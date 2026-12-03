@@ -68,10 +68,10 @@ async function runTests() {
   }
 
   // Unit tests
-  check('All 15 tools are registered and exist in public/tools/', () => {
-    assert.strictEqual(TOOLS.length, 15, `Expected 15 tools, got ${TOOLS.length}`);
+  check('All 16 tools are registered and exist in public/tools/', () => {
+    assert.strictEqual(TOOLS.length, 16, `Expected 16 tools, got ${TOOLS.length}`);
     const ids = new Set(TOOLS.map(t => t.toolId));
-    assert.strictEqual(ids.size, 15, 'All toolIds must be unique');
+    assert.strictEqual(ids.size, 16, 'All toolIds must be unique');
     TOOLS.forEach(t => {
       const fp = path.join(__dirname, 'public', 'tools', t.file);
       assert.ok(fs.existsSync(fp), `Missing tool HTML file: ${t.file}`);
@@ -279,11 +279,11 @@ async function runTests() {
       assert.ok(radarJson.sessions.some(s => s.sessionId === sid && s.toolId === 'image-compressor'), 'Live radar must detect active session');
     });
 
-    await asyncCheck('Overview & all 15 per-tool analytics endpoints return 200 with structured metrics', async () => {
+    await asyncCheck('Overview & all 16 per-tool analytics endpoints return 200 with structured metrics', async () => {
       const ov = await httpReq('GET', '/api/admin/overview?range=7d', { Cookie: cookieHeader });
       assert.strictEqual(ov.status, 200);
       const ovData = JSON.parse(ov.body);
-      assert.strictEqual(ovData.toolMatrix.length, 15, 'Overview toolMatrix must cover all 15 tools');
+      assert.strictEqual(ovData.toolMatrix.length, 16, 'Overview toolMatrix must cover all 16 tools');
       assert.ok(ovData.kpis.totalActiveSeconds >= 67, 'Active watch time should aggregate recorded deltas');
       assert.ok(ovData.journeys.length >= 1, 'Multi-tool journey qr-generator -> image-compressor must be recorded');
       assert.ok(ovData.blogAttribution.length >= 1, 'Blog attribution must be recorded');

@@ -1,6 +1,10 @@
 require('dotenv').config();
 const dns = require('dns');
+const net = require('net');
 try {
+  if (typeof net.setDefaultAutoSelectFamily === 'function') {
+    net.setDefaultAutoSelectFamily(false);
+  }
   dns.setDefaultResultOrder('ipv4first');
   dns.setServers(['8.8.8.8', '8.8.4.4']); // Force Google DNS to bypass ISP block on SRV records
 } catch (dnsErr) {
@@ -21,7 +25,6 @@ const FormData = require('form-data');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
-const net = require('net');
 const { sendTelegramAlert } = require('./utils/telegramAlert');
 const { runDailyBackup } = require('./utils/dbBackup');
 const { renderPdfUnavailablePage } = require('./utils/pdfErrorPage');
@@ -929,15 +932,50 @@ app.post('/api/admin/users', requireAdminSession, async (req, res) => {
   }
 });
 
+function isLocalhostBypassAllowed(req) {
+  if (process.env.RENDER || process.env.NODE_ENV === 'production') {
+    return false;
+  }
+  const rawRemote = String(req.socket?.remoteAddress || req.ip || '').toLowerCase();
+  const isLoopbackRemote =
+    rawRemote === '127.0.0.1' ||
+    rawRemote === '::1' ||
+    rawRemote === '::ffff:127.0.0.1';
+  const rawHost = String(req.headers?.host || '').trim().toLowerCase();
+  const hostNoPort = rawHost.startsWith('[')
+    ? rawHost.slice(0, rawHost.indexOf(']') + 1)
+    : rawHost.split(':')[0];
+  const isLoopbackHost =
+    hostNoPort === 'localhost' ||
+    hostNoPort === '127.0.0.1' ||
+    hostNoPort === '[::1]' ||
+    hostNoPort === '::1';
+  return isLoopbackRemote && isLoopbackHost;
+}
+
+async function getLoginRequiredToolIds() {
+  try {
+    const cfg = await telemetryStore.getConfig();
+    if (!cfg || !cfg.toolPolicies) return [];
+    const entries = cfg.toolPolicies instanceof Map ? Array.from(cfg.toolPolicies.entries()) : Object.entries(cfg.toolPolicies);
+    return entries.filter(([, pol]) => pol && pol.accessMode === 'login_required').map(([tid]) => tid);
+  } catch (e) {
+    return [];
+  }
+}
+
 // Check if user is logged in (Frontend calls this to update UI)
-app.get(['/api/auth/status', '/auth/status'], (req, res) => {
+app.get(['/api/auth/status', '/auth/status'], async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
+  const localhostBypass = isLocalhostBypassAllowed(req);
+  const loginRequiredTools = localhostBypass ? [] : await getLoginRequiredToolIds();
+  const effectiveRequireLogin = localhostBypass ? false : !!appSettings.requireLoginForTools;
   if (req.isAuthenticated()) {
-    res.json({ authenticated: true, user: req.user, requireLoginForTools: !!appSettings.requireLoginForTools });
+    res.json({ authenticated: true, user: req.user, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
   } else {
-    res.json({ authenticated: false, requireLoginForTools: !!appSettings.requireLoginForTools });
+    res.json({ authenticated: false, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
   }
 });
 
@@ -946,16 +984,20 @@ app.get('/api/site-config/public', async (req, res) => {
   res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
+  const localhostBypass = isLocalhostBypassAllowed(req);
+  const loginRequiredTools = localhostBypass ? [] : await getLoginRequiredToolIds();
+  const effectiveRequireLogin = localhostBypass ? false : !!appSettings.requireLoginForTools;
   try {
     const cfg = await telemetryStore.getConfig();
     const broadcast = cfg.siteBroadcast || {};
     const notExpired = !broadcast.expiresAt || new Date(broadcast.expiresAt).getTime() > Date.now();
     res.json({
       broadcast: broadcast.enabled && broadcast.message && notExpired ? broadcast : null,
-      requireLoginForTools: !!appSettings.requireLoginForTools
+      requireLoginForTools: effectiveRequireLogin,
+      loginRequiredTools
     });
   } catch (e) {
-    res.json({ broadcast: null, requireLoginForTools: !!appSettings.requireLoginForTools });
+    res.json({ broadcast: null, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
   }
 });
 
@@ -986,6 +1028,13 @@ function resolveToolIdFromRequest(req) {
   if (fullPath.startsWith('/api/upload-pdf')) return 'pdf-to-link';
   if (fullPath.startsWith('/api/tools/forensic-sanitize') || fullPath.startsWith('/api/tools/verify-seal')) return 'forensic-sanitizer';
   if (fullPath.startsWith('/api/tools/wctse') || fullPath.startsWith('/api/tools/avr-shield')) return 'audio-steganography';
+  if (
+    fullPath.startsWith('/api/tools/transcribe-media') ||
+    fullPath.startsWith('/api/tools/burn-subtitles') ||
+    fullPath.startsWith('/api/tools/captions-capabilities')
+  ) {
+    return 'ai-captions';
+  }
   return null;
 }
 
@@ -1015,6 +1064,7 @@ async function enforceToolPolicyMiddleware(req, res, next) {
     const isApi = lowerPath.startsWith('/api/');
     const isAdminBypass = !!(req.session && req.session.isAdmin);
     const isUserAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
+    const localhostBypass = isLocalhostBypassAllowed(req);
 
     if (toolId) {
       const cfg = await telemetryStore.getConfig();
@@ -1035,14 +1085,14 @@ async function enforceToolPolicyMiddleware(req, res, next) {
         return res.status(403).send(renderToolBlockedHtml('Tool Access Restricted', msg, 403));
       }
 
-      if ((appSettings.requireLoginForTools || policy.accessMode === 'login_required') && !isUserAuth) {
+      if (!localhostBypass && (appSettings.requireLoginForTools || policy.accessMode === 'login_required') && !isUserAuth) {
         if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
         return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
       }
       return next();
     }
 
-    if ((isToolsRequest || isApi) && appSettings.requireLoginForTools && !isUserAuth) {
+    if (!localhostBypass && (isToolsRequest || isApi) && appSettings.requireLoginForTools && !isUserAuth) {
       if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
       return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
     }
@@ -1483,6 +1533,279 @@ function checkPublicAiRateLimit(ip) {
   publicAiRateLimiterMap.set(ip, record);
   return { allowed: true, remaining: maxRequests - record.count, resetTime: record.resetTime };
 }
+
+// ===== AI CAPTIONS & TRANSCRIPT STUDIO ENDPOINTS (UP TO 100MB AUDIO/VIDEO) =====
+const captionEngine = require('./utils/captionEngine');
+
+const captionUploadDir = path.join(os.tmpdir(), 'pixelcraft_captions_tmp');
+try {
+  fs.mkdirSync(captionUploadDir, { recursive: true });
+  const sweepOrphanCaptionFiles = () => {
+    const cutoffMs = Date.now() - 30 * 60 * 1000;
+    try {
+      for (const f of fs.readdirSync(captionUploadDir)) {
+        const fp = path.join(captionUploadDir, f);
+        try {
+          const st = fs.statSync(fp);
+          if (st.isFile() && st.mtimeMs < cutoffMs) {
+            fs.unlinkSync(fp);
+          }
+        } catch (e) {}
+      }
+    } catch (e) {}
+  };
+  sweepOrphanCaptionFiles();
+  const captionSweepInterval = setInterval(sweepOrphanCaptionFiles, 30 * 60 * 1000);
+  if (typeof captionSweepInterval.unref === 'function') captionSweepInterval.unref();
+} catch (e) {}
+
+const captionStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, captionUploadDir),
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname || '').toLowerCase().replace(/[^a-z0-9.]/g, '').slice(0, 12);
+    cb(null, `cap_${crypto.randomBytes(12).toString('hex')}${ext}`);
+  }
+});
+
+const captionUpload = multer({
+  storage: captionStorage,
+  limits: { fileSize: captionEngine.MAX_MEDIA_SIZE_BYTES },
+  fileFilter: (req, file, cb) => {
+    if (captionEngine.isSupportedMediaFile(file.mimetype, file.originalname)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported media format. Upload MP3, WAV, M4A, AAC, OGG, FLAC, MP4, MOV, WebM, AVI, or 3GP.'));
+    }
+  }
+});
+
+function handleCaptionUpload(req, res, next) {
+  captionUpload.single('file')(req, res, (err) => {
+    if (err) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ error: 'File exceeds the 100MB maximum upload limit.' });
+      }
+      return res.status(400).json({ error: err.message || 'Invalid media upload.' });
+    }
+    next();
+  });
+}
+
+function getClientIpForAi(req) {
+  return req.headers['x-forwarded-for']
+    ? req.headers['x-forwarded-for'].split(',')[0].trim()
+    : (req.socket?.remoteAddress || req.ip || '127.0.0.1');
+}
+
+async function unlinkQuietly(filePath) {
+  if (!filePath) return;
+  try {
+    if (fs.existsSync(filePath)) {
+      await fs.promises.unlink(filePath);
+    }
+  } catch (e) {}
+}
+
+app.get('/api/tools/captions-capabilities', async (req, res) => {
+  try {
+    const serverFfmpegBurnIn = await captionEngine.checkFfmpegAvailable();
+    res.json({
+      success: true,
+      maxFileSizeBytes: captionEngine.MAX_MEDIA_SIZE_BYTES,
+      maxFileSizeMb: 100,
+      serverFfmpegBurnIn,
+      supportedLanguages: captionEngine.SUPPORTED_LANGUAGES
+    });
+  } catch (e) {
+    res.json({
+      success: true,
+      maxFileSizeBytes: captionEngine.MAX_MEDIA_SIZE_BYTES,
+      maxFileSizeMb: 100,
+      serverFfmpegBurnIn: false,
+      supportedLanguages: captionEngine.SUPPORTED_LANGUAGES
+    });
+  }
+});
+
+app.post('/api/tools/transcribe-media', handleCaptionUpload, async (req, res) => {
+  req.setTimeout(360000);
+  res.setTimeout(360000);
+
+  const uploadedPath = req.file ? req.file.path : null;
+  try {
+    const rateCheck = checkPublicAiRateLimit(getClientIpForAi(req));
+    if (!rateCheck.allowed) {
+      res.setHeader('Retry-After', rateCheck.retryAfter || 900);
+      return res.status(429).json({
+        error: `AI request rate limit exceeded. Please wait ${Math.ceil(rateCheck.retryAfter / 60)} minutes before trying again.`,
+        retryAfter: rateCheck.retryAfter
+      });
+    }
+
+    if (!req.file) {
+      return res.status(400).json({ error: 'No audio or video file uploaded.' });
+    }
+
+    const normalized = captionEngine.normalizeMediaMimeType(req.file.mimetype, req.file.originalname);
+    if (!normalized) {
+      return res.status(400).json({ error: 'Unsupported audio or video format.' });
+    }
+
+    const body = req.body || {};
+    const options = {
+      mode: body.mode === 'verbatim' ? 'verbatim' : 'smart',
+      captionPace: body.captionPace === 'short' ? 'short' : 'standard',
+      targetLanguage: typeof body.targetLanguage === 'string' ? body.targetLanguage.trim() : 'Original',
+      includeSpeakers: body.includeSpeakers !== 'false' && body.includeSpeakers !== false,
+      includeVisualContext: body.includeVisualContext === 'true' || body.includeVisualContext === true,
+      customVocabulary: typeof body.customVocabulary === 'string' ? body.customVocabulary : ''
+    };
+
+    const result = await captionEngine.transcribeAndCaptionMedia({
+      filePath: uploadedPath,
+      mimeType: normalized.mimeType,
+      mediaKind: normalized.mediaKind,
+      originalName: req.file.originalname,
+      options
+    });
+
+    await unlinkQuietly(uploadedPath);
+
+    return res.json({
+      success: true,
+      mediaKind: normalized.mediaKind,
+      mimeType: normalized.mimeType,
+      ...result
+    });
+  } catch (err) {
+    console.error('[AI Captions] Transcription Error:', err.message);
+    return res.status(500).json({
+      error: err.message || 'Failed to transcribe and generate captions.'
+    });
+  } finally {
+    await unlinkQuietly(uploadedPath);
+  }
+});
+
+app.post('/api/tools/burn-subtitles', async (req, res, next) => {
+  // Check FFmpeg availability BEFORE receiving a 100MB stream if unavailable
+  const ffmpegAvailable = await captionEngine.checkFfmpegAvailable();
+  if (!ffmpegAvailable) {
+    return res.status(501).json({
+      code: 'FFMPEG_UNAVAILABLE',
+      error: 'Server FFmpeg is unavailable in this environment. Use client-side browser rendering.'
+    });
+  }
+  next();
+}, handleCaptionUpload, async (req, res) => {
+  req.setTimeout(360000);
+  res.setTimeout(360000);
+
+  const uploadedPath = req.file ? req.file.path : null;
+  let outputVideoPath = null;
+  let cleanedUp = false;
+
+  const cleanupAll = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
+    unlinkQuietly(uploadedPath);
+    unlinkQuietly(outputVideoPath);
+  };
+
+  try {
+    const rateCheck = checkPublicAiRateLimit(getClientIpForAi(req));
+    if (!rateCheck.allowed) {
+      cleanupAll();
+      res.setHeader('Retry-After', rateCheck.retryAfter || 900);
+      return res.status(429).json({
+        error: `AI request rate limit exceeded. Please wait ${Math.ceil(rateCheck.retryAfter / 60)} minutes before trying again.`,
+        retryAfter: rateCheck.retryAfter
+      });
+    }
+
+    if (!req.file) {
+      cleanupAll();
+      return res.status(400).json({ error: 'No video file uploaded for subtitle burn-in.' });
+    }
+
+    const normalized = captionEngine.normalizeMediaMimeType(req.file.mimetype, req.file.originalname);
+    if (!normalized || normalized.mediaKind !== 'video') {
+      cleanupAll();
+      return res.status(400).json({ error: 'Burned-in subtitle export requires a video file.' });
+    }
+
+    const body = req.body || {};
+    let srtContent = typeof body.srtContent === 'string' ? body.srtContent : '';
+    if (!srtContent.trim() && typeof body.segments === 'string') {
+      try {
+        const parsedSegs = JSON.parse(body.segments);
+        srtContent = captionEngine.buildSrt(parsedSegs, {
+          textMode: body.textMode || 'original',
+          includeSpeakers: body.includeSpeakers !== 'false'
+        });
+      } catch (e) {
+        cleanupAll();
+        return res.status(400).json({ error: 'Invalid segments JSON payload.' });
+      }
+    }
+
+    if (!srtContent.trim()) {
+      cleanupAll();
+      return res.status(400).json({ error: 'Subtitle SRT content is required.' });
+    }
+
+    outputVideoPath = path.join(captionUploadDir, `burned_${crypto.randomBytes(10).toString('hex')}.mp4`);
+
+    await captionEngine.burnSubtitlesWithFfmpeg({
+      videoPath: uploadedPath,
+      srtContent,
+      style: {
+        fontSize: body.fontSize,
+        position: body.position,
+        textColor: body.textColor,
+        bgStyle: body.bgStyle,
+        quality: body.quality === '1080p' ? '1080p' : 'fast'
+      },
+      outputPath: outputVideoPath
+    });
+
+    await unlinkQuietly(uploadedPath);
+
+    const safeOutName = String(req.file.originalname || 'video')
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(0, 60) + '_captioned.mp4';
+
+    const stat = await fs.promises.stat(outputVideoPath);
+    res.setHeader('Content-Type', 'video/mp4');
+    res.setHeader('Content-Length', stat.size);
+    res.setHeader('Content-Disposition', `attachment; filename="${safeOutName}"`);
+
+    const stream = fs.createReadStream(outputVideoPath);
+    const cleanupStreamedOutput = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      setTimeout(() => { unlinkQuietly(outputVideoPath); }, 15);
+    };
+    stream.on('error', () => {
+      try { stream.destroy(); } catch (e) {}
+      cleanupStreamedOutput();
+    });
+    stream.on('close', cleanupStreamedOutput);
+    res.on('close', () => {
+      try { stream.destroy(); } catch (e) {}
+    });
+    stream.pipe(res);
+  } catch (err) {
+    cleanupAll();
+    console.error('[AI Captions] Burn-In Error:', err.message);
+    const status = err.code === 'FFMPEG_UNAVAILABLE' ? 501 : 500;
+    return res.status(status).json({
+      code: err.code || 'BURN_IN_ERROR',
+      error: err.message || 'Failed to burn subtitles into video.'
+    });
+  }
+});
 
 function aiGenerationLimiterMiddleware(req, res, next) {
   const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');

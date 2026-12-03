@@ -303,7 +303,7 @@
 
  <div class="about-stats-grid">
  <div class="about-stat-box">
- <div class="stat-number">15+</div>
+ <div class="stat-number">16+</div>
  <p>Free Online Tools</p>
  </div>
  <div class="about-stat-box">
@@ -371,12 +371,12 @@
  <strong>Client-Side Cryptography (Web Crypto API):</strong> For advanced security utilities like our Dual-Password Decoy Steganography, our platform uses the browser's standardized Web Crypto API. Cryptographic operations (such as AES-256 symmetric cipher encryption, PBKDF2 key derivation with high iteration counts, and SHA-256 hashing) take place in secure browser memory using hardware acceleration. Your secret password and confidential messages are never transmitted across any network connection.
  </li>
  <li>
- <strong>Ephemeral Backend APIs (When Cloud Assistance is Required):</strong> Certain specific features require brief server assistance. For instance, our PDF to Link sharing tool allows users to share a document via a short URL with friends or colleagues, and our AI Voice Dubbing feature leverages specialized neural speech translation pipelines. For these specific server-assisted routes, we enforce strict ephemeral policies: documents are stored with automated 24-hour self-destruct timers in temporary storage, they are protected against search engine indexing, and they are completely shredded after expiration. We never use client files to train machine learning models, and we never share data with third-party advertisers.
+ <strong>Ephemeral Backend APIs (When Cloud Assistance is Required):</strong> Certain specific features require brief server or third-party AI assistance. For instance, our PDF to Link sharing tool temporarily stores documents with automated 24-hour self-destruct timers, our AI Voice Dubbing feature uses Groq Whisper and Google Cloud TTS, and our <strong>AI Captions &amp; Transcript Studio</strong> accepts up to 100MB media in ephemeral scratch storage (<span style="font-family: monospace;">os.tmpdir()/pixelcraft_captions_tmp</span>), extracts speech via FFmpeg (or browser Web Audio), calls Google Gemini API with <span style="font-family: monospace;">store: false</span> (and immediate <span style="font-family: monospace;">ai.files.delete()</span> cleanup), and immediately unlinks temporary uploads and burned-in MP4s upon completion (backed by a 30-minute orphan sweep, plus 100% local Canvas burn-in fallback). Uploaded documents and media are never stored in MongoDB, never indexed by search engines, and never used by PixelCraft AI to train machine learning models.
  </li>
  </ul>
 
  <!-- SECTION 4: THE TOOL DIRECTORY -->
- <h2>4. Comprehensive Directory of All 15 PixelCraft AI Tools</h2>
+ <h2>4. Comprehensive Directory of All 16 PixelCraft AI Tools</h2>
  <p>
  Below is a detailed guide to every single tool currently available in the PixelCraft AI ecosystem. Each section explains what the tool does, the practical real-world problem it solves, how it works behind the scenes, and how to get the best results.
  </p>
@@ -658,12 +658,31 @@
  <strong>The Problem It Solves:</strong> Video creators, online educators, and businesses struggle to reach international audiences due to language barriers. Professional studio voice dubbing costs hundreds of dollars per minute and takes days of manual editing.
  </p>
  <p>
- <strong>How It Works Under the Hood:</strong> This specialized server-assisted feature combines state-of-the-art automatic speech recognition (ASR) acoustic models with neural machine translation and advanced text-to-speech vocoders. In accordance with PixelCraft AI's strict security protocols, voice embeddings and generated audio chunks are held only in volatile memory and are permanently purged immediately after generation, with zero retention for non-consensual AI training.
+ <strong>How It Works Under the Hood:</strong> This specialized server-assisted feature combines state-of-the-art automatic speech recognition (ASR) acoustic models with neural machine translation and advanced text-to-speech vocoders. In accordance with PixelCraft AI's strict security protocols, audio/video chunks are held transiently in volatile buffers / temporary system scratch storage and unlinked immediately upon completion, with zero retention for non-consensual AI training.
  </p>
  <p>
  <strong>Best For:</strong> YouTube educators reaching global students, indie game developers dubbing trailers, and international podcasters.
  </p>
  <a href="tools/ai-dubbing.html" class="tool-link-btn">Launch AI Voice Dubbing &rarr;</a>
+ </div>
+
+ <!-- TOOL 16 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Artificial Intelligence</span>
+ <div class="tool-card-title">16. AI Captions &amp; Transcript Studio (.SRT, .VTT &amp; Hardcoded MP4 Export)</div>
+ <p>
+ <strong>What It Does:</strong> Generates accurately timed transcripts, clickable speaker-separated subtitle cues, AI summaries, key points, multilingual translations (including Hindi, Urdu, and Roman Urdu), and burned-in captioned videos from audio and video files up to 100MB.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Manual video subtitling and timestamp synchronization take hours per video, and free captioning apps commonly force account signups, watermarks, or retain creator footage in cloud workspaces.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> Depending on file size and capabilities, the browser may pre-compress speech locally via Web Audio (<code>OfflineAudioContext</code>) or stream media over HTTPS to ephemeral scratch storage (<code>os.tmpdir()/pixelcraft_captions_tmp</code>) for FFmpeg silence detection (<code>silencedetect</code>) and 25s FLAC chunking before transient inference via Google Gemini API (<code>store: false</code> and explicit <code>ai.files.delete()</code> cleanup). Burned-in video export renders via server FFmpeg ASS styling (<code>h264_mf</code> / <code>libx264</code>) or 100% locally via HTML5 Canvas + <code>MediaRecorder</code>, with immediate unlinking on completion and a 30-minute orphan sweep.
+ </p>
+ <p>
+ <strong>Best For:</strong> Reels/Shorts creators adding viral synced captions, students transcribing lectures, podcasters exporting bilingual <code>.SRT</code>/<code>.VTT</code> subtitles, and educators making accessible videos.
+ </p>
+ <a href="tools/ai-captions.html" class="tool-link-btn">Launch AI Captions Studio &rarr;</a>
  </div>
 
  <!-- PLATFORM OFFLINE CAPABILITY -->
@@ -862,9 +881,9 @@
  </div>
 
  <div class="faq-block">
- <h3>Q10: Are my voice recordings kept when using the AI Dubbing tool?</h3>
+ <h3>Q10: Are my voice recordings or videos kept when using AI Dubbing or AI Captions Studio?</h3>
  <p>
- Never. Our AI Dubbing pipeline uses ephemeral in-memory processing. Your voice audio is translated and synthesized in temporary memory and immediately purged once your download is ready. We strictly oppose the unauthorized harvesting of biometric voice prints for training commercial AI models.
+ Never. Both tools enforce strict ephemeral lifecycles. AI Dubbing and AI Captions &amp; Transcript Studio extract/chunk audio transiently in temporary scratch space (and may pre-compress speech via browser Web Audio) for upstream inference - Groq &amp; Google Cloud TTS for AI Dubbing, and Google Gemini API (<code>store: false</code>, explicit <code>ai.files.delete()</code> cleanup) for AI Captions - then unlink temporary scratch files and burned-in renders immediately upon completion (with a 30-minute orphan sweep for caption scratch files and 100% local Canvas fallback). Media is never stored in MongoDB and never used by PixelCraft AI for training.
  </p>
  </div>
 
@@ -877,7 +896,7 @@
  The project started with a personal frustration. While attempting to help friends and family members prepare and submit government application forms, Swapnil noticed that virtually every online tool designed to perform simple tasks like compressing an image to 20KB or converting a JPG to PDF was overloaded with deceptive download buttons, malware-infested redirects, strict file limits, and aggressive paywalls. Even more alarming was the complete disregard for privacy: users were unknowingly uploading sensitive identity cards, tax forms, and family photos to unknown foreign servers.
  </p>
  <p>
- Recognizing that modern web browsers possess the computational horsepower to execute these tasks locally, Swapnil set out to build an all-in-one suite of clean, secure, and completely free web utilities. What began as a single client-side image compressor has expanded into a comprehensive digital platform spanning 15 specialized tools, research-grade cryptographic steganography, deep forensic image sanitization, malicious link scanning, and educational cybersecurity research.
+ Recognizing that modern web browsers possess the computational horsepower to execute these tasks locally, Swapnil set out to build an all-in-one suite of clean, secure, and completely free web utilities. What began as a single client-side image compressor has expanded into a comprehensive digital platform spanning 16 specialized tools, research-grade cryptographic steganography, deep forensic image sanitization, malicious link scanning, and educational cybersecurity research.
  </p>
  <p>
  Swapnil continues to actively maintain and develop PixelCraft AI as a public resource for the global internet community. We welcome collaboration, feedback, and security reviews from developers and privacy researchers worldwide.

@@ -15,7 +15,6 @@
     :root {
       --bg: #03060d;
       --off-primary: #f43f5e;
-      --off-secondary: #64748b;
       --off-glow: rgba(244, 63, 94, 0.28);
       --on-primary: #10b981;
       --on-cyan: #00f2fe;
@@ -111,13 +110,15 @@
       transform: translate(-50%, -50%) scale(1.08);
     }
 
-    /* Main content container (hidden cleanly until initial state arrives) */
+    /* Main content container */
     .wall-content {
+      width: 100%;
+      max-width: 340px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: clamp(34px, 7vh, 52px);
+      gap: clamp(24px, 4.8vh, 38px);
       opacity: 0;
       transform: translateY(12px) scale(0.96);
       transition: opacity 0.45s var(--smooth), transform 0.5s var(--spring);
@@ -128,13 +129,57 @@
       transform: translateY(0) scale(1);
     }
 
-    /* Minimal Heading: strictly "Login Wall" */
+    /* Top Real-Time Live Pill (Matches Control Room Topbar Live Count) */
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.10);
+      border: 1px solid rgba(16, 185, 129, 0.34);
+      color: #6ee7b7;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+      transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.28s var(--spring);
+    }
+
+    .live-pill.is-active {
+      border-color: rgba(16, 185, 129, 0.58);
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.22), 0 4px 18px rgba(0, 0, 0, 0.4);
+    }
+
+    .live-pill.is-bump {
+      transform: scale(1.08);
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 10px #10b981;
+      animation: livePulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.55; }
+    }
+
     .wall-title {
-      font-size: clamp(2rem, 8.2vw, 2.8rem);
+      font-size: clamp(2rem, 8vw, 2.7rem);
       font-weight: 800;
       letter-spacing: -0.025em;
       text-align: center;
       line-height: 1.1;
+      margin-top: -8px;
       background: linear-gradient(180deg, #ffffff 18%, #94a3b8 100%);
       -webkit-background-clip: text;
       background-clip: text;
@@ -153,13 +198,12 @@
     /* Ultra-Premium Orbital Toggle Button */
     .ultra-wrap {
       position: relative;
-      width: clamp(198px, 54vw, 236px);
-      height: clamp(198px, 54vw, 236px);
+      width: clamp(190px, 50vw, 224px);
+      height: clamp(190px, 50vw, 224px);
       display: grid;
       place-items: center;
     }
 
-    /* Expanding Sonar Pulse Rings (Active when ON) */
     .pulse-ring {
       position: absolute;
       inset: 0;
@@ -180,14 +224,8 @@
     }
 
     @keyframes sonarPulse {
-      0% {
-        transform: scale(0.98);
-        opacity: 0.72;
-      }
-      100% {
-        transform: scale(1.48);
-        opacity: 0;
-      }
+      0% { transform: scale(0.98); opacity: 0.72; }
+      100% { transform: scale(1.48); opacity: 0; }
     }
 
     .ultra-btn {
@@ -231,7 +269,6 @@
       88% { transform: translateX(4px); }
     }
 
-    /* Rotating Conic Energy Ring */
     .orbital-ring {
       position: absolute;
       inset: -4px;
@@ -280,13 +317,8 @@
       opacity: 0;
     }
 
-    body.is-on .orbital-ring::before {
-      opacity: 0;
-    }
-
-    body.is-on .orbital-ring::after {
-      opacity: 1;
-    }
+    body.is-on .orbital-ring::before { opacity: 0; }
+    body.is-on .orbital-ring::after { opacity: 1; }
 
     .ultra-btn.is-busy .orbital-ring::before,
     .ultra-btn.is-busy .orbital-ring::after {
@@ -297,7 +329,6 @@
       to { transform: rotate(360deg); }
     }
 
-    /* Ambient Outer Halo Blur */
     .orbital-glow {
       position: absolute;
       inset: -6px;
@@ -315,7 +346,6 @@
       transform: scale(1.07);
     }
 
-    /* 3D Glassmorphic Inner Core */
     .core {
       position: relative;
       width: calc(100% - 8px);
@@ -348,7 +378,6 @@
         0 20px 44px rgba(0, 0, 0, 0.75);
     }
 
-    /* Inner micro bezel ring */
     .core::before {
       content: '';
       position: absolute;
@@ -364,19 +393,13 @@
       box-shadow: inset 0 0 20px rgba(0, 242, 254, 0.12);
     }
 
-    /* Diagonal Liquid Sheen Sweep */
     .sheen {
       position: absolute;
       top: -40%;
       left: -130%;
       width: 65%;
       height: 180%;
-      background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.14) 50%,
-        transparent 100%
-      );
+      background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.14) 50%, transparent 100%);
       transform: rotate(24deg);
       pointer-events: none;
       animation: sheenSweep 5.5s ease-in-out infinite;
@@ -388,7 +411,6 @@
       100% { left: 165%; opacity: 0; }
     }
 
-    /* Tap Shockwave Ripple */
     .tap-ripple {
       position: absolute;
       width: 24px;
@@ -401,22 +423,15 @@
     }
 
     @keyframes tapRippleExpand {
-      0% {
-        transform: translate(-50%, -50%) scale(0.4);
-        opacity: 0.9;
-      }
-      100% {
-        transform: translate(-50%, -50%) scale(12);
-        opacity: 0;
-      }
+      0% { transform: translate(-50%, -50%) scale(0.4); opacity: 0.9; }
+      100% { transform: translate(-50%, -50%) scale(12); opacity: 0; }
     }
 
-    /* Morphing SVG Lock Icon */
     .lock-icon {
       position: relative;
       z-index: 2;
-      width: clamp(50px, 14vw, 60px);
-      height: clamp(50px, 14vw, 60px);
+      width: clamp(48px, 13vw, 56px);
+      height: clamp(48px, 13vw, 56px);
       overflow: visible;
       filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.6));
       transition: filter 0.5s var(--smooth), transform 0.45s var(--spring);
@@ -461,7 +476,6 @@
       transform: scale(1.18);
     }
 
-    /* State Text (OFF / ON) */
     .state-pill {
       position: relative;
       z-index: 2;
@@ -513,8 +527,319 @@
       transition: color 0.4s var(--smooth);
     }
 
-    body.is-on .state-text {
-      color: #a7f3d0;
+    body.is-on .state-text { color: #a7f3d0; }
+
+    /* Sleek Easy-To-Use "Select Tool" Trigger Pill */
+    .tools-trigger {
+      width: 100%;
+      max-width: 280px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-radius: 16px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: #cbd5e1;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: transform 0.22s var(--spring), border-color 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .tools-trigger:hover {
+      border-color: rgba(0, 242, 254, 0.42);
+      background: rgba(15, 23, 42, 0.88);
+    }
+
+    .tools-trigger:active {
+      transform: scale(0.96);
+    }
+
+    .tools-trigger-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: #94a3b8;
+    }
+
+    .tools-trigger.has-active .tools-trigger-left {
+      color: #e2e8f0;
+    }
+
+    .tools-trigger-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tools-count-badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.14);
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      transition: all 0.3s ease;
+    }
+
+    .tools-trigger.has-active .tools-count-badge {
+      background: rgba(0, 242, 254, 0.14);
+      color: #67e8f9;
+      border-color: rgba(0, 242, 254, 0.42);
+      box-shadow: 0 0 12px rgba(0, 242, 254, 0.18);
+    }
+
+    .tools-chevron {
+      color: #64748b;
+      transition: transform 0.3s var(--spring), color 0.3s ease;
+    }
+
+    .tools-trigger[aria-expanded="true"] .tools-chevron {
+      transform: rotate(180deg);
+      color: #67e8f9;
+    }
+
+    /* Mobile Bottom-Sheet / Clean Tool Picker Drawer */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 18, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.32s var(--smooth), visibility 0.32s var(--smooth);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .tools-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 78dvh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(7, 11, 22, 0.98) 100%);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      border-bottom: none;
+      border-radius: 26px 26px 0 0;
+      box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.75);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px);
+      transform: translateY(104%);
+      transition: transform 0.38s var(--smooth);
+    }
+
+    .sheet-backdrop.open .tools-sheet {
+      transform: translateY(0);
+    }
+
+    @media (min-width: 640px) {
+      .sheet-backdrop {
+        align-items: center;
+        padding: 20px;
+      }
+      .tools-sheet {
+        max-height: 74dvh;
+        border-bottom: 1px solid rgba(56, 189, 248, 0.22);
+        border-radius: 24px;
+        padding-bottom: 14px;
+        transform: translateY(20px) scale(0.96);
+      }
+      .sheet-backdrop.open .tools-sheet {
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 99px;
+      background: rgba(148, 163, 184, 0.3);
+      margin: 10px auto 4px;
+      flex-shrink: 0;
+    }
+
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 20px 14px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      flex-shrink: 0;
+    }
+
+    .sheet-head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sheet-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      color: #f8fafc;
+      letter-spacing: -0.01em;
+    }
+
+    .sheet-global-tag {
+      display: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(0, 242, 254, 0.14);
+      color: #67e8f9;
+      border: 1px solid rgba(0, 242, 254, 0.36);
+    }
+
+    body.is-on .sheet-global-tag {
+      display: inline-block;
+    }
+
+    .sheet-close {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: rgba(255, 255, 255, 0.05);
+      color: #cbd5e1;
+      font-size: 1.25rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.2s, transform 0.2s;
+    }
+
+    .sheet-close:active {
+      transform: scale(0.9);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .sheet-list {
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 12px 14px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(56, 189, 248, 0.32) transparent;
+    }
+
+    .sheet-list::-webkit-scrollbar { width: 5px; }
+    .sheet-list::-webkit-scrollbar-track { background: transparent; }
+    .sheet-list::-webkit-scrollbar-thumb {
+      background: rgba(56, 189, 248, 0.32);
+      border-radius: 99px;
+    }
+    .sheet-list::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 242, 254, 0.55);
+    }
+
+    .tool-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 16px;
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      background: rgba(15, 23, 42, 0.55);
+      color: #e2e8f0;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.96rem;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.22s ease, border-color 0.22s ease, transform 0.14s ease;
+    }
+
+    .tool-row:active { transform: scale(0.98); }
+
+    .tool-row.is-tool-on {
+      background: rgba(6, 78, 59, 0.28);
+      border-color: rgba(0, 242, 254, 0.36);
+    }
+
+    .tool-row.is-saving {
+      opacity: 0.72;
+    }
+
+    .tool-row-left {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .tool-ico {
+      font-size: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .tool-name {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      color: #f1f5f9;
+    }
+
+    .mini-switch {
+      position: relative;
+      flex-shrink: 0;
+      width: 48px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(51, 65, 85, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      transition: background 0.3s var(--smooth), border-color 0.3s var(--smooth), box-shadow 0.3s var(--smooth);
+    }
+
+    .mini-switch::after {
+      content: '';
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #cbd5e1;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+      transition: transform 0.34s var(--spring), background 0.25s ease;
+    }
+
+    .tool-row.is-tool-on .mini-switch {
+      background: linear-gradient(135deg, #10b981, #00f2fe);
+      border-color: rgba(0, 242, 254, 0.7);
+      box-shadow: 0 0 14px rgba(0, 242, 254, 0.32);
+    }
+
+    .tool-row.is-tool-on .mini-switch::after {
+      transform: translateX(20px);
+      background: #ffffff;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -522,13 +847,16 @@
       .orbital-ring::after,
       .sheen,
       .pulse-ring,
-      .state-led {
+      .state-led,
+      .live-dot {
         animation: none !important;
       }
       .wall-content,
       .ultra-btn,
       .lock-shackle,
-      .aurora {
+      .aurora,
+      .tools-sheet,
+      .sheet-backdrop {
         transition-duration: 0.15s !important;
       }
     }
@@ -540,6 +868,11 @@
     <div class="aurora aurora-on" aria-hidden="true"></div>
 
     <div class="wall-content" id="wall-content">
+      <div class="live-pill" id="live-pill" aria-live="polite" title="Real-time active visitors across tools and website">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="live-count">0 LIVE</span>
+      </div>
+
       <h1 class="wall-title">Login Wall</h1>
 
       <div class="ultra-wrap">
@@ -586,8 +919,47 @@
           </span>
         </button>
       </div>
+
+      <button
+        type="button"
+        id="tools-trigger-btn"
+        class="tools-trigger"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-controls="tools-sheet-overlay"
+      >
+        <span class="tools-trigger-left">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span id="tools-trigger-label">Select Tool</span>
+        </span>
+        <span class="tools-trigger-right">
+          <span class="tools-count-badge" id="tools-count-badge">0 ON</span>
+          <svg class="tools-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </span>
+      </button>
     </div>
   </main>
+
+  <div class="sheet-backdrop" id="tools-sheet-overlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="sheet-title">
+    <div class="tools-sheet" id="tools-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head">
+        <div class="sheet-head-left">
+          <span class="sheet-title" id="sheet-title">Tools</span>
+          <span class="sheet-global-tag">ALL LOCKED</span>
+        </div>
+        <button type="button" class="sheet-close" id="sheet-close-btn" aria-label="Close">&times;</button>
+      </div>
+      <div class="sheet-list" id="sheet-list"></div>
+    </div>
+  </div>
 
   <script>
     (function () {
@@ -596,16 +968,114 @@
       const stateText = document.getElementById('state-text');
       const content = document.getElementById('wall-content');
 
+      const livePill = document.getElementById('live-pill');
+      const liveCountEl = document.getElementById('live-count');
+
+      const toolsTriggerBtn = document.getElementById('tools-trigger-btn');
+      const toolsCountBadge = document.getElementById('tools-count-badge');
+      const sheetOverlay = document.getElementById('tools-sheet-overlay');
+      const sheetCloseBtn = document.getElementById('sheet-close-btn');
+      const sheetList = document.getElementById('sheet-list');
+
       let csrfToken = '';
       let isWallOn = false;
       let isBusy = false;
       let isReady = false;
+      let toolsCatalog = [];
+      let toolPolicies = {};
+      let lastLiveTotal = -1;
+      let sseSource = null;
+      let liveDebounceTimer = null;
 
       function applyState(nextOn) {
         isWallOn = !!nextOn;
         document.body.classList.toggle('is-on', isWallOn);
         btn.setAttribute('aria-checked', isWallOn ? 'true' : 'false');
         stateText.textContent = isWallOn ? 'ON' : 'OFF';
+        updateToolsBadge();
+      }
+
+      function applyLiveCount(total, toolsCount, webCount) {
+        const safeTotal = Math.max(0, Number(total) || 0);
+        liveCountEl.textContent = safeTotal + ' LIVE';
+        livePill.classList.toggle('is-active', safeTotal > 0);
+        if (typeof toolsCount === 'number' || typeof webCount === 'number') {
+          livePill.title = 'Tools: ' + (toolsCount || 0) + ' | Website: ' + (webCount || 0);
+        }
+        if (lastLiveTotal !== -1 && safeTotal !== lastLiveTotal) {
+          livePill.classList.remove('is-bump');
+          void livePill.offsetWidth;
+          livePill.classList.add('is-bump');
+          setTimeout(() => livePill.classList.remove('is-bump'), 280);
+        }
+        lastLiveTotal = safeTotal;
+      }
+
+      function updateToolsBadge() {
+        let count = 0;
+        for (const t of toolsCatalog) {
+          const pol = toolPolicies[t.toolId];
+          if (pol && pol.accessMode === 'login_required') count++;
+        }
+        if (isWallOn) {
+          toolsCountBadge.textContent = 'ALL ON';
+          toolsTriggerBtn.classList.add('has-active');
+        } else {
+          toolsCountBadge.textContent = count + ' ON';
+          toolsTriggerBtn.classList.toggle('has-active', count > 0);
+        }
+      }
+
+      function syncToolsListUI() {
+        if (sheetList.children.length === toolsCatalog.length && toolsCatalog.length > 0) {
+          for (const row of sheetList.children) {
+            const tid = row.dataset.toolId;
+            if (!tid) continue;
+            const pol = toolPolicies[tid] || { accessMode: 'public', enabled: true };
+            const isToolOn = pol.accessMode === 'login_required';
+            if (!row.classList.contains('is-saving')) {
+              row.classList.toggle('is-tool-on', isToolOn);
+              row.setAttribute('aria-checked', isToolOn ? 'true' : 'false');
+            }
+          }
+          updateToolsBadge();
+          return;
+        }
+
+        sheetList.replaceChildren();
+        for (const t of toolsCatalog) {
+          const pol = toolPolicies[t.toolId] || { accessMode: 'public', enabled: true };
+          const isToolOn = pol.accessMode === 'login_required';
+
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'tool-row' + (isToolOn ? ' is-tool-on' : '');
+          row.setAttribute('role', 'switch');
+          row.setAttribute('aria-checked', isToolOn ? 'true' : 'false');
+          row.dataset.toolId = t.toolId;
+
+          const left = document.createElement('span');
+          left.className = 'tool-row-left';
+
+          const ico = document.createElement('span');
+          ico.className = 'tool-ico';
+          ico.textContent = t.icon || '🛠️';
+
+          const nameSpan = document.createElement('span');
+          nameSpan.className = 'tool-name';
+          nameSpan.textContent = t.name || t.toolId;
+
+          left.append(ico, nameSpan);
+
+          const sw = document.createElement('span');
+          sw.className = 'mini-switch';
+          sw.setAttribute('aria-hidden', 'true');
+
+          row.append(left, sw);
+          row.addEventListener('click', () => toggleSingleTool(t.toolId, row));
+          sheetList.appendChild(row);
+        }
+        updateToolsBadge();
       }
 
       function spawnRipple(clientX, clientY) {
@@ -637,33 +1107,133 @@
         btn.classList.add('is-error');
       }
 
-      async function loadState() {
-        try {
-          const [csrfRes, settingsRes] = await Promise.all([
-            fetch('/api/admin/csrf-token', { credentials: 'same-origin', cache: 'no-store' }),
-            fetch('/api/admin/settings', { credentials: 'same-origin', cache: 'no-store' })
-          ]);
+      async function fetchFreshCsrf() {
+        const res = await fetch('/api/admin/csrf-token', { credentials: 'same-origin', cache: 'no-store' });
+        if (res.status === 401) {
+          window.location.reload();
+          return '';
+        }
+        if (!res.ok) throw new Error('CSRF fetch failed');
+        const data = await res.json();
+        csrfToken = (data && data.csrfToken) ? data.csrfToken : '';
+        return csrfToken;
+      }
 
-          if (csrfRes.status === 401 || settingsRes.status === 401) {
+      async function adminPost(url, payload, retryCount = 0) {
+        if (!csrfToken) {
+          await fetchFreshCsrf();
+        }
+        const res = await fetch(url, {
+          method: 'POST',
+          credentials: 'same-origin',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Admin-CSRF-Token': csrfToken
+          },
+          body: JSON.stringify(payload)
+        });
+
+        if (res.status === 401) {
+          window.location.reload();
+          return null;
+        }
+
+        if (res.status === 403 && retryCount < 1) {
+          await fetchFreshCsrf();
+          return adminPost(url, payload, retryCount + 1);
+        }
+
+        if (!res.ok) {
+          throw new Error('HTTP ' + res.status);
+        }
+
+        return res.json();
+      }
+
+      async function refreshLiveCount() {
+        try {
+          const res = await fetch('/api/admin/live-radar', { credentials: 'same-origin', cache: 'no-store' });
+          if (res.status === 401) {
             window.location.reload();
             return;
           }
+          if (!res.ok) return;
+          const data = await res.json();
+          const stats = (data && data.stats) || {
+            total: Array.isArray(data && data.sessions) ? data.sessions.length : 0,
+            tools: 0,
+            website: 0
+          };
+          applyLiveCount(stats.total, stats.tools, stats.website);
+        } catch (e) {}
+      }
 
-          if (!csrfRes.ok || !settingsRes.ok) {
-            throw new Error('Failed to load settings');
-          }
+      function scheduleLiveRefresh() {
+        if (liveDebounceTimer) return;
+        liveDebounceTimer = setTimeout(() => {
+          liveDebounceTimer = null;
+          refreshLiveCount();
+        }, 350);
+      }
 
-          const csrfData = await csrfRes.json();
-          const settingsData = await settingsRes.json();
-
-          csrfToken = (csrfData && csrfData.csrfToken) ? csrfData.csrfToken : '';
-          applyState(!!(settingsData && settingsData.requireLoginForTools));
-          isReady = true;
-          content.classList.add('is-ready');
-        } catch (err) {
-          isReady = true;
-          content.classList.add('is-ready');
+      function connectLiveStream() {
+        if (sseSource) {
+          try { sseSource.close(); } catch (e) {}
+          sseSource = null;
         }
+        try {
+          const es = new EventSource('/api/admin/live-stream');
+          sseSource = es;
+          es.addEventListener('connected', (e) => {
+            try {
+              const d = JSON.parse(e.data);
+              if (typeof d.liveCount === 'number') {
+                applyLiveCount(d.liveCount);
+              }
+            } catch (err) {}
+            scheduleLiveRefresh();
+          });
+          es.addEventListener('telemetry', () => {
+            scheduleLiveRefresh();
+          });
+        } catch (e) {}
+      }
+
+      async function loadState() {
+        try {
+          await fetchFreshCsrf();
+        } catch (e) {}
+
+        try {
+          const settingsRes = await fetch('/api/admin/settings', { credentials: 'same-origin', cache: 'no-store' });
+          if (settingsRes.status === 401) {
+            window.location.reload();
+            return;
+          }
+          if (settingsRes.ok) {
+            const settingsData = await settingsRes.json();
+            applyState(!!(settingsData && settingsData.requireLoginForTools));
+          }
+        } catch (e) {}
+
+        try {
+          const cfgRes = await fetch('/api/admin/tool-configs', { credentials: 'same-origin', cache: 'no-store' });
+          if (cfgRes.status === 401) {
+            window.location.reload();
+            return;
+          }
+          if (cfgRes.ok) {
+            const cfgData = await cfgRes.json();
+            toolsCatalog = Array.isArray(cfgData && cfgData.tools) ? cfgData.tools : [];
+            toolPolicies = (cfgData && cfgData.config && cfgData.config.toolPolicies) ? cfgData.config.toolPolicies : {};
+            syncToolsListUI();
+          }
+        } catch (e) {}
+
+        refreshLiveCount();
+        isReady = true;
+        content.classList.add('is-ready');
       }
 
       async function toggleWall(ev) {
@@ -675,42 +1245,77 @@
         const pointerY = ev && ev.clientY ? ev.clientY : 0;
         spawnRipple(pointerX, pointerY);
 
-        const nextVal = !isWallOn;
+        const prevVal = isWallOn;
+        const nextVal = !prevVal;
+        applyState(nextVal);
+        triggerHaptic(nextVal);
 
         try {
-          const res = await fetch('/api/admin/settings', {
-            method: 'POST',
-            credentials: 'same-origin',
-            cache: 'no-store',
-            headers: {
-              'Content-Type': 'application/json',
-              'X-Admin-CSRF-Token': csrfToken
-            },
-            body: JSON.stringify({ requireLoginForTools: nextVal })
-          });
-
-          if (res.status === 401 || res.status === 403) {
-            window.location.reload();
-            return;
-          }
-
-          if (!res.ok) {
-            throw new Error('Toggle failed');
-          }
-
-          const data = await res.json();
-          const confirmed = data && data.settings && typeof data.settings.requireLoginForTools === 'boolean'
+          const data = await adminPost('/api/admin/settings', { requireLoginForTools: nextVal });
+          if (!data) return;
+          const confirmed = data.settings && typeof data.settings.requireLoginForTools === 'boolean'
             ? data.settings.requireLoginForTools
             : nextVal;
-
           applyState(confirmed);
-          triggerHaptic(confirmed);
         } catch (err) {
+          applyState(prevVal);
           triggerErrorShake();
         } finally {
           isBusy = false;
           btn.classList.remove('is-busy');
         }
+      }
+
+      async function toggleSingleTool(toolId, rowEl) {
+        if (!toolId || rowEl.classList.contains('is-saving')) return;
+        const curPol = toolPolicies[toolId] || { accessMode: 'public', enabled: true };
+        const prevOn = curPol.accessMode === 'login_required';
+        const nextOn = !prevOn;
+        const nextMode = nextOn ? 'login_required' : 'public';
+
+        rowEl.classList.add('is-saving');
+        toolPolicies[toolId] = Object.assign({}, curPol, { accessMode: nextMode, enabled: true });
+        rowEl.classList.toggle('is-tool-on', nextOn);
+        rowEl.setAttribute('aria-checked', nextOn ? 'true' : 'false');
+        updateToolsBadge();
+        triggerHaptic(nextOn);
+
+        try {
+          const data = await adminPost('/api/admin/tool-configs', {
+            toolPolicies: {
+              [toolId]: { accessMode: nextMode, enabled: true }
+            }
+          });
+          if (!data) return;
+
+          if (data.config && data.config.toolPolicies) {
+            toolPolicies = data.config.toolPolicies;
+          }
+          const confirmedOn = !!(toolPolicies[toolId] && toolPolicies[toolId].accessMode === 'login_required');
+          rowEl.classList.toggle('is-tool-on', confirmedOn);
+          rowEl.setAttribute('aria-checked', confirmedOn ? 'true' : 'false');
+          updateToolsBadge();
+        } catch (err) {
+          toolPolicies[toolId] = curPol;
+          rowEl.classList.toggle('is-tool-on', prevOn);
+          rowEl.setAttribute('aria-checked', prevOn ? 'true' : 'false');
+          updateToolsBadge();
+        } finally {
+          rowEl.classList.remove('is-saving');
+        }
+      }
+
+      function openToolsSheet() {
+        sheetList.scrollTop = 0;
+        sheetOverlay.classList.add('open');
+        sheetOverlay.setAttribute('aria-hidden', 'false');
+        toolsTriggerBtn.setAttribute('aria-expanded', 'true');
+      }
+
+      function closeToolsSheet() {
+        sheetOverlay.classList.remove('open');
+        sheetOverlay.setAttribute('aria-hidden', 'true');
+        toolsTriggerBtn.setAttribute('aria-expanded', 'false');
       }
 
       btn.addEventListener('pointerdown', () => btn.classList.add('is-pressed'));
@@ -719,18 +1324,36 @@
       });
       btn.addEventListener('click', toggleWall);
 
+      toolsTriggerBtn.addEventListener('click', openToolsSheet);
+      sheetCloseBtn.addEventListener('click', closeToolsSheet);
+      sheetOverlay.addEventListener('click', (e) => {
+        if (e.target === sheetOverlay) closeToolsSheet();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && sheetOverlay.classList.contains('open')) closeToolsSheet();
+      });
+
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible' && isReady && !isBusy) {
           loadState();
+          if (!sseSource || sseSource.readyState === 2) connectLiveStream();
         }
       });
       window.addEventListener('focus', () => {
         if (isReady && !isBusy) {
-          loadState();
+          refreshLiveCount();
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (sseSource) {
+          try { sseSource.close(); } catch (e) {}
+          sseSource = null;
         }
       });
 
       loadState();
+      connectLiveStream();
+      setInterval(refreshLiveCount, 5000);
     })();
   </script>
 </body>
