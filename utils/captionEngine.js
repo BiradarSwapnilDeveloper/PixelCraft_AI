@@ -24,12 +24,13 @@ const MAX_MEDIA_SIZE_BYTES = 100 * 1024 * 1024; // 100 MB
 const INLINE_FAST_PATH_BYTES = 10 * 1024 * 1024; // <= 10 MB uses direct REST inline data (0 Files API delay)
 const GEMINI_REST_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
-// Ordered from fastest / highest Free Tier quota to frontier fallback
+// Ordered from fastest / highest Free Tier quota to reliable fast fallback
 const MULTIMODAL_MODEL_CANDIDATES = [
   { model: 'gemini-3.5-flash-lite', thinkingLevel: 'MINIMAL', maxOutputTokens: 12288 },
   { model: 'gemini-flash-lite-latest', thinkingLevel: 'MINIMAL', maxOutputTokens: 12288 },
-  { model: 'gemini-3.5-flash', thinkingLevel: 'LOW', maxOutputTokens: 16384 },
-  { model: 'gemini-3.8-flash', thinkingLevel: 'LOW', maxOutputTokens: 16384 }
+  { model: 'gemini-2.5-flash', thinkingBudget: 0, maxOutputTokens: 12288 },
+  { model: 'gemini-3.5-flash', thinkingLevel: 'MINIMAL', maxOutputTokens: 16384 },
+  { model: 'gemini-3.8-flash', thinkingLevel: 'MINIMAL', maxOutputTokens: 16384 }
 ];
 
 const modelCooldownUntil = new Map();
@@ -990,6 +991,10 @@ function parseSseTextChunks(sseBody) {
  * Direct SSE streaming REST call to Gemini generateContent (zero hidden retries, minimal thinking, no slow responseSchema compilation).
  */
 async function callGenerateContentRest({ apiKey, modelCfg, parts, timeoutMs = 45000 }) {
+  const thinkingConfig = modelCfg.thinkingBudget !== undefined
+    ? { thinkingBudget: modelCfg.thinkingBudget }
+    : { thinkingLevel: modelCfg.thinkingLevel || 'MINIMAL' };
+
   const res = await geminiHttpClient.post(
     `${GEMINI_REST_BASE}/models/${modelCfg.model}:streamGenerateContent?alt=sse`,
     {
@@ -998,7 +1003,7 @@ async function callGenerateContentRest({ apiKey, modelCfg, parts, timeoutMs = 45
         temperature: 0.1,
         maxOutputTokens: modelCfg.maxOutputTokens || 16384,
         responseMimeType: 'application/json',
-        thinkingConfig: { thinkingLevel: modelCfg.thinkingLevel || 'MINIMAL' }
+        thinkingConfig
       }
     },
     {
@@ -1404,6 +1409,7 @@ async function processAudioBufferFast({
     isChunk,
     chunkIndex
   });
+  const reqTimeoutMs = isChunk ? 26000 : 30000;
   const { parsed, modelUsed } = await runWithModelFallback(
     apiKey,
     [
@@ -1411,7 +1417,7 @@ async function processAudioBufferFast({
       { text: prompt }
     ],
     null,
-    20000,
+    reqTimeoutMs,
     0
   );
 
@@ -1452,18 +1458,22 @@ async function processAudioBufferFast({
 }
 
 function chooseAdaptiveChunkSeconds(durationSec) {
-  if (!Number.isFinite(durationSec) || durationSec <= 0) return 12;
-  if (durationSec <= 16) return 20;
-  if (durationSec <= 50) return Math.max(10, Math.ceil(durationSec / 4));
-  if (durationSec <= 125) return Math.max(12, Math.ceil(durationSec / 8));
-  return 22;
+  if (!Number.isFinite(durationSec) || durationSec <= 0) return 45;
+  // Single pass for clips up to 65s avoids multi-request rate contention and tiny tail chunks
+  if (durationSec <= 65) return Math.ceil(durationSec) + 10;
+  if (durationSec <= 180) {
+    const numChunks = Math.max(2, Math.ceil(durationSec / 45));
+    return Math.ceil(durationSec / numChunks) + 1;
+  }
+  const numChunks = Math.ceil(durationSec / 40);
+  return Math.ceil(durationSec / numChunks) + 1;
 }
 
 async function extractAlignedAudioChunks(ffmpegBin, inputPath, tmpDir, baseTag, scratchFiles, durationSec = 0) {
   const segSec = chooseAdaptiveChunkSeconds(durationSec);
   const profiles = [
-    { ext: 'ogg', mimeType: 'audio/ogg', codecArgs: ['-c:a', 'libopus', '-b:a', '24k', '-vbr', 'on', '-application', 'audio'] },
-    { ext: 'mp3', mimeType: 'audio/mp3', codecArgs: ['-c:a', 'libmp3lame', '-b:a', '32k'] },
+    { ext: 'ogg', mimeType: 'audio/ogg', codecArgs: ['-c:a', 'libopus', '-b:a', '16k', '-vbr', 'on', '-application', 'voip'] },
+    { ext: 'mp3', mimeType: 'audio/mp3', codecArgs: ['-c:a', 'libmp3lame', '-b:a', '24k'] },
     { ext: 'flac', mimeType: 'audio/flac', codecArgs: ['-c:a', 'flac'] }
   ];
 
@@ -1699,7 +1709,7 @@ async function transcribeAndCaptionMedia({ filePath, mimeType, mediaKind, origin
       }
 
       const isMultiChunk = workChunks.length > 1;
-      const chunkResults = await runWithConcurrency(workChunks, 8, async (chunk, idx) => {
+      const chunkResults = await runWithConcurrency(workChunks, 4, async (chunk, idx) => {
         return processAudioBufferFast({
           apiKey,
           buffer: chunk.buffer,
@@ -1963,7 +1973,7 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
     let stderr = '';
     const timer = setTimeout(() => {
       try { proc.kill('SIGKILL'); } catch (e) {}
-      resolve({ width: 1280, height: 720, fps: 30, durationSec: 0 });
+      resolve({ width: 1280, height: 720, fps: 30, durationSec: 0, audioCodec: '' });
     }, 5000);
 
     proc.stderr.on('data', chunk => {
@@ -1971,11 +1981,13 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
     });
     proc.on('error', () => {
       clearTimeout(timer);
-      resolve({ width: 1280, height: 720, fps: 30, durationSec: 0 });
+      resolve({ width: 1280, height: 720, fps: 30, durationSec: 0, audioCodec: '' });
     });
     proc.on('close', () => {
       clearTimeout(timer);
       const vidLine = stderr.match(/Stream\s+#\d+:\d+[^\n]*Video:[^\n]+/i);
+      const audLine = stderr.match(/Stream\s+#\d+:\d+[^\n]*Audio:\s*([a-zA-Z0-9_]+)/i);
+      const audioCodec = audLine ? audLine[1].toLowerCase() : '';
       const dimMatch = vidLine ? vidLine[0].match(/,\s*(\d{2,5})x(\d{2,5})(?:[\s,[]|$)/) : null;
       const fpsMatch = vidLine ? vidLine[0].match(/,\s*(\d+(?:\.\d+)?)\s*(?:fps|tbr)/i) : null;
       const durMatch = stderr.match(/Duration:\s*(\d+):(\d{2}):(\d{2}(?:\.\d+)?)/i);
@@ -1997,9 +2009,9 @@ async function probeVideoDimensions(ffmpegBin, videoPath) {
       }
       const safeDur = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
       if (!width || !height || width < 64 || height < 64) {
-        resolve({ width: 1280, height: 720, fps: Number.isFinite(fps) && fps > 0 ? fps : 30, durationSec: safeDur });
+        resolve({ width: 1280, height: 720, fps: Number.isFinite(fps) && fps > 0 ? fps : 30, durationSec: safeDur, audioCodec });
       } else {
-        resolve({ width, height, fps: Number.isFinite(fps) && fps > 0 ? fps : 30, durationSec: safeDur });
+        resolve({ width, height, fps: Number.isFinite(fps) && fps > 0 ? fps : 30, durationSec: safeDur, audioCodec });
       }
     });
   });
@@ -2130,7 +2142,9 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
   }
 
   const tBurnStart = Date.now();
-  const { width, height, fps, durationSec } = await probeVideoDimensions(ffmpegBin, videoPath);
+  const { width, height, fps, durationSec, audioCodec } = await probeVideoDimensions(ffmpegBin, videoPath);
+  const canCopyAudio = !audioCodec || ['aac', 'mp3', 'ac3', 'eac3', 'opus'].includes(audioCodec);
+  const audioArgs = canCopyAudio ? ['-c:a', 'copy'] : ['-c:a', 'aac', '-b:a', '128k'];
   const isFullHd = style.quality === '1080p';
   const targetMaxShort = isFullHd ? 1080 : 720;
   const shortSide = Math.min(width, height);
@@ -2159,6 +2173,7 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
   const makeX264Args = (threadsArg = '0') => [
     '-c:v', 'libx264',
     '-preset', 'ultrafast',
+    '-tune', 'zerolatency',
     '-crf', crfVal,
     '-maxrate', maxRate,
     '-bufsize', bufSize,
@@ -2172,7 +2187,8 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
   const parScratch = [];
   const cpuCount = os.cpus()?.length || 2;
   const totalMemGb = os.totalmem() / (1024 ** 3);
-  const canParallelSplit = durationSec >= 12 && cpuCount >= 4 && totalMemGb >= 2.5;
+  // Single-pass ultrafast libx264 matches/beats multi-process segment+concat below 55s with zero temp I/O
+  const canParallelSplit = durationSec >= 55 && cpuCount >= 6 && totalMemGb >= 3.5 && canCopyAudio;
 
   try {
     let usedEncoder = 'libx264-ultrafast';
@@ -2276,34 +2292,21 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
     }
 
     const filterArg = [...baseScaleFps, `ass='${escapeFfmpegSubtitlesPath(tempAssPath)}'`].join(',');
-    const runFfmpegEncode = (codecArgs) => runSpawnCapture(
+    await runSpawnCapture(
       ffmpegBin,
       [
         '-y',
         '-i', videoPath,
         '-vf', filterArg,
-        ...codecArgs,
+        ...makeX264Args(0),
         '-map', '0:v:0', '-map', '0:a:0?',
-        '-c:a', 'copy',
+        ...audioArgs,
         '-movflags', '+faststart',
         outputPath
       ],
       300000
     );
-
-    const preferWinHwMf = process.platform === 'win32' && durationSec >= 5 && (outWidth * outHeight) >= 400000;
-    if (preferWinHwMf) {
-      try {
-        await runFfmpegEncode(['-c:v', 'h264_mf', '-b:v', isFullHd ? '8000k' : '4500k', '-pix_fmt', 'yuv420p']);
-        usedEncoder = 'h264_mf-hw';
-      } catch (mfErr) {
-        await runFfmpegEncode(makeX264Args(0));
-        usedEncoder = 'libx264-ultrafast';
-      }
-    } else {
-      await runFfmpegEncode(makeX264Args(0));
-      usedEncoder = 'libx264-ultrafast';
-    }
+    usedEncoder = 'libx264-ultrafast';
 
     console.log(`[AI Captions] Burned MP4 (${outWidth}x${outHeight} ${fps > 34 ? '30fps' : `${Math.round(fps)}fps`}) in ${Date.now() - tBurnStart}ms via ${usedEncoder}`);
   } finally {

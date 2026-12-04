@@ -1551,12 +1551,13 @@
                   <div class="burn-progress-track">
                     <div class="burn-progress-fill" id="burn-progress-fill"></div>
                   </div>
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.8rem; color: var(--text-heading); font-weight: 600;">
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; color: var(--text-heading); font-weight: 600;">
                     <span style="display:flex; align-items:center; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                       <span class="burn-live-dot" aria-hidden="true"></span>
                       <span id="burn-progress-label">Preparing turbo renderer...</span>
                     </span>
                     <span style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                      <button type="button" id="btn-switch-local-burn" style="display:none; border:1px solid rgba(56,189,248,0.4); background:rgba(56,189,248,0.12); color:#0284c7; font-weight:700; cursor:pointer; font-size:0.75rem; padding:2px 8px; border-radius:999px;">⚡ Render Locally (0 Upload)</button>
                       <span id="burn-progress-pct" style="font-variant-numeric: tabular-nums; color: var(--primary); font-weight: 800;">5%</span>
                       <button type="button" id="btn-cancel-burn" style="border:none; background:transparent; color:#ef4444; font-weight:700; cursor:pointer; font-size:0.8rem; padding:0;">Cancel</button>
                     </span>
@@ -1880,6 +1881,141 @@ function encodeMonoPcmWav(floatSamples, sampleRate, bitsPerSample) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
+const _oggCrcTable = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let r = i << 24;
+    for (let j = 0; j < 8; j++) r = (r & 0x80000000) ? ((r << 1) ^ 0x04c11db7) : (r << 1);
+    t[i] = r >>> 0;
+  }
+  return t;
+})();
+
+function buildOggPageBytes(packets, { serial = 0x50434149, seq = 0, headerType = 0, granulePos = 0n }) {
+  const laces = [];
+  let bodyLen = 0;
+  for (const pkt of packets) {
+    let rem = pkt.length;
+    while (rem >= 255) { laces.push(255); rem -= 255; }
+    laces.push(rem);
+    bodyLen += pkt.length;
+  }
+  const page = new Uint8Array(27 + laces.length + bodyLen);
+  const dv = new DataView(page.buffer);
+  page.set([0x4f, 0x67, 0x67, 0x53], 0);
+  page[4] = 0;
+  page[5] = headerType;
+  dv.setBigUint64(6, granulePos, true);
+  dv.setUint32(14, serial, true);
+  dv.setUint32(18, seq, true);
+  dv.setUint32(22, 0, true);
+  page[26] = laces.length;
+  page.set(laces, 27);
+  let pos = 27 + laces.length;
+  for (const pkt of packets) { page.set(pkt, pos); pos += pkt.length; }
+  let crc = 0;
+  for (let i = 0; i < page.length; i++) {
+    crc = ((crc << 8) ^ _oggCrcTable[((crc >>> 24) ^ page[i]) & 0xff]) >>> 0;
+  }
+  dv.setUint32(22, crc >>> 0, true);
+  return page;
+}
+
+async function encodeMonoOggOpus(floatSamples, sampleRate = 16000, bitrate = 16000) {
+  if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
+  try {
+    const sup = await AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate, numberOfChannels: 1, bitrate });
+    if (!sup || !sup.supported) return null;
+
+    const encodedPackets = [];
+    let opusHeadOverride = null;
+    let encError = null;
+    const encoder = new AudioEncoder({
+      output: (chunk, meta) => {
+        if (meta && meta.decoderConfig && meta.decoderConfig.description && !opusHeadOverride) {
+          opusHeadOverride = new Uint8Array(meta.decoderConfig.description);
+        }
+        const u8 = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(u8);
+        encodedPackets.push({ data: u8, durUs: chunk.duration || 20000 });
+      },
+      error: (err) => { encError = err; }
+    });
+    encoder.configure({ codec: 'opus', sampleRate, numberOfChannels: 1, bitrate });
+
+    const SLICE_FRAMES = 8000; // 0.5s slices
+    for (let offset = 0; offset < floatSamples.length; offset += SLICE_FRAMES) {
+      const end = Math.min(floatSamples.length, offset + SLICE_FRAMES);
+      const slice = floatSamples.subarray(offset, end);
+      const ad = new AudioData({
+        format: 'f32',
+        sampleRate,
+        numberOfFrames: slice.length,
+        numberOfChannels: 1,
+        timestamp: Math.round((offset / sampleRate) * 1_000_000),
+        data: slice
+      });
+      encoder.encode(ad);
+      ad.close();
+    }
+    await encoder.flush();
+    encoder.close();
+    if (encError || encodedPackets.length === 0) return null;
+
+    let opusHead = opusHeadOverride;
+    if (!opusHead || opusHead.length < 19) {
+      opusHead = new Uint8Array(19);
+      const hdv = new DataView(opusHead.buffer);
+      opusHead.set([0x4f, 0x70, 0x75, 0x73, 0x48, 0x65, 0x61, 0x64], 0);
+      opusHead[8] = 1;
+      opusHead[9] = 1;
+      hdv.setUint16(10, 312, true);
+      hdv.setUint32(12, sampleRate, true);
+      hdv.setInt16(16, 0, true);
+      opusHead[18] = 0;
+    }
+    const opusTags = new Uint8Array([
+      0x4f, 0x70, 0x75, 0x73, 0x54, 0x61, 0x67, 0x73,
+      10, 0, 0, 0, 80, 105, 120, 101, 108, 67, 114, 97, 102, 116,
+      0, 0, 0, 0
+    ]);
+
+    const pages = [];
+    let seq = 0;
+    pages.push(buildOggPageBytes([opusHead], { seq: seq++, headerType: 0x02, granulePos: 0n }));
+    pages.push(buildOggPageBytes([opusTags], { seq: seq++, headerType: 0x00, granulePos: 0n }));
+
+    let gran = 0n;
+    let batch = [];
+    for (let i = 0; i < encodedPackets.length; i++) {
+      const p = encodedPackets[i];
+      batch.push(p.data);
+      gran += BigInt(Math.round((p.durUs * 48000) / 1_000_000));
+      const isLast = i === encodedPackets.length - 1;
+      if (batch.length >= 25 || isLast) {
+        pages.push(buildOggPageBytes(batch, { seq: seq++, headerType: isLast ? 0x04 : 0x00, granulePos: gran }));
+        batch = [];
+      }
+    }
+    return new Blob(pages, { type: 'audio/ogg' });
+  } catch (e) {
+    return null;
+  }
+}
+
+function mixAudioBufferToMono(decoded) {
+  const ch = decoded.numberOfChannels || 1;
+  const len = decoded.length;
+  if (ch === 1) return decoded.getChannelData(0);
+  const out = new Float32Array(len);
+  const scale = 1 / ch;
+  for (let c = 0; c < ch; c++) {
+    const data = decoded.getChannelData(c);
+    for (let i = 0; i < len; i++) out[i] += data[i] * scale;
+  }
+  return out;
+}
+
 async function extractFastSpeechAudioForUpload(file) {
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!OfflineCtx) return null;
@@ -1891,35 +2027,49 @@ async function extractFastSpeechAudioForUpload(file) {
     const dur = decoded.duration || 0;
     if (!Number.isFinite(dur) || dur <= 0.1) return null;
 
-    // Pick high-clarity speech bitrate within <= 3.0MB for instant remote uploads
-    const MAX_TARGET_BYTES = 3.0 * 1024 * 1024;
-    let targetRate = 16000;
-    let bitDepth = 8;
-    if (dur * 16000 <= MAX_TARGET_BYTES) {
-      targetRate = 16000; bitDepth = 8;
-    } else if (dur * 12000 <= MAX_TARGET_BYTES) {
-      targetRate = 12000; bitDepth = 8;
+    const baseName = file.name.replace(/\.[^/.]+$/, '');
+
+    // Fast path 1: WebCodecs Ogg-Opus (~120 KB/min, ~300x smaller than raw video!)
+    let mono16k = null;
+    if (decoded.sampleRate === 16000) {
+      mono16k = mixAudioBufferToMono(decoded);
     } else {
-      targetRate = 8000; bitDepth = 8;
+      const targetSamples16k = Math.max(1, Math.ceil(dur * 16000));
+      const offline16k = new OfflineCtx(1, targetSamples16k, 16000);
+      const src16k = offline16k.createBufferSource();
+      src16k.buffer = decoded;
+      src16k.connect(offline16k.destination);
+      src16k.start(0);
+      mono16k = (await offline16k.startRendering()).getChannelData(0);
     }
 
-    const targetSamples = Math.max(1, Math.ceil(dur * targetRate));
-    const offline = new OfflineCtx(1, targetSamples, targetRate);
-    const src = offline.createBufferSource();
-    src.buffer = decoded;
-    src.connect(offline.destination);
-    src.start(0);
+    const oggBlob = await encodeMonoOggOpus(mono16k, 16000, 16000);
+    if (oggBlob && oggBlob.size > 0 && oggBlob.size < file.size) {
+      return new File([oggBlob], `${baseName}_speech.ogg`, { type: 'audio/ogg' });
+    }
 
-    const rendered = await offline.startRendering();
-    const monoData = rendered.getChannelData(0);
-    const wavBlob = encodeMonoPcmWav(monoData, targetRate, bitDepth);
+    // Fallback: compact mono PCM WAV capped tightly <= 2.2MB
+    const MAX_TARGET_BYTES = 2.2 * 1024 * 1024;
+    let targetRate = 16000;
+    if (dur * 16000 > MAX_TARGET_BYTES && dur * 12000 <= MAX_TARGET_BYTES) targetRate = 12000;
+    else if (dur * 16000 > MAX_TARGET_BYTES) targetRate = 8000;
 
-    // If original is already a tiny compressed audio file smaller than WAV, keep original
+    let wavSamples = mono16k;
+    if (targetRate !== 16000) {
+      const targetSamples = Math.max(1, Math.ceil(dur * targetRate));
+      const offline = new OfflineCtx(1, targetSamples, targetRate);
+      const src = offline.createBufferSource();
+      src.buffer = decoded;
+      src.connect(offline.destination);
+      src.start(0);
+      wavSamples = (await offline.startRendering()).getChannelData(0);
+    }
+    const wavBlob = encodeMonoPcmWav(wavSamples, targetRate, 8);
+
     if (currentMediaKind === 'audio' && file.size <= 1.2 * 1024 * 1024 && wavBlob.size >= file.size) {
       return null;
     }
 
-    const baseName = file.name.replace(/\.[^/.]+$/, '');
     return new File([wavBlob], `${baseName}_speech.wav`, { type: 'audio/wav' });
   } catch (e) {
     return null;
@@ -2035,19 +2185,22 @@ async function generateCaptionsAndTranscript() {
     const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
     const shouldUseClientExtraction = !includeVisualContext &&
       !isLocalDevHost &&
-      (!serverCapabilities.serverFfmpegBurnIn || currentFile.size > 4 * 1024 * 1024) &&
-      (currentMediaKind === 'video' || currentFile.size > 1.2 * 1024 * 1024);
+      (
+        (!serverCapabilities.serverFfmpegBurnIn && currentFile.size > 350 * 1024) ||
+        (currentMediaKind === 'video' && currentFile.size > 400 * 1024) ||
+        (currentMediaKind === 'audio' && currentFile.size > 600 * 1024)
+      );
 
-    // Client-side WebAudio extraction on remote/non-FFmpeg hosts saves ~90% upload bandwidth;
-    // localhost sends raw container so server FFmpeg preserves exact A/V container PTS sync!
+    // Client-side WebCodecs Ogg-Opus extraction on remote/non-localhost hosts shrinks uploads up to 99%;
+    // localhost loopback sends raw container instantaneously so server FFmpeg preserves exact A/V PTS!
     if (shouldUseClientExtraction) {
       loadingStage.textContent = 'Compressing Speech Locally...';
-      updateLoaderProgress(14, 'Shrinking upload size...');
+      updateLoaderProgress(14, `Shrinking ${formatFileSize(currentFile.size)} upload...`);
       const compactAudio = await extractFastSpeechAudioForUpload(currentFile);
       if (compactAudio && compactAudio.size > 0 && compactAudio.size < currentFile.size) {
         uploadFile = compactAudio;
         const pctSaved = Math.round((1 - (compactAudio.size / currentFile.size)) * 100);
-        loadingSub.textContent = `Turbo Edge Pack: ${formatFileSize(currentFile.size)} → ${formatFileSize(compactAudio.size)} (${pctSaved}% smaller!)`;
+        loadingSub.textContent = `Turbo Audio Pack: ${formatFileSize(currentFile.size)} → ${formatFileSize(compactAudio.size)} (${pctSaved}% smaller!)`;
       }
     }
 
@@ -2060,6 +2213,8 @@ async function generateCaptionsAndTranscript() {
     formData.append('includeVisualContext', String(includeVisualContext));
     formData.append('customVocabulary', customVocabulary);
 
+    const uploadPayloadLabel = formatFileSize(uploadFile.size);
+    const uploadStartedAt = Date.now();
     const data = await new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open('POST', '/api/tools/transcribe-media', true);
@@ -2069,7 +2224,14 @@ async function generateCaptionsAndTranscript() {
           const pct = Math.round((ev.loaded / ev.total) * 100);
           if (pct < 100) {
             setLoaderStep(0);
-            updateLoaderProgress(8 + pct * 0.22, `Uploading media (${pct}%)`);
+            const upSec = (Date.now() - uploadStartedAt) / 1000;
+            let etaSuffix = '';
+            if (upSec >= 2 && pct >= 2) {
+              const bps = ev.loaded / upSec;
+              const remSec = Math.ceil((ev.total - ev.loaded) / Math.max(1, bps));
+              if (remSec > 2) etaSuffix = ` • ~${formatClock(remSec)} left`;
+            }
+            updateLoaderProgress(8 + pct * 0.22, `Uploading ${uploadPayloadLabel} (${pct}%${etaSuffix})`);
             loadingStage.textContent = `Sending Media to Studio (${pct}%)...`;
           } else if (!loaderUploadDone) {
             loaderUploadDone = true;
@@ -2834,6 +2996,7 @@ document.getElementById('btn-copy-transcript').addEventListener('click', async (
 
 // ===== BURNED-IN SUBTITLE VIDEO EXPORT (SERVER FFMPEG + BROWSER CANVAS FALLBACK) =====
 let activeBurnXhr = null;
+let switchToLocalBurnRequested = false;
 
 async function exportBurnedInVideo() {
   if (!currentFile || !captionState || currentMediaKind !== 'video') {
@@ -2857,6 +3020,7 @@ async function exportBurnedInVideo() {
   const progFill = document.getElementById('burn-progress-fill');
   const progLabel = document.getElementById('burn-progress-label');
   const progPctEl = document.getElementById('burn-progress-pct');
+  const switchLocalBtn = document.getElementById('btn-switch-local-burn');
   const burnBtnOrigText = burnBtn.textContent;
   const setBurnPct = (p) => {
     const safe = Math.max(0, Math.min(100, Math.round(p)));
@@ -2867,6 +3031,8 @@ async function exportBurnedInVideo() {
   burnBtn.disabled = true;
   burnBtn.textContent = '⏳ Rendering Video... Hang Tight!';
   burnCancelRequested = false;
+  switchToLocalBurnRequested = false;
+  if (switchLocalBtn) switchLocalBtn.style.display = 'none';
   progWrap.style.display = 'block';
   setBurnPct(5);
 
@@ -2880,10 +3046,12 @@ async function exportBurnedInVideo() {
     } catch (e) {}
   }
 
+  const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+
   if (serverCapabilities.serverFfmpegBurnIn) {
     let encodeTicker = null;
     try {
-      progLabel.textContent = '🚀 Uploading clip to turbo engine...';
+      progLabel.textContent = `🚀 Uploading ${formatFileSize(currentFile.size)} to turbo engine...`;
       const fd = new FormData();
       fd.append('file', currentFile);
       fd.append('srtContent', srtContent);
@@ -2897,25 +3065,26 @@ async function exportBurnedInVideo() {
         const xhr = new XMLHttpRequest();
         activeBurnXhr = xhr;
         let encodeStartedAt = 0;
+        const uploadStartedAt = Date.now();
 
         const startEncodeTicker = () => {
           if (encodeStartedAt) return;
           encodeStartedAt = Date.now();
+          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
           let curPct = 36;
-          progLabel.textContent = '⚡ Splitting scenes for turbo render...';
+          progLabel.textContent = '⚡ Burning subtitles via FFmpeg...';
           encodeTicker = setInterval(() => {
             const sec = Math.floor((Date.now() - encodeStartedAt) / 1000);
             if (curPct < 88) curPct += (curPct < 65 ? 5 : 2.2);
-            setBurnPct(Math.min(88, curPct));
-            if (sec < 2) {
-              progLabel.textContent = `⚡ Splitting scenes for turbo render (${sec}s)...`;
-            } else if (sec < 5) {
-              progLabel.textContent = `🎨 Painting stylish captions (${sec}s)...`;
-            } else if (sec < 9) {
-              progLabel.textContent = `🎬 Almost done — stitching MP4 fast (${sec}s)...`;
+            else if (curPct < 95) curPct += 0.25;
+            setBurnPct(Math.min(95, curPct));
+            if (sec < 3) {
+              progLabel.textContent = `⚡ Burning subtitles cleanly (${sec}s)...`;
+            } else if (sec < 8) {
+              progLabel.textContent = `🎬 Encoding captioned MP4 fast (${sec}s)...`;
               burnBtn.textContent = '✨ Almost Done — Wait a Sec!';
             } else {
-              progLabel.textContent = `✨ Finishing up soon — wait a moment (${sec}s)...`;
+              progLabel.textContent = `✨ Finishing up MP4 (${sec}s)...`;
               burnBtn.textContent = '✨ Almost Done — Finishing Soon!';
             }
           }, 350);
@@ -2930,7 +3099,18 @@ async function exportBurnedInVideo() {
             const barPct = Math.min(35, Math.round((ev.loaded / ev.total) * 35));
             setBurnPct(Math.max(5, barPct));
             if (ev.loaded < ev.total) {
-              progLabel.textContent = `🚀 Uploading clip (${upPct}%)...`;
+              const upElapsed = (Date.now() - uploadStartedAt) / 1000;
+              let etaNote = '';
+              if (upElapsed >= 1.5 && ev.loaded > 0) {
+                const bps = ev.loaded / upElapsed;
+                const remSec = Math.ceil((ev.total - ev.loaded) / Math.max(1, bps));
+                const estTotalSec = ev.total / Math.max(1, bps);
+                if (remSec > 2) etaNote = ` • ~${formatClock(remSec)} left`;
+                if (!isLocalDevHost && upElapsed >= 2.5 && estTotalSec > 20 && switchLocalBtn) {
+                  switchLocalBtn.style.display = 'inline-block';
+                }
+              }
+              progLabel.textContent = `🚀 Uploading clip (${upPct}%${etaNote})...`;
             } else {
               startEncodeTicker();
             }
@@ -2945,7 +3125,7 @@ async function exportBurnedInVideo() {
         xhr.onprogress = (ev) => {
           if (ev.lengthComputable && ev.total > 0) {
             if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
-            const pct = 90 + Math.round((ev.loaded / ev.total) * 9);
+            const pct = 95 + Math.round((ev.loaded / ev.total) * 4);
             setBurnPct(Math.min(99, pct));
             progLabel.textContent = '📥 Almost yours — saving captioned MP4...';
           }
@@ -2954,20 +3134,24 @@ async function exportBurnedInVideo() {
         xhr.onload = () => {
           if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
           activeBurnXhr = null;
+          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
           resolve({ status: xhr.status, blob: xhr.response });
         };
 
         xhr.onerror = () => {
           if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
           activeBurnXhr = null;
+          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
           reject(new Error('Network error while exporting captioned video.'));
         };
 
         xhr.onabort = () => {
           if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
           activeBurnXhr = null;
-          const abortErr = new Error('Burn-in export cancelled.');
-          abortErr.isAbort = true;
+          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
+          const abortErr = new Error(switchToLocalBurnRequested ? 'Switched to local render.' : 'Burn-in export cancelled.');
+          abortErr.isAbort = !switchToLocalBurnRequested;
+          abortErr.isSwitchToLocal = switchToLocalBurnRequested;
           reject(abortErr);
         };
 
@@ -3003,6 +3187,16 @@ async function exportBurnedInVideo() {
       }
       return;
     } catch (err) {
+      if (err && err.isSwitchToLocal) {
+        try {
+          await runBrowserCanvasBurnIn(style, progFill, progLabel);
+        } catch (localErr) {
+          if (!burnCancelRequested) {
+            showToast(localErr.message || 'Browser video burn-in failed.', 'error');
+          }
+        }
+        return;
+      }
       if (err && err.isAbort) {
         showToast('Burn-in export cancelled.', 'default');
       } else {
@@ -3011,6 +3205,7 @@ async function exportBurnedInVideo() {
     } finally {
       if (encodeTicker) clearInterval(encodeTicker);
       activeBurnXhr = null;
+      if (switchLocalBtn) switchLocalBtn.style.display = 'none';
       burnBtn.disabled = false;
       burnBtn.textContent = burnBtnOrigText;
       setTimeout(() => { progWrap.style.display = 'none'; }, 2600);
@@ -3025,6 +3220,7 @@ async function exportBurnedInVideo() {
       showToast(err.message || 'Browser video burn-in failed.', 'error');
     }
   } finally {
+    if (switchLocalBtn) switchLocalBtn.style.display = 'none';
     burnBtn.disabled = false;
     burnBtn.textContent = burnBtnOrigText;
     setTimeout(() => { progWrap.style.display = 'none'; }, 2600);
@@ -3037,6 +3233,17 @@ document.getElementById('btn-cancel-burn').addEventListener('click', () => {
     try { activeBurnXhr.abort(); } catch (e) {}
   }
 });
+
+const btnSwitchLocalBurn = document.getElementById('btn-switch-local-burn');
+if (btnSwitchLocalBurn) {
+  btnSwitchLocalBurn.addEventListener('click', () => {
+    switchToLocalBurnRequested = true;
+    btnSwitchLocalBurn.style.display = 'none';
+    if (activeBurnXhr) {
+      try { activeBurnXhr.abort(); } catch (e) {}
+    }
+  });
+}
 
 function wrapCanvasText(ctx, text, maxWidth) {
   const paragraphs = String(text || '').split('\n');
@@ -3064,8 +3271,15 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
     throw new Error('Your browser does not support MediaRecorder for local video burn-in.');
   }
 
-  progLabel.textContent = 'Preparing local browser video renderer...';
-  progFill.style.width = '5%';
+  const pctEl = document.getElementById('burn-progress-pct');
+  const setLocalPct = (p) => {
+    const safe = Math.max(0, Math.min(100, Math.round(p)));
+    progFill.style.width = `${safe}%`;
+    if (pctEl) pctEl.textContent = `${safe}%`;
+  };
+
+  progLabel.textContent = '⚡ Preparing fast local 720p renderer (0 upload)...';
+  setLocalPct(5);
 
   const vid = document.createElement('video');
   vid.playsInline = true;
@@ -3079,11 +3293,14 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
 
   const rawW = vid.videoWidth || 1280;
   const rawH = vid.videoHeight || 720;
-  const scale = rawW > 1920 ? (1920 / rawW) : 1;
+  const isFullHd = style.quality === '1080p';
+  const targetMaxShort = isFullHd ? 1080 : 720;
+  const shortSide = Math.min(rawW, rawH);
+  const scale = shortSide > targetMaxShort ? (targetMaxShort / shortSide) : 1;
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(rawW * scale);
-  canvas.height = Math.round(rawH * scale);
-  const ctx = canvas.getContext('2d');
+  canvas.width = Math.max(2, Math.round(rawW * scale) & ~1);
+  canvas.height = Math.max(2, Math.round(rawH * scale) & ~1);
+  const ctx = canvas.getContext('2d', { alpha: false, desynchronized: true }) || canvas.getContext('2d');
 
   const canvasStream = canvas.captureStream(30);
   const tracks = [...canvasStream.getVideoTracks()];
@@ -3093,6 +3310,9 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (AudioCtx) {
       audioCtx = new AudioCtx();
+      if (audioCtx.state === 'suspended') {
+        await audioCtx.resume();
+      }
       const srcNode = audioCtx.createMediaElementSource(vid);
       const destNode = audioCtx.createMediaStreamDestination();
       srcNode.connect(destNode);
@@ -3103,15 +3323,18 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
   }
 
   const combinedStream = new MediaStream(tracks);
+  // Prefer fast hardware H.264 MP4 or low-CPU VP8 over heavy software VP9
   const mimeCandidates = [
     'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
     'video/mp4',
-    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=h264,opus',
     'video/webm;codecs=vp8,opus',
+    'video/webm;codecs=vp9,opus',
     'video/webm'
   ];
   const chosenMime = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
-  const recorder = new MediaRecorder(combinedStream, chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: 3500000 } : undefined);
+  const targetBps = isFullHd ? 4500000 : 2500000;
+  const recorder = new MediaRecorder(combinedStream, chosenMime ? { mimeType: chosenMime, videoBitsPerSecond: targetBps } : undefined);
   const chunks = [];
   recorder.ondataavailable = (e) => {
     if (e.data && e.data.size > 0) chunks.push(e.data);
@@ -3122,74 +3345,108 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
   });
 
   const showSpeakers = document.getElementById('view-show-speakers').checked;
-  const fontScale = canvas.height / 720;
-  const pxSize = Math.max(16, Math.round(style.fontSize * fontScale * 1.15));
+  const scaleBase = Math.min(canvas.height, Math.round(canvas.width * 1.15));
+  const pxSize = Math.max(16, Math.round(style.fontSize * (scaleBase / 720) * 1.15));
 
+  // Offscreen bitmap cache eliminates per-frame text measurement & wrapping on 60/120Hz displays
+  const subCanvas = document.createElement('canvas');
+  const subCtx = subCanvas.getContext('2d');
+  let cachedSubKey = '';
+  let cachedSubDestY = 0;
+  let cachedSubHasContent = false;
+
+  const updateCueStampCache = (idx, cueText) => {
+    const key = `${idx}|${cueText}|${activeLangMode}|${showSpeakers}|${style.position}|${style.textColor}|${style.bgStyle}|${pxSize}`;
+    if (key === cachedSubKey) return;
+    cachedSubKey = key;
+
+    if (idx < 0 || !cueText) {
+      cachedSubHasContent = false;
+      return;
+    }
+
+    subCtx.font = `700 ${pxSize}px Inter, Arial, sans-serif`;
+    const maxTextW = canvas.width * 0.84;
+    const lines = wrapCanvasText(subCtx, cueText, maxTextW);
+    if (!lines.length) {
+      cachedSubHasContent = false;
+      return;
+    }
+
+    const lineHeight = pxSize * 1.32;
+    const totalTextH = lines.length * lineHeight;
+    const widest = Math.max(...lines.map(l => subCtx.measureText(l).width), 40);
+    const padX = style.bgStyle === 'box' ? Math.round(pxSize * 0.7) : Math.max(8, Math.round(pxSize * 0.25));
+    const padY = style.bgStyle === 'box' ? Math.round(pxSize * 0.38) : Math.max(6, Math.round(pxSize * 0.2));
+    const boxW = Math.ceil(widest + padX * 2);
+    const boxH = Math.ceil(totalTextH + padY * 2);
+
+    subCanvas.width = canvas.width;
+    subCanvas.height = boxH + 4;
+    subCtx.clearRect(0, 0, subCanvas.width, subCanvas.height);
+
+    const midY = subCanvas.height / 2;
+    if (style.bgStyle === 'box') {
+      const boxX = (subCanvas.width - boxW) / 2;
+      const boxY = (subCanvas.height - boxH) / 2;
+      const r = 10;
+      subCtx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+      subCtx.beginPath();
+      subCtx.moveTo(boxX + r, boxY);
+      subCtx.arcTo(boxX + boxW, boxY, boxX + boxW, boxY + boxH, r);
+      subCtx.arcTo(boxX + boxW, boxY + boxH, boxX, boxY + boxH, r);
+      subCtx.arcTo(boxX, boxY + boxH, boxX, boxY, r);
+      subCtx.arcTo(boxX, boxY, boxX + boxW, boxY, r);
+      subCtx.closePath();
+      subCtx.fill();
+    }
+
+    subCtx.font = `700 ${pxSize}px Inter, Arial, sans-serif`;
+    subCtx.textAlign = 'center';
+    subCtx.textBaseline = 'middle';
+    const startY = midY - ((lines.length - 1) * lineHeight) / 2;
+    lines.forEach((line, li) => {
+      const ly = startY + li * lineHeight;
+      if (style.bgStyle === 'outline') {
+        subCtx.lineWidth = Math.max(3, Math.round(pxSize * 0.16));
+        subCtx.strokeStyle = 'rgba(0, 0, 0, 0.95)';
+        subCtx.strokeText(line, subCanvas.width / 2, ly);
+      }
+      subCtx.fillStyle = style.textColor;
+      subCtx.fillText(line, subCanvas.width / 2, ly);
+    });
+
+    let anchorY;
+    if (style.position === 'top') anchorY = Math.round(canvas.height * 0.1 + totalTextH / 2);
+    else if (style.position === 'middle') anchorY = Math.round(canvas.height * 0.5);
+    else anchorY = Math.round(canvas.height * 0.88 - totalTextH / 2);
+
+    cachedSubDestY = Math.max(0, Math.min(canvas.height - subCanvas.height, Math.round(anchorY - subCanvas.height / 2)));
+    cachedSubHasContent = true;
+  };
+
+  let lastProgressUiMs = 0;
   const drawFrame = () => {
     ctx.drawImage(vid, 0, 0, canvas.width, canvas.height);
 
     const t = vid.currentTime || 0;
     const idx = findCueIndexAtTime(t);
-    if (idx >= 0) {
-      const cueText = getCueDisplayText(captionState.segments[idx], activeLangMode, showSpeakers);
-      if (cueText) {
-        ctx.font = `700 ${pxSize}px Inter, Arial, sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        const maxTextW = canvas.width * 0.84;
-        const lines = wrapCanvasText(ctx, cueText, maxTextW);
-        const lineHeight = pxSize * 1.32;
-        const totalTextH = lines.length * lineHeight;
-        const widest = Math.max(...lines.map(l => ctx.measureText(l).width), 40);
-
-        let anchorY;
-        if (style.position === 'top') anchorY = Math.round(canvas.height * 0.1 + totalTextH / 2);
-        else if (style.position === 'middle') anchorY = Math.round(canvas.height * 0.5);
-        else anchorY = Math.round(canvas.height * 0.88 - totalTextH / 2);
-
-        if (style.bgStyle === 'box') {
-          const padX = Math.round(pxSize * 0.7);
-          const padY = Math.round(pxSize * 0.38);
-          const boxW = widest + padX * 2;
-          const boxH = totalTextH + padY * 2;
-          const boxX = (canvas.width - boxW) / 2;
-          const boxY = anchorY - boxH / 2;
-          const r = 10;
-
-          ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
-          ctx.beginPath();
-          ctx.moveTo(boxX + r, boxY);
-          ctx.arcTo(boxX + boxW, boxY, boxX + boxW, boxY + boxH, r);
-          ctx.arcTo(boxX + boxW, boxY + boxH, boxX, boxY + boxH, r);
-          ctx.arcTo(boxX, boxY + boxH, boxX, boxY, r);
-          ctx.arcTo(boxX, boxY, boxX + boxW, boxY, r);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        const startY = anchorY - ((lines.length - 1) * lineHeight) / 2;
-        lines.forEach((line, li) => {
-          const ly = startY + li * lineHeight;
-          if (style.bgStyle === 'outline') {
-            ctx.lineWidth = Math.max(3, Math.round(pxSize * 0.16));
-            ctx.strokeStyle = 'rgba(0, 0, 0, 0.95)';
-            ctx.strokeText(line, canvas.width / 2, ly);
-          }
-          ctx.fillStyle = style.textColor;
-          ctx.fillText(line, canvas.width / 2, ly);
-        });
-      }
+    const cueText = idx >= 0 ? getCueDisplayText(captionState.segments[idx], activeLangMode, showSpeakers) : '';
+    updateCueStampCache(idx, cueText);
+    if (cachedSubHasContent) {
+      ctx.drawImage(subCanvas, 0, cachedSubDestY);
     }
 
-    const dur = vid.duration || 1;
-    const pct = Math.min(99, Math.round((t / dur) * 100));
-    progFill.style.width = `${pct}%`;
-    const pctEl = document.getElementById('burn-progress-pct');
-    if (pctEl) pctEl.textContent = `${pct}%`;
-    progLabel.textContent = pct >= 80
-      ? `Almost done! Saving soon (${formatClock(t)} / ${formatClock(dur)})`
-      : `Rendering locally (${formatClock(t)} / ${formatClock(dur)})`;
+    const nowMs = performance.now();
+    if (nowMs - lastProgressUiMs >= 160 || vid.ended) {
+      lastProgressUiMs = nowMs;
+      const dur = vid.duration || 1;
+      const pct = Math.min(99, Math.round((t / dur) * 100));
+      setLocalPct(pct);
+      progLabel.textContent = pct >= 80
+        ? `Almost done! Saving soon (${formatClock(t)} / ${formatClock(dur)})`
+        : `Rendering locally ${isFullHd ? '1080p' : '720p'} (${formatClock(t)} / ${formatClock(dur)})`;
+    }
   };
 
   vid.currentTime = 0;
@@ -3197,7 +3454,10 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
   await vid.play();
 
   await new Promise((resolve) => {
-    const tick = () => {
+    let lastDrawMs = 0;
+    const useRvfc = typeof vid.requestVideoFrameCallback === 'function';
+
+    const onFrame = () => {
       if (burnCancelRequested || vid.ended || vid.paused) {
         if (burnCancelRequested) {
           try { vid.pause(); } catch (e) {}
@@ -3206,14 +3466,20 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
         resolve();
         return;
       }
-      drawFrame();
-      requestAnimationFrame(tick);
+      const now = performance.now();
+      if (now - lastDrawMs >= 31) {
+        lastDrawMs = now;
+        drawFrame();
+      }
+      if (useRvfc) vid.requestVideoFrameCallback(onFrame);
+      else requestAnimationFrame(onFrame);
     };
     vid.onended = () => {
       drawFrame();
       resolve();
     };
-    requestAnimationFrame(tick);
+    if (useRvfc) vid.requestVideoFrameCallback(onFrame);
+    else requestAnimationFrame(onFrame);
   });
 
   if (recorder.state !== 'inactive') {
@@ -3239,9 +3505,7 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
   downloadFile(dlUrl, `${baseName}_captioned.${outExt}`);
   setTimeout(() => URL.revokeObjectURL(dlUrl), 10000);
 
-  progFill.style.width = '100%';
-  const donePctEl = document.getElementById('burn-progress-pct');
-  if (donePctEl) donePctEl.textContent = '100%';
+  setLocalPct(100);
   progLabel.textContent = '🎉 Ready! Video downloaded!';
   if (window.PixelCraftAnalytics) {
     window.PixelCraftAnalytics.trackDownload('AI Captions & Transcript Studio', outExt, outBlob.size, { mode: 'burn_in_canvas' });
