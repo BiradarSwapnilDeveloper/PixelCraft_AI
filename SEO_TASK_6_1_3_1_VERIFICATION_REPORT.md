@@ -1,10 +1,10 @@
-# PixelCraft AI — SEO Task 6.1.3.1: Final SSC & UPSC Preset Corrections Report
+# PixelCraft AI - SEO Task 6.1.3.1: Final SSC & UPSC Preset Corrections Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Active Branch:** `feature/seo-development`  
 **Base Commit:** `16b435a`  
 **Task Status:** COMPLETE  
-**Production Deployment:** **STRICTLY NOT DEPLOYED — NOT MERGED INTO `main`**
+**Production Deployment:** **STRICTLY NOT DEPLOYED - NOT MERGED INTO `main`**
 
 ---
 
@@ -38,14 +38,14 @@ This surgical corrective pass completes **SEO Task 6.1.3.1: Final SSC & UPSC Pre
 
 | Target File | Component / Line Range | Previous Text / Behavior | Corrected Implementation (Task 6.1.3.1) |
 |---|---|---|---|
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Popular Presets Bar** (Lines 252–253) | `✍️ SSC Signature (~4.0x2.0 cm)` and `🏛️ UPSC OTR Photo (500x500 px)` | Corrected to: `✍️ SSC Signature (4x2 cm / 6x2 cm)` and `🏛️ UPSC CSE / OTR Photo (500x500 px)`. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **`PLATFORMS` Array** (Lines 316–319) | Contained `SSC Scanned Signature (Suggested ~4.0x2.0 cm: 200x100 px, 10-20 KB)` and bundled `UPSC OTR / ORA Photo` | Split into: (1) `SSC Scanned Signature (~4.0x2.0 cm Notice Variant / 2:1 Ratio)` ($400\times 200\text{ px}$), (2) `SSC Scanned Signature (~6.0x2.0 cm Notice Variant / 3:1 Ratio)` ($600\times 200\text{ px}$), (3) `UPSC CSE / OTR Photo (Current 10-Day Rule: 500x500 px)`, (4) `UPSC ORA Portal Photo (General Upload Bounds: 350x350 px)`. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Candidate Advisory Box** (Lines 748–750) | Generic mention of SSC 4x2 cm with 200x100 px and bundled UPSC OTR/ORA | Detailed transparent explanation of SSC 4 cm vs. 6 cm discrepancy across notices; separated Current UPSC CSE 10-day DOP rule from individual ORA vacancy notices. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Section 5 Cards 3 & 4** (Lines 770–784) | Contained unsupported 200x100 px equivalence | Replaced with detailed analysis of SSC physical centimeter standards and distinct UPSC CSE vs. ORA operational frameworks. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Schema.org JSON-LD FAQ** (Lines 100–135) | Q2, Q4, Q5 referenced 200x100 px or grouped UPSC | Updated Q2 (SSC 4 cm vs 6 cm without 200x100 px), Q4 (SSC 4 cm vs 6 cm explanation), and Q5 (UPSC CSE/OTR vs ORA distinction). |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Section 6 Visible FAQs** (Lines 810–835) | Q2, Q4, Q5 visible cards | Fully synchronized with the updated Schema.org JSON-LD FAQ questions and answers. |
-| [`image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html) | **Section 5 Signature Target** (Line 877) | Referenced `SSC (~4.0×2.0 cm, 10–20KB)` | Updated to: `SSC (4×2 cm or 6×2 cm notice variants, 10–20KB)` to reflect both notice standards. |
-| [`scripts/test_task6_functional.py`](file:///d:/AI%20tools%20Website/scripts/test_task6_functional.py) | **Test Preset Array** (Lines 88–97) | Evaluated single 200x100 px SSC entry | Expanded to evaluate both SSC Notice Variants ($400\times 200\text{ px}$ and $600\times 200\text{ px}$) and both UPSC standards ($500\times 500\text{ px}$ CSE/OTR and $350\times 350\text{ px}$ ORA). |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Popular Presets Bar** (Lines 252-253) | `✍️ SSC Signature (~4.0x2.0 cm)` and `🏛️ UPSC OTR Photo (500x500 px)` | Corrected to: `✍️ SSC Signature (4x2 cm / 6x2 cm)` and `🏛️ UPSC CSE / OTR Photo (500x500 px)`. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **`PLATFORMS` Array** (Lines 316-319) | Contained `SSC Scanned Signature (Suggested ~4.0x2.0 cm: 200x100 px, 10-20 KB)` and bundled `UPSC OTR / ORA Photo` | Split into: (1) `SSC Scanned Signature (~4.0x2.0 cm Notice Variant / 2:1 Ratio)` ($400\times 200\text{ px}$), (2) `SSC Scanned Signature (~6.0x2.0 cm Notice Variant / 3:1 Ratio)` ($600\times 200\text{ px}$), (3) `UPSC CSE / OTR Photo (Current 10-Day Rule: 500x500 px)`, (4) `UPSC ORA Portal Photo (General Upload Bounds: 350x350 px)`. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Candidate Advisory Box** (Lines 748-750) | Generic mention of SSC 4x2 cm with 200x100 px and bundled UPSC OTR/ORA | Detailed transparent explanation of SSC 4 cm vs. 6 cm discrepancy across notices; separated Current UPSC CSE 10-day DOP rule from individual ORA vacancy notices. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Section 5 Cards 3 & 4** (Lines 770-784) | Contained unsupported 200x100 px equivalence | Replaced with detailed analysis of SSC physical centimeter standards and distinct UPSC CSE vs. ORA operational frameworks. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Schema.org JSON-LD FAQ** (Lines 100-135) | Q2, Q4, Q5 referenced 200x100 px or grouped UPSC | Updated Q2 (SSC 4 cm vs 6 cm without 200x100 px), Q4 (SSC 4 cm vs 6 cm explanation), and Q5 (UPSC CSE/OTR vs ORA distinction). |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Section 6 Visible FAQs** (Lines 810-835) | Q2, Q4, Q5 visible cards | Fully synchronized with the updated Schema.org JSON-LD FAQ questions and answers. |
+| [`image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html) | **Section 5 Signature Target** (Line 877) | Referenced `SSC (~4.0×2.0 cm, 10-20KB)` | Updated to: `SSC (4×2 cm or 6×2 cm notice variants, 10-20KB)` to reflect both notice standards. |
+| [`scripts/test_task6_functional.py`](file:///d:/AI%20tools%20Website/scripts/test_task6_functional.py) | **Test Preset Array** (Lines 88-97) | Evaluated single 200x100 px SSC entry | Expanded to evaluate both SSC Notice Variants ($400\times 200\text{ px}$ and $600\times 200\text{ px}$) and both UPSC standards ($500\times 500\text{ px}$ CSE/OTR and $350\times 350\text{ px}$ ORA). |
 
 ---
 

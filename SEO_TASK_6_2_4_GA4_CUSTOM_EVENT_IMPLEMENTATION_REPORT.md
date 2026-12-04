@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.2.4: GA4 Custom Tool Event Instrumentation Report
+# PixelCraft AI - SEO Task 6.2.4: GA4 Custom Tool Event Instrumentation Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Branch:** `feature/seo-development`  
@@ -69,7 +69,7 @@ All custom event payloads use strictly controlled, categorical dimensions. Raw u
    - `200KB-500KB` (200 KB to 500 KB)
    - `>500KB` (>500 KB)
    - `unknown` (for unmeasurable or non-file events)
-5. **`error_type` (Categorical String — for `tool_operation_error`):**
+5. **`error_type` (Categorical String - for `tool_operation_error`):**
    Strictly enforced whitelist:
    - `invalid_input` (non-image dropped, empty required field)
    - `unsupported_format` (codec decoding failed, corrupted file)
@@ -151,7 +151,7 @@ A dedicated automated test runner (`scripts/test_ga4_events.js`) was created and
 ### 7.1 Custom GA4 Test Suite (`scripts/test_ga4_events.js`)
 ```
 ================================================================
-PIXELCRAFT AI — GA4 CUSTOM TOOL EVENT INSTRUMENTATION TEST SUITE
+PIXELCRAFT AI - GA4 CUSTOM TOOL EVENT INSTRUMENTATION TEST SUITE
 ================================================================
 
   ✅ [PASS] File Size Bucketing: Correctly classifies all defined byte ranges and boundary conditions

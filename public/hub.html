@@ -1023,7 +1023,7 @@
         <div class="brand-spotlight-left">
           <img src="/logo.jpg?v=5" alt="PixelCraft AI" />
           <div>
-            <strong style="color: var(--text-heading); font-size: 1rem; display: block;">Powered by PixelCraft AI — Enterprise Security &amp; Media Suite</strong>
+            <strong style="color: var(--text-heading); font-size: 1rem; display: block;">Powered by PixelCraft AI - Enterprise Security &amp; Media Suite</strong>
             <span style="font-size: 0.82rem; color: var(--text-muted);">100% Free Privacy, Cryptography &amp; QR Utilities • Zero Registration • Zero Watermarks</span>
           </div>
         </div>
@@ -1513,7 +1513,7 @@
         banner.className = 'auto-redirect-banner';
         const msg = document.createElement('span');
         let secLeft = 2;
-        msg.textContent = `⚡ Active Pass Verified — Opening destination in ${secLeft}s...`;
+        msg.textContent = `⚡ Active Pass Verified - Opening destination in ${secLeft}s...`;
         const cancelBtn = document.createElement('button');
         cancelBtn.type = 'button';
         cancelBtn.className = 'btn btn-secondary';
@@ -1535,7 +1535,7 @@
             redirectTimer = null;
             window.location.assign(firstSafeUrl);
           } else {
-            msg.textContent = `⚡ Active Pass Verified — Opening destination in ${secLeft}s...`;
+            msg.textContent = `⚡ Active Pass Verified - Opening destination in ${secLeft}s...`;
           }
         }, 1000);
       }
@@ -1698,7 +1698,7 @@
         emblemEl.innerHTML = '<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>';
         titleEl.textContent = 'QR Code Is Not Scannable Now';
         primaryEl.textContent = (env.title ? `"${env.title}" expired on ${fmtTs(env.endMs)}.` : `This QR code expired on ${fmtTs(env.endMs)}.`);
-        subEl.textContent = 'The creator set an automatic expiration timer on this QR code. Access is permanently closed—even on printed paper copies or saved screenshots.';
+        subEl.textContent = 'The creator set an automatic expiration timer on this QR code. Access is permanently closed - even on printed paper copies or saved screenshots.';
         document.title = 'QR Code Is Not Scannable Now (Expired) | PixelCraft AI';
         telState.className = 'telemetry-val val-rose';
         telState.textContent = 'BLOCKED (Expired)';

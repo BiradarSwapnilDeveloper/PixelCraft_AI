@@ -1,5 +1,5 @@
 """
-WCTSE — WhatsApp-Calibrated Temporal Steganography Engine
+WCTSE - WhatsApp-Calibrated Temporal Steganography Engine
 Core Pipeline Orchestrator
 Implements Analysis, Transform Embedding (Mode A), Document Container Multiplexing (Mode B),
 Dual Recovery Path Blind Decoding, and WhatsApp Simulation Suite.

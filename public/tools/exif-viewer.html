@@ -227,7 +227,7 @@
  <input type="file" id="add-more-input" accept="image/jpeg,image/jpg,image/png,image/webp,image/tiff,image/heic,image/heif,image/avif,.dng,.cr2,.nef,.arw" multiple style="display:none"/>
  <div class="upload-icon">🔬</div>
  <div class="dropzone-title" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; font-family: 'Outfit', sans-serif;">Drop 1 or More Photos for Deep Forensic EXIF &amp; AI Inspection</div>
- <p>Supports JPEG, PNG (Stable Diffusion / ComfyUI chunks), WebP, TIFF, HEIC, AVIF &amp; RAW — 100% Local Sandbox</p>
+ <p>Supports JPEG, PNG (Stable Diffusion / ComfyUI chunks), WebP, TIFF, HEIC, AVIF &amp; RAW - 100% Local Sandbox</p>
  <div class="upload-format-chips" style="margin-top:12px;">
  <span class="upload-format-chip">EXIF / MakerNote</span>
  <span class="upload-format-chip">Ghost Thumbnails</span>
@@ -1025,10 +1025,10 @@ function renderOpticsPanel(rec) {
     el.innerHTML = '';
     return;
   }
-  const dofFarStr = o.dofFarM === null ? '—' : (o.dofFarM === Infinity ? '∞ (Hyperfocal!)' : o.dofFarM.toFixed(2) + ' m');
+  const dofFarStr = o.dofFarM === null ? '-' : (o.dofFarM === Infinity ? '∞ (Hyperfocal!)' : o.dofFarM.toFixed(2) + ' m');
   const dofSpanStr = o.dofNearM !== null && o.dofFarM !== null
     ? (o.dofFarM === Infinity ? 'Infinite' : (o.dofFarM - o.dofNearM).toFixed(2) + ' m')
-    : '—';
+    : '-';
 
   el.innerHTML = `
     <div class="exif-panel-card">
@@ -1125,7 +1125,7 @@ function renderHiddenMediaPanel(rec) {
     const diff = rec.thumbDiff;
     const mismatchBanner = diff && diff.isMismatch
       ? `<div class="exif-alert-banner exif-alert-danger"><strong>🚨 GHOST THUMBNAIL MISMATCH DETECTED!</strong> The embedded EXIF IFD1 thumbnail differs significantly from the main visible image (Aspect delta: ${diff.aspectDiffPct}%, Perceptual dHash similarity: ${diff.similarityPct}%). An uncropped or uncensored original may be leaking inside this file!</div>`
-      : `<div class="exif-alert-banner exif-alert-success"><strong>✅ Embedded IFD1 Thumbnail Extracted</strong> — Matches main image geometry (Similarity: ${diff ? diff.similarityPct + '%' : 'N/A'}).</div>`;
+      : `<div class="exif-alert-banner exif-alert-success"><strong>✅ Embedded IFD1 Thumbnail Extracted</strong> - Matches main image geometry (Similarity: ${diff ? diff.similarityPct + '%' : 'N/A'}).</div>`;
 
     thumbEl.innerHTML = `
       <div class="exif-panel-card">
@@ -1484,7 +1484,7 @@ function renderBinaryInspector(rec) {
       a.click();
     };
   } else {
-    trEl.innerHTML = `<div class="exif-alert-banner exif-alert-success"><strong>✅ Clean Container EOF</strong> — Zero trailing bytes or appended stego payloads detected after image end marker.</div>`;
+    trEl.innerHTML = `<div class="exif-alert-banner exif-alert-success"><strong>✅ Clean Container EOF</strong> - Zero trailing bytes or appended stego payloads detected after image end marker.</div>`;
     dlTrBtn.style.display = 'none';
   }
 

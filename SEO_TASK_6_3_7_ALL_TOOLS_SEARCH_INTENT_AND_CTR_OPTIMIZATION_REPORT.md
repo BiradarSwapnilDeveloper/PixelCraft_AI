@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.3.7: All 15 Tools Search Intent Alignment & SERP CTR Optimization Report
+# PixelCraft AI - SEO Task 6.3.7: All 15 Tools Search Intent Alignment & SERP CTR Optimization Report
 
 **Website:** `https://pixelcraftaitools.com/`  
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
@@ -18,7 +18,7 @@ This report documents the completion of **SEO Task 6.3.7: All 15 Tools Search In
 Following the architectural discovery and blog-to-tool conversion enhancements of Tasks 6.3.3 and 6.3.4, and the indexing recovery and sitemap accuracy calibrations in Tasks 6.3.6 and 6.3.6.1, this task executed an independent, deep-tier search intent alignment across **all 15 public interactive tools** in the PixelCraft AI suite.
 
 ### Core Achievements:
-1. **100% Tool Coverage (15/15):** No tool was skipped or treated generically. Each tool received tailored search-intent keyword mapping, optimized title tags (53–60 characters), calibrated meta descriptions (148–158 characters), intent-aligned primary `<h1>` headings, and refined use-case hero intros.
+1. **100% Tool Coverage (15/15):** No tool was skipped or treated generically. Each tool received tailored search-intent keyword mapping, optimized title tags (53-60 characters), calibrated meta descriptions (148-158 characters), intent-aligned primary `<h1>` headings, and refined use-case hero intros.
 2. **Strict Accuracy & Compliance Alignment:**
    - **QR Generator:** Strictly limited to website URLs and web links with custom logos/colors. Zero UPI claims or functionality added.
    - **Image Compressor:** Eliminated unsubstantiated percentage claims (e.g. "up to 90%") in favor of precise target KB compression capabilities (e.g. 20KB/50KB presets).
@@ -60,7 +60,7 @@ To prevent keyword cannibalization between tool pages and educational blog artic
 
 All 15 pages were updated to satisfy Google's SERP pixel truncation boundaries:
 - **Title Range:** 53 to 60 characters (Max allowed: 60)
-- **Meta Description Range:** 148 to 158 characters (Target: 140–160)
+- **Meta Description Range:** 148 to 158 characters (Target: 140-160)
 
 | Tool File | Before: SEO Title (chars) | After: SEO Title (chars) | Before: Meta Description (chars) | After: Meta Description (chars) |
 |---|---|---|---|---|
@@ -86,21 +86,21 @@ All 15 pages were updated to satisfy Google's SERP pixel truncation boundaries:
 
 ### 4.1 Primary H1 Heading Alignment
 Each page's primary `<h1>` tag was upgraded to align with user search queries:
-- `image-compressor.html`: `Image Compressor` $\rightarrow$ `Image Compressor — Reduce Image Size in KB Online`
-- `format-converter.html`: `Image Format Converter` $\rightarrow$ `Image Format Converter — Batch Convert PNG, JPG & WebP`
+- `image-compressor.html`: `Image Compressor` $\rightarrow$ `Image Compressor - Reduce Image Size in KB Online`
+- `format-converter.html`: `Image Format Converter` $\rightarrow$ `Image Format Converter - Batch Convert PNG, JPG & WebP`
 - `qr-generator.html`: `Free Website QR Code Generator` $\rightarrow$ `Custom Website QR Code Generator with Logo & Colors`
 - `smart-resize.html`: `Photo Resizer & Aspect Ratio Optimizer` $\rightarrow$ `Photo Resizer & Aspect Ratio Optimizer for Passport & Forms`
-- `images-to-pdf.html`: `Images to PDF Converter` $\rightarrow$ `Images to PDF Converter — Merge Multiple Photos to PDF`
-- `exif-viewer.html`: `EXIF Data Viewer` $\rightarrow$ `EXIF Data Viewer — Inspect Camera Settings & Geolocation`
+- `images-to-pdf.html`: `Images to PDF Converter` $\rightarrow$ `Images to PDF Converter - Merge Multiple Photos to PDF`
+- `exif-viewer.html`: `EXIF Data Viewer` $\rightarrow$ `EXIF Data Viewer - Inspect Camera Settings & Geolocation`
 - `phishing-scanner.html`: `Deep Phishing & Malware Scanner` $\rightarrow$ `Deep Phishing Link & Suspicious URL Scanner`
-- `ai-dubbing.html`: `AI Audio & Video Dubbing` $\rightarrow$ `AI Audio & Video Dubbing — Neural Speech Localization`
-- `pdf-to-link.html`: `PDF to Link Converter` $\rightarrow$ `PDF to Link Converter — Share Documents via Secure URL`
-- `audio-steganography.html`: `Audio & Video Steganography` $\rightarrow$ `Audio & Video Steganography — Hide Secret Payloads in Media`
-- `watermark-adder.html`: `Watermark Adder` $\rightarrow$ `Watermark Adder — Protect Photos with Custom Text Watermarks`
-- `color-palette.html`: `Color Palette Extractor` $\rightarrow$ `Color Palette Extractor — Extract HEX & RGB Codes from Images`
-- `digital-fingerprint-wiper.html`: `Digital Fingerprint Wiper` $\rightarrow$ `Digital Fingerprint Wiper — Scrub Sensor Noise & PRNU Signatures`
-- `forensic-sanitizer.html`: `Forensic Image Sanitizer` $\rightarrow$ `Forensic Image Sanitizer — Strip Hidden Payloads & Metadata`
-- `advanced-decoy.html`: `Advanced Decoy Steganography` $\rightarrow$ `Advanced Decoy Steganography — Dual-Payload Plausible Deniability`
+- `ai-dubbing.html`: `AI Audio & Video Dubbing` $\rightarrow$ `AI Audio & Video Dubbing - Neural Speech Localization`
+- `pdf-to-link.html`: `PDF to Link Converter` $\rightarrow$ `PDF to Link Converter - Share Documents via Secure URL`
+- `audio-steganography.html`: `Audio & Video Steganography` $\rightarrow$ `Audio & Video Steganography - Hide Secret Payloads in Media`
+- `watermark-adder.html`: `Watermark Adder` $\rightarrow$ `Watermark Adder - Protect Photos with Custom Text Watermarks`
+- `color-palette.html`: `Color Palette Extractor` $\rightarrow$ `Color Palette Extractor - Extract HEX & RGB Codes from Images`
+- `digital-fingerprint-wiper.html`: `Digital Fingerprint Wiper` $\rightarrow$ `Digital Fingerprint Wiper - Scrub Sensor Noise & PRNU Signatures`
+- `forensic-sanitizer.html`: `Forensic Image Sanitizer` $\rightarrow$ `Forensic Image Sanitizer - Strip Hidden Payloads & Metadata`
+- `advanced-decoy.html`: `Advanced Decoy Steganography` $\rightarrow$ `Advanced Decoy Steganography - Dual-Payload Plausible Deniability`
 
 ### 4.2 Hero Introduction Paragraphs
 Replaced repetitive boilerplate phrases with distinct, use-case-driven introductions highlighting exact user benefits, target file constraints (such as government exam presets), and private client-side execution.
@@ -129,7 +129,7 @@ All 15 tool pages synchronize `og:title`, `og:description`, `twitter:title`, and
 
 | Verification Suite | Command | Result | Details |
 |---|---|---|---|
-| **Task 6.3.7 Tool Verification** | `python scripts/verify_task6_3_7.py` | ✅ **PASS** | 15/15 tools: Titles $\le 60$c, Descs 140–160c, 1 H1, 100% FAQ Parity. |
+| **Task 6.3.7 Tool Verification** | `python scripts/verify_task6_3_7.py` | ✅ **PASS** | 15/15 tools: Titles $\le 60$c, Descs 140-160c, 1 H1, 100% FAQ Parity. |
 | **Site-Wide Comprehensive SEO** | `python scripts/verify_all_seo.py` | ✅ **PASS** | 0 titles $>60$c, 0 descs $>160$c, 0 duplicate titles/descs, 0 heading skips. |
 | **Indexing & Canonical Links** | `python scripts/verify_indexing_technical_issues.py` | ✅ **PASS** | 41 sitemap URLs verified, 0 non-canonical `index.html` links. |
 | **11 Tool-Specific SEO Suites** | `python scripts/test_*_seo.py` | ✅ **PASS** | 11/11 individual tool suites passed (Advanced Decoy, EXIF, DFW, etc.). |

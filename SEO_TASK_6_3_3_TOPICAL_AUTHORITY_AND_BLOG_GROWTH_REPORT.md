@@ -1,10 +1,10 @@
-# PixelCraft AI — SEO Task 6.3.3: Topical Authority & Strategic Blog Content Expansion Report
+# PixelCraft AI - SEO Task 6.3.3: Topical Authority & Strategic Blog Content Expansion Report
 
 **Website:** [https://pixelcraftaitools.com/](https://pixelcraftaitools.com/)  
 **Active Branch:** `feature/seo-development`  
 **Base Commit:** `992455c`  
 **Task Type:** Topical Authority & Strategic Blog Content Expansion  
-**Audit & Implementation Timestamp:** November 18, 2026 — 20:00 IST  
+**Audit & Implementation Timestamp:** November 18, 2026 - 20:00 IST  
 **Target Portfolio:** All 15 Interactive Tools & Supporting Editorial Architecture  
 
 ---

@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Audio/Video Recovery Coordinator
+AVR-SHIELD - Audio/Video Recovery Coordinator
 Orchestrates the 3 recovery paths:
 Path A: Primary Audio Spread-Spectrum Recovery
 Path B: Independent Video Luminance Recovery

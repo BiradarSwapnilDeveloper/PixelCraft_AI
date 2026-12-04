@@ -1,10 +1,10 @@
-# PixelCraft AI — SEO Task 6.1.3: Government Preset Accuracy & Source Validation Report
+# PixelCraft AI - SEO Task 6.1.3: Government Preset Accuracy & Source Validation Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Active Branch:** `feature/seo-development`  
 **Base Commit:** `7c5061f`  
 **Task Status:** COMPLETE  
-**Production Deployment:** **STRICTLY NOT DEPLOYED — NOT MERGED INTO `main`**
+**Production Deployment:** **STRICTLY NOT DEPLOYED - NOT MERGED INTO `main`**
 
 ---
 
@@ -27,14 +27,14 @@ Key enhancements delivered:
 
 | File | Section / Feature | Previous Implementation | Corrected Implementation in Task 6.1.3 |
 |---|---|---|---|
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Popular Presets Bar** (Lines 248–255) | Buttons labeled `Indian Passport (35x45 mm)`, `Online Form Signature (140x60 px)`, `SSC / UPSC Photo (350x450 px)` | Corrected to: `🛂 Indian Passport (Optional 35x45 mm Print)`, `✍️ IBPS Signature (Preferred 140x60 px)`, `✍️ SSC Signature (~4.0x2.0 cm)`, `🏛️ UPSC OTR Photo (500x500 px)`, `📝 Suggested Exam Photo (350x450 px)` |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **`PLATFORMS` Array** (Lines 311–321) | 6 presets with generic titles | 9 presets: added explicit `SSC Scanned Signature (Suggested ~4.0x2.0 cm: 200x100 px, 10-20 KB)`, `UPSC OTR / ORA Photo (Suggested 500x500 px)`, and `PAN Card (Suggested Protean/NSDL: 2.5x3.5 cm / 200x280 px - Unverified)`; relabelled IBPS to "Preferred", Passport to "Optional Physical Print", and UTIITSL to "Unverified". |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Candidate Advisory Box** (Lines 741–752) | Conflated SSC and IBPS signature dimensions; loosely grouped UPSC OTR and ORA | Explicitly differentiated: (1) Passport optional print; (2) IBPS preferred dimensions; (3) UPSC OTR ($\le 10$ days old, name & date printed) vs. ORA validation bounds; (4) SSC live photo mandatory + scanned signature $\sim 4.0\times 2.0\text{ cm}$; (5) PAN portals as suggested/unverified. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Section 5 Detail Cards** (Lines 754–782) | 4 cards with imprecise claims | 6 dedicated cards detailing: (1) Passport optional print; (2) IBPS preferred dimensions; (3) SSC signature vs. live camera capture; (4) UPSC OTR vs. ORA; (5) PAN suggested presets (UTIITSL & Protean); (6) DPI conversion mathematics. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Schema.org JSON-LD FAQ** (Lines 85–158) | 8 questions containing outdated "mandatory" dimension claims | 11 questions matching accurate SSC, IBPS, UPSC OTR/ORA, PAN, and Passport guidelines. |
-| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Visible FAQs (Section 6)** (Lines 801–851) | 8 questions with mismatching numbering | 11 questions perfectly synchronized with the Schema.org FAQPage structured data. |
-| [`image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html) | **Section 5 20KB Target Card** (Line 877) | Claimed $140\times 60\text{ px}$ was mandatory across SSC, UPSC, and banks | Corrected to: "Required for candidate signature images across IBPS banking (preferred 140×60px, 10–20KB), SSC (~4.0×2.0 cm, 10–20KB), and state portals." |
-| [`scripts/test_task6_functional.py`](file:///d:/AI%20tools%20Website/scripts/test_task6_functional.py) | **Test 2 Presets Suite** (Lines 87–95) | Evaluated old 6 preset definitions | Expanded to evaluate all 9 updated government presets, validating exact pixel dimensions and bicubic cover-fit crops. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Popular Presets Bar** (Lines 248-255) | Buttons labeled `Indian Passport (35x45 mm)`, `Online Form Signature (140x60 px)`, `SSC / UPSC Photo (350x450 px)` | Corrected to: `🛂 Indian Passport (Optional 35x45 mm Print)`, `✍️ IBPS Signature (Preferred 140x60 px)`, `✍️ SSC Signature (~4.0x2.0 cm)`, `🏛️ UPSC OTR Photo (500x500 px)`, `📝 Suggested Exam Photo (350x450 px)` |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **`PLATFORMS` Array** (Lines 311-321) | 6 presets with generic titles | 9 presets: added explicit `SSC Scanned Signature (Suggested ~4.0x2.0 cm: 200x100 px, 10-20 KB)`, `UPSC OTR / ORA Photo (Suggested 500x500 px)`, and `PAN Card (Suggested Protean/NSDL: 2.5x3.5 cm / 200x280 px - Unverified)`; relabelled IBPS to "Preferred", Passport to "Optional Physical Print", and UTIITSL to "Unverified". |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Candidate Advisory Box** (Lines 741-752) | Conflated SSC and IBPS signature dimensions; loosely grouped UPSC OTR and ORA | Explicitly differentiated: (1) Passport optional print; (2) IBPS preferred dimensions; (3) UPSC OTR ($\le 10$ days old, name & date printed) vs. ORA validation bounds; (4) SSC live photo mandatory + scanned signature $\sim 4.0\times 2.0\text{ cm}$; (5) PAN portals as suggested/unverified. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Section 5 Detail Cards** (Lines 754-782) | 4 cards with imprecise claims | 6 dedicated cards detailing: (1) Passport optional print; (2) IBPS preferred dimensions; (3) SSC signature vs. live camera capture; (4) UPSC OTR vs. ORA; (5) PAN suggested presets (UTIITSL & Protean); (6) DPI conversion mathematics. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Schema.org JSON-LD FAQ** (Lines 85-158) | 8 questions containing outdated "mandatory" dimension claims | 11 questions matching accurate SSC, IBPS, UPSC OTR/ORA, PAN, and Passport guidelines. |
+| [`smart-resize.html`](file:///d:/AI%20tools%20Website/public/tools/smart-resize.html) | **Visible FAQs (Section 6)** (Lines 801-851) | 8 questions with mismatching numbering | 11 questions perfectly synchronized with the Schema.org FAQPage structured data. |
+| [`image-compressor.html`](file:///d:/AI%20tools%20Website/public/tools/image-compressor.html) | **Section 5 20KB Target Card** (Line 877) | Claimed $140\times 60\text{ px}$ was mandatory across SSC, UPSC, and banks | Corrected to: "Required for candidate signature images across IBPS banking (preferred 140×60px, 10-20KB), SSC (~4.0×2.0 cm, 10-20KB), and state portals." |
+| [`scripts/test_task6_functional.py`](file:///d:/AI%20tools%20Website/scripts/test_task6_functional.py) | **Test 2 Presets Suite** (Lines 87-95) | Evaluated old 6 preset definitions | Expanded to evaluate all 9 updated government presets, validating exact pixel dimensions and bicubic cover-fit crops. |
 
 ---
 

@@ -1,5 +1,5 @@
 """
-PixelCraft AI — Task 6.3.4 Verification Suite
+PixelCraft AI - Task 6.3.4 Verification Suite
 Validates:
 1. Blog-to-Tool CTAs (mid-article cards & end-article discovery grids across all 15 blog posts).
 2. Cross-Tool Discovery & Educational Guide Banners across all 15 tool pages.
@@ -31,7 +31,7 @@ def check(condition, message):
         all_passed = False
 
 print("================================================================")
-print("PIXELCRAFT AI — SEO TASK 6.3.4 VERIFICATION SUITE")
+print("PIXELCRAFT AI - SEO TASK 6.3.4 VERIFICATION SUITE")
 print("================================================================\n")
 
 # 1. VERIFY UTILS.JS GA4 IMPLEMENTATION

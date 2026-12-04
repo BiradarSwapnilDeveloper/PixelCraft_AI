@@ -1383,8 +1383,8 @@
             <div class="field-card">
               <label for="opt-pace">Caption Pacing</label>
               <select id="opt-pace">
-                <option value="standard" selected>Standard Subtitles (1–2 lines)</option>
-                <option value="short">Short / Reels Dynamic (2–6 words)</option>
+                <option value="standard" selected>Standard Subtitles (1-2 lines)</option>
+                <option value="short">Short / Reels Dynamic (2-6 words)</option>
               </select>
             </div>
             <div class="field-card">
@@ -1640,7 +1640,7 @@
       PixelCraft's <strong>AI Captions &amp; Transcript Studio</strong> accepts audio and video files up to <strong>100MB</strong>, uploads them ephemerally to Google's Gemini multimodal speech pipeline with zero-retention flags (<code>store: false</code>), and aligns spoken dialogue into millisecond-formatted <strong>SubRip (.SRT)</strong> and <strong>WebVTT (.VTT)</strong> subtitle cues.
     </p>
     <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 24px;">
-      <li><strong>Standard vs Short-Form Pacing:</strong> Switch between 1–2 line YouTube/lecture subtitles and snappy 2–6 word Shorts/Reels captions.</li>
+      <li><strong>Standard vs Short-Form Pacing:</strong> Switch between 1-2 line YouTube/lecture subtitles and snappy 2-6 word Shorts/Reels captions.</li>
       <li><strong>Multi-Speaker Diarization &amp; Renaming:</strong> Automatically separates speakers and lets you rename <code>Speaker 1</code> across every cue and exported file with one click.</li>
       <li><strong>Bilingual &amp; Translated Captions:</strong> Export original captions, translated captions, or dual-language stacked subtitles.</li>
       <li><strong>Permanent Video Burn-In:</strong> Export videos with hardcoded captions rendered via server FFmpeg when available or locally in your browser Canvas + MediaRecorder engine.</li>
@@ -2080,7 +2080,7 @@ const LOADER_FUN_HINTS = [
   'Hang tight! Optimizing your audio in turbo mode ⚡',
   'Listening closely and locking timestamps to your speech...',
   'Separating speakers & crafting crisp subtitles ✨',
-  'Almost done — just polishing final timing!',
+  'Almost done - just polishing final timing!',
   'Coming right up, almost ready for your studio! 🚀'
 ];
 let currentLoaderPct = 8;
@@ -2149,7 +2149,7 @@ function startLoadingOverlay() {
     } else if (lastProcessSec <= 10) {
       setLoaderStep(3);
       updateLoaderProgress(Math.max(currentLoaderPct, 78 + (lastProcessSec - 6) * 3), 'Almost done!');
-      loadingStage.textContent = 'Almost Done — Polishing Cues! ✨';
+      loadingStage.textContent = 'Almost Done - Polishing Cues! ✨';
     } else {
       setLoaderStep(3);
       updateLoaderProgress(Math.min(95, currentLoaderPct + 1), 'Finishing up soon!');
@@ -3082,10 +3082,10 @@ async function exportBurnedInVideo() {
               progLabel.textContent = `⚡ Burning subtitles cleanly (${sec}s)...`;
             } else if (sec < 8) {
               progLabel.textContent = `🎬 Encoding captioned MP4 fast (${sec}s)...`;
-              burnBtn.textContent = '✨ Almost Done — Wait a Sec!';
+              burnBtn.textContent = '✨ Almost Done - Wait a Sec!';
             } else {
               progLabel.textContent = `✨ Finishing up MP4 (${sec}s)...`;
-              burnBtn.textContent = '✨ Almost Done — Finishing Soon!';
+              burnBtn.textContent = '✨ Almost Done - Finishing Soon!';
             }
           }, 350);
         };
@@ -3127,7 +3127,7 @@ async function exportBurnedInVideo() {
             if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
             const pct = 95 + Math.round((ev.loaded / ev.total) * 4);
             setBurnPct(Math.min(99, pct));
-            progLabel.textContent = '📥 Almost yours — saving captioned MP4...';
+            progLabel.textContent = '📥 Almost yours - saving captioned MP4...';
           }
         };
 

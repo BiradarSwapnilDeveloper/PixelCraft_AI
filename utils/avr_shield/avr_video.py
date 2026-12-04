@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Video Luminance Spatial-Temporal Spread-Spectrum Watermark Engine
+AVR-SHIELD - Video Luminance Spatial-Temporal Spread-Spectrum Watermark Engine
 Features:
 - Non-DWT/QIM: Luminance-domain spatial-temporal spread spectrum
 - Local texture variance masking (JND - Just Noticeable Difference)

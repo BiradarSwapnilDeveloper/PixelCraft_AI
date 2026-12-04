@@ -657,7 +657,7 @@
  <strong>What It Does:</strong> Generates permanent, zero-watermark static QR codes across 15 payload types (Website URLs with inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, UPI payments, WhatsApp, SMS, Email, Geo with optional local-only GPS capture, Calendar Events) featuring 82+ styles (Social Gradients, 32+ procedural Fantasy scenic worlds, sculpted dimensional relief, paintings, CAD blueprints, custom uploaded photo blends, Funny &amp; Pro), 22 illustrated frames (clean frameless None default), optional center logo extraction, Batch ZIP / A4 sticker sheets, Kinetic Animated GIF &amp; Video export, live optical verification, and AES-256-GCM secret QR vaults.
  </p>
  <p>
- <strong>The Problem It Solves:</strong> Commercial QR websites lock logos, vectors, and analytics behind $15–$49/month subscriptions and hijack printed codes behind third-party redirect servers that expire or expose users to Quishing tampering. PixelCraft AI runs 100% locally in your browser so your codes work permanently with zero tracking.
+ <strong>The Problem It Solves:</strong> Commercial QR websites lock logos, vectors, and analytics behind $15-$49/month subscriptions and hijack printed codes behind third-party redirect servers that expire or expose users to Quishing tampering. PixelCraft AI runs 100% locally in your browser so your codes work permanently with zero tracking.
  </p>
  <p>
  <strong>How It Works Under the Hood:</strong> The engine computes Galois Field $GF(2^8)$ Reed-Solomon error correction (up to Level H) directly in browser RAM, composites framed Vector SVGs and up to 4K PNGs, verifies scannability in real time via an integrated <code>jsQR</code> optical decoder + WCAG luminance audit, and executes client-side Web Crypto PBKDF2 + AES-GCM-256 encryption for private vault QRs.
@@ -698,7 +698,7 @@
  <strong>The Problem It Solves:</strong> Manual video subtitling and timestamp synchronization take hours per video, and free captioning apps commonly force account signups, watermarks, or retain creator footage in cloud workspaces.
  </p>
  <p>
- <strong>How It Works Under the Hood:</strong> Depending on file size and capabilities, the browser may pre-compress speech locally via Web Audio (<code>OfflineAudioContext</code>) or stream media over HTTPS to ephemeral scratch storage (<code>os.tmpdir()/pixelcraft_captions_tmp</code>) for FFmpeg silence detection (<code>silencedetect</code>) and 10–22s Opus/MP3/FLAC chunking before transient inference via Google Gemini API (with explicit <code>ai.files.delete()</code> cleanup). Burned-in video export renders via parallel FFmpeg ASS styling (<code>libx264 ultrafast</code> / <code>h264_mf</code>) or 100% locally via HTML5 Canvas + <code>MediaRecorder</code>, with immediate unlinking on completion and a 30-minute orphan sweep.
+ <strong>How It Works Under the Hood:</strong> Depending on file size and capabilities, the browser may pre-compress speech locally via Web Audio (<code>OfflineAudioContext</code>) or stream media over HTTPS to ephemeral scratch storage (<code>os.tmpdir()/pixelcraft_captions_tmp</code>) for FFmpeg silence detection (<code>silencedetect</code>) and 10-22s Opus/MP3/FLAC chunking before transient inference via Google Gemini API (with explicit <code>ai.files.delete()</code> cleanup). Burned-in video export renders via parallel FFmpeg ASS styling (<code>libx264 ultrafast</code> / <code>h264_mf</code>) or 100% locally via HTML5 Canvas + <code>MediaRecorder</code>, with immediate unlinking on completion and a 30-minute orphan sweep.
  </p>
  <p>
  <strong>Best For:</strong> Reels/Shorts creators adding viral synced captions, students transcribing lectures, podcasters exporting bilingual <code>.SRT</code>/<code>.VTT</code> subtitles, and educators making accessible videos.
@@ -904,7 +904,7 @@
  <div class="faq-block">
  <h3>Q10: Are my voice recordings or videos kept when using AI Dubbing or AI Captions Studio?</h3>
  <p>
- Never. Both tools enforce strict ephemeral lifecycles. AI Dubbing and AI Captions &amp; Transcript Studio extract/chunk audio transiently in temporary scratch space (and may pre-compress speech via browser Web Audio) for upstream inference—Groq &amp; Google Cloud TTS for AI Dubbing, and Google Gemini API (<code>store: false</code>, explicit <code>ai.files.delete()</code> cleanup) for AI Captions—then unlink temporary scratch files and burned-in renders immediately upon completion (with a 30-minute orphan sweep for caption scratch files and 100% local Canvas fallback). Media is never stored in MongoDB and never used by PixelCraft AI for training.
+ Never. Both tools enforce strict ephemeral lifecycles. AI Dubbing and AI Captions &amp; Transcript Studio extract/chunk audio transiently in temporary scratch space (and may pre-compress speech via browser Web Audio) for upstream inference - Groq &amp; Google Cloud TTS for AI Dubbing, and Google Gemini API (<code>store: false</code>, explicit <code>ai.files.delete()</code> cleanup) for AI Captions - then unlink temporary scratch files and burned-in renders immediately upon completion (with a 30-minute orphan sweep for caption scratch files and 100% local Canvas fallback). Media is never stored in MongoDB and never used by PixelCraft AI for training.
  </p>
  </div>
 

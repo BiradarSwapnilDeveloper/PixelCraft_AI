@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.3.6: Post-Implementation Verification & `/tools/` Production Error Investigation Report
+# PixelCraft AI - SEO Task 6.3.6: Post-Implementation Verification & `/tools/` Production Error Investigation Report
 
 **Website:** `https://pixelcraftaitools.com/`  
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
@@ -38,7 +38,7 @@ This post-implementation verification report provides a comprehensive, read-only
 
 ---
 
-## 3. CHECK 1 & 2 — HTTP 301 Redirect & `/tools/` Investigation
+## 3. CHECK 1 & 2 - HTTP 301 Redirect & `/tools/` Investigation
 
 ### 3.1 Empirical Production vs. Local HTTP Verification Matrix
 
@@ -97,7 +97,7 @@ app.get(['/tools', '/tools/'], (req, res) => res.redirect(301, '/#tools'));
 
 ---
 
-## 4. CHECK 3 — Complete Sitemap `lastmod` Accuracy Audit (41 URLs)
+## 4. CHECK 3 - Complete Sitemap `lastmod` Accuracy Audit (41 URLs)
 
 A rigorous audit was performed comparing the `<lastmod>2026-11-19</lastmod>` declaration in `public/sitemap.xml` against the actual Git modification history for every source file.
 
@@ -159,7 +159,7 @@ Audit Summary:
 
 ---
 
-## 5. CHECK 4 — Existing SEO, GA4 & Functionality Regression Safety
+## 5. CHECK 4 - Existing SEO, GA4 & Functionality Regression Safety
 
 Read-only test executions verify that previous implementations remain intact:
 

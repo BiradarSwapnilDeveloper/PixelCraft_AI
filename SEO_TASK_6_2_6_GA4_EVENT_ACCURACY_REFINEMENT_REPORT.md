@@ -1,4 +1,4 @@
-# PixelCraft AI — SEO Task 6.2.6: GA4 Event Accuracy & Runtime Refinements Report
+# PixelCraft AI - SEO Task 6.2.6: GA4 Event Accuracy & Runtime Refinements Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Active Branch:** `feature/seo-development`  

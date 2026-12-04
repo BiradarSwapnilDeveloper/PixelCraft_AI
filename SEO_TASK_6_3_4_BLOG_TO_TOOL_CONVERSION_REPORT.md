@@ -1,10 +1,10 @@
-# PixelCraft AI — SEO Task 6.3.4: Blog-to-Tool Conversion & Internal Discovery Optimization Report
+# PixelCraft AI - SEO Task 6.3.4: Blog-to-Tool Conversion & Internal Discovery Optimization Report
 
 **Website:** [https://pixelcraftaitools.com/](https://pixelcraftaitools.com/)  
 **Active Branch:** `feature/seo-development`  
 **Parent / Baseline Commit:** `acc859b` (`chore: remove Diwali celebratory modal popup and assets from index.html`)  
 **Task Type:** Implementation, UX Optimization, Internal Linking & GA4 Measurement  
-**Implementation Timestamp:** November 19, 2026 — 14:00 IST  
+**Implementation Timestamp:** November 19, 2026 - 14:00 IST  
 **Target Scope:** All 15 Interactive Tools, All 15 Editorial Blog Guides, and Site Discovery Architecture  
 
 ---

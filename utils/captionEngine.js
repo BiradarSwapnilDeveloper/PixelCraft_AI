@@ -612,7 +612,7 @@ function groupWordAnnotationsIntoSegments(annotations, captionPace = 'standard',
     const curTextLen = cur.reduce((acc, x) => acc + x.text.length + 1, 0) + w.text.length;
     const curDur = w.end - cur[0].start;
     const prevEndedSentence = /[.?!।۔]$/.test(prev.text);
-    const prevEndedClause = /[,;:—–]$/.test(prev.text);
+    const prevEndedClause = /[,;:-]$/.test(prev.text);
 
     if (
       speakerChanged ||

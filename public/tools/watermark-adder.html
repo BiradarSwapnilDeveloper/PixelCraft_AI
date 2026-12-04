@@ -744,7 +744,7 @@
     <input type="file" id="logo-file-input" accept="image/*" style="display:none"/>
     <div class="upload-icon">🛡️</div>
     <div class="dropzone-title" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; font-family: 'Outfit', sans-serif;">Drop 1 or More Images (or Paste Ctrl+V) to Enter IP Defense Studio</div>
-    <p>PNG, JPG, WebP supported — Native full-resolution processing 100% in local RAM</p>
+    <p>PNG, JPG, WebP supported - Native full-resolution processing 100% in local RAM</p>
     <div class="upload-format-chips" style="margin-top:12px;">
      <span class="upload-format-chip">Multi-Layer + Logo + QR</span>
      <span class="upload-format-chip">Anti-AI Entropy Lock</span>
@@ -784,19 +784,19 @@
       <div class="wm-kpi-strip">
        <div class="wm-kpi-card">
         <div class="wm-kpi-lbl">Export Resolution</div>
-        <div class="wm-kpi-val" id="kpi-res">—</div>
+        <div class="wm-kpi-val" id="kpi-res">-</div>
        </div>
        <div class="wm-kpi-card">
         <div class="wm-kpi-lbl">AI Inpainting Risk</div>
-        <div class="wm-kpi-val" id="kpi-risk">—</div>
+        <div class="wm-kpi-val" id="kpi-risk">-</div>
        </div>
        <div class="wm-kpi-card">
         <div class="wm-kpi-lbl">Invisible StegoGuard</div>
-        <div class="wm-kpi-val" id="kpi-stego">—</div>
+        <div class="wm-kpi-val" id="kpi-stego">-</div>
        </div>
        <div class="wm-kpi-card">
         <div class="wm-kpi-lbl">Fidelity (PSNR / SSIM)</div>
-        <div class="wm-kpi-val" id="kpi-quality">—</div>
+        <div class="wm-kpi-val" id="kpi-quality">-</div>
        </div>
       </div>
 
@@ -1218,7 +1218,7 @@
    <div class="result-area show" style="margin-top:0;">
     <div class="result-header">
      <div>
-      <span class="result-header-title">🕵️ Canary Leak-Tracer — Unique Per-Recipient Watermarking</span>
+      <span class="result-header-title">🕵️ Canary Leak-Tracer - Unique Per-Recipient Watermarking</span>
       <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">Generate N uniquely visibly &amp; invisibly stego-signed copies from one master photo. If any copy leaks online, drop it into Forensic Verify to identify the exact recipient.</div>
      </div>
      <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back to Studio</button>
@@ -2948,8 +2948,8 @@
       const secret = $('stego-secret').value || '';
       const haarRes = Engine.extractMacroHaar(atkData, secret);
       const statusBadge = haarRes.verified
-        ? '<span class="wm-badge-ok">✅ SURVIVED ATTACK — HMAC VALID</span>'
-        : '<span class="wm-badge-warn">⚠️ Partial Signal — Try Balanced/Forensic Strength</span>';
+        ? '<span class="wm-badge-ok">✅ SURVIVED ATTACK - HMAC VALID</span>'
+        : '<span class="wm-badge-warn">⚠️ Partial Signal - Try Balanced/Forensic Strength</span>';
 
       box.innerHTML = `
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -3143,7 +3143,7 @@
 
     $('verify-tier1-card').innerHTML = `
       <div class="wm-card-title"><span>Tier 1: Macro-Haar + RS-ECC</span>${t1Badge}</div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Decoded Claim</span><span class="wm-kv-v">${escapeHtml(haar.claim || '—')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Decoded Claim</span><span class="wm-kv-v">${escapeHtml(haar.claim || '-')}</span></div>
       <div class="wm-kv-row"><span class="wm-kv-k">HMAC-SHA256</span><span class="wm-kv-v">${haar.hmacValid ? 'VALID (' + haar.hmacHex + ')' : (haar.magicFound ? 'FAILED (Wrong Key)' : 'None')}</span></div>
       <div class="wm-kv-row"><span class="wm-kv-k">Signal Confidence</span><span class="wm-kv-v">${haar.confidence}% (${haar.copyConsistency}% cells)</span></div>
       <div class="wm-kv-row"><span class="wm-kv-k">RS-ECC Fixed</span><span class="wm-kv-v">${haar.rsCorrected || 0} bytes</span></div>
@@ -3157,7 +3157,7 @@
 
     $('verify-tier2-card').innerHTML = `
       <div class="wm-card-title"><span>Tier 2: 8×8 DCT Tamper Map</span>${t2Badge}</div>
-      <div class="wm-kv-row"><span class="wm-kv-k">DCT Claim</span><span class="wm-kv-v">${escapeHtml(dct.claim || '—')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">DCT Claim</span><span class="wm-kv-v">${escapeHtml(dct.claim || '-')}</span></div>
       <div class="wm-kv-row"><span class="wm-kv-k">Block Agreement</span><span class="wm-kv-v">${dct.blockAgreementPct || 0}%</span></div>
       <div class="wm-kv-row"><span class="wm-kv-k">Tampered / Inpainted Area</span><span class="wm-kv-v">${dct.tamperedAreaPct || 0}%</span></div>
       <div class="wm-kv-row"><span class="wm-kv-k">Confidence</span><span class="wm-kv-v">${dct.confidence || 0}%</span></div>

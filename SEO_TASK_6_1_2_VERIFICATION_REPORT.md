@@ -1,10 +1,10 @@
-# PixelCraft AI — SEO Task 6.1.2: QR Default Reliability & Image Compressor Optimization Report
+# PixelCraft AI - SEO Task 6.1.2: QR Default Reliability & Image Compressor Optimization Report
 
 **Repository:** `https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI`  
 **Active Branch:** `feature/seo-development`  
 **Base Commit:** `98fa076`  
 **Task Status:** COMPLETE  
-**Production Deployment:** **STRICTLY NOT DEPLOYED — NOT MERGED INTO `main`**
+**Production Deployment:** **STRICTLY NOT DEPLOYED - NOT MERGED INTO `main`**
 
 ---
 
@@ -49,7 +49,7 @@ This engineering pass systematically resolves the reliability and fidelity limit
 - **In `compressToTargetBytes(targetBytes, targetLabel)`:**
   - Evaluates `if (currentFile && currentFile.size <= targetBytes && finalBytes >= currentFile.size)`.
   - Preserves original file by pointing `currentBlobUrl = URL.createObjectURL(currentFile)`.
-  - Displays affirmative feedback: `✅ Original preserved (11.2 KB ≤ 20KB) — already meets target without re-encoding`.
+  - Displays affirmative feedback: `✅ Original preserved (11.2 KB ≤ 20KB) - already meets target without re-encoding`.
 - **In `updateCompStats(bytes)`:**
   - If original retained, sets savings indicator to `Original retained (already satisfies target)`.
 - **In `btn-download` click handler:**
@@ -169,28 +169,28 @@ Every government exam and identity preset in [`public/tools/smart-resize.html`](
 
 Automated regression suite executed across all 38 public HTML pages:
 
-1. **Title Length Audit:** **PASS ✅** — 0 titles exceed 60 characters across all 38 pages.
-2. **Meta Description Length Audit:** **PASS ✅** — 0 meta descriptions exceed 160 characters across all 38 pages.
-3. **Uniqueness Audit:** **PASS ✅** — 0 duplicate titles, 0 duplicate meta descriptions.
-4. **Heading Hierarchy Audit:** **PASS ✅** — Exactly 0 heading skips (H1 $\to$ H2 $\to$ H3 $\to$ H4) across all content pages.
-5. **Primary H1 Audit:** **PASS ✅** — Every content page has exactly 1 primary H1 tag:
+1. **Title Length Audit:** **PASS ✅** - 0 titles exceed 60 characters across all 38 pages.
+2. **Meta Description Length Audit:** **PASS ✅** - 0 meta descriptions exceed 160 characters across all 38 pages.
+3. **Uniqueness Audit:** **PASS ✅** - 0 duplicate titles, 0 duplicate meta descriptions.
+4. **Heading Hierarchy Audit:** **PASS ✅** - Exactly 0 heading skips (H1 $\to$ H2 $\to$ H3 $\to$ H4) across all content pages.
+5. **Primary H1 Audit:** **PASS ✅** - Every content page has exactly 1 primary H1 tag:
    - `public/tools/qr-generator.html`: `<h1>Free Website QR Code Generator</h1>`
    - `public/tools/image-compressor.html`: `<h1>Image Compressor</h1>`
    - `public/tools/smart-resize.html`: `<h1>Photo Resizer Online</h1>`
-6. **Payment/UPI Removal Audit:** **PASS ✅** — 0 references to UPI, VPA, payment QR, or payment fields found in codebase.
-7. **Cookie Consent Lifecycle Suite:** **PASS ✅** — All 8/8 automated regression scenarios passed in [`scripts/test_cookie_consent_lifecycle.js`](file:///d:/AI%20tools%20Website/scripts/test_cookie_consent_lifecycle.js).
+6. **Payment/UPI Removal Audit:** **PASS ✅** - 0 references to UPI, VPA, payment QR, or payment fields found in codebase.
+7. **Cookie Consent Lifecycle Suite:** **PASS ✅** - All 8/8 automated regression scenarios passed in [`scripts/test_cookie_consent_lifecycle.js`](file:///d:/AI%20tools%20Website/scripts/test_cookie_consent_lifecycle.js).
 
 ---
 
 ## 10. Failed Tests & Unresolved Limitations
 
-1. **FAIL — OpenCV Decoding of Rounded-Dot QR Codes:**
+1. **FAIL - OpenCV Decoding of Rounded-Dot QR Codes:**
    - *Status:* Tested and failed across all 4 URLs.
    - *Limitation:* OpenCV's classic adaptive binarizer requires rectilinear module edges and fails on rounded dots.
    - *Mitigation:* Classic Square modules are now the default; rounded dots are relegated to an optional stylized section accompanied by an amber scanner compatibility warning.
-2. **NOT TESTED — Physical Smartphone Hardware Testing:**
+2. **NOT TESTED - Physical Smartphone Hardware Testing:**
    - Optical camera capture using physical handheld smartphones (iOS Camera app, Android Google Lens, Samsung Camera) under variable ambient lighting, skewed viewing angles, and glossy paper glare was **not tested** due to lack of physical camera robotics in the local headless environment.
-3. **NOT TESTED — Physical Offset Printing:**
+3. **NOT TESTED - Physical Offset Printing:**
    - High-speed flexographic or commercial offset ink spread on absorbent newsprint/kraft paper was **not tested**.
 
 ---

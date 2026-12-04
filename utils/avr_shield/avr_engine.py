@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Audio-Visual Redundant Resilient Payload Engine
+AVR-SHIELD - Audio-Visual Redundant Resilient Payload Engine
 Core Orchestrator & CLI Interface
 Integrates Audio Spread-Spectrum, Video Luminance SS, Reed-Solomon FEC,
 Argon2id/PBKDF2 AES-256-GCM authenticated encryption, and 3-Path Recovery Coordinator.

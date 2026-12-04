@@ -2986,7 +2986,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
  <div class="step-title">Reed-Solomon ECC &amp; Masking</div>
- <div class="step-desc">Computes error-correction codewords over $GF(2^8)$ and minimizes $N_1$–$N_4$ optical penalty across all 8 XOR masks.</div>
+ <div class="step-desc">Computes error-correction codewords over $GF(2^8)$ and minimizes $N_1$-$N_4$ optical penalty across all 8 XOR masks.</div>
  </div>
  
  <div class="flow-step">
@@ -3034,7 +3034,7 @@ $$\text{CR} = \frac{\max(L_{\text{fg}}, L_{\text{bg}}) + 0.05}{\min(L_{\text{fg}
  </tr>
  </thead>
  <tbody>
- <tr><td>Level L (Low)</td><td>~7% Codeword Recovery</td><td>High-density URLs; maximum data storage.</td><td>0% (Not recommended for central logo overlays).</td></tr><tr><td>Level M (Medium)</td><td>~15% Codeword Recovery</td><td>Standard marketing, print materials, posters.</td><td>Micro-icons only (&le; 6% area).</td></tr><tr><td>Level Q (Quartile)</td><td>~25% Codeword Recovery</td><td>Industrial scanning, dirty/wear environments.</td><td>Compact icon integration (&le; 10% area).</td></tr><tr><td>Level H (High)</td><td>~30% Codeword Recovery</td><td>Branded QR codes with custom central logos.</td><td>Conservative logo masking (10%–15% area / ~30%–38% width), verified live via <code>jsQR</code>.</td></tr>
+ <tr><td>Level L (Low)</td><td>~7% Codeword Recovery</td><td>High-density URLs; maximum data storage.</td><td>0% (Not recommended for central logo overlays).</td></tr><tr><td>Level M (Medium)</td><td>~15% Codeword Recovery</td><td>Standard marketing, print materials, posters.</td><td>Micro-icons only (&le; 6% area).</td></tr><tr><td>Level Q (Quartile)</td><td>~25% Codeword Recovery</td><td>Industrial scanning, dirty/wear environments.</td><td>Compact icon integration (&le; 10% area).</td></tr><tr><td>Level H (High)</td><td>~30% Codeword Recovery</td><td>Branded QR codes with custom central logos.</td><td>Conservative logo masking (10%-15% area / ~30%-38% width), verified live via <code>jsQR</code>.</td></tr>
  </tbody>
  </table>
  </div>
@@ -3072,7 +3072,7 @@ $$\text{CR} = \frac{\max(L_{\text{fg}}, L_{\text{bg}}) + 0.05}{\min(L_{\text{fg}
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Scheduled Pass Time-Gating Boundary vs. AES-256 Secret Vault</strong>
- Optional Start &amp; Expiration QR Passes encode rules inside <code>hub.html#</code> URL hashes and sync browser countdowns via header-only <code>HEAD /</code> requests without transmitting destination links. Because URL fragments remain readable to raw QR string decoders, Scheduled Passes act strictly as client-side UI timing convenience—not cryptographic secrecy locks. Confidential payloads must use PBKDF2 + AES-256-GCM <code>PCQR1:</code> Vault mode.
+ Optional Start &amp; Expiration QR Passes encode rules inside <code>hub.html#</code> URL hashes and sync browser countdowns via header-only <code>HEAD /</code> requests without transmitting destination links. Because URL fragments remain readable to raw QR string decoders, Scheduled Passes act strictly as client-side UI timing convenience-not cryptographic secrecy locks. Confidential payloads must use PBKDF2 + AES-256-GCM <code>PCQR1:</code> Vault mode.
  </div>
  </div>
  
@@ -3661,7 +3661,7 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  </div>
 
  <p class="wp-lead">
- AI Captions &amp; Transcript Studio generates synced <code>.SRT</code>/<code>.VTT</code> captions, speaker-diarized transcripts, multilingual translations (including Hindi, Urdu, and Roman Urdu), and hardcoded subtitle videos up to <strong>100MB</strong>. Operating across <code class="code-chip">/api/tools/transcribe-media</code> and <code class="code-chip">/api/tools/burn-subtitles</code>, it combines browser Web Audio compaction, FFmpeg <code>silencedetect</code> VAD-anchored 10–22s Opus/MP3/FLAC chunking, parallel Google Gemini inference (with immediate <code>ai.files.delete()</code> cleanup), immediate scratch unlinking, and parallel keyframe-split <code>libx264 ultrafast</code> or client Canvas burn-in.
+ AI Captions &amp; Transcript Studio generates synced <code>.SRT</code>/<code>.VTT</code> captions, speaker-diarized transcripts, multilingual translations (including Hindi, Urdu, and Roman Urdu), and hardcoded subtitle videos up to <strong>100MB</strong>. Operating across <code class="code-chip">/api/tools/transcribe-media</code> and <code class="code-chip">/api/tools/burn-subtitles</code>, it combines browser Web Audio compaction, FFmpeg <code>silencedetect</code> VAD-anchored 10-22s Opus/MP3/FLAC chunking, parallel Google Gemini inference (with immediate <code>ai.files.delete()</code> cleanup), immediate scratch unlinking, and parallel keyframe-split <code>libx264 ultrafast</code> or client Canvas burn-in.
  </p>
 
  <!-- Pipeline Map -->
@@ -3677,7 +3677,7 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
  <div class="step-title">Single-Pass FFmpeg VAD &amp; Opus Chunking</div>
- <div class="step-desc">Runs <code class="code-chip">aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2</code> to extract adaptive 10–22s 16kHz mono OGG/Opus (MP3/FLAC fallback) segments with CSV offsets &amp; speech burst windows.</div>
+ <div class="step-desc">Runs <code class="code-chip">aresample=async=1:first_pts=0,silencedetect=noise=-30dB:d=0.2</code> to extract adaptive 10-22s 16kHz mono OGG/Opus (MP3/FLAC fallback) segments with CSV offsets &amp; speech burst windows.</div>
  </div>
 
  <div class="flow-step">
@@ -3867,7 +3867,7 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <div class="param-box">
  <div class="param-name">AI CAPTIONS UPLOAD &amp; GEMINI</div>
  <div class="param-val">100 MB (Ephemeral)</div>
- <div class="param-desc">10–22s Opus VAD chunks + parallel libx264 burn-in &amp; ai.files.delete() cleanup; Canvas fallback.</div>
+ <div class="param-desc">10-22s Opus VAD chunks + parallel libx264 burn-in &amp; ai.files.delete() cleanup; Canvas fallback.</div>
  </div>
  <div class="param-box">
  <div class="param-name">PDF EXPIRATION DAEMON</div>

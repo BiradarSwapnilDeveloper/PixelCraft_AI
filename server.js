@@ -1075,7 +1075,7 @@ async function enforceToolPolicyMiddleware(req, res, next) {
         const msg = policy.maintenanceMessage || `${toolMeta ? toolMeta.name : 'This tool'} is temporarily under maintenance.`;
         if (isApi) return res.status(503).json({ error: msg, maintenance: true });
         res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-        return res.status(503).send(renderToolBlockedHtml(`${toolMeta ? toolMeta.name : 'Tool'} — Scheduled Maintenance`, msg, 503));
+        return res.status(503).send(renderToolBlockedHtml(`${toolMeta ? toolMeta.name : 'Tool'} - Scheduled Maintenance`, msg, 503));
       }
 
       if (isUserAuth && !isAdminBypass && Array.isArray(req.user.restrictedTools) && req.user.restrictedTools.includes(toolId)) {
@@ -2738,7 +2738,7 @@ app.post('/api/contact', async (req, res) => {
     <tr>
       <td style="padding: 28px 24px;">
         <p style="font-size: 16px; font-weight: 600; color: #ffffff; margin-top: 0;">Dear ${safeName},</p>
-        <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6;">Thank you for reaching out to PixelCraft AI! We have safely received your inquiry and our engineering support team will review it and get back to you within <strong>24–48 hours</strong>.</p>
+        <p style="color: #cbd5e1; font-size: 15px; line-height: 1.6;">Thank you for reaching out to PixelCraft AI! We have safely received your inquiry and our engineering support team will review it and get back to you within <strong>24-48 hours</strong>.</p>
         
         <div style="background: #0f172a; border-left: 4px solid #2563eb; border-radius: 8px; padding: 16px 18px; margin: 20px 0;">
           <div style="font-size: 12px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">Your Inquiry Summary:</div>
@@ -3260,7 +3260,7 @@ app.get('/p/:id', (req, res) => {
       statusCode: 404,
       reasonType: 'expired',
       fileId,
-      headline: '404 — PDF Link Expired or Not Found',
+      headline: '404 - PDF Link Expired or Not Found',
       message: 'This PDF link is invalid, expired, or has been removed.'
     }));
   }

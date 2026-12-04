@@ -1,5 +1,5 @@
 """
-AVR-SHIELD — Compatibility Testing Harness & Simulation Suite
+AVR-SHIELD - Compatibility Testing Harness & Simulation Suite
 Evaluates non-AI audio-visual steganography under rigorous channel impairments:
 1. Unmodified baseline MP4
 2. H.264 Re-encoding (CRF 28, CRF 32)
