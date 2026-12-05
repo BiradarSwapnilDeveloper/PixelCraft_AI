@@ -2129,29 +2129,90 @@
     };
   }
 
+  function auditBadgeClass(action) {
+    if (action === 'ADMIN_LOGIN_LOCKED' || action === 'ADMIN_LOGIN_BLOCKED' || action === 'BAN_USER' || action === 'DELETE_USER') return 'badge-red';
+    if (action === 'ADMIN_LOGIN_FAILED' || action === 'WARN_USER') return 'badge-amber';
+    if (action === 'ADMIN_LOGIN_SUCCESS' || action === 'UNBAN_USER' || action === 'UNLOCK_ADMIN_IP') return 'badge-green';
+    return 'badge-cyan';
+  }
+
+  function formatAuditOrigin(a) {
+    const d = (a && a.details) || {};
+    const ip = a?.ipAddress || d.ipAddress || '-';
+    const loc = fmtLoc(d.location) || '';
+    const isp = d.location && d.location.isp ? d.location.isp : '';
+    const dev = d.device ? `${d.device.deviceType || ''} • ${d.device.browser || ''} / ${d.device.os || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, '') : '';
+    return { ip, loc, isp, dev, ua: d.device && d.device.userAgent ? d.device.userAgent : '' };
+  }
+
   // --- 6. ACTIVE DEFENSE, HONEYTOKENS & RETENTION ---
   async function renderHoneytokensAndRetentionView() {
     const stage = document.getElementById('mc-stage');
-    const [htRes, retStatus, retLogs] = await Promise.all([
+    const [htRes, retStatus, retLogs, loginTrace] = await Promise.all([
       apiJson('/api/admin/honeytokens'),
       apiJson('/api/admin/retention/status'),
-      apiJson('/api/admin/retention/traplogs?limit=40')
+      apiJson('/api/admin/retention/traplogs?limit=40'),
+      apiJson('/api/admin/security/login-attempts?limit=60').catch(() => ({ logs: [], activeLockouts: [] }))
     ]);
     const m = retStatus.metrics || {};
+    const authLogs = loginTrace.logs || [];
+    const activeLockouts = loginTrace.activeLockouts || [];
+    const failedCount = authLogs.filter(l => l.action === 'ADMIN_LOGIN_FAILED' || l.action === 'ADMIN_LOGIN_LOCKED' || l.action === 'ADMIN_LOGIN_BLOCKED').length;
 
     stage.innerHTML = `
       <div class="stage-header">
         <div class="stage-title-group">
           <h2>🍯 Active Defense, Honeytokens &amp; Legal Preservation</h2>
-          <p class="stage-sub">Generate decoy canary API tokens, monitor trap hits, and enforce CERT-In 180d retention &amp; legal holds</p>
+          <p class="stage-sub">Track Control Room brute-force attempts, decoy canary tokens, trap hits, and CERT-In 180d retention</p>
         </div>
       </div>
 
       <div class="kpi-grid">
         <div class="kpi-card"><div class="kpi-label">Active Stored PDFs</div><div class="kpi-val">${m.storedPdfCount || 0}</div><div class="kpi-sub">24h Purge Policy</div></div>
         <div class="kpi-card indigo"><div class="kpi-label">Security Trap Logs</div><div class="kpi-val">${m.totalTrapLogs || 0}</div><div class="kpi-sub">180d Auto-TTL</div></div>
-        <div class="kpi-card danger"><div class="kpi-label">Active Legal Holds</div><div class="kpi-val">${m.activeLegalHolds || 0}</div><div class="kpi-sub">Expiry Suspended</div></div>
+        <div class="kpi-card ${failedCount > 0 ? 'danger' : 'emerald'}"><div class="kpi-label">Control Room Auth Alerts</div><div class="kpi-val">${failedCount}</div><div class="kpi-sub">${activeLockouts.length} Active IP Lockout(s)</div></div>
         <div class="kpi-card emerald"><div class="kpi-label">Planted Honeytokens</div><div class="kpi-val">${(htRes.tokens || []).length}</div><div class="kpi-sub">Canary Traps</div></div>
+      </div>
+
+      <div class="panel" style="margin-bottom:18px;">
+        <div class="panel-head">
+          <h3 class="panel-title">🔐 Control Room Login &amp; Intrusion Trace</h3>
+          <span class="badge ${activeLockouts.length ? 'badge-red' : 'badge-green'}">${activeLockouts.length ? `${activeLockouts.length} IP LOCKED (15m)` : 'No Active Lockouts'}</span>
+        </div>
+        ${activeLockouts.length ? `
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            ${activeLockouts.map(lk => `
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:10px 14px; border-radius:10px; background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.35);">
+                <div class="mono" style="font-size:12px;">
+                  <strong style="color:#fca5a5;">LOCKED IP: ${esc(lk.ipAddress)}</strong> • ${esc(lk.attempts)} failed attempts • Unlocks ${fmtDateIst(lk.lockedUntil)} (${Math.ceil((lk.retryAfterSeconds || 0) / 60)}m left)
+                </div>
+                <button class="btn btn-ghost unlock-admin-ip-btn" data-ip="${esc(lk.ipAddress)}" style="padding:5px 11px; font-size:11.5px;">Unlock IP</button>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+        <div class="table-wrap" style="max-height:300px; overflow-y:auto;">
+          <table class="mc-table">
+            <thead><tr><th>Time (IST)</th><th>Status</th><th>IP Address</th><th>Location &amp; ISP</th><th>Device / Browser</th><th>User-Agent</th></tr></thead>
+            <tbody>
+              ${authLogs.length ? authLogs.map(l => {
+                const o = formatAuditOrigin(l);
+                const d = l.details || {};
+                const attemptTag = d.attemptCount ? ` (${d.attemptCount}/${d.maxAttempts || 5})` : '';
+                return `
+                  <tr>
+                    <td class="mono" style="font-size:11px; white-space:nowrap;">${fmtDateIst(l.timestamp)}</td>
+                    <td><span class="badge ${auditBadgeClass(l.action)}">${esc(l.action)}${esc(attemptTag)}</span></td>
+                    <td class="mono" style="font-size:12px; color:var(--accent);">${esc(o.ip)}</td>
+                    <td><div>${esc(o.loc || 'Unknown')}</div><div style="font-size:11px; color:var(--text-muted);">${esc(o.isp || '')}</div></td>
+                    <td style="font-size:12px;">${esc(o.dev || '-')}</td>
+                    <td class="mono" style="font-size:10.5px; max-width:260px; word-break:break-word; color:var(--text-muted);">${esc(o.ua || '-')}</td>
+                  </tr>
+                `;
+              }).join('') : '<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:18px;">No Control Room login attempts recorded yet.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div class="panel" style="margin-bottom:18px;">
@@ -2204,6 +2265,16 @@
         </div>
       </div>
     `;
+
+    document.querySelectorAll('.unlock-admin-ip-btn').forEach(b => {
+      b.onclick = async () => {
+        try {
+          await apiJson('/api/admin/security/unlock-ip', { method: 'POST', headers: csrfHeaders(), body: JSON.stringify({ ip: b.dataset.ip }) });
+          toast(`Unlocked IP ${b.dataset.ip}`);
+          renderHoneytokensAndRetentionView();
+        } catch (err) { toast(err.message, false); }
+      };
+    });
 
     document.getElementById('ht-create-btn').onclick = async () => {
       try {
@@ -2496,18 +2567,22 @@
 
       <div class="panel">
         <div class="panel-head"><h3 class="panel-title">📜 Immutable Admin Audit Log</h3></div>
-        <div class="table-wrap" style="max-height:280px; overflow-y:auto;">
+        <div class="table-wrap" style="max-height:320px; overflow-y:auto;">
           <table class="mc-table">
-            <thead><tr><th>Time (IST)</th><th>Action</th><th>Target</th><th>Summary</th></tr></thead>
+            <thead><tr><th>Time (IST)</th><th>Action</th><th>Target</th><th>IP &amp; Location</th><th>Summary</th></tr></thead>
             <tbody>
-              ${(audit.logs || []).map(a => `
-                <tr>
-                  <td class="mono" style="font-size:11px;">${fmtDateIst(a.timestamp)}</td>
-                  <td><span class="badge badge-cyan">${esc(a.action)}</span></td>
-                  <td class="mono" style="font-size:11.5px;">${esc(a.targetId || a.targetType)}</td>
-                  <td>${esc(a.summary)}</td>
-                </tr>
-              `).join('') || '<tr><td colspan="4" style="color:var(--text-muted); padding:18px;">No audit actions recorded yet.</td></tr>'}
+              ${(audit.logs || []).map(a => {
+                const o = formatAuditOrigin(a);
+                return `
+                  <tr>
+                    <td class="mono" style="font-size:11px; white-space:nowrap;">${fmtDateIst(a.timestamp)}</td>
+                    <td><span class="badge ${auditBadgeClass(a.action)}">${esc(a.action)}</span></td>
+                    <td class="mono" style="font-size:11.5px;">${esc(a.targetId || a.targetType)}</td>
+                    <td style="font-size:11.5px;"><div class="mono" style="color:var(--accent);">${esc(o.ip)}</div><div style="color:var(--text-muted);">${esc(o.loc || '')}${o.dev ? ` • ${esc(o.dev)}` : ''}</div></td>
+                    <td>${esc(a.summary)}</td>
+                  </tr>
+                `;
+              }).join('') || '<tr><td colspan="5" style="color:var(--text-muted); padding:18px;">No audit actions recorded yet.</td></tr>'}
             </tbody>
           </table>
         </div>

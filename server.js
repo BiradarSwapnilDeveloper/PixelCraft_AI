@@ -33,7 +33,7 @@ const { createControlRoomRouter } = require('./utils/controlRoomRouter');
 const honeytokenTrap = require('./middlewares/honeytokenTrap');
 const emailIntel = require('./public/js/email-intelligence');
 const app = express();
-app.set('trust proxy', 1); // Trust the Render proxy to fix HTTP/HTTPS mismatch
+app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
 // Enterprise SEO: Enforce HTTPS & Canonical Domain (pixelcraftaitools.com) in Production (Task 6.3.6)
 app.use((req, res, next) => {
@@ -513,17 +513,14 @@ passport.use(new GoogleStrategy({
             if (geo.country) user.country = geo.country;
             if (geo.isp) user.isp = geo.isp;
           }
-          const ua = String(req && req.headers && req.headers['user-agent'] || '');
-          const devType = /mobile|android|iphone|ipad/i.test(ua) ? 'Mobile' : 'Desktop';
-          const browser = /edg/i.test(ua) ? 'Edge' : /chrome/i.test(ua) ? 'Chrome' : /firefox/i.test(ua) ? 'Firefox' : /safari/i.test(ua) ? 'Safari' : 'Unknown';
-          const os = /windows/i.test(ua) ? 'Windows' : /mac os/i.test(ua) ? 'macOS' : /android/i.test(ua) ? 'Android' : /iphone|ipad/i.test(ua) ? 'iOS' : /linux/i.test(ua) ? 'Linux' : 'Unknown';
+          const clientDevice = telemetryStore.parseClientDevice(req);
           if (!Array.isArray(user.loginHistory)) user.loginHistory = [];
           user.loginHistory.push({
             loginAt: new Date(),
             ip: loginIp,
-            deviceType: devType,
-            browser,
-            os,
+            deviceType: clientDevice.deviceType,
+            browser: clientDevice.browser,
+            os: clientDevice.os,
             city: (geo && geo.city) || user.city || '',
             region: (geo && geo.region) || user.region || '',
             country: (geo && geo.country) || user.country || '',
@@ -565,21 +562,28 @@ const verifyAdminKey = (candidate) => {
 };
 
 // 2. Admin Login Rate Limiter (5 failed attempts per 15 minutes per IP)
+const ADMIN_LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const ADMIN_LOGIN_MAX_ATTEMPTS = 5;
 const adminLoginAttempts = new Map();
+
 const checkAdminLoginRateLimit = (ip) => {
   const now = Date.now();
-  const windowMs = 15 * 60 * 1000;
-  const maxAttempts = 5;
-  const record = adminLoginAttempts.get(ip) || { count: 0, resetTime: now + windowMs, lockedUntil: null };
+  const record = adminLoginAttempts.get(ip);
+  if (!record) return { allowed: true };
 
   if (record.lockedUntil && now < record.lockedUntil) {
-    return { allowed: false, retryAfter: Math.ceil((record.lockedUntil - now) / 1000) };
+    return {
+      allowed: false,
+      retryAfter: Math.ceil((record.lockedUntil - now) / 1000),
+      lockedUntil: record.lockedUntil,
+      count: record.count,
+      record
+    };
   }
 
-  if (now > record.resetTime) {
-    record.count = 0;
-    record.resetTime = now + windowMs;
-    record.lockedUntil = null;
+  // Persist expiry reset so expired lockouts cleanly reset back to 0 attempts
+  if (now > record.resetTime || (record.lockedUntil && now >= record.lockedUntil)) {
+    adminLoginAttempts.delete(ip);
   }
 
   return { allowed: true };
@@ -587,18 +591,162 @@ const checkAdminLoginRateLimit = (ip) => {
 
 const recordFailedAdminLogin = (ip) => {
   const now = Date.now();
-  const windowMs = 15 * 60 * 1000;
-  const record = adminLoginAttempts.get(ip) || { count: 0, resetTime: now + windowMs, lockedUntil: null };
+  if (adminLoginAttempts.size > 5000) {
+    for (const [k, rec] of adminLoginAttempts.entries()) {
+      if ((rec.lockedUntil && now >= rec.lockedUntil) || (!rec.lockedUntil && now > rec.resetTime)) {
+        adminLoginAttempts.delete(k);
+      }
+    }
+  }
+
+  let record = adminLoginAttempts.get(ip);
+  if (!record || now > record.resetTime || (record.lockedUntil && now >= record.lockedUntil)) {
+    record = {
+      count: 0,
+      resetTime: now + ADMIN_LOGIN_WINDOW_MS,
+      lockedUntil: null,
+      lastBlockedLogAt: 0,
+      alertedBlocked: false
+    };
+  }
+
   record.count++;
-  if (record.count >= 5) {
-    record.lockedUntil = now + windowMs;
+  const justLocked = record.count === ADMIN_LOGIN_MAX_ATTEMPTS;
+  if (record.count >= ADMIN_LOGIN_MAX_ATTEMPTS && !record.lockedUntil) {
+    record.lockedUntil = now + ADMIN_LOGIN_WINDOW_MS;
   }
   adminLoginAttempts.set(ip, record);
+
+  return {
+    count: record.count,
+    maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
+    locked: record.count >= ADMIN_LOGIN_MAX_ATTEMPTS,
+    lockedUntil: record.lockedUntil,
+    justLocked
+  };
 };
 
 const clearFailedAdminLogin = (ip) => {
+  const existed = adminLoginAttempts.has(ip);
   adminLoginAttempts.delete(ip);
+  return existed;
 };
+
+const getActiveAdminLockouts = () => {
+  const now = Date.now();
+  const active = [];
+  for (const [ip, rec] of adminLoginAttempts.entries()) {
+    if (rec.lockedUntil && now < rec.lockedUntil) {
+      active.push({
+        ipAddress: ip,
+        attempts: rec.count,
+        lockedUntil: new Date(rec.lockedUntil).toISOString(),
+        retryAfterSeconds: Math.ceil((rec.lockedUntil - now) / 1000)
+      });
+    } else if (now > rec.resetTime || (rec.lockedUntil && now >= rec.lockedUntil)) {
+      adminLoginAttempts.delete(ip);
+    }
+  }
+  return active;
+};
+
+function escapeTelegramHtml(val) {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+async function logControlRoomAuthEvent(req, clientIp, info = {}) {
+  const {
+    action = 'ADMIN_LOGIN_FAILED',
+    attemptCount = 1,
+    maxAttempts = ADMIN_LOGIN_MAX_ATTEMPTS,
+    locked = false,
+    lockedUntil = null,
+    retryAfterSeconds = 0,
+    sendAlert = false,
+    alertTitle = ''
+  } = info;
+
+  const ip = clientIp || 'unknown';
+  const device = telemetryStore.parseClientDevice(req);
+  let geo = null;
+  if (ip && ip !== 'unknown') {
+    try {
+      geo = await Promise.race([
+        telemetryStore.resolveIpGeo(ip),
+        new Promise(resolve => setTimeout(() => resolve(null), 1800))
+      ]);
+    } catch (e) { }
+  }
+
+  const locationLabel = (geo && geo.label) ? geo.label : 'Unknown Location';
+  const ispLabel = (geo && geo.isp) ? geo.isp : 'Unknown ISP';
+  const acceptLanguage = String((req.headers && req.headers['accept-language']) || '').replace(/[\r\n\0]/g, ' ').slice(0, 120);
+  const referer = String((req.headers && req.headers['referer']) || '').replace(/[\r\n\0]/g, ' ').slice(0, 200);
+  const origin = String((req.headers && req.headers['origin']) || '').replace(/[\r\n\0]/g, ' ').slice(0, 160);
+  const lockedUntilIso = lockedUntil ? new Date(lockedUntil).toISOString() : null;
+
+  let summary = '';
+  if (action === 'ADMIN_LOGIN_LOCKED') {
+    summary = `Control Room LOCKED (${attemptCount}/${maxAttempts} failed attempts) from ${ip} (${locationLabel}, ${ispLabel}) via ${device.browser}/${device.os}`;
+  } else if (action === 'ADMIN_LOGIN_BLOCKED') {
+    summary = `Blocked Control Room login attempt during active lockout from ${ip} (${locationLabel}) via ${device.browser}/${device.os}`;
+  } else if (action === 'ADMIN_LOGIN_SUCCESS') {
+    summary = `Control Room login succeeded from ${ip} (${locationLabel}, ${ispLabel}) via ${device.browser}/${device.os}`;
+  } else {
+    summary = `Failed Control Room password attempt (${attemptCount}/${maxAttempts}) from ${ip} (${locationLabel}, ${ispLabel}) via ${device.browser}/${device.os}`;
+  }
+
+  await telemetryStore.logAdminAudit({
+    action,
+    targetType: 'admin_auth',
+    targetId: ip,
+    summary,
+    details: {
+      ipAddress: ip,
+      location: geo ? {
+        city: geo.city || '',
+        region: geo.region || '',
+        country: geo.country || '',
+        countryCode: geo.countryCode || '',
+        isp: geo.isp || '',
+        label: geo.label || ''
+      } : null,
+      device,
+      attemptCount,
+      maxAttempts,
+      locked: !!locked,
+      lockedUntil: lockedUntilIso,
+      retryAfterSeconds: Number(retryAfterSeconds || 0),
+      acceptLanguage,
+      referer,
+      origin
+    },
+    ipAddress: ip
+  }).catch(() => {});
+
+  if (sendAlert && process.env.NODE_ENV !== 'test') {
+    const timeIst = new Date().toLocaleString('en-IN', {
+      timeZone: 'Asia/Kolkata',
+      dateStyle: 'medium',
+      timeStyle: 'medium'
+    });
+    const lockLine = lockedUntilIso
+      ? `\n🔒 <b>Locked Until:</b> ${escapeTelegramHtml(new Date(lockedUntilIso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'medium' }))} IST`
+      : '';
+    const msg = `${alertTitle}\n\n` +
+      `🌐 <b>IP Address:</b> <code>${escapeTelegramHtml(ip)}</code>\n` +
+      `📍 <b>Location:</b> ${escapeTelegramHtml(locationLabel)}\n` +
+      `📡 <b>ISP / Network:</b> ${escapeTelegramHtml(ispLabel)}\n` +
+      `💻 <b>Device:</b> ${escapeTelegramHtml(device.deviceType)} • ${escapeTelegramHtml(device.browser)} / ${escapeTelegramHtml(device.os)}\n` +
+      `🔢 <b>Attempts:</b> ${attemptCount}/${maxAttempts}\n` +
+      `🕒 <b>Time (IST):</b> ${escapeTelegramHtml(timeIst)}${lockLine}\n` +
+      `🧾 <b>User-Agent:</b> <code>${escapeTelegramHtml(device.userAgent.slice(0, 180))}</code>`;
+    sendTelegramAlert(msg).catch(() => {});
+  }
+}
 
 // 3. Multi-Layer CSRF & Origin/Referer Verifier
 const verifyAdminCsrfAndOrigin = (req) => {
@@ -673,26 +821,65 @@ const requireAdminSession = (req, res, next) => {
 
 // 5. Admin Authentication Endpoints
 app.post('/api/admin/login', async (req, res) => {
-  const clientIp = req.ip || req.connection?.remoteAddress || 'unknown';
+  const clientIp = telemetryStore.extractClientIp(req) || 'unknown';
   const rateCheck = checkAdminLoginRateLimit(clientIp);
   if (!rateCheck.allowed) {
+    const now = Date.now();
+    const rec = rateCheck.record;
+    const shouldLogBlocked = !rec || !rec.lastBlockedLogAt || (now - rec.lastBlockedLogAt >= 60000);
+    const shouldAlertBlocked = rec && !rec.alertedBlocked;
+    if (rec && shouldLogBlocked) rec.lastBlockedLogAt = now;
+    if (rec && shouldAlertBlocked) rec.alertedBlocked = true;
+
+    if (shouldLogBlocked) {
+      await logControlRoomAuthEvent(req, clientIp, {
+        action: 'ADMIN_LOGIN_BLOCKED',
+        attemptCount: rateCheck.count || ADMIN_LOGIN_MAX_ATTEMPTS,
+        maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
+        locked: true,
+        lockedUntil: rateCheck.lockedUntil,
+        retryAfterSeconds: rateCheck.retryAfter || 900,
+        sendAlert: shouldAlertBlocked,
+        alertTitle: '🛑 <b>Control Room: Attempt Blocked During Lockout</b>'
+      });
+    }
+
     res.setHeader('Retry-After', rateCheck.retryAfter || 900);
     return res.status(429).json({ error: `Too many failed attempts. Access locked for ${Math.ceil(rateCheck.retryAfter / 60)} minutes.` });
   }
 
-  const { password } = req.body;
+  const { password } = req.body || {};
   const isValid = verifyAdminKey(password);
 
   if (!isValid) {
-    recordFailedAdminLogin(clientIp);
-    await new Promise(resolve => setTimeout(resolve, 500));
+    const failInfo = recordFailedAdminLogin(clientIp);
+    const isLockout = failInfo.justLocked || failInfo.locked;
+    const shouldSendAlert = isLockout || failInfo.count === 3;
+    const alertTitle = isLockout
+      ? '🚨 <b>CONTROL ROOM LOCKED (5 Failed Passwords)</b> 🚨'
+      : '⚠️ <b>Control Room: Multiple Wrong Password Attempts</b>';
+
+    await Promise.all([
+      logControlRoomAuthEvent(req, clientIp, {
+        action: isLockout ? 'ADMIN_LOGIN_LOCKED' : 'ADMIN_LOGIN_FAILED',
+        attemptCount: failInfo.count,
+        maxAttempts: failInfo.maxAttempts,
+        locked: failInfo.locked,
+        lockedUntil: failInfo.lockedUntil,
+        retryAfterSeconds: failInfo.locked ? Math.ceil(ADMIN_LOGIN_WINDOW_MS / 1000) : 0,
+        sendAlert: shouldSendAlert,
+        alertTitle
+      }),
+      new Promise(resolve => setTimeout(resolve, 500))
+    ]);
+
     return res.status(401).json({ error: 'ACCESS DENIED. Invalid Access Key.' });
   }
 
   clearFailedAdminLogin(clientIp);
 
   // Regenerate session ID to prevent session fixation
-  req.session.regenerate((err) => {
+  req.session.regenerate(async (err) => {
     if (err) {
       console.error('Session regeneration failure:', err);
       return res.status(500).json({ error: 'Internal security error initializing session.' });
@@ -701,6 +888,14 @@ app.post('/api/admin/login', async (req, res) => {
     req.session.isAdmin = true;
     req.session.adminLoggedInAt = Date.now();
     req.session.adminCsrfToken = crypto.randomBytes(32).toString('hex');
+
+    await logControlRoomAuthEvent(req, clientIp, {
+      action: 'ADMIN_LOGIN_SUCCESS',
+      attemptCount: 1,
+      maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
+      locked: false,
+      sendAlert: false
+    }).catch(() => {});
 
     res.json({
       success: true,
@@ -755,6 +950,8 @@ app.use('/api/admin', createControlRoomRouter({
   runDailyBackup,
   sendTelegramAlert,
   isSafeDestinationUrl,
+  getAdminLockouts: getActiveAdminLockouts,
+  clearAdminLockout: clearFailedAdminLogin,
   rootDir: __dirname
 }));
 
@@ -910,7 +1107,7 @@ app.post('/api/admin/file/deploy', requireAdminSession, async (req, res) => {
       targetType: 'file',
       targetId: validated.relativePath,
       summary: `Deployed file via Control Room (${validated.relativePath})`,
-      ipAddress: req.ip
+      ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
     });
 
     res.json({ success: true, message: 'File deployed successfully! Backup created.' });
@@ -1153,7 +1350,7 @@ function parseJsonOrTextBody(req) {
 }
 
 app.post(['/api/telemetry/event', '/api/telemetry/heartbeat'], parseTelemetryBody, async (req, res) => {
-  const clientIp = req.ip || req.connection?.remoteAddress || 'unknown';
+  const clientIp = telemetryStore.extractClientIp(req) || 'unknown';
   if (!allowTelemetryIp(clientIp)) {
     return res.status(429).json({ error: 'Telemetry rate exceeded' });
   }
@@ -1889,7 +2086,7 @@ app.post('/api/admin/settings', requireAdminSession, async (req, res) => {
       targetType: 'settings',
       targetId: 'requireLoginForTools',
       summary: `Global Require Login For Tools set to ${appSettings.requireLoginForTools ? 'ON' : 'OFF'}`,
-      ipAddress: req.ip
+      ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
     });
   }
   res.json({ success: true, settings: appSettings });
@@ -2847,7 +3044,7 @@ app.post('/api/admin/contact-messages/delete', requireAdminSession, async (req, 
       targetType: 'contact',
       targetId: String(id),
       summary: `Deleted contact inquiry ${id}`,
-      ipAddress: req.ip
+      ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
     });
     res.json({ success: true, message: 'Message deleted successfully' });
   } catch (err) {
@@ -3445,7 +3642,7 @@ app.post('/api/admin/ban', requireAdminSession, async (req, res) => {
         targetType: 'user',
         targetId: user.email,
         summary: `Suspended ${user.email} (${durationStr || 'permanent'}): ${user.banReason}`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
 
       // Send Ban Email using Google Apps Script Webhook
@@ -3533,7 +3730,7 @@ app.post('/api/admin/ban', requireAdminSession, async (req, res) => {
         targetType: 'user',
         targetId: user.email,
         summary: `Restored account access for ${user.email}`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
 
       const restoreHtmlBody = `
@@ -3663,7 +3860,7 @@ app.post('/api/admin/warn', requireAdminSession, async (req, res) => {
       targetType: 'user',
       targetId: user.email,
       summary: `Sent warning to ${user.email}: ${String(reason || '').slice(0, 120)}`,
-      ipAddress: req.ip
+      ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
     });
   } catch (err) {
     res.status(500).json({ error: 'Failed to send warning' });
@@ -3683,7 +3880,7 @@ app.post('/api/admin/delete-user', requireAdminSession, async (req, res) => {
       targetType: 'user',
       targetId: deletedUser.email || String(userId),
       summary: `Permanently deleted user ${deletedUser.email || userId} and purged associated telemetry`,
-      ipAddress: req.ip
+      ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
     });
     res.json({ success: true, message: 'User and telemetry permanently deleted from database' });
   } catch (err) {

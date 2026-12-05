@@ -8,7 +8,7 @@ const http = require('http');
 const { spawn } = require('child_process');
 
 const { TOOLS, resolveToolId } = require('./utils/toolRegistry');
-const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents, maskIpAddress } = require('./utils/telemetryStore');
+const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents, maskIpAddress, extractClientIp } = require('./utils/telemetryStore');
 
 const TEST_PORT = 18947;
 const TEST_ADMIN_KEY = 'TestControlRoomSecret_2026!';
@@ -103,6 +103,26 @@ async function runTests() {
     assert.strictEqual(clean.password, undefined);
     assert.strictEqual(clean.upi, undefined);
     assert.strictEqual(clean.secret, undefined);
+  });
+
+  check('Proxy IP extractor avoids internal 10.x.x.x proxy hops and blocks direct spoofing', () => {
+    const multiHop = extractClientIp({
+      socket: { remoteAddress: '::ffff:10.198.176.22' },
+      headers: { 'x-forwarded-for': '10.194.69.114, 152.56.7.131, 10.192.148.7' }
+    });
+    assert.strictEqual(multiHop, '152.56.7.131', 'Must extract first public IP instead of internal 10.x.x.x hop');
+
+    const cfProxied = extractClientIp({
+      socket: { remoteAddress: '10.198.176.22' },
+      headers: { 'cf-connecting-ip': '203.0.113.90', 'x-forwarded-for': '198.51.100.1' }
+    });
+    assert.strictEqual(cfProxied, '203.0.113.90', 'Must prefer CF-Connecting-IP when behind proxy');
+
+    const directUntrusted = extractClientIp({
+      socket: { remoteAddress: '203.0.113.55' },
+      headers: { 'x-forwarded-for': '1.2.3.4' }
+    });
+    assert.strictEqual(directUntrusted, '203.0.113.55', 'Must ignore spoofed XFF from direct public socket');
   });
 
   // Preserve local data files if any existed prior to test
@@ -533,6 +553,55 @@ async function runTests() {
       assert.ok(ov.kpis.liveUsersNow >= 3, 'Overview liveUsersNow must include both tool and website visitors');
       assert.ok(ov.kpis.liveWebsiteNow >= 2, 'Overview liveWebsiteNow must count website visitors');
       assert.ok(ov.kpis.liveToolsNow >= 1, 'Overview liveToolsNow must count tool visitors');
+    });
+
+    await asyncCheck('Control Room 5x failed password lockout logs real IP, device, location & allows unlock', async () => {
+      const attackerHeaders = {
+        'X-Forwarded-For': '198.51.100.99, 10.198.176.22',
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0.0.0 Safari/537.36'
+      };
+      const badPass = 'SuperWrongSecret999';
+
+      for (let i = 1; i <= 5; i++) {
+        const res = await httpReq('POST', '/api/admin/login', attackerHeaders, { password: badPass });
+        assert.strictEqual(res.status, 401, `Attempt ${i} should return 401`);
+      }
+
+      const blockedRes = await httpReq('POST', '/api/admin/login', attackerHeaders, { password: badPass });
+      assert.strictEqual(blockedRes.status, 429, '6th attempt must return 429 lockout');
+
+      const traceRes = await httpReq('GET', '/api/admin/security/login-attempts?limit=30', { Cookie: cookieHeader });
+      assert.strictEqual(traceRes.status, 200);
+      const trace = JSON.parse(traceRes.body);
+      assert.strictEqual(trace.success, true);
+
+      assert.ok(
+        trace.activeLockouts.some(l => l.ipAddress === '198.51.100.99' && l.attempts === 5),
+        'Active lockouts must key by real client IP 198.51.100.99 rather than 10.198.176.22'
+      );
+
+      const attackerLogs = trace.logs.filter(l => l.ipAddress === '198.51.100.99');
+      assert.ok(attackerLogs.some(l => l.action === 'ADMIN_LOGIN_FAILED'), 'Must log failed attempts');
+      const lockedLog = attackerLogs.find(l => l.action === 'ADMIN_LOGIN_LOCKED');
+      assert.ok(lockedLog, '5th attempt must log ADMIN_LOGIN_LOCKED');
+      assert.strictEqual(lockedLog.details.attemptCount, 5);
+      assert.strictEqual(lockedLog.details.device.browser, 'Chrome');
+      assert.strictEqual(lockedLog.details.device.os, 'Windows');
+      assert.ok(lockedLog.details.location && lockedLog.details.location.city === 'Test Network');
+      assert.ok(attackerLogs.some(l => l.action === 'ADMIN_LOGIN_BLOCKED'), 'Must log blocked attempt during lockout');
+      assert.strictEqual(JSON.stringify(trace.logs).includes(badPass), false, 'Entered password must never be stored in logs');
+
+      const unlockRes = await httpReq('POST', '/api/admin/security/unlock-ip', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, { ip: '198.51.100.99' });
+      assert.strictEqual(unlockRes.status, 200);
+      assert.strictEqual(JSON.parse(unlockRes.body).cleared, true);
+
+      const postUnlockRes = await httpReq('GET', '/api/admin/security/login-attempts?limit=10', { Cookie: cookieHeader });
+      const postUnlock = JSON.parse(postUnlockRes.body);
+      assert.strictEqual(postUnlock.activeLockouts.some(l => l.ipAddress === '198.51.100.99'), false, 'Lockout must be cleared after unlock');
     });
 
 

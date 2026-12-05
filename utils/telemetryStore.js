@@ -87,19 +87,94 @@ function cleanStr(val, maxLen = 64) {
   return String(val).replace(/[\r\n\0]/g, ' ').trim().slice(0, maxLen);
 }
 
+function isPrivateProxyIp(rawIp) {
+  const clean = cleanStr(rawIp, 64).replace(/^::ffff:/i, '').toLowerCase();
+  if (!clean || !net.isIP(clean)) return false;
+  return (
+    clean === '::1' ||
+    clean === '::' ||
+    clean === '127.0.0.1' ||
+    clean.startsWith('127.') ||
+    clean.startsWith('10.') ||
+    clean.startsWith('192.168.') ||
+    clean.startsWith('169.254.') ||
+    /^172\.(1[6-9]|2\d|3[0-1])\./.test(clean) ||
+    clean.startsWith('fc') ||
+    clean.startsWith('fd') ||
+    clean.startsWith('fe80:')
+  );
+}
+
+function parseClientDevice(req) {
+  const rawUa = cleanStr(req && req.headers && req.headers['user-agent'], 300);
+  let deviceType = 'Desktop';
+  if (/ipad|tablet|playbook|silk/i.test(rawUa) || (/android/i.test(rawUa) && !/mobile/i.test(rawUa))) {
+    deviceType = 'Tablet';
+  } else if (/mobile|android|iphone|ipod|blackberry|iemobile|opera mini/i.test(rawUa)) {
+    deviceType = 'Mobile';
+  } else if (/curl|wget|python-requests|httpx|axios|postman|insomnia|go-http-client|node-fetch|undici|bot|crawler|spider/i.test(rawUa)) {
+    deviceType = 'Script / Bot';
+  }
+
+  let browser = 'Unknown';
+  if (/edg\//i.test(rawUa) || /\bedg\b/i.test(rawUa)) browser = 'Edge';
+  else if (/opr\//i.test(rawUa) || /opera/i.test(rawUa)) browser = 'Opera';
+  else if (/chrome|crios/i.test(rawUa)) browser = 'Chrome';
+  else if (/firefox|fxios/i.test(rawUa)) browser = 'Firefox';
+  else if (/safari/i.test(rawUa)) browser = 'Safari';
+  else if (/curl/i.test(rawUa)) browser = 'curl';
+  else if (/python/i.test(rawUa)) browser = 'Python';
+  else if (/postman/i.test(rawUa)) browser = 'Postman';
+  else if (/axios|node-fetch|undici/i.test(rawUa)) browser = 'Node HTTP';
+
+  let os = 'Unknown';
+  if (/windows/i.test(rawUa)) os = 'Windows';
+  else if (/android/i.test(rawUa)) os = 'Android';
+  else if (/iphone|ipad|ipod/i.test(rawUa)) os = 'iOS';
+  else if (/mac os|macintosh/i.test(rawUa)) os = 'macOS';
+  else if (/linux/i.test(rawUa)) os = 'Linux';
+
+  return { deviceType, browser, os, userAgent: rawUa || 'Unknown' };
+}
+
 function extractClientIp(req) {
   if (!req) return '';
   try {
-    const xff = req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip']);
-    let raw = '';
-    if (typeof xff === 'string' && xff.trim()) {
-      raw = xff.split(',')[0].trim();
-    } else if (req.ip) {
-      raw = String(req.ip);
-    } else if (req.socket && req.socket.remoteAddress) {
-      raw = String(req.socket.remoteAddress);
+    const socketRaw = (req.socket && req.socket.remoteAddress) || (req.connection && req.connection.remoteAddress) || '';
+    const socketIp = cleanStr(socketRaw, 64).replace(/^::ffff:/i, '');
+    const behindProxy = !socketIp || isPrivateProxyIp(socketIp);
+
+    let clean = '';
+    if (behindProxy && req.headers) {
+      const cfIp = cleanStr(req.headers['cf-connecting-ip'] || req.headers['true-client-ip'], 64).replace(/^::ffff:/i, '');
+      if (cfIp && net.isIP(cfIp)) {
+        clean = cfIp;
+      }
+
+      if (!clean && typeof req.headers['x-forwarded-for'] === 'string' && req.headers['x-forwarded-for'].trim()) {
+        const candidates = req.headers['x-forwarded-for']
+          .split(',')
+          .map(s => cleanStr(s, 64).replace(/^::ffff:/i, ''))
+          .filter(s => s && net.isIP(s));
+        const firstPublic = candidates.find(ip => !isPrivateProxyIp(ip));
+        clean = firstPublic || candidates[0] || '';
+      }
+
+      if (!clean && typeof req.headers['x-real-ip'] === 'string') {
+        const realIp = cleanStr(req.headers['x-real-ip'], 64).replace(/^::ffff:/i, '');
+        if (realIp && net.isIP(realIp)) clean = realIp;
+      }
     }
-    const clean = raw.replace(/^::ffff:/i, '').trim().slice(0, 64);
+
+    if (!clean) {
+      if (behindProxy && req.ip) {
+        clean = cleanStr(req.ip, 64).replace(/^::ffff:/i, '');
+      } else if (socketIp) {
+        clean = socketIp;
+      } else if (req.ip) {
+        clean = cleanStr(req.ip, 64).replace(/^::ffff:/i, '');
+      }
+    }
 
     // Cache proxy-supplied geo headers ONLY when full city + region/country are provided.
     // Never poison ipGeoCache when Cloudflare only sends cf-ipcountry (e.g. "IN") without city/state.
@@ -1060,11 +1135,16 @@ async function logAdminAudit(entry) {
   return doc;
 }
 
-async function getAuditLogs(limit = 100) {
+async function getAuditLogs(limit = 100, filter = {}) {
+  const safeLimit = Math.min(500, Math.max(1, Number(limit) || 100));
+  const query = {};
+  if (filter && filter.targetType) query.targetType = cleanStr(filter.targetType, 40);
+  if (filter && filter.action) query.action = cleanStr(filter.action, 80);
+
   if (isDbConnected()) {
     try {
-      const logs = await AdminAuditLog.find({}).sort({ timestamp: -1 }).limit(limit).lean();
-      if (logs.length > 0) return logs;
+      const logs = await AdminAuditLog.find(query).sort({ timestamp: -1 }).limit(safeLimit).lean();
+      if (logs.length > 0 || Object.keys(query).length > 0) return logs;
     } catch (e) { }
   }
   if (!fallbackAuditsCache) {
@@ -1078,7 +1158,10 @@ async function getAuditLogs(limit = 100) {
       fallbackAuditsCache = [];
     }
   }
-  return fallbackAuditsCache.slice(0, limit);
+  let list = fallbackAuditsCache;
+  if (query.targetType) list = list.filter(item => item.targetType === query.targetType);
+  if (query.action) list = list.filter(item => item.action === query.action);
+  return list.slice(0, safeLimit);
 }
 
 // --- Range Cutoff Helper ---
@@ -2097,6 +2180,7 @@ module.exports = {
   BY_ID,
   resolveToolId,
   extractClientIp,
+  parseClientDevice,
   maskIpAddress,
   isPrivacySignalBlocked,
   resolveIpGeo,

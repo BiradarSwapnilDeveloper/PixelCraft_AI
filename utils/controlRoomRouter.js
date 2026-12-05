@@ -61,6 +61,8 @@ function createControlRoomRouter(deps) {
     runDailyBackup,
     sendTelegramAlert,
     isSafeDestinationUrl,
+    getAdminLockouts,
+    clearAdminLockout,
     rootDir
   } = deps;
 
@@ -170,7 +172,7 @@ function createControlRoomRouter(deps) {
         targetId: 'global',
         summary: 'Updated Control Room policy / broadcast / security configuration',
         details: { keys: Object.keys(req.body || {}) },
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, config: updated });
     } catch (err) {
@@ -212,7 +214,7 @@ function createControlRoomRouter(deps) {
         targetId: user.email,
         summary: `Updated metadata/restrictions for ${user.email}`,
         details: { tags: user.tags, restrictedTools: user.restrictedTools, priorityTrace: user.priorityTrace },
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, user });
     } catch (err) {
@@ -268,7 +270,7 @@ function createControlRoomRouter(deps) {
         targetType: 'user',
         targetId: targetUserId,
         summary: `Forced session termination (${destroyedCount} sessions purged)`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
 
       res.json({ success: true, destroyedCount, message: `Terminated ${destroyedCount} active session(s).` });
@@ -325,7 +327,7 @@ function createControlRoomRouter(deps) {
         targetType: 'pdf',
         targetId: id,
         summary: `Force-revoked hosted PDF /p/${id}`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, message: `PDF /p/${id} permanently deleted.` });
     } catch (err) {
@@ -412,7 +414,7 @@ function createControlRoomRouter(deps) {
         targetType: 'honeytoken',
         targetId: String(doc._id),
         summary: `Generated decoy honeytoken: ${desc}`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, token: doc });
     } catch (err) {
@@ -432,7 +434,7 @@ function createControlRoomRouter(deps) {
         targetType: 'honeytoken',
         targetId: String(doc._id),
         summary: `${doc.isActive ? 'Activated' : 'Deactivated'} honeytoken (${doc.description})`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, token: doc });
     } catch (err) {
@@ -474,7 +476,7 @@ function createControlRoomRouter(deps) {
         targetType: 'suggestion',
         targetId: String(doc._id),
         summary: `Updated tool suggestion "${doc.toolName}" -> ${doc.status}`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, suggestion: doc });
     } catch (err) {
@@ -567,7 +569,7 @@ function createControlRoomRouter(deps) {
         targetType: 'system',
         targetId: 'engines',
         summary: `Diagnostics executed (FFmpeg: ${ffmpegRes.ok}, Python: ${pyActive.ok}, Sharp: ${sharpOk})`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
 
       res.json({
@@ -597,7 +599,7 @@ function createControlRoomRouter(deps) {
         targetType: 'backup',
         targetId: new Date().toISOString().slice(0, 10),
         summary: 'Manually triggered MongoDB snapshot backup',
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, message: 'Database snapshot completed.' });
     } catch (err) {
@@ -685,7 +687,7 @@ function createControlRoomRouter(deps) {
         targetType: 'seo',
         targetId: type || 'auto',
         summary: `Imported ${rows.length} GSC rows (${current.sourceLabel})`,
-        ipAddress: req.ip
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
       res.json({ success: true, gscSummary: updated.gscSummary });
     } catch (err) {
@@ -706,10 +708,44 @@ function createControlRoomRouter(deps) {
   // 14. Admin Audit Logs
   router.get('/audit-logs', async (req, res) => {
     try {
-      const logs = await telemetryStore.getAuditLogs(120);
+      const limit = Math.min(500, Math.max(1, parseInt(req.query.limit, 10) || 120));
+      const filter = {};
+      if (req.query.targetType) filter.targetType = String(req.query.targetType);
+      if (req.query.action) filter.action = String(req.query.action);
+      const logs = await telemetryStore.getAuditLogs(limit, filter);
       res.json({ success: true, logs });
     } catch (err) {
       res.status(500).json({ error: 'Failed to load audit logs' });
+    }
+  });
+
+  // 14b. Control Room Login Intrusion & Lockout Trace
+  router.get('/security/login-attempts', async (req, res) => {
+    try {
+      const limit = Math.min(200, Math.max(1, parseInt(req.query.limit, 10) || 80));
+      const logs = await telemetryStore.getAuditLogs(limit, { targetType: 'admin_auth' });
+      const activeLockouts = typeof getAdminLockouts === 'function' ? getAdminLockouts() : [];
+      res.json({ success: true, logs, activeLockouts });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to load control room login trace' });
+    }
+  });
+
+  router.post('/security/unlock-ip', async (req, res) => {
+    try {
+      const ip = String((req.body && req.body.ip) || '').trim().slice(0, 64);
+      if (!ip) return res.status(400).json({ error: 'IP address is required' });
+      const cleared = typeof clearAdminLockout === 'function' ? clearAdminLockout(ip) : false;
+      await telemetryStore.logAdminAudit({
+        action: 'UNLOCK_ADMIN_IP',
+        targetType: 'admin_auth',
+        targetId: ip,
+        summary: `Cleared Control Room login lockout for ${ip}`,
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
+      });
+      res.json({ success: true, cleared, message: `Lockout cleared for ${ip}` });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to clear IP lockout' });
     }
   });
 
