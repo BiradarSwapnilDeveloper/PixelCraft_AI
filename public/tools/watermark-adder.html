@@ -655,14 +655,414 @@
   .wm-kv-k { color: var(--text-muted); font-weight: 600; }
   .wm-kv-v { color: var(--text-heading); font-weight: 700; text-align: right; word-break: break-word; }
 
+  .wm-mob-only,
+  .wm-mob-adv-toggle,
+  .wm-mob-guide-bar {
+    display: none;
+  }
+  .wm-mob-adv-body {
+    display: block;
+  }
+  .wm-mob-guide-btn {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--border-color);
+    background: var(--surface-card);
+    color: var(--text-heading);
+    font-size: 0.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
   @media (max-width: 960px) {
     .wm-studio-grid { grid-template-columns: 1fr; }
     .wm-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
-  @media (max-width: 540px) {
-    .wm-dock-tabs { grid-template-columns: repeat(2, 1fr); }
-    .wm-row-2 { grid-template-columns: 1fr; }
-    .wm-mode-btn { min-width: 100%; }
+
+  /* ===== DEDICATED MOBILE APP UI/UX (<= 768px): Edge-to-edge, small buttons, zero clutter ===== */
+  @media (max-width: 768px) {
+    /* 1. Kill excessive stacked outer/inner padding on phone (clear navbar cleanly at 70px) */
+    .tool-page {
+      padding: 70px 4px 14px !important;
+      min-height: auto !important;
+      overflow-x: hidden;
+    }
+    .tool-page-header {
+      margin: 0 auto 6px !important;
+      padding: 0 4px !important;
+    }
+    .wm-hero-emoji,
+    .wm-desk-only,
+    #quick-start-guide {
+      display: none !important;
+    }
+    .tool-page-header .back-link {
+      padding: 3px 9px !important;
+      font-size: 0.72rem !important;
+      margin-bottom: 4px !important;
+    }
+    .tool-page-header h1 {
+      font-size: 1.12rem !important;
+      line-height: 1.2 !important;
+      margin-bottom: 3px !important;
+    }
+    .tool-page-header p {
+      font-size: 0.77rem !important;
+      line-height: 1.35 !important;
+      margin-bottom: 2px !important;
+    }
+    .tool-page.has-active-file .tool-page-header {
+      display: none !important;
+    }
+
+    .tool-workspace {
+      padding: 5px 4px !important;
+      margin: 0 auto 10px !important;
+      border-radius: 12px !important;
+      border-width: 1px !important;
+      overflow-x: hidden;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    #panel-studio .result-area,
+    #panel-canary .result-area,
+    #panel-verify .result-area {
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      border-radius: 0 !important;
+    }
+    #panel-studio .result-body,
+    #panel-canary .result-body,
+    #panel-verify .result-body {
+      padding: 2px !important;
+    }
+
+    /* 2. Small, crisp thumb-friendly buttons (override global 44px style.css rule cleanly inside studio) */
+    .tool-workspace .btn {
+      min-height: 30px !important;
+      padding: 4px 8px !important;
+      font-size: 0.73rem !important;
+      border-radius: 8px !important;
+      gap: 4px !important;
+    }
+
+    /* 3. Single-row 3-mode top switcher */
+    .wm-mode-bar {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      gap: 4px !important;
+      padding: 4px !important;
+      border-radius: 10px !important;
+      margin-bottom: 6px !important;
+    }
+    .wm-mode-btn {
+      min-width: 0 !important;
+      padding: 5px 3px !important;
+      font-size: 0.71rem !important;
+      border-radius: 7px !important;
+      gap: 3px !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+
+    /* 4. Compact Upload Screen (fits above the fold, zero scroll!) */
+    .upload-area {
+      padding: 18px 8px !important;
+      border-radius: 12px !important;
+    }
+    .upload-area .upload-icon {
+      font-size: 1.9rem !important;
+      margin-bottom: 4px !important;
+    }
+    .upload-area .dropzone-title {
+      font-size: 0.98rem !important;
+      margin-bottom: 4px !important;
+    }
+    .upload-area p {
+      font-size: 0.76rem !important;
+      margin-bottom: 6px !important;
+    }
+    .upload-format-chips {
+      gap: 4px !important;
+      margin-top: 6px !important;
+    }
+    .upload-format-chip {
+      font-size: 0.67rem !important;
+      padding: 2px 6px !important;
+    }
+    #btn-load-demo {
+      min-height: 31px !important;
+      padding: 5px 12px !important;
+      font-size: 0.75rem !important;
+    }
+
+    /* 5. Slim 1-Row App Toolbar at top of editor */
+    #panel-studio .result-header {
+      padding: 4px 2px !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 4px !important;
+      border-radius: 9px !important;
+      margin-bottom: 4px !important;
+    }
+    #panel-studio .result-header-left,
+    #panel-studio .next-step-hint {
+      display: none !important;
+    }
+    .wm-action-row {
+      width: 100% !important;
+      display: flex !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 4px !important;
+      flex-wrap: nowrap !important;
+    }
+    .wm-action-row .btn {
+      flex: 1 1 auto !important;
+      min-height: 28px !important;
+      padding: 4px 4px !important;
+      font-size: 0.69rem !important;
+      justify-content: center !important;
+      white-space: nowrap !important;
+    }
+    #btn-download {
+      flex: 1.35 1 auto !important;
+      font-weight: 800 !important;
+    }
+
+    .wm-batch-strip {
+      padding: 4px 2px !important;
+      gap: 4px !important;
+      border-radius: 8px !important;
+      margin-bottom: 4px !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      max-width: 100% !important;
+    }
+    .wm-batch-strip.is-single-mob {
+      display: none !important;
+    }
+    .wm-batch-chip {
+      padding: 3px 6px !important;
+      font-size: 0.7rem !important;
+      flex-shrink: 0 !important;
+    }
+
+    /* 6. Compact horizontal 1-line status strip instead of 4 giant cards */
+    .wm-kpi-strip {
+      display: flex !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      gap: 5px !important;
+      margin-bottom: 5px !important;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      max-width: 100% !important;
+    }
+    .wm-kpi-strip::-webkit-scrollbar { display: none; }
+    .wm-kpi-card {
+      flex: 0 0 auto !important;
+      padding: 3px 7px !important;
+      border-radius: 7px !important;
+      display: flex !important;
+      align-items: center !important;
+      gap: 4px !important;
+    }
+    .wm-kpi-lbl {
+      font-size: 0.62rem !important;
+      margin-bottom: 0 !important;
+      white-space: nowrap;
+    }
+    .wm-kpi-val {
+      font-size: 0.7rem !important;
+      white-space: nowrap;
+    }
+
+    /* 7. Strictly bound CSS Grid tracks to minmax(0, 1fr) so canvas & tabs NEVER clip right edge */
+    .wm-studio-grid {
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 6px !important;
+      width: 100% !important;
+    }
+    .wm-studio-grid > * {
+      min-width: 0 !important;
+      max-width: 100% !important;
+    }
+    .wm-view-tabs {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      gap: 4px !important;
+      margin-bottom: 5px !important;
+      scrollbar-width: none;
+      max-width: 100% !important;
+    }
+    .wm-view-tabs::-webkit-scrollbar { display: none; }
+    .wm-view-pill {
+      padding: 4px 8px !important;
+      font-size: 0.7rem !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+      border-radius: 7px !important;
+    }
+    .wm-stage-frame {
+      min-height: 140px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      border-radius: 10px !important;
+    }
+    .wm-stage-frame canvas {
+      max-width: 100% !important;
+      max-height: 215px !important;
+      object-fit: contain;
+    }
+    .wm-drag-tip {
+      font-size: 0.68rem !important;
+      margin-top: 3px !important;
+    }
+    .wm-presets-bar {
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      gap: 4px !important;
+      margin-top: 5px !important;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+      max-width: 100% !important;
+    }
+    .wm-presets-bar::-webkit-scrollbar { display: none; }
+    .wm-chip-btn {
+      padding: 4px 8px !important;
+      font-size: 0.69rem !important;
+      white-space: nowrap !important;
+      flex-shrink: 0 !important;
+    }
+
+    /* 8. Control Dock: 1-row 4-tab bar strictly fitting inside 100% width */
+    .wm-dock {
+      padding: 5px 4px !important;
+      border-radius: 10px !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
+    .wm-dock-tabs {
+      display: grid !important;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      gap: 3px !important;
+      padding: 3px !important;
+      margin-bottom: 6px !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    .wm-dock-tab {
+      min-width: 0 !important;
+      padding: 5px 2px !important;
+      font-size: 0.69rem !important;
+      border-radius: 6px !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .wm-layer-bar {
+      padding: 4px 5px !important;
+      gap: 4px !important;
+      margin-bottom: 5px !important;
+      flex-wrap: nowrap !important;
+      overflow-x: auto !important;
+      max-width: 100% !important;
+    }
+    .wm-layer-pill {
+      padding: 3px 6px !important;
+      font-size: 0.69rem !important;
+      flex-shrink: 0 !important;
+    }
+    .wm-add-layer-row {
+      gap: 4px !important;
+      margin-bottom: 5px !important;
+    }
+    .wm-card {
+      padding: 7px 6px !important;
+      margin-bottom: 6px !important;
+      border-radius: 9px !important;
+    }
+    .wm-card-title {
+      font-size: 0.69rem !important;
+      margin-bottom: 5px !important;
+    }
+    .wm-row-2 {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 6px !important;
+    }
+    .tool-workspace .control-group {
+      margin-bottom: 6px !important;
+    }
+    .tool-workspace .control-group label {
+      font-size: 0.7rem !important;
+      margin-bottom: 2px !important;
+    }
+    .tool-workspace input[type="text"],
+    .tool-workspace input[type="password"],
+    .tool-workspace select {
+      padding: 5px 7px !important;
+      min-height: 32px !important;
+      font-size: 0.8rem !important;
+      border-radius: 7px !important;
+    }
+    .wm-toggle-row {
+      padding: 5px 7px !important;
+      font-size: 0.74rem !important;
+      margin-bottom: 5px !important;
+    }
+    .wm-mob-adv-toggle {
+      display: flex !important;
+      width: 100%;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 8px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-color);
+      background: var(--surface-subtle);
+      color: var(--primary);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .wm-mob-adv-body {
+      display: none;
+    }
+    .wm-mob-adv-body.is-open {
+      display: block;
+    }
+
+    /* 9. Collapse long Related Tools + 1850-word Guide on mobile behind compact toggle */
+    .wm-mob-guide-bar {
+      display: block !important;
+      padding: 0 4px 12px !important;
+      max-width: 100%;
+    }
+    .wm-seo-collapsible {
+      display: none !important;
+    }
+    .wm-seo-collapsible.is-open {
+      display: block !important;
+    }
+    .wm-seo-collapsible > div,
+    .wm-seo-collapsible section {
+      padding-left: 6px !important;
+      padding-right: 6px !important;
+      margin-top: 12px !important;
+      margin-bottom: 12px !important;
+    }
+    .wm-seo-collapsible .article-card {
+      padding: 16px 12px !important;
+    }
   }
  </style>
 
@@ -700,24 +1100,24 @@
  </div>
 </nav>
 
-<div class="tool-page">
+<div class="tool-page" id="tool-page-root">
  <div class="tool-page-header">
- <a href="/" class="back-link">← Back to All Tools</a>
- <div style="font-size:2.4rem;margin-bottom:10px;">🏷️</div>
+ <a href="/" class="back-link">← All Tools</a>
+ <div class="wm-hero-emoji" style="font-size:2.4rem;margin-bottom:10px;">🏷️</div>
  <h1>Watermark Adder - Protect Photos with Custom Text Watermarks</h1>
- <p>Ultra-advanced browser-side IP Defense Studio: composite multi-layer typography, knockout brand logos &amp; scannable QR proof badges at full native resolution, arm Anti-AI entropy shielding &amp; invisible Reed-Solomon DCT/Macro-Haar steganography, export 1-to-N Canary Leak-Tracer ZIP batches, and synchronize EXIF/XMP copyright tags locally in RAM.</p>
+ <p>Add your name, brand logo, QR code, or hidden copyright protection to any photo. <span class="wm-desk-only">Everything works privately on your own device with full quality, batch export, and leak checking.</span></p>
  <div id="quick-start-guide" class="quick-steps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 22px auto 8px auto; max-width: 940px; text-align: left;">
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
- <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Select Master Media</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Upload single or batch photos, paste from clipboard (Ctrl+V), or launch a sample photo.</div>
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Pick Photo</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Choose 1 or more photos, paste from clipboard, or test with our sample photo.</div>
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
- <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Layer &amp; Arm AI Shield</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Drag text, knockout logos, or QR badges on canvas; arm Anti-AI entropy shield &amp; invisible stego.</div>
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Style &amp; Protect</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Write your text, add your logo or QR code, and turn on hidden copyright lock.</div>
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
- <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Export &amp; Forensic Verify</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Download native-res EXIF/XMP/PNG synced images, Canary ZIP batches, or verify leaked proofs.</div>
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Save &amp; Check</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Download full-quality photos, create friend/client copies, or check any leaked copy.</div>
  </div>
  </div>
  </div>
@@ -726,13 +1126,13 @@
   <!-- TOP STUDIO MODE SWITCHER -->
   <div class="wm-mode-bar" role="tablist" aria-label="Watermark Studio Modes">
    <button type="button" class="wm-mode-btn active" id="mode-btn-studio" data-wm-mode="studio">
-    <span>🎨</span><span>Watermark &amp; Defense Studio</span>
+    <span>🎨</span><span>Add Watermark</span>
    </button>
    <button type="button" class="wm-mode-btn" id="mode-btn-canary" data-wm-mode="canary">
-    <span>🕵️</span><span>Canary Leak-Tracer (1→N Batch)</span>
+    <span>👥</span><span>Share Copies</span>
    </button>
    <button type="button" class="wm-mode-btn" id="mode-btn-verify" data-wm-mode="verify">
-    <span>🔍</span><span>Forensic Verify &amp; Extract</span>
+    <span>🔍</span><span>Check Photo</span>
    </button>
   </div>
 
@@ -743,36 +1143,35 @@
     <input type="file" id="add-more-input" accept="image/*" multiple style="display:none"/>
     <input type="file" id="logo-file-input" accept="image/*" style="display:none"/>
     <div class="upload-icon">🛡️</div>
-    <div class="dropzone-title" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; font-family: 'Outfit', sans-serif;">Drop 1 or More Images (or Paste Ctrl+V) to Enter IP Defense Studio</div>
-    <p>PNG, JPG, WebP supported — Native full-resolution processing 100% in local RAM</p>
+    <div class="dropzone-title" style="font-size: 1.25rem; font-weight: 700; margin-bottom: 8px; font-family: 'Outfit', sans-serif;">Tap or Drop Photos Here</div>
+    <p>PNG, JPG, WebP supported • Fast &amp; private on your device</p>
     <div class="upload-format-chips" style="margin-top:12px;">
-     <span class="upload-format-chip">Multi-Layer + Logo + QR</span>
-     <span class="upload-format-chip">Anti-AI Entropy Lock</span>
-     <span class="upload-format-chip">Reed-Solomon Stego</span>
-     <span class="upload-format-chip">8×8 DCT Tamper Seal</span>
-     <span class="upload-format-chip">EXIF / XMP / PNG Sync</span>
+     <span class="upload-format-chip">Text &amp; Logo</span>
+     <span class="upload-format-chip">QR Stamp</span>
+     <span class="upload-format-chip">AI Eraser Shield</span>
+     <span class="upload-format-chip">Hidden Owner Lock</span>
     </div>
-    <div style="margin-top:18px;">
-     <button type="button" class="btn btn-secondary" id="btn-load-demo" onclick="event.stopPropagation(); loadDemoSample();">⚡ Load Built-In Sample Photo</button>
+    <div style="margin-top:14px;">
+     <button type="button" class="btn btn-secondary" id="btn-load-demo" onclick="event.stopPropagation(); loadDemoSample();">⚡ Try Sample Photo</button>
     </div>
    </div>
 
    <div id="editor" style="display:none;">
     <div class="result-area show" style="margin-top:0;">
      <div class="result-header">
-      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-       <span class="result-header-title">Watermark &amp; IP Defense Studio</span>
+      <div class="result-header-left" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+       <span class="result-header-title">Watermark Editor</span>
        <span id="hdr-res-badge" style="font-size:0.76rem;padding:3px 9px;border-radius:999px;background:var(--primary-light);color:var(--primary);font-weight:700;"></span>
       </div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-       <button type="button" class="btn btn-secondary" id="btn-add-batch" onclick="document.getElementById('add-more-input').click()">+ Add Photos</button>
-       <button type="button" class="btn btn-secondary" id="btn-stress-test" title="Simulate WhatsApp 65% Resize + JPEG Q70 Attack in RAM">⚔️ Stress Test</button>
-       <button type="button" class="btn btn-secondary" id="btn-download-zip" style="display:none;">📦 Export All ZIP</button>
-       <button type="button" class="btn btn-gray" onclick="resetTool()">New Session</button>
-       <button type="button" class="btn btn-green" id="btn-download">⬇️ Download</button>
+      <div class="wm-action-row" style="display:flex;gap:8px;flex-wrap:wrap;">
+       <button type="button" class="btn btn-secondary" id="btn-add-batch" onclick="document.getElementById('add-more-input').click()">+ Photo</button>
+       <button type="button" class="btn btn-secondary" id="btn-stress-test" title="Test if watermark survives WhatsApp resize & JPEG compression">⚡ Test</button>
+       <button type="button" class="btn btn-secondary" id="btn-download-zip" style="display:none;">📦 All ZIP</button>
+       <button type="button" class="btn btn-gray" onclick="resetTool()">↺ New</button>
+       <button type="button" class="btn btn-green" id="btn-download">⬇️ Save</button>
       </div>
       <div class="next-step-hint" style="width:100%;margin-top:8px;font-size:0.85rem;color:var(--text-muted);text-align:center;">
-       Need to compress protected photos for web? Try <a href="image-compressor.html" style="color:var(--primary);text-decoration:underline;">Image Compressor</a>, resize with <a href="smart-resize.html" style="color:var(--primary);text-decoration:underline;">Photo Resizer</a>, or audit headers with <a href="exif-viewer.html" style="color:var(--primary);text-decoration:underline;">EXIF Viewer</a>.
+       Need smaller file size? Try <a href="image-compressor.html" style="color:var(--primary);text-decoration:underline;">Image Compressor</a>, resize with <a href="smart-resize.html" style="color:var(--primary);text-decoration:underline;">Photo Resizer</a>, or view tags with <a href="exif-viewer.html" style="color:var(--primary);text-decoration:underline;">EXIF Viewer</a>.
       </div>
      </div>
 
@@ -780,22 +1179,22 @@
      <div id="batch-strip" class="wm-batch-strip" style="display:none;"></div>
 
      <div class="result-body">
-      <!-- 4 Live Telemetry KPI Cards -->
+      <!-- 4 Live Telemetry KPI Cards (1-row horizontal strip on mobile) -->
       <div class="wm-kpi-strip">
        <div class="wm-kpi-card">
-        <div class="wm-kpi-lbl">Export Resolution</div>
+        <div class="wm-kpi-lbl">Size</div>
         <div class="wm-kpi-val" id="kpi-res">—</div>
        </div>
        <div class="wm-kpi-card">
-        <div class="wm-kpi-lbl">AI Inpainting Risk</div>
+        <div class="wm-kpi-lbl">Erase Risk</div>
         <div class="wm-kpi-val" id="kpi-risk">—</div>
        </div>
        <div class="wm-kpi-card">
-        <div class="wm-kpi-lbl">Invisible StegoGuard</div>
+        <div class="wm-kpi-lbl">Hidden Lock</div>
         <div class="wm-kpi-val" id="kpi-stego">—</div>
        </div>
        <div class="wm-kpi-card">
-        <div class="wm-kpi-lbl">Fidelity (PSNR / SSIM)</div>
+        <div class="wm-kpi-lbl">Quality</div>
         <div class="wm-kpi-val" id="kpi-quality">—</div>
        </div>
       </div>
@@ -804,10 +1203,10 @@
        <!-- LEFT: INTERACTIVE PREVIEW STAGE -->
        <div>
         <div class="wm-view-tabs">
-         <button type="button" class="wm-view-pill active" data-view-mode="composite">👁️ Composite</button>
-         <button type="button" class="wm-view-pill" data-view-mode="split">◫ Before / After Split</button>
-         <button type="button" class="wm-view-pill" data-view-mode="entropy">🌡️ AI Vulnerability Map</button>
-         <button type="button" class="wm-view-pill" data-view-mode="diff">🔬 Stego Diff (×16)</button>
+         <button type="button" class="wm-view-pill active" data-view-mode="composite">👁️ Photo</button>
+         <button type="button" class="wm-view-pill" data-view-mode="split">◫ Compare</button>
+         <button type="button" class="wm-view-pill" data-view-mode="entropy">🎯 Safe Spots</button>
+         <button type="button" class="wm-view-pill" data-view-mode="diff">✨ Hidden Mark</button>
         </div>
 
         <div class="wm-stage-frame" id="stage-frame">
@@ -823,27 +1222,27 @@
         </div>
 
         <div class="wm-split-bar" id="split-bar">
-         <label for="split-slider" style="margin:0;">Original</label>
+         <label for="split-slider" style="margin:0;">Before</label>
          <input type="range" id="split-slider" min="0" max="100" value="50" style="flex:1;" aria-label="Before and After Split Position"/>
-         <span>Protected (<span id="split-pct-lbl">50%</span>)</span>
+         <span>After (<span id="split-pct-lbl">50%</span>)</span>
         </div>
 
         <div class="wm-heatmap-legend" id="heatmap-legend">
-         <span><strong>AI Vulnerability Heatmap:</strong> <span style="color:#ef4444;">■ Red = Easily Inpainted</span> • <span style="color:#f59e0b;">■ Amber = Moderate</span> • <span style="color:#10b981;">■ Green = High-Entropy Anchor (★ Best)</span></span>
+         <span><strong>Safe Spots Guide:</strong> <span style="color:#ef4444;">■ Red = Easy to Erase</span> • <span style="color:#f59e0b;">■ Yellow = Medium</span> • <span style="color:#10b981;">■ Green = Best Hard Spot (★)</span></span>
          <span id="entropy-avg-badge" style="font-weight:700;"></span>
         </div>
 
-        <div style="font-size:0.76rem;color:var(--text-muted);margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
-         <span>💡 Tip: Drag watermark directly on canvas (snaps to center &amp; thirds) or use Arrow keys to nudge.</span>
+        <div class="wm-drag-tip" style="font-size:0.76rem;color:var(--text-muted);margin-top:8px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;">
+         <span>👆 Drag watermark on photo to move it anywhere.</span>
          <span id="drag-coords-readout"></span>
         </div>
 
-        <!-- Quick Enterprise Presets -->
+        <!-- Quick Presets -->
         <div class="wm-presets-bar">
-         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('studio')">💎 Studio Proof</button>
-         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('antiai')">🛡️ Anti-AI Diagonal Mesh</button>
-         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('legal')">🏛️ Confidential Legal</button>
-         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('qrproof')">📱 Corner + QR Proof</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('studio')">💎 Corner Clean</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('antiai')">🕸️ Full Grid Shield</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('legal')">🔒 Draft Stamp</button>
+         <button type="button" class="wm-chip-btn" onclick="applyQuickTemplate('qrproof')">📱 + QR Code</button>
         </div>
 
         <!-- Attack Stress-Test Output Box -->
@@ -853,132 +1252,142 @@
        <!-- RIGHT: 4-TAB ULTRA CONTROL DOCK -->
        <div class="wm-dock">
         <div class="wm-dock-tabs">
-         <button type="button" class="wm-dock-tab active" data-dock-tab="design">🎨 Design</button>
+         <button type="button" class="wm-dock-tab active" data-dock-tab="design">✏️ Text</button>
          <button type="button" class="wm-dock-tab" data-dock-tab="aishield">🛡️ Shield</button>
-         <button type="button" class="wm-dock-tab" data-dock-tab="stego">🔐 Stego</button>
-         <button type="button" class="wm-dock-tab" data-dock-tab="export">⚙️ Export</button>
+         <button type="button" class="wm-dock-tab" data-dock-tab="stego">🔒 Lock</button>
+         <button type="button" class="wm-dock-tab" data-dock-tab="export">💾 Save</button>
         </div>
 
         <!-- DOCK TAB 1: DESIGN & LAYERS -->
         <div id="dock-design" class="wm-dock-pane">
          <div class="wm-layer-bar" id="layer-bar"></div>
-         <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px;">
-          <button type="button" class="wm-chip-btn" onclick="addLayer('text')">+ Text Layer</button>
-          <button type="button" class="wm-chip-btn" onclick="addLogoLayerPrompt()">+ Brand Logo</button>
-          <button type="button" class="wm-chip-btn" onclick="addLayer('qr')">+ QR Proof Badge</button>
+         <div class="wm-add-layer-row" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px;">
+          <button type="button" class="wm-chip-btn" onclick="addLayer('text')">+ Text</button>
+          <button type="button" class="wm-chip-btn" onclick="addLogoLayerPrompt()">+ Logo</button>
+          <button type="button" class="wm-chip-btn" onclick="addLayer('qr')">+ QR Code</button>
          </div>
 
          <!-- TEXT LAYER CONTROLS (Preserves core IDs for utils.js telemetry & accessibility) -->
          <div id="layer-props-text">
           <div class="wm-card">
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="wm-text">Watermark Text &amp; Smart Tokens</label>
-            <input type="text" id="wm-text" value="© PixelCraft AI" placeholder="Enter watermark text"/>
-            <div class="wm-token-chips">
-             <button type="button" class="wm-token-chip" onclick="insertToken('{{YEAR}}')">+{{YEAR}}</button>
-             <button type="button" class="wm-token-chip" onclick="insertToken('{{DATE}}')">+{{DATE}}</button>
-             <button type="button" class="wm-token-chip" onclick="insertToken('{{FILE}}')">+{{FILE}}</button>
-             <button type="button" class="wm-token-chip" onclick="insertToken('{{CLIENT}}')">+{{CLIENT}}</button>
-             <button type="button" class="wm-token-chip" onclick="insertToken('{{ID}}')">+{{ID}}</button>
+           <div class="control-group" style="margin-bottom:8px;">
+            <label for="wm-text">Your Watermark Text</label>
+            <input type="text" id="wm-text" value="© PixelCraft AI" placeholder="Type your name or brand..."/>
+           </div>
+
+           <div class="wm-row-2" style="margin-bottom:8px;">
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="font-size">Size <span class="value-label" id="font-size-val">36px</span></label>
+             <input type="range" id="font-size" min="12" max="150" value="36"/>
+            </div>
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="opacity">Fade / Opacity <span class="value-label" id="opacity-val">50%</span></label>
+             <input type="range" id="opacity" min="5" max="100" value="50"/>
             </div>
            </div>
 
-           <div class="wm-row-2" style="margin-bottom:10px;">
-            <div class="control-group" style="min-width:0;">
-             <label for="font-family">Font Family</label>
-             <select id="font-family">
-              <option value="'Outfit', sans-serif">Outfit (Modern Display)</option>
-              <option value="'Plus Jakarta Sans', Arial, sans-serif">Plus Jakarta Sans</option>
-              <option value="'Inter', sans-serif">Inter Clean</option>
-              <option value="'JetBrains Mono', monospace">JetBrains Mono (Forensic)</option>
-              <option value="Georgia, serif">Georgia Editorial Serif</option>
-              <option value="Impact, sans-serif">Impact Heavy</option>
-             </select>
-            </div>
-            <div class="control-group" style="min-width:0;">
-             <label for="font-style">Font Style</label>
-             <select id="font-style">
-              <option value="bold">Bold</option>
-              <option value="normal">Normal</option>
-              <option value="italic bold">Bold Italic</option>
-             </select>
-            </div>
-           </div>
-
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="font-size">Relative Size <span class="value-label" id="font-size-val">36px</span></label>
-            <input type="range" id="font-size" min="12" max="150" value="36"/>
-           </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="opacity">Opacity <span class="value-label" id="opacity-val">50%</span></label>
-            <input type="range" id="opacity" min="5" max="100" value="50"/>
-           </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="rotation">Rotation <span class="value-label" id="rotation-val">-30°</span></label>
-            <input type="range" id="rotation" min="-180" max="180" value="-30"/>
-           </div>
-          </div>
-
-          <div class="wm-card">
-           <div class="wm-row-2" style="margin-bottom:10px;">
-            <div class="control-group" style="min-width:0;">
-             <label for="wm-color">Color</label>
-             <input type="color" id="wm-color" value="#ffffff" style="width:100%;height:40px;border:1.5px solid var(--border-color);border-radius:8px;cursor:pointer;"/>
-            </div>
-            <div class="control-group" style="min-width:0;">
-             <label for="blend-mode">Optical Blend Mode</label>
-             <select id="blend-mode">
-              <option value="source-over">Normal (Alpha Over)</option>
-              <option value="overlay">Overlay</option>
-              <option value="soft-light">Soft Light</option>
-              <option value="multiply">Multiply (Darken)</option>
-              <option value="screen">Screen (Lighten)</option>
-              <option value="difference">Difference (Anti-Erase)</option>
-              <option value="exclusion">Exclusion</option>
-              <option value="luminosity">Luminosity</option>
-             </select>
-            </div>
-           </div>
-
-           <div class="wm-row-2" style="margin-bottom:10px;">
-            <div class="control-group" style="min-width:0;">
-             <label for="shadow-mode">Contrast &amp; Relief Effect</label>
-             <select id="shadow-mode">
-              <option value="dual">Dual Contrast Drop Shadow</option>
-              <option value="emboss">3D Embossed Glass Relief</option>
-              <option value="outline">High-Contrast Outline</option>
-              <option value="pill">Frosted Legal Ribbon Pill</option>
-              <option value="none">Flat (No Shadow)</option>
-             </select>
-            </div>
-            <div class="control-group" style="min-width:0;">
-             <label for="position">Position / Tiling</label>
+           <div class="wm-row-2" style="margin-bottom:6px;">
+            <div class="control-group" style="min-width:0;margin-bottom:0;">
+             <label for="position">Where to Put</label>
              <select id="position">
               <option value="center">Center</option>
-              <option value="tile">Grid Tile (Repeat)</option>
-              <option value="staggered-tile">Staggered Anti-AI Mesh</option>
+              <option value="tile">Repeat Grid</option>
+              <option value="staggered-tile">Zig-Zag Shield</option>
               <option value="bottom-right">Bottom Right</option>
               <option value="bottom-left">Bottom Left</option>
               <option value="top-right">Top Right</option>
               <option value="top-left">Top Left</option>
-              <option value="custom">Custom (Canvas Drag)</option>
+              <option value="custom">Custom (Drag)</option>
              </select>
+            </div>
+            <div class="control-group" style="min-width:0;margin-bottom:0;">
+             <label for="wm-color">Text Color</label>
+             <input type="color" id="wm-color" value="#ffffff" style="width:100%;height:34px;border:1.5px solid var(--border-color);border-radius:8px;cursor:pointer;"/>
             </div>
            </div>
 
-           <label class="wm-toggle-row">
-            <span>🌓 Adaptive Luminance Auto-Contrast</span>
-            <input type="checkbox" id="opt-auto-contrast"/>
-           </label>
-
            <div id="tile-extra-box" style="display:none;margin-top:8px;">
-            <div class="control-group" style="margin-bottom:8px;">
-             <label for="tile-spacing">Tile Density / Spacing <span class="value-label" id="tile-spacing-val">1.0x</span></label>
+            <div class="control-group" style="margin-bottom:6px;">
+             <label for="tile-spacing">Grid Spacing <span class="value-label" id="tile-spacing-val">1.0x</span></label>
              <input type="range" id="tile-spacing" min="0.5" max="2.2" step="0.1" value="1.0"/>
             </div>
             <label class="wm-toggle-row" for="tile-jitter" style="margin-bottom:0;">
-             <span>🎲 Randomized Angle &amp; Position Jitter</span>
+             <span>🎲 Mix Angles (Harder to Erase)</span>
              <input type="checkbox" id="tile-jitter" checked/>
+            </label>
+           </div>
+          </div>
+
+          <!-- Advanced Text Options: always open on Laptop, tucked cleanly behind 1 tap on Mobile -->
+          <button type="button" class="wm-mob-adv-toggle" id="btn-mob-adv-text">
+           <span>⚙️ More Style Options (Font, Angle, Shadow)</span>
+           <span id="mob-adv-text-chevron">▾</span>
+          </button>
+          <div class="wm-mob-adv-body" id="mob-adv-text-body">
+           <div class="wm-card">
+            <div class="control-group" style="margin-bottom:8px;">
+             <label style="font-size:0.74rem;color:var(--text-muted);">Tap to add auto year / date / ID:</label>
+             <div class="wm-token-chips">
+              <button type="button" class="wm-token-chip" onclick="insertToken('{{YEAR}}')">+Year</button>
+              <button type="button" class="wm-token-chip" onclick="insertToken('{{DATE}}')">+Date</button>
+              <button type="button" class="wm-token-chip" onclick="insertToken('{{FILE}}')">+File</button>
+              <button type="button" class="wm-token-chip" onclick="insertToken('{{CLIENT}}')">+Name</button>
+              <button type="button" class="wm-token-chip" onclick="insertToken('{{ID}}')">+ID</button>
+             </div>
+            </div>
+            <div class="control-group" style="margin-bottom:8px;">
+             <label for="rotation">Tilt Angle <span class="value-label" id="rotation-val">-30°</span></label>
+             <input type="range" id="rotation" min="-180" max="180" value="-30"/>
+            </div>
+            <div class="wm-row-2" style="margin-bottom:8px;">
+             <div class="control-group" style="min-width:0;">
+              <label for="font-family">Font</label>
+              <select id="font-family">
+               <option value="'Outfit', sans-serif">Modern Clean (Outfit)</option>
+               <option value="'Plus Jakarta Sans', Arial, sans-serif">Plus Jakarta</option>
+               <option value="'Inter', sans-serif">Simple Sans</option>
+               <option value="'JetBrains Mono', monospace">Code Mono</option>
+               <option value="Georgia, serif">Classic Serif</option>
+               <option value="Impact, sans-serif">Heavy Bold</option>
+              </select>
+             </div>
+             <div class="control-group" style="min-width:0;">
+              <label for="font-style">Thickness</label>
+              <select id="font-style">
+               <option value="bold">Bold</option>
+               <option value="normal">Normal</option>
+               <option value="italic bold">Bold Italic</option>
+              </select>
+             </div>
+            </div>
+            <div class="wm-row-2" style="margin-bottom:8px;">
+             <div class="control-group" style="min-width:0;">
+              <label for="shadow-mode">Shadow / Box</label>
+              <select id="shadow-mode">
+               <option value="dual">Soft Drop Shadow</option>
+               <option value="emboss">3D Glass Look</option>
+               <option value="outline">Dark Outline</option>
+               <option value="pill">Box Badge</option>
+               <option value="none">No Shadow</option>
+              </select>
+             </div>
+             <div class="control-group" style="min-width:0;">
+              <label for="blend-mode">Blend Style</label>
+              <select id="blend-mode">
+               <option value="source-over">Normal</option>
+               <option value="overlay">Overlay</option>
+               <option value="soft-light">Soft Light</option>
+               <option value="multiply">Darken</option>
+               <option value="screen">Lighten</option>
+               <option value="difference">Anti-Erase</option>
+               <option value="exclusion">Invert Mix</option>
+               <option value="luminosity">Tone Match</option>
+              </select>
+             </div>
+            </div>
+            <label class="wm-toggle-row" style="margin-bottom:0;">
+             <span>🌓 Auto Light/Dark Text Color</span>
+             <input type="checkbox" id="opt-auto-contrast"/>
             </label>
            </div>
           </div>
@@ -987,26 +1396,30 @@
          <!-- LOGO LAYER CONTROLS -->
          <div id="layer-props-logo" style="display:none;">
           <div class="wm-card">
-           <div class="wm-card-title"><span>Brand Logo Layer</span></div>
-           <button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="document.getElementById('logo-file-input').click()">🖼️ Upload / Replace Logo (PNG, SVG, WebP, JPG)</button>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="logo-scale">Logo Scale (% Width) <span class="value-label" id="logo-scale-val">22%</span></label>
-            <input type="range" id="logo-scale" min="5" max="75" value="22"/>
+           <div class="wm-card-title"><span>Your Logo Image</span></div>
+           <button type="button" class="btn btn-secondary" style="width:100%;margin-bottom:10px;" onclick="document.getElementById('logo-file-input').click()">🖼️ Pick / Change Logo Image</button>
+           <div class="wm-row-2" style="margin-bottom:8px;">
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="logo-scale">Logo Size <span class="value-label" id="logo-scale-val">22%</span></label>
+             <input type="range" id="logo-scale" min="5" max="75" value="22"/>
+            </div>
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="logo-opacity">Fade <span class="value-label" id="logo-opacity-val">65%</span></label>
+             <input type="range" id="logo-opacity" min="5" max="100" value="65"/>
+            </div>
            </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="logo-opacity">Logo Opacity <span class="value-label" id="logo-opacity-val">65%</span></label>
-            <input type="range" id="logo-opacity" min="5" max="100" value="65"/>
-           </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="logo-rot">Logo Rotation <span class="value-label" id="logo-rot-val">0°</span></label>
-            <input type="range" id="logo-rot" min="-180" max="180" value="0"/>
-           </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="logo-knockout">White/Solid BG Knockout <span class="value-label" id="logo-knockout-val">0</span></label>
-            <input type="range" id="logo-knockout" min="0" max="85" value="0"/>
+           <div class="wm-row-2" style="margin-bottom:8px;">
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="logo-rot">Tilt <span class="value-label" id="logo-rot-val">0°</span></label>
+             <input type="range" id="logo-rot" min="-180" max="180" value="0"/>
+            </div>
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="logo-knockout">Remove White BG <span class="value-label" id="logo-knockout-val">0</span></label>
+             <input type="range" id="logo-knockout" min="0" max="85" value="0"/>
+            </div>
            </div>
            <div class="wm-row-2">
-            <div class="control-group" style="min-width:0;">
+            <div class="control-group" style="min-width:0;margin-bottom:0;">
              <label for="logo-pos">Position</label>
              <select id="logo-pos">
               <option value="bottom-right">Bottom Right</option>
@@ -1014,18 +1427,18 @@
               <option value="top-right">Top Right</option>
               <option value="top-left">Top Left</option>
               <option value="center">Center</option>
-              <option value="tile">Grid Tile</option>
-              <option value="custom">Custom (Canvas Drag)</option>
+              <option value="tile">Repeat Grid</option>
+              <option value="custom">Custom (Drag)</option>
              </select>
             </div>
-            <div class="control-group" style="min-width:0;">
-             <label for="logo-blend">Blend Mode</label>
+            <div class="control-group" style="min-width:0;margin-bottom:0;">
+             <label for="logo-blend">Blend</label>
              <select id="logo-blend">
               <option value="source-over">Normal</option>
               <option value="overlay">Overlay</option>
               <option value="soft-light">Soft Light</option>
-              <option value="multiply">Multiply</option>
-              <option value="screen">Screen</option>
+              <option value="multiply">Darken</option>
+              <option value="screen">Lighten</option>
              </select>
             </div>
            </div>
@@ -1035,26 +1448,28 @@
          <!-- QR PROVENANCE LAYER CONTROLS -->
          <div id="layer-props-qr" style="display:none;">
           <div class="wm-card">
-           <div class="wm-card-title"><span>Scannable Provenance QR Badge</span></div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="qr-payload">Verification URL / License Claim</label>
-            <input type="text" id="qr-payload" value="https://pixelcraftaitools.com/#proof={{ID}}" placeholder="https://yoursite.com/verify?id={{ID}}"/>
+           <div class="wm-card-title"><span>QR Code Stamp</span></div>
+           <div class="control-group" style="margin-bottom:8px;">
+            <label for="qr-payload">Link or Text inside QR Code</label>
+            <input type="text" id="qr-payload" value="https://pixelcraftaitools.com/#proof={{ID}}" placeholder="https://yoursite.com"/>
            </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="qr-scale">QR Badge Scale (% Width) <span class="value-label" id="qr-scale-val">13%</span></label>
-            <input type="range" id="qr-scale" min="6" max="35" value="13"/>
-           </div>
-           <div class="control-group" style="margin-bottom:10px;">
-            <label for="qr-opacity">Opacity <span class="value-label" id="qr-opacity-val">85%</span></label>
-            <input type="range" id="qr-opacity" min="15" max="100" value="85"/>
-           </div>
-           <div class="wm-row-2" style="margin-bottom:10px;">
-            <div class="control-group" style="min-width:0;">
-             <label for="qr-fg">QR Ink</label>
-             <input type="color" id="qr-fg" value="#0f172a" style="width:100%;height:38px;border:1.5px solid var(--border-color);border-radius:8px;cursor:pointer;"/>
+           <div class="wm-row-2" style="margin-bottom:8px;">
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="qr-scale">QR Size <span class="value-label" id="qr-scale-val">13%</span></label>
+             <input type="range" id="qr-scale" min="6" max="35" value="13"/>
             </div>
-            <div class="control-group" style="min-width:0;">
-             <label for="qr-pos">Corner / Position</label>
+            <div class="control-group" style="margin-bottom:0;">
+             <label for="qr-opacity">Fade <span class="value-label" id="qr-opacity-val">85%</span></label>
+             <input type="range" id="qr-opacity" min="15" max="100" value="85"/>
+            </div>
+           </div>
+           <div class="wm-row-2" style="margin-bottom:8px;">
+            <div class="control-group" style="min-width:0;margin-bottom:0;">
+             <label for="qr-fg">QR Color</label>
+             <input type="color" id="qr-fg" value="#0f172a" style="width:100%;height:34px;border:1.5px solid var(--border-color);border-radius:8px;cursor:pointer;"/>
+            </div>
+            <div class="control-group" style="min-width:0;margin-bottom:0;">
+             <label for="qr-pos">Position</label>
              <select id="qr-pos">
               <option value="bottom-left">Bottom Left</option>
               <option value="bottom-right">Bottom Right</option>
@@ -1065,43 +1480,43 @@
             </div>
            </div>
            <label class="wm-toggle-row" style="margin-bottom:0;">
-            <span>⬜ High-Scannability White Card Frame</span>
+            <span>⬜ White Card Behind QR (Easy Scan)</span>
             <input type="checkbox" id="qr-card-bg" checked/>
            </label>
           </div>
          </div>
 
-         <button type="button" class="btn btn-blue" id="btn-apply" style="width:100%;justify-content:center;">Apply Watermark</button>
+         <button type="button" class="btn btn-blue" id="btn-apply" style="width:100%;justify-content:center;">✓ Update Watermark</button>
         </div>
 
         <!-- DOCK TAB 2: AI SHIELD & ANTI-INPAINTING -->
         <div id="dock-aishield" class="wm-dock-pane" style="display:none;">
          <div class="wm-card">
           <div class="wm-card-title">
-           <span>Inpainting Vulnerability Meter</span>
-           <span id="risk-score-badge" class="wm-badge-warn">Calculating…</span>
+           <span>How Easy Can AI Erase It?</span>
+           <span id="risk-score-badge" class="wm-badge-warn">Checking…</span>
           </div>
           <div class="wm-risk-track"><div class="wm-risk-fill" id="risk-bar-fill" style="width:45%;background:#f59e0b;"></div></div>
-          <div id="risk-diagnosis" style="font-size:0.8rem;color:var(--text-body);line-height:1.45;margin-top:6px;"></div>
-          <button type="button" class="btn btn-secondary" id="btn-auto-entropy" style="width:100%;margin-top:10px;font-size:0.84rem;">🎯 Auto-Place Layer on High-Entropy Texture</button>
+          <div id="risk-diagnosis" style="font-size:0.78rem;color:var(--text-body);line-height:1.4;margin-top:6px;"></div>
+          <button type="button" class="btn btn-secondary" id="btn-auto-entropy" style="width:100%;margin-top:8px;">🎯 Move Mark to Safest Spot</button>
          </div>
 
-         <div class="wm-card">
-          <div class="wm-card-title"><span>Adversarial AI Scraper Defense</span></div>
+         <div class="wm-card" style="margin-bottom:0;">
+          <div class="wm-card-title"><span>AI Eraser Blocker</span></div>
           <label class="wm-toggle-row">
-           <span>⚡ Edge-Guided Adversarial Spectral Shield</span>
+           <span>🛡️ Block AI Eraser Tools</span>
            <input type="checkbox" id="ai-shield-enable"/>
           </label>
-          <div class="control-group" style="margin-bottom:10px;">
-           <label for="ai-shield-str">Perturbation Strength <span class="value-label" id="ai-shield-str-val">4</span></label>
+          <div class="control-group" style="margin-bottom:8px;">
+           <label for="ai-shield-str">Shield Power <span class="value-label" id="ai-shield-str-val">4</span></label>
            <input type="range" id="ai-shield-str" min="1" max="10" value="4"/>
           </div>
           <label class="wm-toggle-row" style="margin-bottom:0;">
-           <span>🕸️ Anti-Inpainting Micro-Lattice Overlay</span>
+           <span>🕸️ Add Fine Protective Grid</span>
            <input type="checkbox" id="anti-mesh-enable"/>
           </label>
-          <p style="font-size:0.76rem;color:var(--text-muted);margin:8px 0 0;line-height:1.45;">
-           Injects Sobel-edge-masked directional frequency waves that preserve flat skies/skin (SSIM &gt; 0.99) while disrupting texture-synthesis &amp; automated scraper feature extractors.
+          <p class="wm-desk-only" style="font-size:0.76rem;color:var(--text-muted);margin:8px 0 0;line-height:1.45;">
+           Protects detailed areas silently so AI background-eraser tools struggle to clean out your watermark.
           </p>
          </div>
         </div>
@@ -1110,58 +1525,60 @@
         <div id="dock-stego" class="wm-dock-pane" style="display:none;">
          <div class="wm-card">
           <div class="wm-card-title">
-           <span>Invisible Forensic StegoMark v2</span>
-           <span class="wm-badge-ok">RS(48,34) + HMAC</span>
+           <span>Hidden Owner Mark</span>
+           <span class="wm-badge-ok">Invisible Lock</span>
           </div>
           <label class="wm-toggle-row">
-           <span>🔐 Embed Invisible Cryptographic Watermark</span>
+           <span>🔐 Hide Name Inside Photo Pixels</span>
            <input type="checkbox" id="stego-enable" checked/>
           </label>
-          <div class="control-group" style="margin-bottom:10px;">
-           <label for="stego-mode">Embedding Domain</label>
-           <select id="stego-mode">
-            <option value="hybrid">Hybrid Dual-Anchor (Macro-Haar + 8×8 DCT)</option>
-            <option value="macro-haar">Scale &amp; WhatsApp Resilient (Macro-Haar)</option>
-            <option value="dct-qim">8×8 DCT Mid-Freq + Tamper Map</option>
-           </select>
+          <div class="control-group" style="margin-bottom:8px;">
+           <label for="stego-claim">Your Hidden Owner Text <span class="value-label" id="stego-bytes-val">0/26 B</span></label>
+           <input type="text" id="stego-claim" value="© {{YEAR}} PixelCraft" maxlength="40" placeholder="© Your Name"/>
           </div>
-          <div class="control-group" style="margin-bottom:10px;">
-           <label for="stego-claim">Hidden Copyright Claim <span class="value-label" id="stego-bytes-val">0/26 B</span></label>
-           <input type="text" id="stego-claim" value="© {{YEAR}} PixelCraft" maxlength="40" placeholder="© Your Studio {{ID}}"/>
-          </div>
-          <div class="wm-row-2">
-           <div class="control-group" style="min-width:0;">
-            <label for="stego-secret">Passphrase (Optional)</label>
-            <input type="password" id="stego-secret" placeholder="Blank = public verify"/>
+          <div class="wm-row-2" style="margin-bottom:8px;">
+           <div class="control-group" style="min-width:0;margin-bottom:0;">
+            <label for="stego-secret">Password (Optional)</label>
+            <input type="password" id="stego-secret" placeholder="Leave blank = public"/>
            </div>
-           <div class="control-group" style="min-width:0;">
-            <label for="stego-strength">Signal Strength</label>
+           <div class="control-group" style="min-width:0;margin-bottom:0;">
+            <label for="stego-strength">Strength</label>
             <select id="stego-strength">
-             <option value="subtle">Subtle (~43 dB)</option>
-             <option value="balanced" selected>Balanced (~39 dB)</option>
-             <option value="forensic">Forensic (~35 dB)</option>
+             <option value="subtle">Light</option>
+             <option value="balanced" selected>Medium (Best)</option>
+             <option value="forensic">Extra Strong</option>
             </select>
            </div>
+          </div>
+          <div class="control-group" style="margin-bottom:0;">
+           <label for="stego-mode">Protection Method</label>
+           <select id="stego-mode">
+            <option value="hybrid">Dual Lock (Resize + Edit Proof)</option>
+            <option value="macro-haar">Best for WhatsApp / Social Share</option>
+            <option value="dct-qim">Best to Catch Fake Edits</option>
+           </select>
           </div>
          </div>
 
          <div class="wm-card" style="margin-bottom:0;">
-          <div class="wm-card-title"><span>Header Metadata Copyright Sync</span></div>
+          <div class="wm-card-title"><span>Owner Info in File Details</span></div>
           <label class="wm-toggle-row">
-           <span>🏷️ Inject EXIF, XMP &amp; PNG tEXt/iTXt Tags</span>
+           <span>🏷️ Save Owner Name in File Info</span>
            <input type="checkbox" id="meta-sync-enable" checked/>
           </label>
-          <div class="control-group" style="margin-bottom:8px;">
-           <label for="meta-artist">Artist / Creator Name</label>
-           <input type="text" id="meta-artist" placeholder="e.g. Studio PixelCraft"/>
+          <div class="wm-row-2" style="margin-bottom:6px;">
+           <div class="control-group" style="margin-bottom:0;">
+            <label for="meta-artist">Your Name</label>
+            <input type="text" id="meta-artist" placeholder="Your name or studio"/>
+           </div>
+           <div class="control-group" style="margin-bottom:0;">
+            <label for="meta-copyright">Copyright Note</label>
+            <input type="text" id="meta-copyright" value="© {{YEAR}} All Rights Reserved"/>
+           </div>
           </div>
-          <div class="control-group" style="margin-bottom:8px;">
-           <label for="meta-copyright">Copyright Notice</label>
-           <input type="text" id="meta-copyright" value="© {{YEAR}} All Rights Reserved"/>
-          </div>
-          <div class="control-group">
-           <label for="meta-url">License / Provenance URL</label>
-           <input type="text" id="meta-url" placeholder="https://example.com/license"/>
+          <div class="control-group" style="margin-bottom:0;">
+           <label for="meta-url">Website Link (Optional)</label>
+           <input type="text" id="meta-url" placeholder="https://example.com"/>
           </div>
          </div>
         </div>
@@ -1169,39 +1586,41 @@
         <!-- DOCK TAB 4: EXPORT & PRESETS -->
         <div id="dock-export" class="wm-dock-pane" style="display:none;">
          <div class="wm-card">
-          <div class="wm-card-title"><span>Native Export Pipeline</span></div>
-          <div class="control-group" style="margin-bottom:10px;">
-           <label for="export-format">Output Container Format</label>
-           <select id="export-format">
-            <option value="image/png">PNG (Lossless + tEXt/iTXt Metadata)</option>
-            <option value="image/jpeg">JPEG (EXIF + XMP Copyright)</option>
-            <option value="image/webp">WebP (Modern Compact)</option>
-           </select>
+          <div class="wm-card-title"><span>Download Settings</span></div>
+          <div class="wm-row-2" style="margin-bottom:8px;">
+           <div class="control-group" style="margin-bottom:0;">
+            <label for="export-format">File Type</label>
+            <select id="export-format">
+             <option value="image/png">PNG (Sharpest)</option>
+             <option value="image/jpeg">JPEG (Smaller)</option>
+             <option value="image/webp">WebP (Fast Web)</option>
+            </select>
+           </div>
+           <div class="control-group" style="margin-bottom:0;">
+            <label for="export-res">Photo Size</label>
+            <select id="export-res">
+             <option value="native" selected>Original Size</option>
+             <option value="1920">Large (1920px)</option>
+             <option value="1600">Medium (1600px)</option>
+             <option value="900">Small (900px)</option>
+            </select>
+           </div>
           </div>
-          <div class="control-group" id="export-quality-wrap" style="display:none;margin-bottom:10px;">
-           <label for="export-quality">Compression Quality <span class="value-label" id="export-q-val">92%</span></label>
+          <div class="control-group" id="export-quality-wrap" style="display:none;margin-bottom:8px;">
+           <label for="export-quality">Quality <span class="value-label" id="export-q-val">92%</span></label>
            <input type="range" id="export-quality" min="60" max="100" value="92"/>
           </div>
-          <div class="control-group" style="margin-bottom:10px;">
-           <label for="export-res">Target Export Resolution</label>
-           <select id="export-res">
-            <option value="native" selected>100% Native Master Resolution</option>
-            <option value="1920">1920px Max Edge (HD Web)</option>
-            <option value="1600">1600px Max Edge (Client Proof)</option>
-            <option value="900">900px Max Edge (Fast Thumbnail)</option>
-           </select>
-          </div>
-          <div class="control-group">
-           <label for="export-prefix">Filename Prefix</label>
+          <div class="control-group" style="margin-bottom:0;">
+           <label for="export-prefix">File Name Start</label>
            <input type="text" id="export-prefix" value="pixelcraft-protected"/>
           </div>
          </div>
 
          <div class="wm-card" style="margin-bottom:0;">
-          <div class="wm-card-title"><label for="preset-name-input" style="margin:0;">Saved Brand Presets (Local)</label></div>
-          <div style="display:flex;gap:6px;margin-bottom:10px;">
-           <input type="text" id="preset-name-input" aria-label="Preset Name" placeholder="Preset name (e.g. Wedding Proof)" style="flex:1;padding:8px 10px;border:1.5px solid var(--border-color);border-radius:8px;background:var(--surface-subtle);color:var(--text-heading);font-size:0.84rem;"/>
-           <button type="button" class="btn btn-blue" id="btn-save-preset" style="padding:8px 14px;font-size:0.82rem;">Save</button>
+          <div class="wm-card-title"><label for="preset-name-input" style="margin:0;">Save My Style</label></div>
+          <div style="display:flex;gap:6px;margin-bottom:8px;">
+           <input type="text" id="preset-name-input" aria-label="Preset Name" placeholder="Style name (e.g. My Brand)" style="flex:1;padding:6px 8px;border:1.5px solid var(--border-color);border-radius:8px;background:var(--surface-subtle);color:var(--text-heading);font-size:0.82rem;"/>
+           <button type="button" class="btn btn-blue" id="btn-save-preset" style="padding:6px 12px;font-size:0.78rem;">Save</button>
           </div>
           <div id="saved-presets-list" style="display:flex;flex-direction:column;gap:6px;"></div>
          </div>
@@ -1213,41 +1632,41 @@
    </div>
   </div>
 
-  <!-- ================= PANEL 2: CANARY LEAK-TRACER (1 -> N RECIPIENTS) ================= -->
+  <!-- ================= PANEL 2: SHARE COPIES (1 -> N RECIPIENTS) ================= -->
   <div id="panel-canary" style="display:none;">
    <div class="result-area show" style="margin-top:0;">
     <div class="result-header">
      <div>
-      <span class="result-header-title">🕵️ Canary Leak-Tracer — Unique Per-Recipient Watermarking</span>
-      <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">Generate N uniquely visibly &amp; invisibly stego-signed copies from one master photo. If any copy leaks online, drop it into Forensic Verify to identify the exact recipient.</div>
+      <span class="result-header-title">👥 Send Custom Tagged Copies</span>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">Make separate copies for different people with their name hidden inside. If someone leaks your photo, upload it in Check Photo to find out who shared it.</div>
      </div>
-     <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back to Studio</button>
+     <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back</button>
     </div>
     <div class="result-body">
-     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(290px, 1fr));gap:20px;">
+     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:14px;">
       <div class="wm-card">
-       <div class="wm-card-title"><span>1. Master Image Source</span></div>
-       <div id="canary-master-status" style="font-size:0.86rem;color:var(--text-body);margin-bottom:12px;">No master image loaded yet.</div>
+       <div class="wm-card-title"><span>1. Pick Your Photo</span></div>
+       <div id="canary-master-status" style="font-size:0.84rem;color:var(--text-body);margin-bottom:10px;">No photo picked yet.</div>
        <input type="file" id="canary-file-input" accept="image/*" style="display:none"/>
        <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-secondary" onclick="document.getElementById('canary-file-input').click()">📁 Choose Master Image</button>
-        <button type="button" class="btn btn-secondary" onclick="loadDemoSample().then(()=>syncCanaryMasterStatus())">⚡ Use Sample Photo</button>
+        <button type="button" class="btn btn-secondary" onclick="document.getElementById('canary-file-input').click()">📁 Pick Photo</button>
+        <button type="button" class="btn btn-secondary" onclick="loadDemoSample().then(()=>syncCanaryMasterStatus())">⚡ Use Sample</button>
        </div>
-       <hr style="border:none;border-top:1px solid var(--border-color);margin:14px 0;"/>
-       <div class="control-group" style="margin-bottom:10px;">
-        <label for="canary-visible-tpl">Visible Stamp Template (Leave blank for invisible-only)</label>
+       <hr style="border:none;border-top:1px solid var(--border-color);margin:12px 0;"/>
+       <div class="control-group" style="margin-bottom:8px;">
+        <label for="canary-visible-tpl">Text on Photo (Leave empty for hidden only)</label>
         <input type="text" id="canary-visible-tpl" value="CONFIDENTIAL • {{CLIENT}} • #{{ID}}"/>
        </div>
        <div class="wm-row-2">
-        <div class="control-group" style="min-width:0;">
-         <label for="canary-secret">HMAC Secret Key</label>
-         <input type="password" id="canary-secret" placeholder="Optional private key"/>
+        <div class="control-group" style="min-width:0;margin-bottom:0;">
+         <label for="canary-secret">Password (Optional)</label>
+         <input type="password" id="canary-secret" placeholder="Optional password"/>
         </div>
-        <div class="control-group" style="min-width:0;">
-         <label for="canary-format">Output Format</label>
+        <div class="control-group" style="min-width:0;margin-bottom:0;">
+         <label for="canary-format">File Type</label>
          <select id="canary-format">
-          <option value="image/jpeg">JPEG Q92 (With EXIF/XMP)</option>
-          <option value="image/png">PNG Lossless (With tEXt)</option>
+          <option value="image/jpeg">JPEG (Smaller)</option>
+          <option value="image/png">PNG (Best)</option>
          </select>
         </div>
        </div>
@@ -1255,48 +1674,48 @@
 
       <div class="wm-card">
        <div class="wm-card-title">
-        <label for="canary-recipients" style="margin:0;">2. Recipient List (1 per line or comma)</label>
-        <button type="button" class="wm-chip-btn" onclick="fillSampleCanaryRecipients()">Fill Sample List</button>
+        <label for="canary-recipients" style="margin:0;">2. People Names (1 per line)</label>
+        <button type="button" class="wm-chip-btn" onclick="fillSampleCanaryRecipients()">Fill Sample</button>
        </div>
-       <textarea id="canary-recipients" aria-label="Canary Recipient List" rows="7" style="width:100%;padding:10px 12px;border:1.5px solid var(--border-color);border-radius:10px;background:var(--surface-subtle);color:var(--text-heading);font-family:monospace;font-size:0.85rem;" placeholder="Agency Alpha&#10;Client Beta&#10;Press Reviewer 03&#10;Vendor Delta"></textarea>
-       <div id="canary-progress-wrap" style="display:none;margin-top:12px;">
-        <div style="font-size:0.8rem;font-weight:700;margin-bottom:4px;" id="canary-progress-text">Encoding…</div>
+       <textarea id="canary-recipients" aria-label="Canary Recipient List" rows="6" style="width:100%;padding:8px 10px;border:1.5px solid var(--border-color);border-radius:10px;background:var(--surface-subtle);color:var(--text-heading);font-family:monospace;font-size:0.84rem;" placeholder="Ravi&#10;Studio Beta&#10;Client 03"></textarea>
+       <div id="canary-progress-wrap" style="display:none;margin-top:10px;">
+        <div style="font-size:0.78rem;font-weight:700;margin-bottom:4px;" id="canary-progress-text">Making copies…</div>
         <div class="wm-risk-track"><div class="wm-risk-fill" id="canary-progress-bar" style="width:0%;background:var(--primary);"></div></div>
        </div>
-       <button type="button" class="btn btn-green" id="btn-run-canary" style="width:100%;margin-top:12px;justify-content:center;">📦 Generate &amp; Download Canary ZIP + Manifest</button>
+       <button type="button" class="btn btn-green" id="btn-run-canary" style="width:100%;margin-top:10px;justify-content:center;">📦 Download All Copies (ZIP)</button>
       </div>
      </div>
     </div>
    </div>
   </div>
 
-  <!-- ================= PANEL 3: FORENSIC VERIFY & EXTRACT ================= -->
+  <!-- ================= PANEL 3: CHECK PHOTO ================= -->
   <div id="panel-verify" style="display:none;">
    <div class="result-area show" style="margin-top:0;">
     <div class="result-header">
      <div>
-      <span class="result-header-title">🔍 Forensic Watermark Verifier &amp; Tamper Analyzer</span>
-      <div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">Inspect ANY image locally to extract invisible Macro-Haar + Reed-Solomon claims, check 8×8 DCT AI-inpainting tamper localization, and audit EXIF/XMP/PNG copyright headers.</div>
+      <span class="result-header-title">🔍 Check Photo Owner &amp; Edits</span>
+      <div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">Upload any image to read hidden owner marks, see if parts were edited or erased, and view file owner tags.</div>
      </div>
-     <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button type="button" class="btn btn-secondary" id="btn-verify-studio-output">⚡ Inspect Current Studio Output</button>
-      <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back to Studio</button>
+     <div style="display:flex;gap:6px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary" id="btn-verify-studio-output">⚡ Check Current Photo</button>
+      <button type="button" class="btn btn-secondary" onclick="switchStudioMode('studio')">← Back</button>
      </div>
     </div>
     <div class="result-body">
-     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));gap:16px;align-items:end;margin-bottom:16px;">
-      <div class="upload-area" id="verify-dropzone" style="padding:28px 18px !important;" onclick="document.getElementById('verify-file-input').click()">
+     <div style="display:grid;grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));gap:12px;align-items:end;margin-bottom:12px;">
+      <div class="upload-area" id="verify-dropzone" style="padding:20px 12px !important;" onclick="document.getElementById('verify-file-input').click()">
        <input type="file" id="verify-file-input" accept="image/*" style="display:none"/>
-       <div style="font-size:2rem;margin-bottom:6px;">🔬</div>
-       <div style="font-weight:700;font-size:1rem;color:var(--text-heading);">Drop Suspect Image to Audit &amp; Decode</div>
-       <p style="margin:4px 0 0 !important;font-size:0.84rem !important;">Works on PNG, JPEG, WebP (even resized or WhatsApp compressed)</p>
+       <div style="font-size:1.8rem;margin-bottom:4px;">🔬</div>
+       <div style="font-weight:700;font-size:0.95rem;color:var(--text-heading);">Tap to Pick Photo to Check</div>
+       <p style="margin:4px 0 0 !important;font-size:0.8rem !important;">Works even on WhatsApp or resized photos</p>
       </div>
       <div class="wm-card" style="margin-bottom:0;">
-       <div class="control-group" style="margin-bottom:10px;">
-        <label for="verify-secret">Verification Passphrase (Leave blank if public watermark)</label>
-        <input type="password" id="verify-secret" placeholder="Enter creator passphrase if private"/>
+       <div class="control-group" style="margin-bottom:8px;">
+        <label for="verify-secret">Password (If you set one)</label>
+        <input type="password" id="verify-secret" placeholder="Leave blank if public"/>
        </div>
-       <button type="button" class="btn btn-blue" id="btn-run-verify" style="width:100%;justify-content:center;">🔍 Re-Run Forensic Scan</button>
+       <button type="button" class="btn btn-blue" id="btn-run-verify" style="width:100%;justify-content:center;">🔍 Check Photo Now</button>
       </div>
      </div>
 
@@ -1307,14 +1726,14 @@
        <div class="wm-forensic-card" id="verify-tier3-card"></div>
       </div>
 
-      <div class="wm-verify-grid" style="margin-top:16px;">
+      <div class="wm-verify-grid" style="margin-top:12px;">
        <div class="wm-forensic-card">
-        <div class="wm-card-title"><span>44×44 Macro-Haar Signal Agreement Map</span><span style="font-size:0.72rem;color:var(--text-muted);">Green = Verified Bit • Red = Occluded/Noise</span></div>
-        <canvas id="verify-haar-canvas" style="width:100%;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid var(--border-color);display:block;background:#0b0f19;"></canvas>
+        <div class="wm-card-title"><span>Hidden Mark Signal Map</span><span style="font-size:0.7rem;color:var(--text-muted);">Green = Found • Red = Missing</span></div>
+        <canvas id="verify-haar-canvas" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--border-color);display:block;background:#0b0f19;"></canvas>
        </div>
        <div class="wm-forensic-card">
-        <div class="wm-card-title"><span>8×8 DCT Tamper Localization Overlay</span><span style="font-size:0.72rem;color:var(--text-muted);">Red Highlight = Inpainted / Altered Region</span></div>
-        <canvas id="verify-tamper-canvas" style="width:100%;max-height:280px;object-fit:contain;border-radius:10px;border:1px solid var(--border-color);display:block;background:#0b0f19;"></canvas>
+        <div class="wm-card-title"><span>Fake / Edit Check Map</span><span style="font-size:0.7rem;color:var(--text-muted);">Red = Changed Area</span></div>
+        <canvas id="verify-tamper-canvas" style="width:100%;max-height:240px;object-fit:contain;border-radius:10px;border:1px solid var(--border-color);display:block;background:#0b0f19;"></canvas>
        </div>
       </div>
      </div>
@@ -1621,7 +2040,11 @@
   function openStudioEditor() {
     uploadArea.style.display = 'none';
     editor.style.display = 'block';
-    if (typeof editor.scrollIntoView === 'function') {
+    const rootEl = $('tool-page-root');
+    if (rootEl) rootEl.classList.add('has-active-file');
+    if (window.innerWidth <= 768) {
+      try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+    } else if (typeof editor.scrollIntoView === 'function') {
       editor.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
     renderBatchStrip();
@@ -1632,9 +2055,31 @@
     syncCanaryMasterStatus();
   }
 
+  // Mobile progressive-disclosure drawers
+  const mobAdvBtn = $('btn-mob-adv-text');
+  const mobAdvBody = $('mob-adv-text-body');
+  if (mobAdvBtn && mobAdvBody) {
+    mobAdvBtn.addEventListener('click', () => {
+      const open = mobAdvBody.classList.toggle('is-open');
+      const chev = $('mob-adv-text-chevron');
+      if (chev) chev.textContent = open ? '▴' : '▾';
+    });
+  }
+  const mobGuideBtn = $('wm-mob-guide-btn');
+  const seoCollapsible = $('wm-seo-collapsible');
+  if (mobGuideBtn && seoCollapsible) {
+    mobGuideBtn.addEventListener('click', () => {
+      const open = seoCollapsible.classList.toggle('is-open');
+      mobGuideBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      const chev = $('wm-mob-guide-chevron');
+      if (chev) chev.textContent = open ? 'Hide ▴' : 'Show ▾';
+    });
+  }
+
   function renderBatchStrip() {
     const strip = $('batch-strip');
     const zipBtn = $('btn-download-zip');
+    strip.classList.toggle('is-single-mob', images.length <= 1);
     if (images.length <= 1) {
       strip.style.display = images.length === 1 ? 'flex' : 'none';
       zipBtn.style.display = 'none';
@@ -2703,27 +3148,27 @@
     if (l && l.visible) {
       if (l.position === 'tile' || l.position === 'staggered-tile') {
         risk -= 42;
-        reasons.push('Tiled diagonal geometry defeats single-region cropping & AI patch-fill');
+        reasons.push('Full grid pattern blocks simple cropping or erasing');
       } else if (l.position === 'center' || l.position === 'custom') {
         const gc = Math.min(15, Math.max(0, Math.floor(l.nx * 16)));
         const gr = Math.min(15, Math.max(0, Math.floor(l.ny * 16)));
         const cellEnt = item.entropy ? item.entropy.scores[gr * 16 + gc] : 30;
-        if (cellEnt >= 50) { risk -= 25; reasons.push('Positioned over high-entropy texture'); }
-        else { risk += 8; reasons.push('Flat background under layer is vulnerable to AI generative fill'); }
+        if (cellEnt >= 50) { risk -= 25; reasons.push('Placed over busy details (hard for AI to erase)'); }
+        else { risk += 8; reasons.push('Plain background makes it easier to erase'); }
       } else {
         risk += 14;
-        reasons.push('Corner placement is vulnerable to simple edge cropping');
+        reasons.push('Corner marks can be cropped out easily');
       }
       const op = l.opacity || 50;
-      if (op < 18) { risk += 10; reasons.push('Low opacity (<18%) weakens visible deterrence'); }
+      if (op < 18) { risk += 10; reasons.push('Very faint mark (<18%)'); }
       else if (op >= 25 && op <= 55) { risk -= 8; }
     }
-    if ($('anti-mesh-enable').checked) { risk -= 14; reasons.push('Anti-Inpainting micro-lattice active'); }
-    if ($('ai-shield-enable').checked) { risk -= 12; reasons.push('Edge spectral shield disrupts scrapers'); }
-    if ($('stego-enable').checked) { risk -= 16; reasons.push('Invisible RS-ECC StegoMark survives visible erasure'); }
+    if ($('anti-mesh-enable').checked) { risk -= 14; reasons.push('Protective grid is active'); }
+    if ($('ai-shield-enable').checked) { risk -= 12; reasons.push('AI eraser blocker is on'); }
+    if ($('stego-enable').checked) { risk -= 16; reasons.push('Hidden lock protects your name'); }
 
     risk = Math.max(5, Math.min(96, Math.round(risk)));
-    const riskLabel = risk <= 30 ? `Low (${risk}%)` : (risk <= 60 ? `Moderate (${risk}%)` : `High (${risk}%)`);
+    const riskLabel = risk <= 30 ? `Safe (${risk}%)` : (risk <= 60 ? `Medium (${risk}%)` : `Easy (${risk}%)`);
     const riskColor = risk <= 30 ? 'var(--success)' : (risk <= 60 ? 'var(--warning)' : 'var(--danger)');
     $('kpi-risk').textContent = riskLabel;
     $('kpi-risk').style.color = riskColor;
@@ -2737,17 +3182,17 @@
 
     if ($('stego-enable').checked) {
       const m = $('stego-mode').value;
-      $('kpi-stego').textContent = m === 'hybrid' ? 'Armed (Haar+DCT)' : (m === 'macro-haar' ? 'Armed (Macro-Haar)' : 'Armed (8×8 DCT)');
+      $('kpi-stego').textContent = m === 'hybrid' ? 'On (Strong)' : (m === 'macro-haar' ? 'On (Social)' : 'On (Edit Check)');
       $('kpi-stego').style.color = 'var(--success)';
     } else {
-      $('kpi-stego').textContent = 'Off (Visible Only)';
+      $('kpi-stego').textContent = 'Off';
       $('kpi-stego').style.color = 'var(--text-muted)';
     }
 
     if (lastMetrics.psnr !== null) {
-      $('kpi-quality').textContent = `${lastMetrics.psnr} dB • ${lastMetrics.ssim}`;
+      $('kpi-quality').textContent = `${lastMetrics.psnr} dB`;
     } else {
-      $('kpi-quality').textContent = '100% Exact Visual';
+      $('kpi-quality').textContent = '100% Clear';
     }
   }
 
@@ -3142,25 +3587,23 @@
       : (haar.magicFound ? '<span class="wm-badge-warn">KEY MISMATCH 🔐</span>' : '<span class="wm-badge-bad">NOT DETECTED</span>');
 
     $('verify-tier1-card').innerHTML = `
-      <div class="wm-card-title"><span>Tier 1: Macro-Haar + RS-ECC</span>${t1Badge}</div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Decoded Claim</span><span class="wm-kv-v">${escapeHtml(haar.claim || '—')}</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">HMAC-SHA256</span><span class="wm-kv-v">${haar.hmacValid ? 'VALID (' + haar.hmacHex + ')' : (haar.magicFound ? 'FAILED (Wrong Key)' : 'None')}</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Signal Confidence</span><span class="wm-kv-v">${haar.confidence}% (${haar.copyConsistency}% cells)</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">RS-ECC Fixed</span><span class="wm-kv-v">${haar.rsCorrected || 0} bytes</span></div>
+      <div class="wm-card-title"><span>1. Hidden Owner Name</span>${t1Badge}</div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Owner Text Found</span><span class="wm-kv-v">${escapeHtml(haar.claim || '—')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Password Check</span><span class="wm-kv-v">${haar.hmacValid ? 'Matched (' + haar.hmacHex + ')' : (haar.magicFound ? 'Wrong Password' : 'None')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Strength</span><span class="wm-kv-v">${haar.confidence}% (${haar.copyConsistency}% blocks)</span></div>
     `;
 
     // Tier 2: 8x8 DCT + Tamper Localization
     const dct = Engine.extractDctQim(imgData, secret);
     const t2Badge = dct.verified
-      ? (dct.tamperedAreaPct > 1.5 ? `<span class="wm-badge-warn">TAMPERED (${dct.tamperedAreaPct}%)</span>` : '<span class="wm-badge-ok">INTACT ✅</span>')
-      : '<span class="wm-badge-bad">NOT DETECTED</span>';
+      ? (dct.tamperedAreaPct > 1.5 ? `<span class="wm-badge-warn">EDITED (${dct.tamperedAreaPct}%)</span>` : '<span class="wm-badge-ok">CLEAN ✅</span>')
+      : '<span class="wm-badge-bad">NOT FOUND</span>';
 
     $('verify-tier2-card').innerHTML = `
-      <div class="wm-card-title"><span>Tier 2: 8×8 DCT Tamper Map</span>${t2Badge}</div>
-      <div class="wm-kv-row"><span class="wm-kv-k">DCT Claim</span><span class="wm-kv-v">${escapeHtml(dct.claim || '—')}</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Block Agreement</span><span class="wm-kv-v">${dct.blockAgreementPct || 0}%</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Tampered / Inpainted Area</span><span class="wm-kv-v">${dct.tamperedAreaPct || 0}%</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Confidence</span><span class="wm-kv-v">${dct.confidence || 0}%</span></div>
+      <div class="wm-card-title"><span>2. Photo Edit Check</span>${t2Badge}</div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Hidden Claim</span><span class="wm-kv-v">${escapeHtml(dct.claim || '—')}</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Original Area</span><span class="wm-kv-v">${dct.blockAgreementPct || 0}%</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Changed / Erased Area</span><span class="wm-kv-v">${dct.tamperedAreaPct || 0}%</span></div>
     `;
 
     // Tier 3: Container EXIF / XMP / PNG Metadata + SHA-256
@@ -3171,10 +3614,10 @@
     const metaKeys = Object.keys(mergedMeta);
 
     $('verify-tier3-card').innerHTML = `
-      <div class="wm-card-title"><span>Tier 3: EXIF / XMP / PNG Header</span><span class="${metaKeys.length ? 'wm-badge-ok' : 'wm-badge-warn'}">${metaKeys.length} Tags</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">Dimensions</span><span class="wm-kv-v">${w} × ${h} px</span></div>
-      <div class="wm-kv-row"><span class="wm-kv-k">File SHA-256 (64-bit)</span><span class="wm-kv-v" style="font-family:monospace;">${shaHex}</span></div>
-      ${metaKeys.length ? metaKeys.slice(0, 5).map(k => `<div class="wm-kv-row"><span class="wm-kv-k">${escapeHtml(k)}</span><span class="wm-kv-v">${escapeHtml(mergedMeta[k])}</span></div>`).join('') : '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;">No copyright EXIF/XMP/PNG tEXt headers present (or stripped by social platform).</div>'}
+      <div class="wm-card-title"><span>3. File Details</span><span class="${metaKeys.length ? 'wm-badge-ok' : 'wm-badge-warn'}">${metaKeys.length} Info Tags</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">Photo Size</span><span class="wm-kv-v">${w} × ${h} px</span></div>
+      <div class="wm-kv-row"><span class="wm-kv-k">File ID</span><span class="wm-kv-v" style="font-family:monospace;">${shaHex}</span></div>
+      ${metaKeys.length ? metaKeys.slice(0, 5).map(k => `<div class="wm-kv-row"><span class="wm-kv-k">${escapeHtml(k)}</span><span class="wm-kv-v">${escapeHtml(mergedMeta[k])}</span></div>`).join('') : '<div style="font-size:0.8rem;color:var(--text-muted);margin-top:6px;">No owner tags in file details (hidden lock still works).</div>'}
     `;
 
     // Render 44x44 Macro-Haar Agreement Heatmap
@@ -3222,6 +3665,8 @@
     activeImageIdx = 0;
     processedPreviewCanvas = null;
     cleanPreviewCanvas = null;
+    const rootEl = $('tool-page-root');
+    if (rootEl) rootEl.classList.remove('has-active-file');
     uploadArea.style.display = 'block';
     editor.style.display = 'none';
     fileInput.value = '';
@@ -3232,6 +3677,15 @@
 })();
 </script>
 
+<!-- MOBILE COMPACT TOGGLE FOR GUIDE & RELATED TOOLS -->
+<div class="wm-mob-guide-bar">
+ <button type="button" class="wm-mob-guide-btn" id="wm-mob-guide-btn" aria-expanded="false">
+  <span>📖 How to Use, More Tools &amp; FAQs</span>
+  <span id="wm-mob-guide-chevron">Show ▾</span>
+ </button>
+</div>
+
+<div class="wm-seo-collapsible" id="wm-seo-collapsible">
 <!-- RELATED TOOLS FOR SEO INTERNAL LINKING -->
  <div style="max-width: 1000px; margin: 60px auto 40px; padding: 0 20px;">
  <div style="padding: 30px; background: var(--surface-subtle); border-radius: 16px; border: 1px solid var(--border-color);">
@@ -3585,6 +4039,7 @@
 
  </article>
 </section>
+</div>
 <!-- ========================================================
  END AUTHORITATIVE TECHNICAL GUIDE
  ======================================================== -->
