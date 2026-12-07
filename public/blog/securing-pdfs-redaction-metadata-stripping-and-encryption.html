@@ -53,29 +53,72 @@
 
  <!-- Schema.org BlogPosting JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "BlogPosting",
- "headline": "Securing PDFs: True Redaction vs Black Boxes & Encryption",
- "description": "Why black highlighting boxes fail to redact text, how hidden PDF metadata leaks classified information, and how to properly redact and encrypt documents.",
- "image": "https://pixelcraftaitools.com/og-image.png",
- "author": {
- "@type": "Organization",
- "name": "PixelCraft AI Security Research Team"
- },
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI",
- "logo": {
- "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg"
- }
- },
- "datePublished": "2026-10-07",
- "dateModified": "2026-10-11",
- "mainEntityOfPage": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html"
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Securing PDFs: True Redaction vs Black Boxes & Encryption",
+            "item": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "Securing PDFs: True Redaction vs Black Boxes & Encryption",
+        "description": "Why black highlighting boxes fail to redact text, how hidden PDF metadata leaks classified information, and how to properly redact and encrypt documents.",
+        "image": "https://pixelcraftaitools.com/og-image.png",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Security Research Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "datePublished": "2026-10-07",
+        "dateModified": "2026-10-11",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html#webpage",
+          "url": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="../css/style.css" />
@@ -93,7 +136,7 @@
  <ul class="nav-links">
  <li><a href="/#tools">All Tools</a></li>
  <li><a href="/#features">Features</a></li>
- <li><a href="/">Research Blog</a></li>
+ <li><a href="/blog/index.html">Research Blog</a></li>
  <li><a href="../contact-us.html">Contact</a></li>
  </ul>
  <div class="nav-actions">
@@ -120,7 +163,7 @@
  <div class="article-breadcrumb">
  <a href="/">Home</a>
  <span>&rsaquo;</span>
- <a href="/">Research Blog</a>
+ <a href="/blog/index.html">Research Blog</a>
  <span>&rsaquo;</span>
  <span>PDF Redaction & Security</span>
  </div>
@@ -266,13 +309,13 @@ pdftotext sanitized_document.pdf - | grep -i "confidential"
 
  <div class="related-tools">
  <h3>Recommended Document & Privacy Utilities</h3>
- <p>Enhance your productivity with PixelCraft AI's client-side, zero-knowledge utilities:</p>
+ <p>Enhance your productivity with PixelCraft AI's client-side and ephemeral utilities:</p>
  <div class="blog-related-grid">
  <a href="../tools/pdf-to-link.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="pdf-to-link.html" data-cta-location="blog_end" data-content-type="blog_article">
  <div>
  <div style="font-size: 1.5rem; margin-bottom: 6px;">🔗</div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Secure PDF to Link</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Zero-knowledge temporary document sharing with automatic 24-hour expiration purge.</span>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Public ephemeral document link sharing with automated 24-hour cleanup sweep.</span>
  </div>
  <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
@@ -316,7 +359,7 @@ pdftotext sanitized_document.pdf - | grep -i "confidential"
  <a href="../terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
  <a href="../disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
  <a href="../cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
- <a href="/" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+ <a href="/blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
  <a href="../contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
  </div>
  <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">

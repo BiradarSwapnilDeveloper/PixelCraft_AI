@@ -3,9 +3,14 @@
 
 const assert = require('assert');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const http = require('http');
 const { spawn } = require('child_process');
+
+// Isolate local fallback files from Git-tracked data/*.json before loading telemetryStore
+const ISOLATED_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'pxcrv2-data-'));
+process.env.PIXELCRAFT_DATA_DIR = ISOLATED_DATA_DIR;
 
 const { TOOLS, resolveToolId } = require('./utils/toolRegistry');
 const { sanitizeTelemetryInput, recordTelemetryEvent, purgeUserTelemetry, fetchEvents, maskIpAddress, extractClientIp } = require('./utils/telemetryStore');
@@ -125,13 +130,6 @@ async function runTests() {
     assert.strictEqual(directUntrusted, '203.0.113.55', 'Must ignore spoofed XFF from direct public socket');
   });
 
-  // Preserve local data files if any existed prior to test
-  const dataDir = path.join(__dirname, 'data');
-  const backupFiles = ['telemetry_fallback.json', 'control-room-config.json', 'audit_fallback.json'].map(f => {
-    const p = path.join(dataDir, f);
-    return { p, existed: fs.existsSync(p), content: fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : null };
-  });
-
   await asyncCheck('Telemetry opt-out skips recording and purgeUserTelemetry cascade-deletes user events', async () => {
     const uidDelete = '507f1f77bcf86cd799439011';
     const uidKeep = '507f1f77bcf86cd799439022';
@@ -161,13 +159,14 @@ async function runTests() {
     await purgeUserTelemetry(uidKeep);
   });
 
-  // Launch isolated server instance
+  // Launch isolated server instance using ISOLATED_DATA_DIR
   const serverProc = spawn('node', ['server.js'], {
     cwd: __dirname,
     env: Object.assign({}, process.env, {
       PORT: String(TEST_PORT),
       NODE_ENV: 'test',
       ADMIN_PASSWORD: TEST_ADMIN_KEY,
+      PIXELCRAFT_DATA_DIR: ISOLATED_DATA_DIR,
       MONGO_URI: 'mongodb://127.0.0.1:27099/nonexistent_test_db'
     }),
     stdio: ['ignore', 'pipe', 'pipe']
@@ -607,13 +606,7 @@ async function runTests() {
 
   } finally {
     try { serverProc.kill(); } catch (e) {}
-    // Restore original data directory state
-    backupFiles.forEach(item => {
-      try {
-        if (item.existed) fs.writeFileSync(item.p, item.content, 'utf8');
-        else if (fs.existsSync(item.p)) fs.unlinkSync(item.p);
-      } catch (e) {}
-    });
+    try { fs.rmSync(ISOLATED_DATA_DIR, { recursive: true, force: true }); } catch (e) {}
   }
 
   console.log(`\n📊 Control Room v2 Suite Summary: ${passed}/${total} Tests Passed.`);

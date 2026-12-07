@@ -53,22 +53,56 @@
 
  <!-- Schema.org CollectionPage JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "CollectionPage",
- "headline": "PixelCraft AI Cybersecurity & Technology Blog",
- "description": "Comprehensive engineering research, OPSEC methodologies, and privacy guides.",
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI",
- "logo": {
- "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg"
- }
- },
- "url": "https://pixelcraftaitools.com/blog/index.html"
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/index.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          }
+        ]
+      },
+      {
+        "@type": "CollectionPage",
+        "headline": "PixelCraft AI Cybersecurity & Technology Blog",
+        "description": "Comprehensive engineering research, OPSEC methodologies, and privacy guides.",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "url": "https://pixelcraftaitools.com/blog/index.html",
+        "@id": "https://pixelcraftaitools.com/blog/index.html#webpage",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/blog/index.html#breadcrumb"
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="../css/style.css" />
@@ -274,14 +308,14 @@
  </div>
  </a>
 
- <!-- Post 4: Zero-Knowledge Client-Side Processing -->
- <a href="browser-side-vs-server-side-file-processing.html" class="blog-card" data-category="privacy" data-title="client-side server zero-knowledge webassembly wasm privacy canvas worker">
+ <!-- Post 4: Client-Side vs Server Processing -->
+ <a href="browser-side-vs-server-side-file-processing.html" class="blog-card" data-category="privacy" data-title="client-side server privacy webassembly wasm canvas worker">
  <div>
  <div class="card-top">
- <span class="card-badge badge-emerald">Zero-Knowledge</span>
+ <span class="card-badge badge-emerald">Client-Side Privacy</span>
  <span class="card-read">8 Min Read</span>
  </div>
- <h3>Zero-Knowledge Architecture: Client-Side vs Server Processing</h3>
+ <h3>Client-Side Architecture: In-Browser vs Server Processing</h3>
  <p>Why uploading sensitive files to cloud converters is a major compliance hazard. Learn how WebAssembly and Web Workers enable high-speed media transformation directly in your browser.</p>
  </div>
  <div class="card-footer">

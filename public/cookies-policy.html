@@ -53,18 +53,56 @@
 
  <!-- Schema.org WebPage JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "WebPage",
- "name": "Cookies Policy | PixelCraft AI - Transparent Consent & Tracking Standards",
- "description": "Detailed explanation of how PixelCraft AI uses essential cookies, Google Analytics, and AdSense consent mechanisms in compliance with GDPR and DPDP Act.",
- "url": "https://pixelcraftaitools.com/cookies-policy.html",
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI"
- }
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/cookies-policy.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Cookies Policy",
+            "item": "https://pixelcraftaitools.com/cookies-policy.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "Cookies Policy | PixelCraft AI - Transparent Consent & Tracking Standards",
+        "description": "Detailed explanation of how PixelCraft AI uses essential cookies, Google Analytics, and AdSense consent mechanisms in compliance with GDPR and DPDP Act.",
+        "url": "https://pixelcraftaitools.com/cookies-policy.html",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "@id": "https://pixelcraftaitools.com/cookies-policy.html#webpage",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/cookies-policy.html#breadcrumb"
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="css/style.css" />

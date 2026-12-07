@@ -9,8 +9,8 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
- <title>Decoy Steganography: Dual Encryption & Canaries | PixelCraft</title>
- <meta name="description" content="Embed confidential secrets and innocent decoy payloads inside images with dual-password encryption and canary token detection. Private client-side execution."/>
+ <title>Decoy Steganography: Dual-Password Image Vault | PixelCraft</title>
+ <meta name="description" content="Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM."/>
  <meta name="keywords" content="decoy steganography, plausible deniability encryption, hide secret in image, dual password steganography, aes-256 image stego, pixelcraft ai" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -26,8 +26,8 @@
  <meta property="og:type" content="website" />
  <meta property="og:site_name" content="PixelCraft AI" />
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/advanced-decoy.html" />
- <meta property="og:title" content="Decoy Steganography: Dual Encryption & Canaries | PixelCraft" />
- <meta property="og:description" content="Embed confidential secrets and innocent decoy payloads inside images with dual-password encryption and canary token detection. Private client-side execution." />
+ <meta property="og:title" content="Decoy Steganography: Dual-Password Image Vault | PixelCraft" />
+ <meta property="og:description" content="Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM." />
  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
@@ -38,8 +38,8 @@
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
  <meta name="twitter:site" content="@PixelCraftAI" />
- <meta name="twitter:title" content="Decoy Steganography: Dual Encryption & Canaries | PixelCraft" />
- <meta name="twitter:description" content="Embed confidential secrets and innocent decoy payloads inside images with dual-password encryption and canary token detection. Private client-side execution." />
+ <meta name="twitter:title" content="Decoy Steganography: Dual-Password Image Vault | PixelCraft" />
+ <meta name="twitter:description" content="Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
 
  <!-- Technical SEO & PWA -->
@@ -53,111 +53,173 @@
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
-{
- "@context": "https://schema.org",
- "@graph": [
- {
- "@type": "WebPage",
- "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#webpage",
- "url": "https://pixelcraftaitools.com/tools/advanced-decoy.html",
- "name": "Decoy Steganography: Dual Encryption & Canaries | PixelCraft",
- "description": "Embed confidential secrets and innocent decoy payloads inside images with dual-password encryption and canary token detection. Private client-side execution."
- },
- {
- "@type": "SoftwareApplication",
- "name": "Advanced Decoy Steganography",
- "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
- "applicationCategory": "SecurityApplication",
- "offers": {
- "@type": "Offer",
- "price": "0.00",
- "priceCurrency": "INR"
- },
- "featureList": [
- "100% Free & No Signup Required",
- "Dual-Password Image Encryption",
- "Plausible Deniability Decoy Injection",
- "Client-Side AES-256-GCM Cryptography",
- "Zero Server Uploads"
- ],
- "description": "Embed confidential secrets and innocent decoy payloads inside images with dual-password encryption and canary token detection. Private client-side execution."
- },
- {
- "@type": "FAQPage",
- "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#faq",
- "isPartOf": {
- "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#webpage"
- },
- "mainEntity": [
- {
- "@type": "Question",
- "name": "Can an antivirus or EDR solution trigger a false alarm on my canary file?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "No. PixelCraft decoys do not contain shellcode, exploit payloads, or malicious macros. They are strictly valid, passive file structures that leverage standard operating system network routines (such as resolving an external stylesheet or font URL). Consequently, standard endpoint protection systems recognize them as clean data files and will not generate false quarantine alerts."
- }
- },
- {
- "@type": "Question",
- "name": "What happens if a backup daemon or search indexer opens the canary?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Passive file backups (such as rsync, Veeam, or tar) read binary disk blocks without parsing the document layout or launching an application runtime, so they will not trigger the embedded network beacon. However, aggressive full-text indexing daemons (such as enterprise search crawlers) may open the document. To prevent false positives, we recommend excluding your decoy drop directories from internal indexing or whitelisting your internal crawler's IP address."
- }
- },
- {
- "@type": "Question",
- "name": "How long do the generated canary tokens remain active?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Because you provide your own webhook URL or internal alerting endpoint during generation, the token lifetime is entirely within your control. There is no vendor expiration date, license timeout, or artificial throttling imposed by PixelCraft AI."
- }
- },
- {
- "@type": "Question",
- "name": "Can an attacker discover the webhook destination and flood it with fake alarms?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "If an attacker manually deconstructs the XML payload using an offline hex editor, they can view the trigger URL. To prevent denial-of-service or alert flooding, your receiving webhook should implement token authentication, rate limiting, and HMAC signature verification on all incoming notifications."
- }
- },
- {
- "@type": "Question",
- "name": "What is the difference between high-interaction and low-interaction decoys?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "High-interaction honeypots run full, active operating systems or containerized database daemons that let attackers interact deeply, but carry substantial risk of becoming pivoting bases. PixelCraft's tokens are low-interaction: passive, lightweight document and token triggers that alert immediately upon access with zero risk of attacker hijacking."
- }
- },
- {
- "@type": "Question",
- "name": "How should our security team test decoys without triggering alerts?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "When preparing decoys for production seeding, always test them in an isolated test environment with a dedicated staging webhook. Document the token ID in your incident response database before placing it in production directories so your SOC team can instantly identify the decoy location when an alert triggers."
- }
- },
- {
- "@type": "Question",
- "name": "How does plausible deniability protect me if forced to reveal a password?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "If an adversary or coercive actor forces you to disclose your encryption password, you supply the Decoy Password instead of your Real Password. The decryption engine unlocks only the innocent decoy message (such as a generic note or shopping list) with zero cryptographic markers or statistical indicators revealing that a second, real confidential message is embedded within the exact same image."
- }
- },
- {
- "@type": "Question",
- "name": "Which steganography mode should I choose for sharing images over WhatsApp or chat apps?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Select 'Social Safe Mode' when sending images over WhatsApp, Telegram, or social media networks. Social Safe Mode employs an adaptive scale-invariant macro-grid designed to survive aggressive lossy JPEG re-compression, auto-resizing, and metadata stripping. For large files, long letters, or source code where maximum pixel-perfect capacity is required, use 'Ultra-HD Lossless Mode' and share the file as an uncompressed document attachment."
- }
- }
- ]
- }
- ]
-}
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Tools",
+            "item": "https://pixelcraftaitools.com/#tools"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Advanced Decoy Steganography",
+            "item": "https://pixelcraftaitools.com/tools/advanced-decoy.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#webpage",
+        "url": "https://pixelcraftaitools.com/tools/advanced-decoy.html",
+        "name": "Decoy Steganography: Dual-Password Image Vault | PixelCraft",
+        "description": "Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM.",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#breadcrumb"
+        },
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Advanced Decoy Steganography",
+        "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
+        "applicationCategory": "SecurityApplication",
+        "offers": {
+          "@type": "Offer",
+          "price": "0.00",
+          "priceCurrency": "INR"
+        },
+        "featureList": [
+          "100% Free & No Signup Required",
+          "Dual-Password Image Encryption",
+          "Plausible Deniability Decoy Injection",
+          "Client-Side AES-256-CTR & AES-256-CBC Cryptography",
+          "Zero Server Uploads"
+        ],
+        "description": "Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM.",
+        "url": "https://pixelcraftaitools.com/tools/advanced-decoy.html",
+        "isAccessibleForFree": true,
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#faq",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/tools/advanced-decoy.html#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What cryptographic algorithms does Advanced Decoy Steganography use?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The studio derives encryption and authentication keys locally in browser RAM using PBKDF2-HMAC-SHA256, then encrypts your Real and optional Decoy payloads using AES-256-CTR with truncated 64-bit HMAC-SHA256 in Social Safe Mode, or AES-256-CBC with HMAC-SHA256 in Ultra-HD Lossless Mode."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if an incorrect password is entered during extraction?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because every encrypted channel includes an Encrypt-then-MAC HMAC-SHA256 authentication check, entering a wrong password fails HMAC validation and rejects extraction without revealing whether a real or decoy slot exists inside the carrier image."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Are my carrier images, secrets, or passwords uploaded to PixelCraft servers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Carrier decoding, PBKDF2 key derivation, AES-256 encryption, HMAC tagging, pixel bit dispersion, and PNG export all execute strictly client-side in your browser memory with zero backend upload."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How can I preserve payloads when sending images via chat apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Use Social Safe Mode for normal compressed photo transfers (within the byte limit of the active tier) or use Ultra-HD Lossless Mode and attach the exported PNG as a Document/uncompressed file so messaging platforms do not strip LSB bits during JPEG recompression."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the payload character limit per mode?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Social Safe Mode supports adaptive macro-grid tiers up to 200 characters per channel with built-in compression resilience, while Ultra-HD Lossless Mode supports large payloads proportional to image pixel dimensions when kept uncompressed."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does steganography guarantee invisibility against specialized forensic tools?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. While dual-password payloads mask secret text unless the matching password is supplied, statistical steganalysis or comparison against the original unencoded photo can still detect pixel modifications. Always keep original backups."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does plausible deniability protect me if forced to reveal a password?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "If an adversary or coercive actor forces you to disclose your encryption password, you supply the Decoy Password instead of your Real Password. The decryption engine unlocks only the innocent decoy message (such as a generic note or shopping list) with zero cryptographic markers or statistical indicators revealing that a second, real confidential message is embedded within the exact same image."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Which steganography mode should I choose for sharing images over WhatsApp or chat apps?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Select 'Social Safe Mode' when sending images over WhatsApp, Telegram, or social media networks. Social Safe Mode employs an adaptive scale-invariant macro-grid designed to survive aggressive lossy JPEG re-compression, auto-resizing, and metadata stripping. For large files, long letters, or source code where maximum pixel-perfect capacity is required, use 'Ultra-HD Lossless Mode' and share the file as an uncompressed document attachment."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Social Safe Mode cap messages at 220 UTF-8 bytes with three tiers?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Social Safe Mode reserves cover-image macro-grid bandwidth for compact AES-256-CTR + 64-bit HMAC framing plus error correction. Messages up to 35 UTF-8 bytes get 3x repetition with Reed-Solomon ECC, 36 to 100 bytes get 2x + RS-ECC, and 101 to 220 bytes use Dual-Block Interleaved ECC while validating PSNR visual quality (>=30dB). Multi-byte emojis or non-Latin characters consume multiple bytes toward the 220-byte limit."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can cropped, rotated, or screenshot images still be decrypted?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Usually no. Both Social Safe macro-grids and Ultra-HD Lossless LSB rely on exact pixel coordinate indexing from top-left to bottom-right. Cropping borders, rotating orientation, applying filters, or taking rescaled screenshots misaligns the extracted bit sequence and causes Encrypt-then-MAC HMAC verification to reject extraction."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why must I never share an original unencrypted photo alongside a decoy image?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Plausible deniability collapses if anyone possesses both the untouched cover photo and the encoded PNG output. Direct pixel subtraction immediately highlights which regions were modulated by Social Safe luminance cells or Ultra-HD LSB changes, even though neither ciphertext can be read without the matching password."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
  <link rel="stylesheet" href="../css/style.css"/>
  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
@@ -381,7 +443,7 @@
  <span>🔒</span> Data Transparency &amp; Privacy Notice
  </div>
  <div>
- <strong>100% In-Browser Execution:</strong> Your carrier image, secret text, decoy message, and passwords are processed entirely inside your browser's local sandbox memory. Zero bytes are transmitted to PixelCraft AI servers. Payload encryption employs military-grade AES-256-CBC with Encrypt-then-MAC (HMAC-SHA256) authenticated integrity.
+ <strong>100% In-Browser Execution:</strong> Your carrier image, secret text, decoy message, and passwords are processed entirely inside your browser's local sandbox memory. Zero bytes are transmitted to PixelCraft AI servers. Payload encryption uses client-side PBKDF2 with AES-256-CTR / AES-256-CBC and Encrypt-then-MAC (HMAC-SHA256) authenticated integrity.
  </div>
  <div style="margin-top: 6px; color: var(--text-muted); font-size: 0.78rem;">
  <em>Operational Notice:</em> Social Safe Mode is engineered to survive social media lossy JPEG compression and resizing. Ultra-HD Lossless Mode requires uncompressed delivery (as a file or <code>📎 Document</code>). Steganography minimizes detection but is not a guarantee of absolute forensic invisibility. Always retain unencrypted backups of your originals. Review our <a href="../privacy-policy.html" style="color: var(--primary); text-decoration: underline;" target="_blank">Privacy Policy</a>, <a href="../data-practices.html" style="color: var(--primary); text-decoration: underline;" target="_blank">Data Practices</a>, or inspect the <a href="../security-whitepaper.html" style="color: #0891b2; font-weight: 600; text-decoration: underline;" target="_blank">Security Whitepaper</a>.
@@ -1851,7 +1913,7 @@
  <span>⏱️</span> 10 Min Read (Comprehensive Deep-Dive)
  </span>
  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px; background: var(--surface-subtle); color: var(--text-muted); font-size: 0.82rem; font-weight: 600; border: 1px solid var(--border-color);">
- <span>🔒</span> Zero-Knowledge / Client-Side Sandbox
+ <span>🔒</span> Client-Side / Dual-Channel Browser Sandbox
  </span>
  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px; background: var(--surface-subtle); color: var(--text-muted); font-size: 0.82rem; font-weight: 600; border: 1px solid var(--border-color);">
  <span>📅</span> Updated: 2026 Edition
@@ -1859,185 +1921,119 @@
  </div>
 
  <h2 style="color: var(--text-heading); font-size: 2.1rem; font-family: 'Outfit', sans-serif; font-weight: 800; line-height: 1.3; margin-bottom: 20px; letter-spacing: -0.02em;">
- The Definitive Guide to Advanced Decoys, Canary Tokens, and Active Cyber Deception Architecture
+ Dual-Password Image Steganography: How Plausible Deniability Works in Browser Memory
  </h2>
 
  <p style="font-size: 1.1rem; color: var(--text-body); margin-bottom: 24px; font-weight: 400;">
- In an era where perimeter defenses, firewall rules, and zero-trust boundaries are continually challenged by sophisticated advanced persistent threats (APTs) and malicious insiders, waiting for an alert from an external sensor is no longer sufficient. <strong>Cyber deception technology</strong> turns the asymmetric advantage of attackers on its head. Instead of attempting to secure an infinite attack surface, defenders seed their internal environments with high-fidelity, weaponized decoy assets-often called <em>canaries</em>, <em>honey-tokens</em>, or <em>tripwires</em>. The moment an adversary touches, opens, or attempts to authenticate using a decoy asset, silent alarms trigger instantaneous containment protocols before critical enterprise data is compromised.
+ Standard encrypted archives clearly advertise the presence of hidden data and collapse under coercion if only a single passphrase unlocks them. PixelCraft AI's <strong>Advanced Decoy Steganography</strong> embeds two independent encrypted channels inside one PNG carrier image—a real secret message under your primary password and an optional innocent decoy message under a decoy password—so unlocking the decoy reveals plausible text without exposing the hidden real channel.
  </p>
 
  <div class="callout-box" style="margin: 28px 0;">
- <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Key Architectural Takeaways &amp; Operational Rules</strong>
+ <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Key Architectural Properties</strong>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
- <li><strong>Zero False Positives:</strong> Legitimate business users have no operational reason to interact with decoy files or dormant credentials. Every alert generated by a canary token represents unauthorized reconnaissance or lateral movement.</li>
- <li><strong>Dual-Payload Steganography:</strong> Advanced decoys generated by PixelCraft AI incorporate plausible cover data alongside embedded tracking beacons, ensuring adversaries cannot differentiate real files from honeypots through superficial triage.</li>
- <li><strong>Client-Side Cryptographic Construction:</strong> Unlike legacy cloud honeypot generators that retain logs of your deployed decoys, PixelCraft AI generates and compiles all decoy payloads locally within your browser's sandboxed memory.</li>
- <li><strong>Tripwire Layering:</strong> Optimal defense requires distributing decoys across multiple tiers: file systems, cloud storage buckets (AWS S3, GCP Cloud Storage), source code repos, and environment variables.</li>
+ <li><strong>Dual Independent Channels:</strong> Channel 1 stores your confidential message with one passphrase; Channel 2 stores a benign decoy note with a distinct passphrase.</li>
+ <li><strong>Two Delivery Modes:</strong> <em>Social Safe Mode</em> spreads bits across resilient macro-grid blocks with compact AES-256-CTR + 64-bit HMAC-SHA256 + error correction to survive typical chat compression; <em>Ultra-HD Lossless Mode</em> embeds high-capacity AES-256-CBC + HMAC-SHA256 payloads for uncompressed PNG transfers.</li>
+ <li><strong>Browser-Only Execution:</strong> PBKDF2 key stretching, symmetric encryption, pixel dispersion, and extraction run locally inside your browser RAM without uploading images or passwords.</li>
+ <li><strong>Practical Security Limits:</strong> Steganography increases obscurity, not absolute forensic invisibility—statistical pixel analysis against originals can still indicate modified carriers.</li>
  </ul>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 1. Under the Hood: The Mechanics of Active Deception &amp; Canary Signals
+ 1. Under the Hood: Cryptographic &amp; Embedding Design
  </h3>
  <p>
- Traditional cybersecurity tools rely on signature matching, heuristic analysis, or behavioral anomalies. However, adversaries who successfully harvest valid credentials or exploit zero-day vulnerabilities easily bypass these filters because their lateral movement blends in with legitimate administrative traffic. Deception technology operates on an entirely different premise: <strong>deterministic entrapment</strong>.
- </p>
- <p>
- When you generate an Advanced Decoy using PixelCraft AI, the tool constructs an authentic file wrapper-such as a Microsoft Word document (<code>.docx</code>), an Excel financial spreadsheet (<code>.xlsx</code>), an AWS configuration file (<code>credentials</code>), or a database connection string. Inside this carrier file, two critical components are engineered:
+ Inside the Encrypt workflow, the studio separates cryptography from pixel placement cleanly:
  </p>
  <ul>
- <li><strong>Plausible Cognitive Camouflage:</strong> Attackers inspect file names, byte sizes, and preliminary text to evaluate whether a target is worth exfiltrating. PixelCraft AI crafts structurally authentic templates-such as "Q4_Executive_Compensation_Plan.xlsx" or "prod_db_backup_keys.json"-complete with realistic formatting, synthetic row counts, and plausible metadata timestamps.</li>
- <li><strong>Out-of-Band (OOB) DNS &amp; HTTP Trigger Beacons:</strong> Deep within the document's XML hierarchy or network schemas, a unique, high-entropy cryptographic token is embedded. When opened, the file instructs the host operating system or productivity suite to resolve a unique subdomain (e.g., <code>[token_id].canary.internal.domain</code>) or issue an HTTP GET request to an ephemeral telemetry listener.</li>
- <li><strong>Zero-Noise Forensic Telemetry:</strong> Because the token hostname is cryptographically unique to that individual file, the listener instantly logs the attacker's public egress IP address, internal DNS forwarder, User-Agent string, and timestamp of access without alerting the attacker that their reconnaissance has been detected.</li>
+ <li><strong>Independent Salts &amp; Passphrase Derivation:</strong> PBKDF2 derives distinct keys for the Real and Decoy slots, preventing a caller with only the Decoy passphrase from validating or decrypting the Real slot.</li>
+ <li><strong>Encrypt-then-MAC Integrity:</strong> Every cipher payload carries an HMAC-SHA256 authentication tag so wrong passphrases fail verification immediately rather than returning garbled plaintext.</li>
+ <li><strong>Pseudo-Random Pixel Scattering:</strong> Encrypted byte streams are dispersed across pixel regions rather than written sequentially at the top corner of the image.</li>
  </ul>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 2. Step-by-Step Operational Masterclass: Deploying Enterprise Canaries
+ 2. Step-by-Step Usage Guide
  </h3>
- <p>
- Deploying active deception requires a disciplined operational methodology to prevent accidental operational interference and ensure maximum threat intelligence value. Follow this four-stage deployment protocol:
- </p>
  <ol>
- <li><strong>Phase 1: Asset Target Identification:</strong> Identify critical choke points in your infrastructure where an unauthorized actor is most likely to search during post-exploitation reconnaissance. High-value deployment locations include developer desktop download directories, shared network drives (SMB/NFS), unindexed cloud storage buckets, CI/CD pipeline environment variables, and dormant test repositories on GitHub or GitLab.</li>
- <li><strong>Phase 2: Tailored Decoy Synthesis:</strong> Launch the PixelCraft AI Advanced Decoy Studio. Select the carrier format that matches your targeted threat model. For insider threats and unauthorized employee data mining, choose financial spreadsheets or human resources compensation files. For external ransomware actors and script kiddies, select AWS root credentials or database dump configuration files.</li>
- <li><strong>Phase 3: Telemetry Webhook Configuration:</strong> Supply an isolated webhook endpoint (such as your SIEM's event collector, an AWS Lambda webhook, or an automated Slack/PagerDuty alert channel). PixelCraft embeds this routing into the decoy token without storing your webhook in any public database.</li>
- <li><strong>Phase 4: Silent Seeding &amp; Baseline Monitoring:</strong> Place the synthesized decoy into the target directory. Ensure file permissions allow standard read access for non-privileged accounts so that automated directory enumeration tools (such as <code>dir /s</code>, <code>find / -name "*pass*"</code>, or BloodHound) catalog the file. Document the file hash and token ID in your incident response register.</li>
+ <li><strong>Select Mode &amp; Carrier Image:</strong> Pick <em>Social Safe Mode</em> (for photo sharing) or <em>Ultra-HD Lossless Mode</em> (for uncompressed Document transfers), then drop a PNG or JPEG cover photo.</li>
+ <li><strong>Enter Real Secret &amp; Password:</strong> Fill in your confidential text and choose a strong primary password.</li>
+ <li><strong>Optional Decoy Channel:</strong> Enter an innocent decoy message (such as a shopping list or reminder) and a different decoy password.</li>
+ <li><strong>Encrypt, Download &amp; Verify:</strong> Click <em>Initiate Encryption</em>, download the resulting PNG, and test both passphrases in the Decrypt tab before sharing.</li>
  </ol>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 3. Threat Modeling: Counteracting Reverse Engineering &amp; Sandbox Evasion
+ 3. Architecture Comparison: Client-Side Decoy Image Vaults vs Legacy Approaches
  </h3>
- <p>
- Sophisticated threat groups often run automated sandbox analysis on stolen data before acting upon it. If a honeypot file looks suspicious or contains an obvious external URL, the attacker may realize they have been detected, immediately purge their foothold, and change tactics. PixelCraft AI implements state-of-the-art evasive decoys:
- </p>
- <ul>
- <li><strong>DNS Tunneling Resilience:</strong> Corporate firewalls frequently block outbound HTTP requests to untrusted external IP addresses. However, internal recursive DNS resolvers almost universally forward UDP port 53 queries. Our canaries prioritize recursive DNS queries, ensuring beacon delivery even from tightly air-gapped or egress-restricted network segments.</li>
- <li><strong>Micro-Steganography in File Headers:</strong> In document and image formats, canary tokens are embedded within standard metadata blocks (e.g., XML relationships, EXIF comment headers, or PDF trailer dictionaries) rather than visible body layers, preventing automated optical character recognition (OCR) or keyword scrapers from flagging the trigger logic.</li>
- <li><strong>Quantization Index Modulation (QIM):</strong> For dual-payload decoys that require hiding operational instructions inside harmless cover files, PixelCraft utilizes client-side QIM steganography to prevent statistical entropy spikes that trigger heuristic file scanners.</li>
- </ul>
-
- <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 4. Enterprise Field Scenarios &amp; Real-World Case Studies
- </h3>
- <p>
- Active deception delivers actionable intelligence across a wide spectrum of contemporary threat scenarios:
- </p>
- <div style="background: var(--surface-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border-color);">
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Scenario A: Detecting Ransomware During Pre-Encryption Reconnaissance</h4>
- <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Before executing destructive encryption algorithms, modern ransomware operators (such as LockBit or BlackCat affiliates) spend days exfiltrating sensitive intellectual property. By placing canary documents across network file shares, security operations teams receive an instant, deterministic alarm during the reconnaissance phase, allowing automated isolation of the compromised endpoint via EDR APIs before a single productive file is encrypted.
- </p>
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Scenario B: Unmasking Supply Chain Infiltration &amp; CI/CD Leaks</h4>
- <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Developers occasionally push test credentials into public repositories or internal build scripts. Placing honey-token API keys in private source code repositories provides an early warning if those repositories are mirrored, accessed by an unauthorized third-party contractor, or scraped by threat actors scanning GitHub via public commit streams.
- </p>
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Scenario C: Insider Threat &amp; Departing Employee Data Exfiltration</h4>
- <p style="margin-bottom: 0; font-size: 0.95rem;">
- When an employee plans to join a direct competitor, they often run broad keyword searches across shared company repositories for customer lists or unreleased roadmaps. Placing a canary spreadsheet named "2026_Q3_Strategic_Client_Accounts.xlsx" in standard departmental drives serves as an immediate early warning when the departing employee copies files to a personal USB drive or cloud drive.
- </p>
- </div>
-
- <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 5. Legal, Regulatory &amp; Evidentiary Considerations (NIST &amp; ISO 27001)
- </h3>
- <p>
- Security operations teams must ensure that deceptive countermeasures meet legal thresholds and evidentiary standards for forensic attribution and potential criminal prosecution:
- </p>
- <ul>
- <li><strong>Admissibility of Canary Logs:</strong> Because PixelCraft tokens log immutable cryptographic timestamps, source IP addresses, and DNS resolver routes, the resulting alerts establish clear chain-of-custody proof that an unauthorized party accessed non-public data without administrative privilege.</li>
- <li><strong>Entrapment vs Enticement:</strong> In civil and criminal law, passive decoys do not constitute entrapment because defenders merely leave files accessible in areas where unauthorized parties have already breached access boundaries. No active coercion or inducement occurs.</li>
- <li><strong>NIST SP 800-172 &amp; ISO/IEC 27001 Alignment:</strong> NIST Special Publication 800-172 explicitly highlights deception as an enhanced security requirement (Control 3.14.1e: "Employ deception techniques to confuse and misinform adversaries"). Deploying canary decoys directly satisfies advanced zero-trust compliance standards.</li>
- </ul>
-
- <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 6. Technical Architecture Comparison: PixelCraft AI vs Legacy Honeynets
- </h3>
- <p>
- Evaluate how client-side, zero-knowledge decoy generation differs fundamentally from legacy cloud-hosted deception platforms:
- </p>
  <div class="table-responsive">
  <table class="data-table">
  <thead>
  <tr style="background: var(--surface-subtle); text-align: left;">
  <th style="padding: 14px;">Evaluation Dimension</th>
- <th style="padding: 14px;">PixelCraft AI Advanced Decoys</th>
- <th style="padding: 14px;">Commercial SaaS Honey-Token Clouds</th>
- <th style="padding: 14px;">DIY Open-Source Honeypot Daemons</th>
+ <th style="padding: 14px;">PixelCraft Advanced Decoys</th>
+ <th style="padding: 14px;">Single-Password Encrypted ZIPs</th>
+ <th style="padding: 14px;">Cloud Secret Pastes</th>
  </tr>
  </thead>
  <tbody>
  <tr>
- <td style="padding: 12px; font-weight: 600;">Data Privacy &amp; Custody</td>
- <td style="padding: 12px; color: var(--success); font-weight: 600;">100% In-Browser Memory; No server logs or token retention</td>
- <td style="padding: 12px; color: var(--danger);">Vendor logs every token, webhook URL, and alert telemetry</td>
- <td style="padding: 12px;">Self-hosted, but requires full server maintenance and hardening</td>
+ <td style="padding: 12px; font-weight: 600;">Data Custody</td>
+ <td style="padding: 12px; color: var(--success); font-weight: 600;">Browser Memory Only; No Server Uploads</td>
+ <td style="padding: 12px;">Local Archive File</td>
+ <td style="padding: 12px; color: #ef4444;">Vendor Server Stores Ciphertext &amp; Logs</td>
  </tr>
  <tr>
- <td style="padding: 12px; font-weight: 600;">Deployment Overhead</td>
- <td style="padding: 12px;">Instant zero-install download; ready in 5 seconds</td>
- <td style="padding: 12px;">Requires cloud console accounts, agents, or API integration</td>
- <td style="padding: 12px; color: var(--danger);">Heavy Linux VM configuration, port forwarding, continuous patching</td>
+ <td style="padding: 12px; font-weight: 600;">Plausible Deniability</td>
+ <td style="padding: 12px; color: var(--success);">Supports Independent Real + Decoy Slots</td>
+ <td style="padding: 12px;">Immediately Visible Container Format</td>
+ <td style="padding: 12px;">None</td>
  </tr>
  <tr>
- <td style="padding: 12px; font-weight: 600;">Egress Evasion</td>
- <td style="padding: 12px; color: var(--success);">Multi-vector (DNS, HTTP, Webhook, Steganographic)</td>
- <td style="padding: 12px;">Primarily HTTP/HTTPS domain callbacks (easily blocked by proxy)</td>
- <td style="padding: 12px;">Variable; requires manual network route design</td>
- </tr>
- <tr>
- <td style="padding: 12px; font-weight: 600;">Attacker Attribution</td>
- <td style="padding: 12px;">Direct payload correlation via cryptographic SHA-256 tokens</td>
- <td style="padding: 12px;">Correlated via vendor database tables</td>
- <td style="padding: 12px;">Requires log scraping and manual syslog parsing</td>
- </tr>
- <tr>
- <td style="padding: 12px; font-weight: 600;">Subscription &amp; Cost</td>
- <td style="padding: 12px; color: var(--success); font-weight: 600;">100% Free / Unlimited</td>
- <td style="padding: 12px; color: var(--danger);">$500 - $2,500/month enterprise minimum</td>
- <td style="padding: 12px;">Cloud hosting compute costs</td>
+ <td style="padding: 12px; font-weight: 600;">Access Cost</td>
+ <td style="padding: 12px; color: var(--success); font-weight: 600;">Free Public Utility (No Signup)</td>
+ <td style="padding: 12px;">Built into OS / Tools</td>
+ <td style="padding: 12px;">Commercial Subscription Tiers</td>
  </tr>
  </tbody>
  </table>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 7. Frequently Asked Questions (FAQ) &amp; Technical Troubleshooting
+ 4. Frequently Asked Questions (FAQ)
  </h3>
  <div style="display: flex; flex-direction: column; gap: 0px; margin-top: 18px;">
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q1: Can an antivirus or EDR solution trigger a false alarm on my canary file?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q1: What cryptographic algorithms does Advanced Decoy Steganography use?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- No. PixelCraft decoys do not contain shellcode, exploit payloads, or malicious macros. They are strictly valid, passive file structures that leverage standard operating system network routines (such as resolving an external stylesheet or font URL). Consequently, standard endpoint protection systems recognize them as clean data files and will not generate false quarantine alerts.
+ The studio derives encryption and authentication keys locally in browser RAM using PBKDF2-HMAC-SHA256, then encrypts your Real and optional Decoy payloads using AES-256-CTR with truncated 64-bit HMAC-SHA256 in Social Safe Mode, or AES-256-CBC with HMAC-SHA256 in Ultra-HD Lossless Mode.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q2: What happens if a backup daemon or search indexer opens the canary?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q2: What happens if an incorrect password is entered during extraction?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Passive file backups (such as rsync, Veeam, or tar) read binary disk blocks without parsing the document layout or launching an application runtime, so they will not trigger the embedded network beacon. However, aggressive full-text indexing daemons (such as enterprise search crawlers) may open the document. To prevent false positives, we recommend excluding your decoy drop directories from internal indexing or whitelisting your internal crawler's IP address.
+ Because every encrypted channel includes an Encrypt-then-MAC HMAC-SHA256 authentication check, entering a wrong password fails HMAC validation and rejects extraction without revealing whether a real or decoy slot exists inside the carrier image.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q3: How long do the generated canary tokens remain active?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q3: Are my carrier images, secrets, or passwords uploaded to PixelCraft servers?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Because you provide your own webhook URL or internal alerting endpoint during generation, the token lifetime is entirely within your control. There is no vendor expiration date, license timeout, or artificial throttling imposed by PixelCraft AI.
+ No. Carrier decoding, PBKDF2 key derivation, AES-256 encryption, HMAC tagging, pixel bit dispersion, and PNG export all execute strictly client-side in your browser memory with zero backend upload.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: Can an attacker discover the webhook destination and flood it with fake alarms?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: How can I preserve payloads when sending images via chat apps?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- If an attacker manually deconstructs the XML payload using an offline hex editor, they can view the trigger URL. To prevent denial-of-service or alert flooding, your receiving webhook should implement token authentication, rate limiting, and HMAC signature verification on all incoming notifications.
+ Use Social Safe Mode for normal compressed photo transfers (within the byte limit of the active tier) or use Ultra-HD Lossless Mode and attach the exported PNG as a Document/uncompressed file so messaging platforms do not strip LSB bits during JPEG recompression.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q5: What is the difference between high-interaction and low-interaction decoys?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q5: What is the payload character limit per mode?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- High-interaction honeypots run full, active operating systems or containerized database daemons that let attackers interact deeply, but carry substantial risk of becoming pivoting bases. PixelCraft's tokens are low-interaction: passive, lightweight document and token triggers that alert immediately upon access with zero risk of attacker hijacking.
+ Social Safe Mode supports adaptive macro-grid tiers up to 200 characters per channel with built-in compression resilience, while Ultra-HD Lossless Mode supports large payloads proportional to image pixel dimensions when kept uncompressed.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q6: How should our security team test decoys without triggering alerts?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q6: Does steganography guarantee invisibility against specialized forensic tools?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- When preparing decoys for production seeding, always test them in an isolated test environment with a dedicated staging webhook. Document the token ID in your incident response database before placing it in production directories so your SOC team can instantly identify the decoy location when an alert triggers.
+ No. While dual-password payloads mask secret text unless the matching password is supplied, statistical steganalysis or comparison against the original unencoded photo can still detect pixel modifications. Always keep original backups.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -2052,22 +2048,131 @@
  Select 'Social Safe Mode' when sending images over WhatsApp, Telegram, or social media networks. Social Safe Mode employs an adaptive scale-invariant macro-grid designed to survive aggressive lossy JPEG re-compression, auto-resizing, and metadata stripping. For large files, long letters, or source code where maximum pixel-perfect capacity is required, use 'Ultra-HD Lossless Mode' and share the file as an uncompressed document attachment.
  </p>
  </div>
+ <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q9: Why does Social Safe Mode cap messages at 220 UTF-8 bytes with three tiers?</h4>
+ <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
+ Social Safe Mode reserves cover-image macro-grid bandwidth for compact <code>AES-256-CTR</code> + 64-bit HMAC framing plus error correction. Messages up to <code>35</code> UTF-8 bytes receive 3x repetition with Reed-Solomon ECC, <code>36–100</code> bytes receive 2x + RS-ECC, and <code>101–220</code> bytes use Dual-Block Interleaved ECC while verifying PSNR visual quality (<code>&gt;=30dB</code>). Multi-byte emojis or non-Latin characters consume multiple bytes toward the 220-byte ceiling.
+ </p>
+ </div>
+ <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q10: Can cropped, rotated, or screenshot images still be decrypted?</h4>
+ <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
+ Usually no. Both Social Safe macro-grids and Ultra-HD Lossless LSB rely on exact pixel coordinate indexing from top-left to bottom-right. Cropping borders, rotating orientation, applying filters, or taking rescaled screenshots misaligns the extracted bit sequence and causes Encrypt-then-MAC HMAC verification to reject extraction.
+ </p>
+ </div>
+ <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q11: Why must I never share an original unencrypted photo alongside a decoy image?</h4>
+ <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
+ Plausible deniability collapses if anyone possesses both the untouched cover photo and the encoded PNG output. Direct pixel subtraction immediately highlights which regions were modulated by Social Safe luminance cells or Ultra-HD LSB changes, even though neither ciphertext can be read without the matching password.
+ </p>
+ </div>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 8. Operational Verification &amp; Security Checklist
+ 5. Operational Verification Checklist
  </h3>
  <ul style="padding-left: 20px; color: var(--text-body); margin-bottom: 28px;">
- <li><strong>Test in a Sandbox First:</strong> Always verify your generated decoy in an isolated virtual machine before deploying it to production servers to ensure the webhook fires as intended.</li>
- <li><strong>Document Token Identifiers:</strong> Maintain an encrypted spreadsheet or credential vault record mapping each canary ID to its physical host and folder location.</li>
- <li><strong>Rotate Decoys Annually:</strong> Periodically refresh filenames and file formats to match organizational changes (e.g., updating year references from 2025 to 2026).</li>
- <li><strong>Immediate Incident Response Plan:</strong> Define an explicit playbook for what happens when a canary fires: isolate host, preserve RAM memory image, and initiate root-cause investigation.</li>
- <li><strong>Ensure Plausible Naming Conventions:</strong> Avoid suspicious names like "honeypot.docx" or "fake_passwords.txt". Use context-relevant enterprise names like "2026_Q1_Audit_Reconciliation.xlsx" or "id_rsa.staging.bak".</li>
+ <li><strong>Test Extraction Immediately:</strong> Always verify both the Real Password and Decoy Password inside the Decrypt tab before sending the output PNG.</li>
+ <li><strong>Use Distinct Strong Passwords:</strong> Real and Decoy passwords must never match or be easily guessed from dictionary words.</li>
+ <li><strong>Retain Unencrypted Originals:</strong> Always keep a private backup of critical text outside the carrier image.</li>
  </ul>
 
+ <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
+ 6. Deep-Dive Architecture: Social Safe (<code>WA_V3</code>) vs. Ultra-HD Lossless Mode
+ </h3>
+ <p style="margin-bottom: 14px; color: var(--text-body); font-size: 0.96rem;">
+ Choosing between compression survival and large-text capacity comes down to how messaging apps handle uploaded images. Standard LSB steganography embeds secret bits inside raw pixel color least-significant bits, which social apps immediately overwrite during JPEG re-encoding. PixelCraft's workspace provides two distinct steganographic engines in one interface:
+ </p>
+ <div class="table-responsive" style="margin-bottom: 20px;">
+ <table class="data-table">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 12px;">Technical Property</th>
+ <th style="padding: 12px;">Social Safe Mode (<code>WA_V3</code>)</th>
+ <th style="padding: 12px;">Ultra-HD Lossless Mode (LSB)</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 12px; font-weight: 600;">Cipher &amp; Framing</td>
+ <td style="padding: 12px;">Compact <code>0x43</code> format: CryptoJS <code>AES-256-CTR</code> + 8-byte random nonce + 64-bit truncated <code>HMAC-SHA256</code></td>
+ <td style="padding: 12px;"><code>AES-256-CBC</code> + <code>HMAC-SHA256</code> authentication tag</td>
+ </tr>
+ <tr>
+ <td style="padding: 12px; font-weight: 600;">Key Separation</td>
+ <td style="padding: 12px;">Independent keys derived per slot via <code>SHA256(pwd)</code> &amp; <code>SHA256(pwd + '::PixelCraft_Auth_MAC')</code></td>
+ <td style="padding: 12px;">PBKDF2 key derivation separated between Slot 0 (Real) and Slot 1 (Decoy)</td>
+ </tr>
+ <tr>
+ <td style="padding: 12px; font-weight: 600;">Payload Limit</td>
+ <td style="padding: 12px;">Up to <code>220</code> UTF-8 bytes per slot across 3 adaptive ECC tiers (<code>35</code> / <code>100</code> / <code>220</code> bytes)</td>
+ <td style="padding: 12px;">Proportional to high-resolution image dimensions when stored uncompressed</td>
+ </tr>
+ <tr>
+ <td style="padding: 12px; font-weight: 600;">Error Correction</td>
+ <td style="padding: 12px;">3x repetition + RS-ECC (&lt;=35B), 2x + RS-ECC (&lt;=100B), or Dual-Block Interleaved ECC (&lt;=220B)</td>
+ <td style="padding: 12px;">Exact lossless bit recovery without lossy quantization tolerance</td>
+ </tr>
+ <tr>
+ <td style="padding: 12px; font-weight: 600;">Best Delivery Method</td>
+ <td style="padding: 12px;">Photo or compressed chat transmission (passes PSNR <code>&gt;=30dB</code> visual quality check)</td>
+ <td style="padding: 12px;">Send PNG strictly as Document / Attachment (never compressed Gallery photo)</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ <p style="margin-bottom: 18px; color: var(--text-body); font-size: 0.94rem;">
+ Notice how <em>Social Safe Mode</em> adapts error correction automatically based on UTF-8 byte length: concise passphrases, seed hints, or coordinates under <strong>35 bytes</strong> receive 3x redundancy plus Reed-Solomon forward error correction, giving you the widest resilience headroom when platforms recompress gallery photos into lower-quality JPEGs.
+ </p>
+
+ <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
+ 7. Practical Transmission Workflows &amp; Common Extraction Pitfalls
+ </h3>
+ <div style="background: var(--surface-subtle); border-radius: 12px; padding: 22px; margin-bottom: 22px; border: 1px solid var(--border-color);">
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Cover Image Selection &amp; Social Transfer Hygiene</h4>
+ <p style="margin-bottom: 12px; font-size: 0.94rem; color: var(--text-body);">
+ Natural photographs containing grass, brickwork, foliage, or fabric textures hide luminance cell modulation and LSB bit flipping far better than flat solid-white graphics or uniform digital screenshots. During PNG download export from browser canvas, existing EXIF headers from your original camera are automatically discarded.
+ </p>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 14px; margin-bottom: 8px;">Four Technical Reasons Extraction Fails</h4>
+ <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.92rem;">
+ <li style="margin-bottom: 6px;"><strong>Gallery Compression on Ultra-HD Exports:</strong> Sending an Ultra-HD Lossless PNG via standard Gallery mode triggers JPEG quantization, permanently erasing least-significant pixel bits. Use the paperclip <em>Document</em> option instead.</li>
+ <li style="margin-bottom: 6px;"><strong>Cropping, Rotation &amp; Beauty Filters:</strong> Even trimming a thin black border or rotating an image breaks coordinate indexing in both macro-grid and LSB slot extractors.</li>
+ <li style="margin-bottom: 6px;"><strong>Multi-Byte UTF-8 Character Drift:</strong> Accented letters, emojis, or non-Latin characters (Hindi, Arabic, Japanese) consume 2 to 4 UTF-8 bytes per character toward the 220-byte Social Safe cap.</li>
+ <li><strong>Whitespace Copy-Paste Mismatches:</strong> Trailing spaces around either password fail Encrypt-then-MAC <code>HMAC-SHA256</code> verification because keys are derived verbatim from input text.</li>
+ </ul>
+ </div>
+
+ <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
+ 8. Decryption Probe Order, Privacy Guarantees &amp; Forensics Reality
+ </h3>
+ <p style="margin-bottom: 14px; color: var(--text-body); font-size: 0.95rem;">
+ When you enter any password inside the <em>Decrypt</em> tab, you do not need to remember which mode or channel slot created the file. The browser client probes encrypted layers in sequential fallback order:
+ </p>
+ <ol style="padding-left: 20px; color: var(--text-body); font-size: 0.94rem; margin-bottom: 18px;">
+ <li style="margin-bottom: 6px;"><strong>Current Social Safe Grid (<code>WA_V3</code>):</strong> Evaluates macro-grid luminance cells and checks compact <code>0x43</code> AES-256-CTR HMAC authentication.</li>
+ <li style="margin-bottom: 6px;"><strong>Legacy Social Safe Fallback (<code>extractWhatsAppGrid</code>):</strong> Probes legacy slot 0 and slot 1 formats prefixed with <code>R:</code>/<code>D:</code> or <code>PXC_REAL::</code>/<code>PXC_DECOY::</code> for backward compatibility with older exports.</li>
+ <li style="margin-bottom: 6px;"><strong>Ultra-HD Lossless Slots (<code>extractSlot</code> 0 &amp; 1):</strong> Scans lossless LSB real and decoy regions with <code>AES-256-CBC</code> decryption.</li>
+ <li><strong>Legacy QIM Fallback (<code>extractQIM</code>):</strong> Attempts legacy quantization index modulation extraction before declaring a wrong password or unencoded cover image.</li>
+ </ol>
+ <div style="background: var(--surface-subtle); border-radius: 12px; padding: 20px; margin-bottom: 20px; border: 1px solid var(--border-color); border-left: 4px solid #3b82f6;">
+ <h4 style="color: var(--text-heading); font-size: 1.12rem; margin-top: 0; margin-bottom: 8px;">Cover Dimensions &amp; Pre-Share Verification Signals</h4>
+ <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.92rem;">
+ High-megapixel smartphone JPEGs (e.g., 12–48 MP captures) expand noticeably when exported locally as lossless PNG files from browser canvas memory. Pre-scaling overly large landscape masters to roughly <code>1200–1600px</code> wide in our <a href="smart-resize.html" style="color: var(--primary); font-weight: 600;">Photo Resizer</a> keeps the resulting PNG nimble across chat uploads while retaining ample block count for Social Safe grids or byte capacity for Ultra-HD LSB.
+ </p>
+ <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">
+ Always run a test extraction before sending: the Decrypt panel displays distinct status badges confirming whether your passphrase unlocked the <em>Real Secret</em> or <em>Decoy Payload</em> slot, whereas mismatched passwords trigger a uniform non-revealing HMAC failure notice that avoids leaking whether a hidden secondary channel exists inside the carrier.
+ </p>
+ </div>
+ <div style="background: var(--surface-subtle); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border-color); border-left: 4px solid #f59e0b;">
+ <h4 style="color: var(--text-heading); font-size: 1.12rem; margin-top: 0; margin-bottom: 8px;">Honest OPSEC &amp; Steganalysis Boundaries</h4>
+ <p style="margin-bottom: 0; color: var(--text-body); font-size: 0.92rem;">
+ Client-side dual-password steganography operates completely inside browser memory (no uploaded cover image, plaintext, or password reaches PixelCraft servers, and optional analytics record completion/error telemetry only when cookie consent is granted). However, statistical chi-square/RS steganalysis or side-by-side comparison against the original unedited photograph can still expose altered pixels—use strong unique passphrases, delete original unencrypted cover copies carefully, and pair sensitive transfers with <a href="digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a> or <a href="exif-viewer.html" style="color: var(--primary); font-weight: 600;">EXIF Inspector</a> checks.
+ </p>
+ </div>
+
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 32px; font-size: 0.95rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
- <span>Read our in-depth research paper: <a href="../blog/how-honeypots-and-canary-tokens-detect-breaches.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">How Honeypots and Canary Tokens Detect Breaches</a>.</span>
- <span style="font-size: 0.85rem; color: var(--text-light);">PixelCraft Security Lab • Zero-Knowledge Architecture</span>
+ <span>Read our steganography guide: <a href="../blog/complete-guide-to-image-steganography.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Complete Guide to Image Steganography</a>.</span>
+ <span style="font-size: 0.85rem; color: var(--text-light);">PixelCraft Security Lab • Client-Side Steganography</span>
  </div>
 
  </article>

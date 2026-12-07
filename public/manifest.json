@@ -1,7 +1,7 @@
 {
   "name": "PixelCraft AI",
   "short_name": "PixelCraft",
-  "description": "Free AI Privacy, Security & Image Tools Online | Background Remover, Compressor & More",
+  "description": "Free Online AI, Privacy, Security & Image Tools | Compress, Convert, QR & More",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",

@@ -53,29 +53,72 @@
 
  <!-- Schema.org BlogPosting JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "BlogPosting",
- "headline": "The Dangers of Phishing & IDN Homograph Attacks",
- "description": "Examine internationalized domain name (IDN) homograph attacks, lookalike Cyrillic domains, typosquatting, and how modern heuristic analyzers stop attacks.",
- "image": "https://pixelcraftaitools.com/og-image.png",
- "author": {
- "@type": "Organization",
- "name": "PixelCraft AI Security Research Team"
- },
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI",
- "logo": {
- "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg"
- }
- },
- "datePublished": "2026-08-18",
- "dateModified": "2026-10-11",
- "mainEntityOfPage": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html"
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "The Dangers of Phishing & IDN Homograph Attacks",
+            "item": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "The Dangers of Phishing & IDN Homograph Attacks",
+        "description": "Examine internationalized domain name (IDN) homograph attacks, lookalike Cyrillic domains, typosquatting, and how modern heuristic analyzers stop attacks.",
+        "image": "https://pixelcraftaitools.com/og-image.png",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Security Research Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "datePublished": "2026-08-18",
+        "dateModified": "2026-10-11",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html#webpage",
+          "url": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="../css/style.css" />
@@ -93,7 +136,7 @@
  <ul class="nav-links">
  <li><a href="/#tools">All Tools</a></li>
  <li><a href="/#features">Features</a></li>
- <li><a href="/">Research Blog</a></li>
+ <li><a href="/blog/index.html">Research Blog</a></li>
  <li><a href="../contact-us.html">Contact</a></li>
  </ul>
  <div class="nav-actions">
@@ -120,7 +163,7 @@
  <div class="article-breadcrumb">
  <a href="/">Home</a>
  <span>&rsaquo;</span>
- <a href="/">Research Blog</a>
+ <a href="/blog/index.html">Research Blog</a>
  <span>&rsaquo;</span>
  <span>Homograph & Punycode Attacks</span>
  </div>
@@ -262,7 +305,7 @@ DNS Query: xn--pple-43d.com
 
  <div class="related-tools">
  <h3>Recommended Security & Verification Tools</h3>
- <p>Enhance your productivity with PixelCraft AI's client-side, zero-knowledge utilities:</p>
+ <p>Enhance your productivity with PixelCraft AI's client-side and security utilities:</p>
  <div class="blog-related-grid">
  <a href="../tools/phishing-scanner.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="phishing-scanner.html" data-cta-location="blog_end" data-content-type="blog_article">
  <div>
@@ -313,7 +356,7 @@ DNS Query: xn--pple-43d.com
  <a href="../terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
  <a href="../disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
  <a href="../cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
- <a href="/" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+ <a href="/blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
  <a href="../contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
  </div>
  <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">

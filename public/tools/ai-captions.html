@@ -8,8 +8,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
-  <title>AI Captions &amp; Transcript Studio: Audio &amp; Video Subtitles (SRT/VTT/MP4) | PixelCraft</title>
-  <meta name="description" content="Upload audio or video up to 100MB to generate accurate transcripts, timestamped SRT/VTT captions, multi-speaker labels, translated subtitles, AI summaries, and burned-in captioned videos."/>
+  <title>AI Captions &amp; Transcripts: Subtitles &amp; Video | PixelCraft</title>
+  <meta name="description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas."/>
   <meta name="keywords" content="ai captions generator, video to transcript, audio to text free, srt generator online, vtt subtitle generator, burn subtitles into video, speaker diarization transcript, hindi urdu hinglish captions, pixelcraft ai" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
   <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -25,8 +25,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PixelCraft AI" />
   <meta property="og:url" content="https://pixelcraftaitools.com/tools/ai-captions.html" />
-  <meta property="og:title" content="AI Captions &amp; Transcript Studio: Audio &amp; Video Subtitles | PixelCraft" />
-  <meta property="og:description" content="Upload audio or video up to 100MB to generate full transcripts, SRT/VTT captions, multi-speaker labels, translations, and hardcoded subtitle videos." />
+  <meta property="og:title" content="AI Captions &amp; Transcripts: Subtitles &amp; Video | PixelCraft" />
+  <meta property="og:description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas." />
   <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
@@ -37,8 +37,8 @@
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@PixelCraftAI" />
-  <meta name="twitter:title" content="AI Captions &amp; Transcript Studio: Audio &amp; Video Subtitles | PixelCraft" />
-  <meta name="twitter:description" content="Upload audio or video up to 100MB to generate full transcripts, SRT/VTT captions, multi-speaker labels, translations, and burned-in subtitle videos." />
+  <meta name="twitter:title" content="AI Captions &amp; Transcripts: Subtitles &amp; Video | PixelCraft" />
+  <meta name="twitter:description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas." />
   <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
 
   <!-- Technical SEO & PWA -->
@@ -56,17 +56,55 @@
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/tools/ai-captions.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Tools",
+            "item": "https://pixelcraftaitools.com/#tools"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "AI Captions & Transcript Studio",
+            "item": "https://pixelcraftaitools.com/tools/ai-captions.html"
+          }
+        ]
+      },
+      {
         "@type": "WebPage",
         "@id": "https://pixelcraftaitools.com/tools/ai-captions.html#webpage",
         "url": "https://pixelcraftaitools.com/tools/ai-captions.html",
-        "name": "AI Captions & Transcript Studio: Audio & Video Subtitles | PixelCraft",
-        "description": "Upload audio or video up to 100MB to generate full transcripts, SRT/VTT captions, multi-speaker labels, translated subtitles, and burned-in captioned videos."
+        "name": "AI Captions & Transcripts: Subtitles & Video | PixelCraft",
+        "description": "Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas.",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/tools/ai-captions.html#breadcrumb"
+        },
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
       },
       {
         "@type": "SoftwareApplication",
         "name": "AI Captions & Transcript Studio",
+        "url": "https://pixelcraftaitools.com/tools/ai-captions.html",
         "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
         "applicationCategory": "MultimediaApplication",
+        "isAccessibleForFree": true,
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        },
         "offers": {
           "@type": "Offer",
           "price": "0.00",
@@ -77,10 +115,10 @@
           "SRT, VTT, TXT, and JSON Exports",
           "Multi-Speaker Diarization & Custom Renaming",
           "Multilingual Caption Translation (English, Hindi, Urdu, Roman Urdu, Spanish & more)",
-          "Live Synced Player & Inline Cue Editor",
-          "Burned-In Hardcoded Subtitle Video Export"
+          "Live Synced Player, Offset Tuner & Inline Cue Editor",
+          "Burned-In Hardcoded Subtitle Video Export (Server FFmpeg or Local Browser Canvas)"
         ],
-        "description": "Generate accurate transcripts, timestamped SRT/VTT captions, speaker labels, translated subtitles, and burned-in captioned videos from audio or video up to 100MB."
+        "description": "Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas."
       },
       {
         "@type": "FAQPage",
@@ -94,7 +132,7 @@
             "name": "What is the maximum file size and which audio/video formats are supported?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can upload audio and video files up to 100MB, including MP4, MOV, WebM, AVI, MPEG, 3GP, MP3, WAV, M4A, AAC, OGG, and FLAC."
+              "text": "You can upload audio and video files up to 100MB, including MP4, MOV, WebM, AVI, MPEG, 3GP, MKV, MP3, WAV, M4A, AAC, OGG, FLAC, and OPUS."
             }
           },
           {
@@ -107,10 +145,42 @@
           },
           {
             "@type": "Question",
+            "name": "How does Standard Pacing differ from Reels and Shorts Pacing?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Standard subtitle pacing formats readable 1-to-2 line phrases suited for YouTube tutorials, lectures, and podcasts. Short-form Reels/Shorts pacing splits dialogue into high-tempo 2-to-6 word bursts timed for vertical mobile viewing."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I edit timestamps, wording, and speaker labels before downloading?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Every timeline cue is editable inline, you can globally rename any detected speaker label (such as changing Speaker 1 to a real name), and you can shift caption timing with the live Audio Sync Offset slider (-2.0s to +2.0s) before exporting."
+            }
+          },
+          {
+            "@type": "Question",
             "name": "Can I export a video with captions permanently burned in?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes. When FFmpeg is available on the server, burned-in MP4 export runs server-side. In local or serverless environments without FFmpeg, the studio automatically renders and downloads burned-in captions directly in your browser using HTML5 Canvas and MediaRecorder."
+              "text": "Yes. When FFmpeg is available on the server, burned-in MP4 export runs server-side using styled ASS subtitle overlays. In environments without server FFmpeg, or when you switch to local rendering, the studio renders burned-in captions directly in your browser using HTML5 Canvas and MediaRecorder."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What export formats are included alongside burned-in video?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can copy the transcript or download SubRip (.SRT), WebVTT (.VTT), plain text (.TXT), and structured timeline data (.JSON) in Original, Translated, or Dual-Language stacked view modes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What accuracy limitations should I keep in mind for technical jargon or overlapping speech?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Automated speech recognition can misspell proper nouns, regional terms, or overlapping speakers in noisy rooms. Supplying names and technical terms in the Custom Vocabulary field improves recognition, and you should manually proofread generated captions before publishing."
             }
           },
           {
@@ -118,7 +188,7 @@
             "name": "Are my uploaded media files or transcripts retained on servers?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "No. Temporary scratch files are unlinked immediately after processing, Gemini Files API uploads are explicitly deleted in a finally block, and interaction logging is disabled (store=false)."
+              "text": "No. Temporary scratch files are unlinked immediately after processing, Gemini Files API uploads are explicitly deleted in a finally block, interaction logging is disabled (store=false), and an automated 30-minute orphan sweep cleans residual temporary files."
             }
           }
         ]
@@ -1294,6 +1364,7 @@
   </div>
 
   <div class="tool-workspace" style="position: relative;">
+    <h2 style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;">Captions &amp; Transcript Studio Workspace</h2>
     <div class="loading-overlay" id="loading-overlay" role="status" aria-live="polite">
       <div class="loader-glass-card">
         <div class="ai-eq-orb" aria-hidden="true">
@@ -1637,28 +1708,156 @@
   <article class="article-card" style="padding: 36px 32px; line-height: 1.8; border-radius: 16px; background: var(--surface-card); border: 1px solid var(--border-color); box-shadow: var(--shadow-card);">
     <h2 style="color: var(--text-heading); font-size: 1.75rem; margin-bottom: 14px;">How AI Captions &amp; Transcript Studio Works</h2>
     <p style="color: var(--text-body); margin-bottom: 18px;">
-      PixelCraft's <strong>AI Captions &amp; Transcript Studio</strong> accepts audio and video files up to <strong>100MB</strong>, uploads them ephemerally to Google's Gemini multimodal speech pipeline with zero-retention flags (<code>store: false</code>), and aligns spoken dialogue into millisecond-formatted <strong>SubRip (.SRT)</strong> and <strong>WebVTT (.VTT)</strong> subtitle cues.
+      PixelCraft's <strong>AI Captions &amp; Transcript Studio</strong> converts spoken audio and video files (up to <strong>100MB</strong>) into time-synchronized captions, clean transcripts, speaker-labeled dialogues, and styled subtitle videos without requiring paid editing suites or account registration. Depending on file size and workflow options, media is analyzed ephemerally through the <strong>Google Gemini API</strong> (with <code>store: false</code> and explicit file deletion), paired with optional client-side Web Audio track preparation and either server FFmpeg rendering or local HTML5 Canvas subtitle burn-in.
     </p>
-    <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 24px;">
-      <li><strong>Standard vs Short-Form Pacing:</strong> Switch between 1–2 line YouTube/lecture subtitles and snappy 2–6 word Shorts/Reels captions.</li>
-      <li><strong>Multi-Speaker Diarization &amp; Renaming:</strong> Automatically separates speakers and lets you rename <code>Speaker 1</code> across every cue and exported file with one click.</li>
-      <li><strong>Bilingual &amp; Translated Captions:</strong> Export original captions, translated captions, or dual-language stacked subtitles.</li>
-      <li><strong>Permanent Video Burn-In:</strong> Export videos with hardcoded captions rendered via server FFmpeg when available or locally in your browser Canvas + MediaRecorder engine.</li>
+
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 26px 0 12px;">1. Step-by-Step Transcription, Editing &amp; Subtitle Export Workflow</h3>
+    <ol style="color: var(--text-body); padding-left: 22px; margin-bottom: 22px;">
+      <li><strong>Select or Drop Audio/Video Media (Up to 100MB):</strong> Upload MP4, MOV, WebM, AVI, MKV, MPEG, 3GP, MP3, WAV, M4A, AAC, OGG, FLAC, or OPUS files. For long video files where only speech transcription is needed (without Visual Scene Context), the browser can pre-extract and compress a mono audio track in memory via <code>OfflineAudioContext</code> before sending it to <code>/api/tools/transcribe-media</code>, accelerating upload and processing speed over mobile connections.</li>
+      <li><strong>Configure Transcription Behavior &amp; Vocabulary Hints:</strong> Choose between <em>Smart Clean</em> (punctuated, readable editorial captions) and <em>Verbatim</em> (capturing natural pauses and exact wording). Add product names, acronyms, regional names, or specialized terminology inside <em>Custom Vocabulary</em> so technical speech stays spelled consistently across every cue.</li>
+      <li><strong>Enable Speaker Diarization, Pacing &amp; Visual Scene Context:</strong> Turn on <em>Speaker Labels</em> for podcasts, interviews, or multi-host tutorials, select <em>Reels / Shorts Pacing</em> (snappy 2–6 word bursts) or <em>Standard Pacing</em> (1–2 phrase lines for YouTube and courses), and enable <em>Visual Scene Context</em> when on-screen slides, diagrams, or handwritten equations help disambiguate spoken words.</li>
+      <li><strong>Translate &amp; Generate Bilingual Dual Captions:</strong> Keep transcripts in the original detected language (including English, Hindi, Urdu, and mixed Hinglish / Urdu-English code-switching) or select a target language such as English, Hindi, Urdu, Roman Urdu, Spanish, French, German, Arabic, Japanese, Korean, Portuguese, or Chinese to unlock Original, Translated, and stacked Dual views.</li>
+      <li><strong>Proofread Inline, Shift Sync Timing &amp; Rename Speakers:</strong> Play the media directly in the synced workspace player while timeline cues highlight automatically. Edit typos inline in real time, rename <code>Speaker 1</code> across the full document with one click, inspect AI chapter pills, or nudge caption timing in 0.05-second increments using the <strong>Audio Sync Offset</strong> slider (-2.00s to +2.00s).</li>
+      <li><strong>Download Sidecar Subtitles or Burned-In Video:</strong> Export ready-to-upload <strong>.SRT</strong> (SubRip), <strong>.VTT</strong> (WebVTT), plain text <strong>.TXT</strong>, structured <strong>.JSON</strong>, or render a video with hardcoded captions styled by font size, vertical placement (Bottom, Middle, Top), color palette, and Pill Box vs Outline readability treatment.</li>
+    </ol>
+
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 28px 0 12px;">2. Supported Languages, Code-Switching &amp; Creator Use Cases</h3>
+    <p style="color: var(--text-body); margin-bottom: 14px;">
+      Subtitling workflows often fail when creators speak naturally across two languages within the same sentence—a pattern common across Indian educational videos, developer tutorials, startups, podcasts, and regional short-form Reels. Standard single-language transcribers either drop English loanwords or corrupt local phrasing into nonsense homophones. AI Captions &amp; Transcript Studio passes multimodal acoustic and optional frame context together so mixed speech stays coherent.
+    </p>
+    <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 22px;">
+      <li><strong>Hinglish &amp; Roman Urdu Subtitles:</strong> Creators who speak Hindi or Urdu mixed with English technical vocabulary can keep natural mixed transcripts or render Romanized Latin-script Urdu/Hindi captions readable by wider audiences across YouTube Shorts, Instagram Reels, and LinkedIn video posts.</li>
+      <li><strong>YouTube Creators &amp; Accessibility Compliance:</strong> Uploading accurate <code>.SRT</code> or <code>.VTT</code> sidecar subtitle files makes videos searchable, helps viewers in quiet or noisy environments, and supports accessible viewing without forcing hard-burned text over widescreen player controls.</li>
+      <li><strong>Short-Form Mobile Video Editors:</strong> High-contrast centered or bottom-third burned-in captions keep mobile viewers engaged during muted autoplay feeds without adding third-party SaaS corner watermarks.</li>
+      <li><strong>Lectures, Meetings &amp; Technical Documentation:</strong> Researchers, students, and software engineers can export searchable <code>.TXT</code> transcripts, structured <code>.JSON</code> cue arrays, and topic chapter markers alongside concise bullet summaries for study notes or internal runbooks.</li>
     </ul>
 
-    <h3 style="color: var(--text-heading); font-size: 1.3rem; margin-bottom: 12px;">Frequently Asked Questions</h3>
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 28px 0 12px;">3. Technical Architecture: Upload Routing, Burn-In Engines &amp; Privacy Boundaries</h3>
+    <p style="color: var(--text-body); margin-bottom: 14px;">
+      Because transparent privacy documentation matters as much as usability, every execution boundary in AI Captions &amp; Transcript Studio matches verified server and browser behavior documented in our <a href="../data-practices.html#ai-captions" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Data Practices Inventory</a> and <a href="../security-whitepaper.html#tool-ai-captions" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Security Whitepaper</a>:
+    </p>
+    <div class="table-responsive" style="overflow-x: auto; margin: 16px 0 24px; border: 1px solid var(--border-color); border-radius: 12px;">
+      <table style="width: 100%; border-collapse: collapse; font-size: 0.92rem; text-align: left;">
+        <thead>
+          <tr style="background: var(--surface-subtle);">
+            <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Pipeline Stage</th>
+            <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Execution Environment</th>
+            <th style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Technical Mechanism &amp; Retention</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);"><strong>Audio Pre-Compression</strong><br><span style="font-size:0.82rem;color:var(--text-muted);">(When Visual Context is Off)</span></td>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Local Browser RAM</td>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Browser <code>OfflineAudioContext</code> extracts mono speech WAV/Opus streams locally so multi-megabyte video frames do not need to traverse the network when visual context is not requested.</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);"><strong>Speech Transcription</strong><br><span style="font-size:0.82rem;color:var(--text-muted);"><code>POST /api/tools/transcribe-media</code></span></td>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Server Temp + Google Gemini API</td>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Payloads &le; 10MB stream via direct inline request; files 10MB–100MB route through transient scratch in <code>os.tmpdir()/pixelcraft_captions_tmp</code> to Gemini Files API with <code>store: false</code>, explicit <code>ai.files.delete()</code> cleanup, and 30-minute orphan sweeps.</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);"><strong>SRT / VTT / TXT / JSON</strong><br><span style="font-size:0.82rem;color:var(--text-muted);">Sidecar Cue Exports</span></td>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">100% Local Browser RAM</td>
+            <td style="padding: 12px 14px; border-bottom: 1px solid var(--border-color);">Every inline text edit, speaker rename, language view switch, and timing offset recalculates <code>Blob</code> downloads strictly inside browser memory with zero additional server requests.</td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 14px;"><strong>Hardcoded Video Burn-In</strong><br><span style="font-size:0.82rem;color:var(--text-muted);"><code>POST /api/tools/burn-subtitles</code> or Local</span></td>
+            <td style="padding: 12px 14px;">Server FFmpeg OR Browser Canvas</td>
+            <td style="padding: 12px 14px;">Server FFmpeg renders stylized <code>.ass</code> overlays into MP4 (fast 720p/1080p) and unlinks scratch files on stream close. When FFmpeg is unavailable or <em>Render Locally (0 Upload)</em> is selected, HTML5 Canvas + MediaRecorder renders directly in the browser.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 28px 0 12px;">4. Practical Format Guide: SRT vs. WebVTT vs. Burned-In MP4</h3>
+    <p style="color: var(--text-body); margin-bottom: 14px;">
+      Choosing the right caption format avoids double captions, blurry compressed text, or unsupported upload rejections across publishing platforms:
+    </p>
+    <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 22px;">
+      <li><strong>SubRip (.SRT):</strong> Universal legacy and creator caption standard using comma-decimal millisecond timestamps (<code>00:00:04,250 --&gt; 00:00:07,100</code>). Accepted directly by YouTube Studio, LinkedIn Video, Adobe Premiere Pro, DaVinci Resolve, CapCut, and VLC.</li>
+      <li><strong>WebVTT (.VTT):</strong> Modern W3C web video standard starting with <code>WEBVTT</code> headers and period-decimal timestamps (<code>00:00:04.250 --&gt; 00:00:07.100</code>). Native format for HTML5 <code>&lt;track&gt;</code> captions on websites, learning management systems, and custom web players.</li>
+      <li><strong>Plain Text (.TXT) &amp; JSON (.JSON):</strong> Ideal for republishing interviews as blog posts, newsletter summaries, AI documentation indexing, or feeding structured cue arrays (<code>startMs</code>, <code>endMs</code>, <code>speaker</code>, <code>text</code>, <code>translatedText</code>) into video automation pipelines.</li>
+      <li><strong>Burned-In Video (Open Captions):</strong> Best for Instagram Reels, TikTok, WhatsApp status clips, or embedded social ads where viewers watch muted on mobile without player caption toggles. Avoid uploading burned-in videos alongside separate closed-caption tracks unless you want viewers to toggle subtitles off cleanly.</li>
+    </ul>
+
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 28px 0 12px;">5. Caption Styling, Readability &amp; Operational Verification Checklist</h3>
+    <p style="color: var(--text-body); margin-bottom: 14px;">
+      Subtitles only improve retention and accessibility when typography, reading speed, and frame margins remain legible across compressed mobile feeds. Before exporting your final burned-in clip or uploading <code>.SRT</code> / <code>.VTT</code> sidecar files to a publishing platform, review these engineering and accessibility checks directly inside the studio:
+    </p>
+    <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 22px;">
+      <li><strong>Inline Fast-Path vs. Extended Media Routing:</strong> Files at or below <code>10MB</code> stream directly through the inline fast path for low startup latency, whereas larger files up to <code>100MB</code> route transiently through temporary scratch storage and Gemini Files API before explicit deletion in a <code>finally</code> handler. Enabling browser audio pre-compression (with <em>Visual Scene Context</em> disabled) keeps long spoken tutorials and podcasts comfortably within fast-path audio payload sizes.</li>
+      <li><strong>Visual Margin &amp; Safe-Zone Selection:</strong> Use <strong>Bottom</strong> placement for horizontal 16:9 lectures and widescreen videos so facial expressions stay unobstructed, and reserve <strong>Middle</strong> placement for 9:16 Reels, Shorts, and status videos where platform titles, usernames, and engagement buttons cover the bottom fifth of the mobile screen.</li>
+      <li><strong>Typography Contrast Over Bright Scenes:</strong> Select <strong>Dark Pill Box</strong> when filming outdoor travel, whiteboards, UI screen captures, or bright scenes so caption text maintains high luminance contrast regardless of rapidly changing frames. Use <strong>Outline + Shadow</strong> with Bold Yellow or White lettering when you prefer clean overlay styling over moody or dark studio lighting.</li>
+      <li><strong>Fine-Tuning Timing Offset Before Rendering:</strong> Scrub to three spot-check timestamps (opening sentence, midpoint scene transition, and closing remarks) in the synced preview player. If audio encoding in source cameras introduced slight presentation lag, adjust the <strong>Audio Sync Offset</strong> slider in <code>0.05s</code> increments (<code>-2.00s</code> to <code>+2.00s</code>) until subtitle swaps align cleanly with speech onset before clicking <em>Export Video with Captions</em>.</li>
+      <li><strong>Speaker Label Normalization &amp; Terminology Audit:</strong> When transcribing interviews or multi-speaker podcasts, click any detected speaker chip once to rename labels such as <code>Speaker 1</code> and <code>Speaker 2</code> globally across timeline cards and downloadable <code>.TXT</code>, <code>.SRT</code>, <code>.VTT</code>, and <code>.JSON</code> files. Verify brand names, URLs, numbers, and code terms manually before distributing files externally.</li>
+      <li><strong>Cross-Tool Media Workflow:</strong> If you need translated spoken voiceover instead of visual subtitles, launch <a href="ai-dubbing.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Audio &amp; Video Dubbing</a>; if you want to embed encrypted secret payloads inside WAV audio or MP4/WebM containers cleanly without cloud transfers, use <a href="audio-steganography.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Audio &amp; Video Steganography</a>.</li>
+    </ul>
+
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 28px 0 12px;">6. Known Limitations &amp; Responsible Accuracy Expectations</h3>
+    <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 26px;">
+      <li><strong>Acoustic &amp; Domain Verification Required:</strong> Heavy background music, wind distortion, overlapping cross-talk, or specialized medical/legal/brand acronyms can introduce spelling errors or shifted speaker attribution. Always review and refine generated cues in the inline editor before publishing.</li>
+      <li><strong>Not Certified Transcription:</strong> Output is generated via automated multimodal speech processing and must not be used as certified legal, medical, court stenography, or regulatory compliance records without human verification (see <a href="../terms-conditions.html" style="color: var(--primary); text-decoration: underline;">Terms of Service</a> and <a href="../disclaimer.html" style="color: var(--primary); text-decoration: underline;">Disclaimer</a>).</li>
+      <li><strong>Burned-In Browser Codec Differences:</strong> Server FFmpeg burn-in outputs standard <code>MP4</code>, whereas local browser Canvas + MediaRecorder fallback records real-time hardware-supported browser media containers (WebM/MP4 depending on Chromium/Firefox/Safari encoder support).</li>
+    </ul>
+
+    <h3 style="color: var(--text-heading); font-size: 1.35rem; margin-bottom: 14px;">7. Frequently Asked Questions</h3>
     <div style="display: grid; gap: 12px;">
       <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
-        <strong style="display: block; color: var(--text-heading); margin-bottom: 4px;">Does this support Hinglish, Hindi, Urdu, and Roman Urdu?</strong>
-        <span style="color: var(--text-body); font-size: 0.92rem;">Yes. Auto-detection handles mixed Hindi/Urdu + English code-switching, and you can translate captions into English, Hindi, Urdu, Roman Urdu, and 8+ additional languages.</span>
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q1: What is the maximum file size and which audio/video formats are supported?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">You can upload audio and video files up to 100MB, including MP4, MOV, WebM, AVI, MPEG, 3GP, MKV, MP3, WAV, M4A, AAC, OGG, FLAC, and OPUS.</p>
       </div>
       <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
-        <strong style="display: block; color: var(--text-heading); margin-bottom: 4px;">Can I edit captions before downloading or burning into video?</strong>
-        <span style="color: var(--text-body); font-size: 0.92rem;">Yes! Every timeline cue is editable inline. Any edits immediately update the live video subtitle preview, .SRT, .VTT, .TXT, .JSON, and burned-in video exports.</span>
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q2: Can I generate captions and transcripts in Hindi, Urdu, Roman Urdu, or English?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">Yes. The studio auto-detects spoken languages including Hinglish and Urdu-English code-switching, and can optionally translate all cues into English, Hindi, Urdu, Roman Urdu, Spanish, French, German, Arabic, Japanese, Korean, Portuguese, or Chinese.</p>
+      </div>
+      <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q3: How does Standard Pacing differ from Reels and Shorts Pacing?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">Standard subtitle pacing formats readable 1-to-2 line phrases suited for YouTube tutorials, lectures, and podcasts. Short-form Reels/Shorts pacing splits dialogue into high-tempo 2-to-6 word bursts timed for vertical mobile viewing.</p>
+      </div>
+      <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q4: Can I edit timestamps, wording, and speaker labels before downloading?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">Yes. Every timeline cue is editable inline, you can globally rename any detected speaker label (such as changing Speaker 1 to a real name), and you can shift caption timing with the live Audio Sync Offset slider (-2.0s to +2.0s) before exporting.</p>
+      </div>
+      <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q5: Can I export a video with captions permanently burned in?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">Yes. When FFmpeg is available on the server, burned-in MP4 export runs server-side using styled ASS subtitle overlays. In environments without server FFmpeg, or when you switch to local rendering, the studio renders burned-in captions directly in your browser using HTML5 Canvas and MediaRecorder.</p>
+      </div>
+      <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q6: What export formats are included alongside burned-in video?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">You can copy the transcript or download SubRip (.SRT), WebVTT (.VTT), plain text (.TXT), and structured timeline data (.JSON) in Original, Translated, or Dual-Language stacked view modes.</p>
+      </div>
+      <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q7: What accuracy limitations should I keep in mind for technical jargon or overlapping speech?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">Automated speech recognition can misspell proper nouns, regional terms, or overlapping speakers in noisy rooms. Supplying names and technical terms in the Custom Vocabulary field improves recognition, and you should manually proofread generated captions before publishing.</p>
+      </div>
+      <div style="background: var(--surface-subtle); padding: 16px; border-radius: 10px; border: 1px solid var(--border-color);">
+        <h4 style="margin: 0 0 6px; font-size: 1rem; color: var(--text-heading);">Q8: Are my uploaded media files or transcripts retained on servers?</h4>
+        <p style="margin: 0; color: var(--text-body); font-size: 0.92rem;">No. Temporary scratch files are unlinked immediately after processing, Gemini Files API uploads are explicitly deleted in a finally block, interaction logging is disabled (store=false), and an automated 30-minute orphan sweep cleans residual temporary files.</p>
       </div>
     </div>
   </article>
 </section>
+
+<footer class="footer" style="background: var(--surface-card); padding: 50px 20px 30px; text-align: center; border-top: 1px solid var(--border-color); margin-top: 60px;">
+  <div style="max-width: 1200px; margin: 0 auto;">
+    <div style="display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-bottom: 24px;">
+      <a href="../about-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">About Us</a>
+      <a href="../privacy-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Privacy Policy</a>
+      <a href="../terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
+      <a href="../data-practices.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Data Practices</a>
+      <a href="../security-whitepaper.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Whitepaper</a>
+      <a href="../disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
+      <a href="../cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
+      <a href="../blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+      <a href="../contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
+    </div>
+    <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">
+      &copy; 2026 PixelCraft AI. All rights reserved.<br>
+      A Decentralized Privacy, Cryptography &amp; Digital Security Toolset.
+    </p>
+  </div>
+</footer>
 
 <script src="../js/utils.js"></script>
 <script>
@@ -3528,5 +3727,6 @@ function resetTool() {
   fileInput.value = '';
 }
 </script>
+<script src="../js/cookie-consent.js"></script>
 </body>
 </html>

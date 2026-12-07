@@ -58,29 +58,72 @@
 
  <!-- Schema.org BlogPosting JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "BlogPosting",
- "headline": "Understanding AI Prompt Injection Attacks & Defenses",
- "description": "In-depth analysis of direct and indirect prompt injection attacks against LLMs, jailbreaks, data exfiltration vectors, and enterprise defense guardrails.",
- "image": "https://pixelcraftaitools.com/og-image.png",
- "author": {
- "@type": "Organization",
- "name": "PixelCraft AI Security Research Team"
- },
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI",
- "logo": {
- "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg"
- }
- },
- "datePublished": "2026-09-24",
- "dateModified": "2026-10-11",
- "mainEntityOfPage": "https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html"
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Understanding AI Prompt Injection Attacks & Defenses",
+            "item": "https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "Understanding AI Prompt Injection Attacks & Defenses",
+        "description": "In-depth analysis of direct and indirect prompt injection attacks against LLMs, jailbreaks, data exfiltration vectors, and enterprise defense guardrails.",
+        "image": "https://pixelcraftaitools.com/og-image.png",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Security Research Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "datePublished": "2026-09-24",
+        "dateModified": "2026-10-11",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html#webpage",
+          "url": "https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/blog/understanding-ai-prompt-injection-attacks.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="../css/style.css" />
@@ -100,7 +143,7 @@
  <ul class="nav-links">
  <li><a href="/#tools">All Tools</a></li>
  <li><a href="/#features">Features</a></li>
- <li><a href="/">Research Blog</a></li>
+ <li><a href="/blog/index.html">Research Blog</a></li>
  <li><a href="../contact-us.html">Contact</a></li>
  </ul>
  <div class="nav-actions">
@@ -132,7 +175,7 @@
  <div class="article-breadcrumb">
  <a href="/">Home</a>
  <span>&rsaquo;</span>
- <a href="/">Research Blog</a>
+ <a href="/blog/index.html">Research Blog</a>
  <span>&rsaquo;</span>
  <span>AI Prompt Injection Defense</span>
  </div>
@@ -301,7 +344,7 @@
 
  <div class="related-tools">
  <h3>Recommended AI & Cybersecurity Utilities</h3>
- <p>Enhance your productivity with PixelCraft AI's client-side, zero-knowledge utilities:</p>
+ <p>Enhance your productivity with PixelCraft AI's client-side, privacy-focused utilities:</p>
  <div class="blog-related-grid">
  <a href="../tools/phishing-scanner.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="phishing-scanner.html" data-cta-location="blog_end" data-content-type="blog_article">
  <div>
@@ -367,7 +410,7 @@
  style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
  <a href="../cookies-policy.html"
  style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
- <a href="/" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+ <a href="/blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
  <a href="../contact-us.html"
  style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
  </div>

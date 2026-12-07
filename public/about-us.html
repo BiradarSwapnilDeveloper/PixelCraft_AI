@@ -1,26 +1,16 @@
 <!doctype html>
 <html lang="en">
 <head>
- <!-- Google tag (gtag.js) -->
- <script async src="https://www.googletagmanager.com/gtag/js?id=G-9EK2GY31YP" id="ga-script"></script>
- <script>
- window.dataLayer = window.dataLayer || [];
- function gtag(){dataLayer.push(arguments);}
- gtag('js', new Date());
- gtag('config', 'G-9EK2GY31YP');
- </script>
-
- <!-- Google AdSense -->
+ <!-- Google AdSense (account verification meta only; ad script is consent-gated by cookie-consent.js) -->
  <meta name="google-adsense-account" content="ca-pub-3788374704176398">
- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3788374704176398" crossorigin="anonymous" id="adsense-script"></script>
 
  <meta charset="UTF-8" />
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
  <title>About Us | PixelCraft AI Private Media & Security Suite</title>
- <meta name="description" content="Discover PixelCraft AI: 100% free, private, client-side media utilities, QR code studio, and security tools engineered in your browser with zero uploads."/>
- <meta name="keywords" content="about pixelcraft ai, free online ai tools, zero knowledge web tools, client side image processing, next gen qr code studio, free privacy tools, open security suite, image compressor in kb, swapnil biradar" />
+ <meta name="description" content="Discover PixelCraft AI: free client-side media utilities, QR code studio, and security tools engineered in your browser alongside transparent server workflows."/>
+ <meta name="keywords" content="about pixelcraft ai, free online ai tools, client side web tools, client side image processing, next gen qr code studio, free privacy tools, open security suite, image compressor in kb, swapnil biradar" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="author" content="PixelCraft AI" />
@@ -60,7 +50,7 @@
  <link rel="manifest" href="manifest.json" />
  <link rel="icon" href="logo.jpg?v=5" />
 
- <!-- Schema.org AboutPage & Organization JSON-LD -->
+ <!-- Schema.org AboutPage, Organization & BreadcrumbList JSON-LD -->
  <script type="application/ld+json">
  {
  "@context": "https://schema.org",
@@ -69,13 +59,44 @@
  "@type": "Organization",
  "@id": "https://pixelcraftaitools.com/#organization",
  "name": "PixelCraft AI",
+ "alternateName": "PixelCraft AI Tools",
  "url": "https://pixelcraftaitools.com/",
- "logo": "https://pixelcraftaitools.com/logo.jpg?v=5",
+ "logo": {
+ "@type": "ImageObject",
+ "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+ },
+ "email": "support.pixelcraft205@gmail.com",
  "founder": {
  "@type": "Person",
- "name": "Biradar Swapnil"
+ "@id": "https://pixelcraftaitools.com/#founder-biradar-swapnil",
+ "name": "Biradar Swapnil",
+ "sameAs": [
+ "https://github.com/BiradarSwapnilDeveloper",
+ "https://www.linkedin.com/in/biradar-swapnil-a81b6734b"
+ ]
  },
- "description": "PixelCraft AI provides high-performance, browser-based digital media, cryptography, and cybersecurity utilities engineered with a zero-knowledge, client-first architecture."
+ "sameAs": [
+ "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+ ],
+ "description": "Free browser-based privacy, cryptography, image, PDF, QR code, and AI media utilities engineered with client-side execution and disclosed ephemeral server workflows."
+ },
+ {
+ "@type": "BreadcrumbList",
+ "@id": "https://pixelcraftaitools.com/about-us.html#breadcrumb",
+ "itemListElement": [
+ {
+ "@type": "ListItem",
+ "position": 1,
+ "name": "Home",
+ "item": "https://pixelcraftaitools.com/"
+ },
+ {
+ "@type": "ListItem",
+ "position": 2,
+ "name": "About Us",
+ "item": "https://pixelcraftaitools.com/about-us.html"
+ }
+ ]
  },
  {
  "@type": "AboutPage",
@@ -84,7 +105,8 @@
  "name": "About Us | PixelCraft AI - Decentralized Privacy & Digital Utility Suite",
  "isPartOf": { "@id": "https://pixelcraftaitools.com/#website" },
  "about": { "@id": "https://pixelcraftaitools.com/#organization" },
- "description": "Comprehensive guide to PixelCraft AI, our architectural design, privacy principles, engineering philosophy, and detailed directory of our 15 browser-based tools."
+ "breadcrumb": { "@id": "https://pixelcraftaitools.com/about-us.html#breadcrumb" },
+ "description": "Comprehensive guide to PixelCraft AI, our architectural design, privacy principles, engineering philosophy, and detailed directory of our 16 specialized browser and AI tools."
  }
  ]
  }
@@ -357,7 +379,7 @@
  </p>
 
  <!-- SECTION 2 -->
- <h2>2. Our Core Mission: The Zero-Knowledge Web Revolution</h2>
+ <h2>2. Our Core Mission: The Client-First Web Architecture</h2>
  <p>
  The mission of PixelCraft AI is defined by three fundamental commitments:
  </p>
@@ -366,7 +388,7 @@
  <strong>Universal Zero-Friction Access:</strong> We believe utility tools should be as easy to use as turning on a light switch. You never need to create an account, verify an email address, solve frustrating CAPTCHA puzzles, or enter a credit card number to compress an image or convert a file. You open our page, drag and drop your file, get your finished result instantly, and move forward with your day.
  </li>
  <li>
- <strong>Zero-Knowledge Privacy Architecture:</strong> In cryptography and computer science, a "Zero-Knowledge" system is one where the service provider has zero technical ability to view, inspect, leak, or abuse your private data because the provider never receives the raw data in the first place. By shifting image rendering, format conversion, metadata extraction, and steganography entirely into the client-side browser memory, we make data theft mathematically impossible on our end. If our servers ever suffered a catastrophic failure or external attack, our attackers would find absolutely nothing to steal, because your files were never on our servers.
+ <strong>Client-Side Privacy-First Architecture:</strong> Rather than uploading routine media conversions to remote storage buckets, PixelCraft AI executes image compression, format conversion, metadata inspection, QR creation, and steganography locally inside your browser's JavaScript and Canvas memory. For the small set of utilities that require backend or third-party AI inference (PDF-to-Link, AI Dubbing, AI Captions, Phishing Scanner, and Forensic Sanitizer), those workflows are documented transparently so you know when data leaves your browser.
  </li>
  <li>
  <strong>Educational Empowerment &amp; Algorithmic Transparency:</strong> In addition to functioning utility applications, we publish exhaustive, open-access technical research papers and practical user guides. We want our users to understand how digital technology really works: how EXIF camera metadata reveals physical locations, how camera sensor noise acts as a permanent fingerprint, how lossy versus lossless compression algorithms operate, and how phishing criminals disguise dangerous links. Technology should not be a mysterious black box; it should be transparent, understandable, and under your control.
@@ -654,16 +676,16 @@
  <span class="tool-badge">Productivity &amp; Security</span>
  <div class="tool-card-title">14. Next-Gen QR Code Studio: Social Icons, Themes, UTM &amp; Vaults</div>
  <p>
- <strong>What It Does:</strong> Generates permanent, zero-watermark static QR codes across 15 payload types (Website URLs with inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, UPI payments, WhatsApp, SMS, Email, Geo with optional local-only GPS capture, Calendar Events) featuring 82+ styles (Social Gradients, 32+ procedural Fantasy scenic worlds, sculpted dimensional relief, paintings, CAD blueprints, custom uploaded photo blends, Funny &amp; Pro), 22 illustrated frames (clean frameless None default), optional center logo extraction, Batch ZIP / A4 sticker sheets, Kinetic Animated GIF &amp; Video export, live optical verification, and AES-256-GCM secret QR vaults.
+ <strong>What It Does:</strong> Generates permanent, zero-watermark static QR codes across 14 payload types (Website URLs with inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, WhatsApp, SMS, Email, Geo with optional local-only GPS capture, Calendar Events) featuring 95+ styles (Social Gradients, 32+ procedural Fantasy scenic worlds, sculpted dimensional relief, paintings, CAD blueprints, custom uploaded photo blends, Funny &amp; Pro), 21 illustrated frames (clean frameless None default), optional center logo extraction, Batch ZIP / A4 sticker sheets, Kinetic Animated GIF &amp; Video export, live optical verification, and AES-256-GCM secret QR vaults.
  </p>
  <p>
- <strong>The Problem It Solves:</strong> Commercial QR websites lock logos, vectors, and analytics behind $15–$49/month subscriptions and hijack printed codes behind third-party redirect servers that expire or expose users to Quishing tampering. PixelCraft AI runs 100% locally in your browser so your codes work permanently with zero tracking.
+ <strong>The Problem It Solves:</strong> Commercial QR websites often lock logos, vector downloads, and scan tracking behind paid subscription tiers and route printed codes through third-party redirect servers. PixelCraft AI runs locally in your browser so static URL, Wi-Fi, contact, and event codes remain under your control.
  </p>
  <p>
  <strong>How It Works Under the Hood:</strong> The engine computes Galois Field $GF(2^8)$ Reed-Solomon error correction (up to Level H) directly in browser RAM, composites framed Vector SVGs and up to 4K PNGs, verifies scannability in real time via an integrated <code>jsQR</code> optical decoder + WCAG luminance audit, and executes client-side Web Crypto PBKDF2 + AES-GCM-256 encryption for private vault QRs.
  </p>
  <p>
- <strong>Best For:</strong> Creators sharing social gradients, businesses setting up tamper-resistant UPI counters and Wi-Fi standees, marketing teams tracking offline UTM campaigns, and teams auditing suspicious QR screenshots safely.
+ <strong>Best For:</strong> Creators sharing website links and social gradients, businesses setting up static website and Wi-Fi standees, marketing teams tracking offline UTM campaigns, and teams auditing suspicious QR screenshots safely.
  </p>
  <a href="tools/qr-generator.html" class="tool-link-btn">Launch QR Code Studio &rarr;</a>
  </div>
@@ -753,7 +775,7 @@
  <tr>
  <td><strong>Cost &amp; Pricing Model</strong></td>
  <td>100% Free Forever. No tiers, no hidden credit systems</td>
- <td>Limited free trial, then $10 to $30 per month subscriptions</td>
+ <td>Commercial SaaS subscriptions and paid export tiers</td>
  </tr>
  <tr>
  <td><strong>Account &amp; Signup Requirement</strong></td>
@@ -796,7 +818,7 @@
  <strong>Digital Photographers and Visual Artists:</strong> Professional photographers use our EXIF Metadata Viewer and Forensic Sanitizer to review optical shot details or scrub private GPS shooting locations before posting images online, while our Image Compressor preserves sharp focal details while minimizing storage overhead.
  </li>
  <li>
- <strong>Small Business Owners and Entrepreneurs:</strong> Freelancers, merchants, and small shop owners use our Custom QR Code Generator with UPI payment integration to create professional checkout counter signs, and our Watermark Adder to protect their original product photography from copycat competitors.
+ <strong>Small Business Owners and Entrepreneurs:</strong> Freelancers, creators, and small businesses use our Custom QR Code Generator for website links, product pages, and guest Wi-Fi signs, and our Watermark Adder to stamp original product photography before sharing online.
  </li>
  <li>
  <strong>Journalists, Activists, and Whistleblowers:</strong> In an era of heightened digital surveillance and automated censorship, investigative reporters rely on our Digital Fingerprint Wiper, PRNU noise scrubber, and Dual-Password Decoy Steganography to protect confidential communications and anonymous photographic evidence from forensic tracking.
@@ -920,7 +942,7 @@
  Recognizing that modern web browsers possess the computational horsepower to execute these tasks locally, Swapnil set out to build an all-in-one suite of clean, secure, and completely free web utilities. What began as a single client-side image compressor has expanded into a comprehensive digital platform spanning 16 specialized tools, research-grade cryptographic steganography, deep forensic image sanitization, malicious link scanning, and educational cybersecurity research.
  </p>
  <p>
- Swapnil continues to actively maintain and develop PixelCraft AI as a public resource for the global internet community. We welcome collaboration, feedback, and security reviews from developers and privacy researchers worldwide.
+ Swapnil continues to actively maintain and develop PixelCraft AI as a public resource for the global internet community. Source code, security policies, and verified updates are published via the official <a href="https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PixelCraft AI GitHub repository</a>, maintainer profile on <a href="https://github.com/BiradarSwapnilDeveloper" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600; text-decoration: underline;">GitHub</a>, and <a href="https://www.linkedin.com/in/biradar-swapnil-a81b6734b" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600; text-decoration: underline;">LinkedIn</a>. We welcome collaboration, feedback, and security reviews from developers and privacy researchers worldwide.
  </p>
 
  <!-- SECTION 10: ETHICAL ROADMAP -->

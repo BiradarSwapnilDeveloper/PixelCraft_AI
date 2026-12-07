@@ -54,127 +54,165 @@
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
-{
- "@context": "https://schema.org",
- "@graph": [
- {
- "@type": "WebPage",
- "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#webpage",
- "url": "https://pixelcraftaitools.com/tools/smart-resize.html",
- "name": "Photo Resizer: Resize Images in Pixels, CM & KB | PixelCraft",
- "description": "Resize photos by exact pixels, millimeters, or aspect ratios. Perfect for passport photos, exam application forms & social media presets. In-browser & free."
- },
- {
- "@type": "SoftwareApplication",
- "name": "Photo Resizer",
- "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
- "applicationCategory": "MultimediaApplication",
- "offers": {
- "@type": "Offer",
- "price": "0.00",
- "priceCurrency": "INR"
- },
- "featureList": [
- "100% Free & No Signup Required",
- "Multi-Platform Social Media Resizing",
- "Exact Aspect Ratio & Dimension Presets",
- "Client-Side Canvas Resampling",
- "Zero Server Uploads"
- ],
- "description": "Resize photos by exact pixels, millimeters, or aspect ratios. Perfect for passport photos, exam application forms & social media presets. In-browser & free."
- },
- {
- "@type": "FAQPage",
- "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#faq",
- "isPartOf": {
- "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#webpage"
- },
- "mainEntity": [
- {
- "@type": "Question",
- "name": "Mobile se passport size photo kaise banaye? (Optional 35x45 mm print guide)",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Mobile se passport size photo banana behad aasan hai: Apni clear front-facing photo PixelCraft Smart Resizer me upload karein, 'Govt Exam & ID' section me 'Indian Passport (Optional Physical Print: 35x45 mm / 300 DPI)' choose karein, aur download karein. Ye tool photo ko automatically exact 3.5 x 4.5 cm (413x531 pixels at 300 DPI) me crop aur resize kar deta hai. Dhyan rahe: Routine adult domestic applicants ke liye Passport Seva Kendra (PSK/POPSK) par Counter A par live digital capture hoti hai; physical prints minors (<4 yrs), offline applications, ya Indian Missions abroad ke liye optional/situational require hote hain."
- }
- },
- {
- "@type": "Question",
- "name": "Online form ke liye signature ka size kaise kam kare? (IBPS & SSC signature guide)",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "IBPS CRP guidelines candidate signature ke liye 140x60 pixels (aspect ratio 7:3) ko preferred dimension manti hain aur file weight strictly 10KB se 20KB (black ink on white paper) require karti hain. Wahi SSC portal notifications me signature dimensions aur file size specific examination notices par nirbhar karte hain: SSC CGL 2024/2025 Notice (F. No. HQ-C11018/1/2024-C-1, Para 9.6) me 'about 6.0 cm width x 2.0 cm height' (3:1 aspect ratio) aur 10-20 KB JPEG prescribed hai, jabki SSC CHSL 2024 Notice (F. No. HQ-C1102/5/2024-C-1) aur standard Application Annexure-IV me 'about 4.0 cm width x 2.0 cm height' (2:1 aspect ratio) aur 10-20 KB JPEG diya gaya hai. Ye criteria in cited examinations ke liye verified hain, lekin sabhi SSC exams ke liye universal nahi mane ja sakte; candidates apni specific active notification zaroor check karein. PixelCraft Smart Resizer me appropriate notice-variant preset select karke Smart Image Compressor me 20KB target use karein."
- }
- },
- {
- "@type": "Question",
- "name": "Photo ko 3.5 x 4.5 cm me kaise resize kare?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "3.5 cm x 4.5 cm (413x531 pixels at 300 DPI) MEA standard physical print photograph ke liye ek optional print standard hai. Domestic PSK centers par photo live digitally click hoti hai. PixelCraft par 413x531 px print standard aur 207x266 px 150 DPI convenience preview dono available hain (dhyan rahe ki 207x266 px convenience preview hai, koi official prescribed upload dimension nahi). Upload karte hi ye exact aspect ratio me ready milta hai jisse facial symmetry maintain rehti hai."
- }
- },
- {
- "@type": "Question",
- "name": "SSC exam application form me photo aur signature upload ke kya niyam hain? (4 cm vs 6 cm explanation)",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Naye SSC portal (ssc.gov.in) par candidate photograph file upload allow nahi hai; candidates ko webcam ya official 'MySSC' mobile app se direct photo capture karni hoti hai. Lekin scanned signature upload mandatory hai: file size aur dimensions specific examination notices ke according verify hote hain (jaise CGL 2024/2025 Para 9.6 me about 6.0 cm x 2.0 cm aur 10-20 KB JPEG; CHSL 2024 / Annexure-IV me about 4.0 cm x 2.0 cm aur 10-20 KB JPEG). Ye do verified variants notice-dependent hain aur koi universal fixed pixel count (jaise 200x100 px) prescribed nahi hai. Candidates running handwriting me dark pen se plain white paper par sign karein; capital/block letters me sign karne par application reject ho jati hai."
- }
- },
- {
- "@type": "Question",
- "name": "UPSC Civil Services Examination (CSE) photo upload ke niyam kya hain?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "UPSC Civil Services Examination 2024 (Notice No. 05/2024-CSP, Appendix-II) ke mutabiq photograph 10 din se zyada purani nahi honi chahiye, photo ke bottom strip par candidate ka naam aur Date of Photograph (DOP) clearly printed honi chahiye, face lagbhag 75% frame cover kare, aur candidate ka appearance examination ke har stage par photograph se match karna chahiye. Ye niyam is specific examination notice ke antargat strictly verified hain; other UPSC recruitments ke liye candidates apni active vacancy notification zaroor consult karein."
- }
- },
- {
- "@type": "Question",
- "name": "Photo resize karne ke baad online portal par upload kyu fail hoti hai?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Government portals par rejection ke mukhya kaaran: (1) Prescribed file size (KB) exceed hona (jaise IBPS me photo 20-50KB aur signature 10-20KB; SSC signature 10-20KB; UPSC 20-300KB); (2) Un portals par photo file upload karne ki koshish karna jahan live webcam capture mandatory hai (jaise new SSC portal); (3) UPSC OTR me photo par naam aur date mention na hona; ya (4) Facial aspect ratio stretch hona."
- }
- },
- {
- "@type": "Question",
- "name": "Photo ka pixel size kaise change kare bina quality kharab kiye?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "PixelCraft AI hardware-accelerated bicubic interpolation use karta hai jo 16 surrounding pixels ko sample karke smooth gradients aur sharp edges banaye rakhta hai. Isse photo stretch ya blur nahi hoti aur quality 100% crisp bani rehti hai."
- }
- },
- {
- "@type": "Question",
- "name": "Does enlarging a small photo make it blurry?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Upscaling an image beyond its original native resolution requires mathematical interpolation to invent new pixels where none existed originally. While bicubic smoothing prevents blocky pixelation, excessive upscaling (e.g., 300%+) will naturally appear softer. For optimal results, start with high-resolution master captures."
- }
- },
- {
- "@type": "Question",
- "name": "Why are my social media photos cropped automatically after upload?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Platforms like Instagram, TikTok, and LinkedIn enforce strict viewport aspect ratios in their mobile apps. If you upload an image with non-standard dimensions, the platform's automated system applies an arbitrary crop that often cuts off faces or headlines. Pre-formatting using PixelCraft ensures your intended framing is preserved."
- }
- },
- {
- "@type": "Question",
- "name": "Can I batch resize multiple images into a single ZIP file download?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Yes. PixelCraft AI includes multi-platform export. You can upload an image and export all platform presets simultaneously into a single compressed ZIP archive via JSZip with zero server uploads."
- }
- }
- ]
- }
- ]
-}
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Tools",
+            "item": "https://pixelcraftaitools.com/#tools"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Smart Photo Resizer",
+            "item": "https://pixelcraftaitools.com/tools/smart-resize.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#webpage",
+        "url": "https://pixelcraftaitools.com/tools/smart-resize.html",
+        "name": "Photo Resizer: Resize Images in Pixels, CM & KB | PixelCraft",
+        "description": "Resize photos by exact pixels, millimeters, or aspect ratios. Perfect for passport photos, exam application forms & social media presets. In-browser & free.",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#breadcrumb"
+        },
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "Photo Resizer",
+        "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
+        "applicationCategory": "MultimediaApplication",
+        "offers": {
+          "@type": "Offer",
+          "price": "0.00",
+          "priceCurrency": "INR"
+        },
+        "featureList": [
+          "100% Free & No Signup Required",
+          "Multi-Platform Social Media Resizing",
+          "Exact Aspect Ratio & Dimension Presets",
+          "Client-Side Canvas Resampling",
+          "Zero Server Uploads"
+        ],
+        "description": "Resize photos by exact pixels, millimeters, or aspect ratios. Perfect for passport photos, exam application forms & social media presets. In-browser & free.",
+        "url": "https://pixelcraftaitools.com/tools/smart-resize.html",
+        "isAccessibleForFree": true,
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#faq",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/tools/smart-resize.html#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Mobile se passport size photo kaise banaye? (Optional 35x45 mm print guide)",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Mobile se passport size photo banana behad aasan hai: Apni clear front-facing photo PixelCraft Smart Resizer me upload karein, 'Govt Exam & ID' section me 'Indian Passport (Optional Physical Print: 35x45 mm / 300 DPI)' choose karein, aur download karein. Ye tool photo ko automatically exact 3.5 x 4.5 cm (413x531 pixels at 300 DPI) me crop aur resize kar deta hai. Dhyan rahe: Routine adult domestic applicants ke liye Passport Seva Kendra (PSK/POPSK) par Counter A par live digital capture hoti hai; physical prints minors (<4 yrs), offline applications, ya Indian Missions abroad ke liye optional/situational require hote hain."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Online form ke liye signature ka size kaise kam kare? (IBPS & SSC signature guide)",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "IBPS CRP guidelines candidate signature ke liye 140x60 pixels (aspect ratio 7:3) ko preferred dimension manti hain aur file weight strictly 10KB se 20KB (black ink on white paper) require karti hain. Wahi SSC portal notifications me signature dimensions aur file size specific examination notices par nirbhar karte hain: SSC CGL 2024/2025 Notice (F. No. HQ-C11018/1/2024-C-1, Para 9.6) me 'about 6.0 cm width x 2.0 cm height' (3:1 aspect ratio) aur 10-20 KB JPEG prescribed hai, jabki SSC CHSL 2024 Notice (F. No. HQ-C1102/5/2024-C-1) aur standard Application Annexure-IV me 'about 4.0 cm width x 2.0 cm height' (2:1 aspect ratio) aur 10-20 KB JPEG diya gaya hai. Ye criteria in cited examinations ke liye verified hain, lekin sabhi SSC exams ke liye universal nahi mane ja sakte; candidates apni specific active notification zaroor check karein. PixelCraft Smart Resizer me appropriate notice-variant preset select karke Smart Image Compressor me 20KB target use karein."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Photo ko 3.5 x 4.5 cm me kaise resize kare?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "3.5 cm x 4.5 cm (413x531 pixels at 300 DPI) MEA standard physical print photograph ke liye ek optional print standard hai. Domestic PSK centers par photo live digitally click hoti hai. PixelCraft par 413x531 px print standard aur 207x266 px 150 DPI convenience preview dono available hain (dhyan rahe ki 207x266 px convenience preview hai, koi official prescribed upload dimension nahi). Upload karte hi ye exact aspect ratio me ready milta hai jisse facial symmetry maintain rehti hai."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "SSC exam application form me photo aur signature upload ke kya niyam hain? (4 cm vs 6 cm explanation)",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Naye SSC portal (ssc.gov.in) par candidate photograph file upload allow nahi hai; candidates ko webcam ya official 'MySSC' mobile app se direct photo capture karni hoti hai. Lekin scanned signature upload mandatory hai: file size aur dimensions specific examination notices ke according verify hote hain (jaise CGL 2024/2025 Para 9.6 me about 6.0 cm x 2.0 cm aur 10-20 KB JPEG; CHSL 2024 / Annexure-IV me about 4.0 cm x 2.0 cm aur 10-20 KB JPEG). Ye do verified variants notice-dependent hain aur koi universal fixed pixel count (jaise 200x100 px) prescribed nahi hai. Candidates running handwriting me dark pen se plain white paper par sign karein; capital/block letters me sign karne par application reject ho jati hai."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "UPSC Civil Services Examination (CSE) photo upload ke niyam kya hain?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "UPSC Civil Services Examination 2024 (Notice No. 05/2024-CSP, Appendix-II) ke mutabiq photograph 10 din se zyada purani nahi honi chahiye, photo ke bottom strip par candidate ka naam aur Date of Photograph (DOP) clearly printed honi chahiye, face lagbhag 75% frame cover kare, aur candidate ka appearance examination ke har stage par photograph se match karna chahiye. Ye niyam is specific examination notice ke antargat strictly verified hain; other UPSC recruitments ke liye candidates apni active vacancy notification zaroor consult karein."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Photo resize karne ke baad online portal par upload kyu fail hoti hai?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Government portals par rejection ke mukhya kaaran: (1) Prescribed file size (KB) exceed hona (jaise IBPS me photo 20-50KB aur signature 10-20KB; SSC signature 10-20KB; UPSC 20-300KB); (2) Un portals par photo file upload karne ki koshish karna jahan live webcam capture mandatory hai (jaise new SSC portal); (3) UPSC OTR me photo par naam aur date mention na hona; ya (4) Facial aspect ratio stretch hona."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Photo ka pixel size kaise change kare bina quality kharab kiye?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "PixelCraft AI hardware-accelerated bicubic interpolation use karta hai jo 16 surrounding pixels ko sample karke smooth gradients aur sharp edges banaye rakhta hai. Isse photo stretch ya blur nahi hoti aur quality 100% crisp bani rehti hai."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does enlarging a small photo make it blurry?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Upscaling an image beyond its original native resolution requires mathematical interpolation to invent new pixels where none existed originally. While bicubic smoothing prevents blocky pixelation, excessive upscaling (e.g., 300%+) will naturally appear softer. For optimal results, start with high-resolution master captures."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Why are my social media photos cropped automatically after upload?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Platforms like Instagram, TikTok, and LinkedIn enforce strict viewport aspect ratios in their mobile apps. If you upload an image with non-standard dimensions, the platform's automated system applies an arbitrary crop that often cuts off faces or headlines. Pre-formatting using PixelCraft ensures your intended framing is preserved."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I batch resize multiple images into a single ZIP file download?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. PixelCraft AI includes multi-platform export. You can upload an image and export all platform presets simultaneously into a single compressed ZIP archive via JSZip with zero server uploads."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
  <!-- Extra Technical SEO -->
  <!-- Advanced JSON-LD Structured Data for High Ranking -->
@@ -537,7 +575,7 @@
  <span>⏱️</span> 10 Min Read (Comprehensive Deep-Dive)
  </span>
  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px; background: var(--surface-subtle); color: var(--text-muted); font-size: 0.82rem; font-weight: 600; border: 1px solid var(--border-color);">
- <span>🔒</span> Zero-Knowledge / Client-Side Bicubic Resampling
+ <span>🔒</span> Client-Side / Browser Resampling
  </span>
  <span style="display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 9999px; background: var(--surface-subtle); color: var(--text-muted); font-size: 0.82rem; font-weight: 600; border: 1px solid var(--border-color);">
  <span>📅</span> Updated: 2026 Edition
@@ -673,9 +711,9 @@
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
  <td style="padding: 12px 16px; font-weight: 600;">Cost</td>
- <td style="padding: 12px 16px; color: #10b981;">100% Free / No Bandwidth Fee</td>
- <td style="padding: 12px 16px; color: #ef4444;">$99 - $500 / month bandwidth</td>
- <td style="padding: 12px 16px;">$20 - $55 / month subscription</td>
+ <td style="padding: 12px 16px; color: #10b981;">Free / No Bandwidth Fee</td>
+ <td style="padding: 12px 16px; color: #ef4444;">Metered CDN Bandwidth</td>
+ <td style="padding: 12px 16px;">Commercial Desktop License</td>
  </tr>
  </tbody>
  </table>
@@ -689,46 +727,12 @@
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border-color);">
  <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Omnichannel Marketing Campaigns</h4>
  <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Brand marketing managers can take a single master key-visual photograph and export perfectly cropped, crisp versions for Instagram, Twitter/X, TikTok, and YouTube in under 60 seconds without launching heavy desktop graphics packages.
+ Brand marketing managers can take a single master key-visual photograph and export cropped versions sized for Instagram, Twitter/X, TikTok, and YouTube directly in browser memory.
  </p>
  <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Responsive Web Development</h4>
  <p style="margin-bottom: 0; font-size: 0.95rem;">
  Frontend developers can generate <code>srcset</code> image variants (480w, 800w, 1200w, 1600w) to serve responsive HTML5 <code>&lt;picture&gt;</code> elements tailored to diverse mobile and desktop screen sizes.
  </p>
- </div>
-
- 
- <div style="margin-top: 24px;">
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 14px;">Enterprise Production Case Studies</h4>
-
- <div style="margin-bottom: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border: 1px solid var(--border-color);">
- <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 1: Global Omnichannel Marketing Campaign Asset Deployment</h5>
- <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
- <strong>Context:</strong> A consumer electronics brand launched a flagship product across 8 digital channels simultaneously (Instagram Stories, YouTube Banners, LinkedIn, Twitter/X, OpenGraph previews).<br>
- <strong>Problem:</strong> Designers spent 14 hours per week manually cropping and resizing master artwork across 16 different dimension formats in desktop Photoshop.<br>
- <strong>Implementation:</strong> The creative team integrated PixelCraft AI's batch smart resizing workflow. Master 4K key visuals were resized into all 8 social aspect ratios in a single browser session.<br>
- <strong>Outcome:</strong> Asset packaging turnaround dropped from 14 hours to 15 minutes, ensuring 100% adherence to platform safe-zones and saving $34,000 annually in design contractor hours.
- </p>
- </div>
-
- <div style="margin-bottom: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border: 1px solid var(--border-color);">
- <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 2: High-Volume E-Commerce Catalog Thumbnail Standardization</h5>
- <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
- <strong>Context:</strong> A multi-vendor online fashion marketplace received vendor product images with wildly differing aspect ratios (4:3, 1:1, 16:9, non-standard rectangular crops).<br>
- <strong>Problem:</strong> Non-uniform aspect ratios produced jagged category listing grids and Cumulative Layout Shifts (CLS = 0.42), degrading user shopping experience.<br>
- <strong>Implementation:</strong> The ingestion pipeline mandated standardizing images to 1:1 square bounding boxes with subtle padding via PixelCraft AI's smart resize engine.<br>
- <strong>Outcome:</strong> Category browsing grids became perfectly uniform, mobile bounce rates decreased by 18%, and CLS was reduced to 0.000.
- </p>
- </div>
-
- <div style="margin-bottom: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border: 1px solid var(--border-color);">
- <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 3: Mobile Game UI Asset Sprite Downscaling</h5>
- <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
- <strong>Context:</strong> An indie game development studio building a multi-platform 2D title needed to downscale high-resolution 4K character sprites into SD, HD, and UHD texture atlases.<br>
- <strong>Solution:</strong> Developers utilized PixelCraft AI's client-side Lanczos resampling to generate downscaled sprite sets without aliasing fringing.<br>
- <strong>Outcome:</strong> Game app download bundle size shrank from 1.2GB to 380MB for budget mobile app stores, expanding addressable emerging-market downloads by 85%.
- </p>
- </div>
  </div>
 
 

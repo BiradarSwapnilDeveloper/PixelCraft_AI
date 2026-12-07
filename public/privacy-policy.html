@@ -53,18 +53,56 @@
 
  <!-- Schema.org WebPage JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "WebPage",
- "name": "Privacy Policy | PixelCraft AI - Client-Side Browser-Sandboxed Data Protection",
- "description": "Read PixelCraft AI's official Privacy Policy. Transparent details on local client-side processing, zero data retention, and strict user privacy standards.",
- "url": "https://pixelcraftaitools.com/privacy-policy.html",
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI"
- }
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/privacy-policy.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Privacy Policy",
+            "item": "https://pixelcraftaitools.com/privacy-policy.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "Privacy Policy | PixelCraft AI - Client-Side Browser-Sandboxed Data Protection",
+        "description": "Read PixelCraft AI's official Privacy Policy. Transparent details on local client-side processing, zero data retention, and strict user privacy standards.",
+        "url": "https://pixelcraftaitools.com/privacy-policy.html",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "@id": "https://pixelcraftaitools.com/privacy-policy.html#webpage",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/privacy-policy.html#breadcrumb"
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="css/style.css">
@@ -348,7 +386,7 @@
  <li><strong>Digital Fingerprint Wiper:</strong> Disrupts PRNU sensor artifacts and wipes EXIF headers 100% client-side inside browser RAM without transmitting image pixels or embedding user-tracing watermarks.</li>
  <li><strong>Advanced Decoy Steganography:</strong> Performs client-side PBKDF2 key stretching (100,000 iterations), AES-256-CBC encryption, HMAC-SHA256 authentication tag computation, and 2D prime-stride pixel luminance dispersion strictly within browser memory. Your confidential messages, decoy texts, carrier photos, and passphrases are never transmitted over the internet.</li>
  <li><strong>Audio &amp; Video Steganography:</strong> Embeds encrypted payload bits inside audio PCM waveforms or ISO-BMFF video containers using Web Audio / client JavaScript with zero file upload. To support tamper detection and anti-abuse statutory defense, encoded containers embed a non-content integrity/session tag (<code>PX-*</code>); hidden plaintext messages and passwords remain strictly offline.</li>
- <li><strong>Next-Gen QR Code Studio:</strong> Renders 15 static QR payload protocols (including URLs + inline UTM Campaign tags, Wi-Fi, vCard 3.0, Social Profiles, UPI, Geo, Multi-URL <code>hub.html#</code> link cards, Optional Browser-Gated Scheduled Pass windows, and Calendar Events), 82+ procedural styles, 22 illustrated frames (clean frameless None default), optional center logo color quantization, live <code>jsQR</code> optical scanning/webcam decoding, Batch ZIP archiving, local Kinetic GIF89a/MP4/WebM rendering, and client-side Web Crypto PBKDF2 + AES-256-GCM encrypted <code>PCQR1:</code> QR vaults strictly inside local browser RAM. In Geo Location mode, clicking <em>Use Current GPS</em> triggers optional browser geolocation (<code>navigator.geolocation</code>) strictly in local RAM to pre-fill Latitude and Longitude—coordinates are never transmitted to or logged on any server, and users may skip permission anytime and type coordinates manually. Scheduled Passes enforce dates client-side via <code>hub.html#</code> (reading server <code>Date</code> headers from <code>HEAD /</code> without transmitting hash links); use <code>PCQR1:</code> AES-256 vaults for confidential secrets.</li>
+ <li><strong>Next-Gen QR Code Studio:</strong> Renders 14 static QR payload protocols (including URLs + inline UTM Campaign tags, Wi-Fi, vCard 3.0, Social Profiles, Geo, Multi-URL <code>hub.html#</code> link cards, Optional Browser-Gated Scheduled Pass windows, and Calendar Events), 95+ procedural styles, 21 illustrated frames (clean frameless None default), optional center logo color quantization, live <code>jsQR</code> optical scanning/webcam decoding, Batch ZIP archiving, local Kinetic GIF89a/MP4/WebM rendering, and client-side Web Crypto PBKDF2 + AES-256-GCM encrypted <code>PCQR1:</code> QR vaults strictly inside local browser RAM. In Geo Location mode, clicking <em>Use Current GPS</em> triggers optional browser geolocation (<code>navigator.geolocation</code>) strictly in local RAM to pre-fill Latitude and Longitude—coordinates are never transmitted to or logged on any server, and users may skip permission anytime and type coordinates manually. Scheduled Passes enforce dates client-side via <code>hub.html#</code> (reading server <code>Date</code> headers from <code>HEAD /</code> without transmitting hash links); use <code>PCQR1:</code> AES-256 vaults for confidential secrets.</li>
  </ul>
 
  <h3>3.2 Ephemeral Server-Assisted Utilities (Encrypted HTTPS &bull; Volatile Ephemeral Execution)</h3>

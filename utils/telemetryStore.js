@@ -9,7 +9,18 @@ const ControlRoomConfig = require('../models/ControlRoomConfig');
 const AdminAuditLog = require('../models/AdminAuditLog');
 const User = require('../models/User');
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+function resolveDataDir() {
+  if (process.env.PIXELCRAFT_DATA_DIR && String(process.env.PIXELCRAFT_DATA_DIR).trim()) {
+    return path.resolve(String(process.env.PIXELCRAFT_DATA_DIR).trim());
+  }
+  const isProdEnv = Boolean(process.env.RENDER) || process.env.NODE_ENV === 'production';
+  if (!isProdEnv && process.env.ALLOW_TRACKED_DATA_DIR !== 'true') {
+    return path.join(__dirname, '..', 'data', 'local-dev');
+  }
+  return path.join(__dirname, '..', 'data');
+}
+
+const DATA_DIR = resolveDataDir();
 const TELEMETRY_FALLBACK_PATH = path.join(DATA_DIR, 'telemetry_fallback.json');
 const CONFIG_FALLBACK_PATH = path.join(DATA_DIR, 'control-room-config.json');
 const AUDIT_FALLBACK_PATH = path.join(DATA_DIR, 'audit_fallback.json');
@@ -601,6 +612,7 @@ function buildDefaultConfig() {
   });
   return {
     key: 'global',
+    requireLoginForTools: false,
     toolPolicies,
     phishingBlocklist: [],
     phishingAllowlist: [],
@@ -634,9 +646,14 @@ function buildDefaultConfig() {
   };
 }
 
+function invalidateConfigCache() {
+  fallbackConfigCache = null;
+  configLoadedFromDbAt = 0;
+}
+
 async function getConfig() {
   const defaults = buildDefaultConfig();
-  if (fallbackConfigCache && (Date.now() - configLoadedFromDbAt < 10000)) {
+  if (fallbackConfigCache && configLoadedFromDbAt > 0 && (Date.now() - configLoadedFromDbAt < 10000)) {
     return fallbackConfigCache;
   }
   if (isDbConnected()) {
@@ -654,6 +671,7 @@ async function getConfig() {
         }
       }
       const resolved = Object.assign({}, defaults, doc, { toolPolicies: mergedPolicies });
+      resolved.requireLoginForTools = typeof resolved.requireLoginForTools === 'boolean' ? resolved.requireLoginForTools : false;
       fallbackConfigCache = resolved;
       configLoadedFromDbAt = Date.now();
       return resolved;
@@ -672,6 +690,7 @@ async function getConfig() {
     }
   }
   const merged = Object.assign({}, defaults, fallbackConfigCache || {});
+  merged.requireLoginForTools = typeof merged.requireLoginForTools === 'boolean' ? merged.requireLoginForTools : false;
   merged.toolPolicies = Object.assign({}, defaults.toolPolicies, (fallbackConfigCache && fallbackConfigCache.toolPolicies) || {});
   return merged;
 }
@@ -733,9 +752,10 @@ async function updateConfig(patch = {}) {
     next.gscSummary = patch.gscSummary;
   }
 
+  next.requireLoginForTools = typeof next.requireLoginForTools === 'boolean' ? next.requireLoginForTools : false;
   next.updatedAt = new Date();
   fallbackConfigCache = next;
-  configLoadedFromDbAt = Date.now();
+  configLoadedFromDbAt = isDbConnected() ? Date.now() : 0;
 
   try {
     ensureDataDir();
@@ -744,9 +764,10 @@ async function updateConfig(patch = {}) {
 
   if (isDbConnected()) {
     try {
+      const { _id, __v, ...dbSetPayload } = next;
       await ControlRoomConfig.findOneAndUpdate(
         { key: 'global' },
-        { $set: next },
+        { $set: dbSetPayload },
         { upsert: true, new: true }
       );
     } catch (e) { }
@@ -2192,6 +2213,9 @@ module.exports = {
   computeGuestTrace,
   getConfig,
   updateConfig,
+  invalidateConfigCache,
+  buildDefaultConfig,
+  DATA_DIR,
   addSseClient,
   broadcastSseEvent,
   getLiveSessions,

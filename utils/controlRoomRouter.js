@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const { exec } = require('child_process');
 const telemetryStore = require('./telemetryStore');
 const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
+const phishingIntelEngine = require('./phishingIntelEngine');
 
 function runExecCheck(cmd, timeoutMs = 4000) {
   return new Promise(resolve => {
@@ -340,46 +341,19 @@ function createControlRoomRouter(deps) {
     try {
       const rawUrl = String((req.body && req.body.url) || '').trim();
       if (!rawUrl) return res.status(400).json({ error: 'URL is required' });
-      const target = rawUrl.startsWith('http') ? rawUrl : 'http://' + rawUrl;
-      const parsed = new URL(target);
-      const domain = parsed.hostname.toLowerCase();
       const cfg = await telemetryStore.getConfig();
-
-      const safeDest = isSafeDestinationUrl ? await isSafeDestinationUrl(target) : true;
-      const inBlocklist = (cfg.phishingBlocklist || []).some(d => domain === d || domain.endsWith('.' + d));
-      const inAllowlist = (cfg.phishingAllowlist || []).some(d => domain === d || domain.endsWith('.' + d));
-
-      const heuristics = {
-        ssrfBlocked: !safeDest,
-        inBlocklist,
-        inAllowlist,
-        homograph: /[а-яА-Я\u0400-\u04FF]/.test(domain) || domain.includes('xn--') || /[^\x00-\x7F]/.test(domain),
-        deepSubdomains: domain.split('.').length > 3,
-        typosquatting: /(?:faceb00k|g00gle|app1e|paypa1|micr0s0ft|netf1ix|amaz0n|b1nance|c0inbase)/i.test(domain),
-        suspiciousPath: /login|verify|update|secure|banking|account|billing|auth|recover|password|admin|wallet|crypto/i.test(parsed.pathname),
-        isShortener: /bit\.ly|t\.co|goo\.gl|tinyurl|is\.gd|ow\.ly|buff\.ly|shorturl\.at|cutt\.ly/i.test(domain),
-        hasIpAddress: /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(domain),
-        isSuspiciousTLD: /\.(xyz|top|club|loan|win|vip|online|stream|download|click|link|tk|ml|ga|cf|gq)$/i.test(domain)
-      };
-
-      let score = 0;
-      if (heuristics.ssrfBlocked) score = 100;
-      else if (inBlocklist) score = 95;
-      else if (inAllowlist) score = 0;
-      else {
-        if (heuristics.homograph) score += 50;
-        if (heuristics.deepSubdomains) score += 30;
-        if (heuristics.typosquatting) score += 60;
-        if (heuristics.suspiciousPath) score += 30;
-        if (heuristics.isShortener) score += 25;
-        if (heuristics.hasIpAddress) score += 70;
-        if (heuristics.isSuspiciousTLD) score += 40;
-        score = Math.min(100, score);
-      }
-
-      res.json({ success: true, domain, finalUrl: target, riskScore: score, heuristics });
+      const report = await phishingIntelEngine.scanUrl(rawUrl, { cfg, mode: 'deep', skipAi: true });
+      res.json({
+        success: true,
+        domain: report.domain,
+        finalUrl: report.finalUrl,
+        riskScore: report.riskScore,
+        verdict: report.verdict,
+        heuristics: report.heuristics,
+        signals: report.signals
+      });
     } catch (err) {
-      res.status(400).json({ error: 'Invalid URL format' });
+      res.status(400).json({ error: err.message || 'Invalid URL format' });
     }
   });
 

@@ -10,16 +10,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/BiradarSwapnilDeveloper/PixelCraft-AI.git"
+    "url": "git+https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI.git"
   },
   "keywords": [],
-  "author": "",
+  "author": "Biradar Swapnil",
   "license": "ISC",
   "type": "commonjs",
   "bugs": {
-    "url": "https://github.com/BiradarSwapnilDeveloper/PixelCraft-AI/issues"
+    "url": "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI/issues"
   },
-  "homepage": "https://github.com/BiradarSwapnilDeveloper/PixelCraft-AI#readme",
+  "homepage": "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI#readme",
   "dependencies": {
     "@google/genai": "^2.24.0",
     "axios": "^1.20.0",

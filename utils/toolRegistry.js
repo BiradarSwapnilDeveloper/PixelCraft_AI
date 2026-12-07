@@ -20,7 +20,7 @@
       aliases: ['Custom QR Generator', 'Next-Gen QR Studio', 'qr-generator', 'qr-generator.html'],
       subFeatureGroups: {
         studioModes: ['create', 'scan', 'batch', 'vault'],
-        payloadTypes: ['url', 'wifi', 'vcard', 'social', 'pdf', 'multi', 'app', 'whatsapp', 'sms', 'email', 'phone', 'upi', 'geo', 'event', 'text'],
+        payloadTypes: ['url', 'wifi', 'vcard', 'social', 'pdf', 'multi', 'app', 'whatsapp', 'sms', 'email', 'phone', 'geo', 'event', 'text'],
         customTabs: ['styles', 'icons', 'frames', 'ultra'],
         exportFormats: ['png', 'svg', 'gif', 'mp4', 'webm', 'zip']
       },
@@ -124,13 +124,13 @@
       icon: '🕸️',
       category: 'Security & Threat Intel',
       executionMode: 'server',
-      executionLabel: 'Server Heuristics + HF AI',
-      apiEndpoints: ['/api/scan-link'],
+      executionLabel: 'DNS/TLS/RDAP + Gemini Threat Intel',
+      apiEndpoints: ['/api/scan-link', '/api/scan-link/batch'],
       gscPagePath: '/tools/phishing-scanner.html',
       aliases: ['Phishing Link Scanner', 'Phishing & Malware Scanner', 'phishing-scanner', 'phishing-scanner.html'],
       subFeatureGroups: {
-        riskTiers: ['safe', 'suspicious', 'high_risk', 'ssrf_blocked'],
-        flags: ['shortener_unmasked', 'ai_reasoning', 'blocklist_hit']
+        riskTiers: ['verified_safe', 'safe', 'suspicious', 'high', 'critical', 'ssrf_blocked'],
+        flags: ['shortener_unmasked', 'ai_reasoning', 'blocklist_hit', 'homograph_xray', 'batch_sms_triage', 'quishing_qr_decode']
       },
       opsPanel: 'phishing_sandbox'
     },

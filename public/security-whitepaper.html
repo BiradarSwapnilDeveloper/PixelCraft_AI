@@ -15,8 +15,8 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
- <title>Security Whitepaper: Client-Side &amp; Ephemeral RAM Architecture | PixelCraft AI</title>
- <meta name="description" content="Explore PixelCraft AI's security whitepaper detailing browser-sandboxed client pipelines, ephemeral RAM buffers, Encrypt-then-MAC, and PRNU sensor noise removal." />
+ <title>Security Whitepaper: Client &amp; RAM Architecture | PixelCraft</title>
+ <meta name="description" content="Technical overview of PixelCraft AI client-side browser pipelines, ephemeral server RAM sanitization, Encrypt-then-MAC, and PRNU noise disruption." />
  <meta name="keywords" content="cryptographic architecture, security whitepaper, image steganography whitepaper, zero disk retention, ephemeral ram pipeline, prnu sensor noise, encrypt then mac, ssrf defense, plausible deniability, wctse wavelet stego, pixelcraft ai security" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -32,8 +32,8 @@
  <meta property="og:type" content="article" />
  <meta property="og:site_name" content="PixelCraft AI" />
  <meta property="og:url" content="https://pixelcraftaitools.com/security-whitepaper.html" />
- <meta property="og:title" content="Security Whitepaper: Client-Side &amp; Ephemeral RAM Architecture | PixelCraft AI" />
- <meta property="og:description" content="Explore PixelCraft AI's security whitepaper detailing browser-sandboxed client pipelines, ephemeral RAM buffers, Encrypt-then-MAC, and PRNU sensor noise removal." />
+ <meta property="og:title" content="Security Whitepaper: Client &amp; RAM Architecture | PixelCraft" />
+ <meta property="og:description" content="Technical overview of PixelCraft AI client-side browser pipelines, ephemeral server RAM sanitization, Encrypt-then-MAC, and PRNU noise disruption." />
  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
@@ -43,8 +43,8 @@
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
  <meta name="twitter:site" content="@PixelCraftAI" />
- <meta name="twitter:title" content="Security Whitepaper: Client-Side &amp; Ephemeral RAM Architecture | PixelCraft AI" />
- <meta name="twitter:description" content="Explore PixelCraft AI's security whitepaper detailing browser-sandboxed client pipelines, ephemeral RAM buffers, Encrypt-then-MAC, and PRNU sensor noise removal." />
+ <meta name="twitter:title" content="Security Whitepaper: Client &amp; RAM Architecture | PixelCraft" />
+ <meta name="twitter:description" content="Technical overview of PixelCraft AI client-side browser pipelines, ephemeral server RAM sanitization, Encrypt-then-MAC, and PRNU noise disruption." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
 
  <!-- Technical SEO & PWA -->
@@ -58,39 +58,104 @@
 
  <!-- Schema.org TechArticle JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "TechArticle",
- "headline": "Cryptographic Architecture & Security Whitepaper (v3.5 Enterprise)",
- "description": "Technical specification of PixelCraft AI's 15 client-side and ephemeral server tools covering differential luminance steganography, Encrypt-then-MAC, PRNU sensor noise scrubbing, SSRF defense, and zero-disk ephemeral RAM pipelines.",
- "url": "https://pixelcraftaitools.com/security-whitepaper.html",
- "datePublished": "2026-11-06",
- "dateModified": "2026-11-13",
- "author": {
- "@type": "Organization",
- "name": "PixelCraft AI Security Research Team"
- },
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI",
- "logo": {
- "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
- }
- },
- "about": [
- { "@type": "Thing", "name": "Steganography" },
- { "@type": "Thing", "name": "AES-256 Encryption" },
- { "@type": "Thing", "name": "HMAC-SHA256" },
- { "@type": "Thing", "name": "Digital Forensics" },
- { "@type": "Thing", "name": "Ephemeral Data Storage" },
- { "@type": "Thing", "name": "PRNU Camera Sensor Noise" },
- { "@type": "Thing", "name": "Server-Side Request Forgery Defense" },
- { "@type": "Thing", "name": "Seam Carving" },
- { "@type": "Thing", "name": "Reed-Solomon Error Correction" }
- ]
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/security-whitepaper.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Security Whitepaper",
+            "item": "https://pixelcraftaitools.com/security-whitepaper.html"
+          }
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "Cryptographic Architecture & Security Whitepaper (v3.5 Enterprise)",
+        "description": "Technical specification of PixelCraft AI's 16 client-side and ephemeral server tools covering image/audio steganography, Encrypt-then-MAC, PRNU sensor noise scrubbing, SSRF defense, and server RAM pipelines.",
+        "url": "https://pixelcraftaitools.com/security-whitepaper.html",
+        "datePublished": "2026-11-06",
+        "dateModified": "2026-12-06",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Security Research Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "about": [
+          {
+            "@type": "Thing",
+            "name": "Steganography"
+          },
+          {
+            "@type": "Thing",
+            "name": "AES-256 Encryption"
+          },
+          {
+            "@type": "Thing",
+            "name": "HMAC-SHA256"
+          },
+          {
+            "@type": "Thing",
+            "name": "Digital Forensics"
+          },
+          {
+            "@type": "Thing",
+            "name": "Ephemeral Data Storage"
+          },
+          {
+            "@type": "Thing",
+            "name": "PRNU Camera Sensor Noise"
+          },
+          {
+            "@type": "Thing",
+            "name": "Server-Side Request Forgery Defense"
+          },
+          {
+            "@type": "Thing",
+            "name": "Seam Carving"
+          },
+          {
+            "@type": "Thing",
+            "name": "Reed-Solomon Error Correction"
+          }
+        ],
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/security-whitepaper.html#webpage",
+          "url": "https://pixelcraftaitools.com/security-whitepaper.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/security-whitepaper.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+  </script>
 
  <!-- Google Fonts -->
  <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1255,7 +1320,7 @@
  <tr>
  <td><strong>Link & SSRF Defense</strong></td>
  <td><span class="badge-legacy">Simple Domain Whitelist</span></td>
- <td><span class="badge-prod">Atomic Pre-Flight SSRF Guard + Levenshtein Matrix</span></td>
+ <td><span class="badge-prod">SSRF Guard + Lookalike Pattern Matching</span></td>
  <td>Blocks private RFC 1918 subnets, cloud metadata (169.254.169.254), and homograph attacks.</td>
  </tr>
  <tr>
@@ -1373,7 +1438,7 @@
  </div>
  <div>
  <div class="tcard-name">AI Phishing, SSRF & Malicious Threat URL Scanner</div>
- <div class="tcard-tags"><span class="tcard-tag">SSRF Pre-Flight</span><span class="tcard-tag">Homograph IDN</span><span class="tcard-tag">Levenshtein Distance</span></div>
+ <div class="tcard-tags"><span class="tcard-tag">SSRF Pre-Flight</span><span class="tcard-tag">Homograph IDN</span><span class="tcard-tag">Lookalike Regex</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1576,7 +1641,7 @@
  </div>
 
  <p class="wp-lead">
- Advanced Decoy executes <strong>Scale-Invariant Differential Luminance Macro-Grid Steganography</strong> entirely within the user's browser runtime. It provides dual-key plausible deniability (Real vs. Decoy slot), immune to lossy social media transcoding (WhatsApp/Telegram JPEG compression) and authenticated via Encrypt-then-MAC (AES-256-CBC + HMAC-SHA256).
+ Advanced Decoy executes <strong>Scale-Invariant Differential Luminance Macro-Grid Steganography</strong> entirely within the user's browser runtime. It provides dual-key plausible deniability (Real vs. Decoy slot), designed for resilience against moderate social media lossy compression and authenticated via Encrypt-then-MAC (AES-256-CTR / AES-256-CBC + HMAC-SHA256).
  </p>
 
  <!-- Pipeline Map -->
@@ -1655,7 +1720,7 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  </tr>
  </thead>
  <tbody>
- <tr><td>Carrier Grid Resolution</td><td>80 x 80 Macro-Cells</td><td>HTML5 Canvas 2D ImageData</td><td>Scale-invariant coordinate mapping; independent of native image resolution.</td></tr><tr><td>Dispersion Stride</td><td>S = 521 (Coprime to 3,200)</td><td>Modular Coprime Permutation</td><td>Spreads payload uniformly across canvas; eliminates localized top-left blur.</td></tr><tr><td>Luminance Modulation</td><td>ΔY = ±13 / ±7 (Extreme clamp)</td><td>Sub-Cell differential shift</td><td>Survives aggressive WhatsApp/Telegram lossy JPEG (Q65) recompression.</td></tr><tr><td>Integrity Architecture</td><td>Encrypt-then-MAC (HMAC-SHA256)</td><td>Pre-decryption 64-bit verification tag</td><td>100% immune to CBC padding oracle attacks and bit-flipping malleability.</td></tr><tr><td>Plausible Deniability</td><td>Dual Password Vaults (Real & Decoy)</td><td>Even/Odd Slot Interleaving</td><td>Under physical coercion, Decoy key decrypts innocent payload without exposing Real slot.</td></tr>
+ <tr><td>Carrier Grid Resolution</td><td>80 x 80 Macro-Cells</td><td>HTML5 Canvas 2D ImageData</td><td>Scale-invariant coordinate mapping; independent of native image resolution.</td></tr><tr><td>Dispersion Stride</td><td>S = 521 (Coprime to 3,200)</td><td>Modular Coprime Permutation</td><td>Spreads payload uniformly across canvas; minimizes localized top-left blur.</td></tr><tr><td>Luminance Modulation</td><td>ΔY = ±13 / ±7 (Extreme clamp)</td><td>Sub-Cell differential shift</td><td>Improves survival through moderate lossy JPEG recompression.</td></tr><tr><td>Integrity Architecture</td><td>Encrypt-then-MAC (HMAC-SHA256)</td><td>Pre-decryption authentication tag</td><td>Mitigates unauthenticated ciphertext tampering and padding-oracle manipulation.</td></tr><tr><td>Plausible Deniability</td><td>Dual Password Vaults (Real & Decoy)</td><td>Even/Odd Slot Interleaving</td><td>Wrong passwords fail HMAC checks; Decoy key unlocks only the decoy slot message.</td></tr>
  </tbody>
  </table>
  </div>
@@ -1665,7 +1730,7 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side execution. No image bytes, keys, or ciphertext payloads are transmitted to any server. Web Crypto and CryptoJS run strictly within the client browser sandbox.
  </div>
  </div>
@@ -1804,8 +1869,8 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
- Server routes (/api/tools/forensic-sanitize and /api/tools/verify-seal) enforce strict 50MB payload limits, rate limiting via Express middleware, and execute purely in ephemeral RAM.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Volatile RAM Processing &amp; Buffer Scope</strong>
+ Server routes (/api/tools/forensic-sanitize and /api/tools/verify-seal) enforce strict 50MB payload limits, rate limiting via Express middleware, and execute purely in volatile server RAM.
  </div>
  </div>
 
@@ -1948,7 +2013,7 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  Server-side WCTSE execution runs isolated CLI subprocesses with a 60-second execution watchdog timer. Uploaded carrier files and output buffers are deleted immediately via <code class="code-chip">fs.unlink</code> upon stream completion.
  </div>
  </div>
@@ -2093,7 +2158,7 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side In-Memory Execution. Uses HTML5 Canvas 2D API, Web Workers, and typed Uint8ClampedArray buffers in browser volatile memory. Zero telemetry or server communication.
  </div>
  </div>
@@ -2154,7 +2219,7 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  </div>
 
  <p class="wp-lead">
- AI Phishing Scanner provides defense against targeted cyberattacks, credential theft, homograph domain impersonation, quishing, and <strong>Server-Side Request Forgery (SSRF)</strong>. It executes upfront atomic DNS validation, decodes Punycode confusables, calculates Levenshtein typosquatting distance against 500+ top financial and corporate targets, sandbox-traces redirect chains, and computes a multi-heuristic AI threat risk score ($R \in [0, 100]$).
+ AI Phishing Scanner provides advisory analysis against phishing links, credential theft, homograph domain impersonation, and <strong>Server-Side Request Forgery (SSRF)</strong>. It executes upfront atomic DNS/IP SSRF validation, inspects Punycode confusables, applies curated regex lookalike rules, unrolls supported URL shorteners (up to 3 HEAD hops), and computes a heuristic threat risk score ($R \in [0, 100]$).
  </p>
 
  <!-- Pipeline Map -->
@@ -2164,31 +2229,31 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
  <div class="step-title">Upfront Atomic SSRF Defense</div>
- <div class="step-desc">Resolves target domain IP atomically via <code class="code-chip">isSafeDestinationUrl()</code>. Strictly blocks RFC 1918 private subnets, loopbacks, link-local, and cloud metadata (169.254.169.254).</div>
+ <div class="step-desc">Resolves target domain IP atomically via <code class="code-chip">isSafeDestinationUrl()</code>. Blocks RFC 1918 private subnets, loopbacks, link-local, and cloud metadata (169.254.169.254).</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
  <div class="step-title">Homograph & IDN Decode</div>
- <div class="step-desc">Unmasks Internationalized Domain Names (Punycode <code class="code-chip">xn--</code>), scanning for visually identical Cyrillic, Greek, and Latin confusable glyphs.</div>
+ <div class="step-desc">Inspects Punycode (<code class="code-chip">xn--</code>) labels and mixed-script patterns to flag deceptive Unicode homograph domains.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Levenshtein Typosquatting Analysis</div>
- <div class="step-desc">Evaluates edit distance against top corporate targets to detect intentional typos (e.g. <code class="code-chip">paypa1.com</code>, <code class="code-chip">g00gle.com</code>).</div>
+ <div class="step-title">Lookalike Regex Analysis</div>
+ <div class="step-desc">Checks curated character-substitution patterns (e.g. <code class="code-chip">paypa1</code>, <code class="code-chip">g00gle</code>) and high-risk TLDs.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Sandboxed Multi-Hop Tracing</div>
- <div class="step-desc">Follows HTTP 301/302 redirects with cycle detection (clamped to 5 hops), enforcing SSRF validation at every intermediate leap.</div>
+ <div class="step-title">SSRF-Guarded Shortener Tracing</div>
+ <div class="step-desc">Follows HTTP HEAD redirects on supported URL shorteners (clamped to 3 hops), enforcing SSRF checks on each destination.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Groq AI Neural Threat Evaluation</div>
- <div class="step-desc">Aggregates threat intelligence feeds and feeds contextual heuristics to Groq LLM for nuanced anomaly detection and human reasoning.</div>
+ <div class="step-title">Optional AI Contextual Assessment</div>
+ <div class="step-desc">When configured with a server inference key, passes heuristic features for advisory phishing categorization without executing target page JS.</div>
  </div>
  
  </div>
@@ -2202,13 +2267,13 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: Levenshtein Typosquatting Distance</div>
- <div class="math-equation">$$D_{i,j} = \begin{cases} \max(i, j) & \text{if } \min(i, j) = 0 \\ \min\begin{cases} D_{i-1,j} + 1 \\ D_{i,j-1} + 1 \\ D_{i-1,j-1} + [s_1[i] \ne s_2[j]] \end{cases} & \text{otherwise} \end{cases}$$</div>
+ <div class="math-title">Formula 2: Shannon Domain Entropy Indicator</div>
+ <div class="math-equation">$$H(S) = -\sum_{i=1}^{n} P(c_i)\log_2 P(c_i)$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 3: Multi-Heuristic Neural Risk Score Calculation</div>
- <div class="math-equation">$$R = \min\left(100, \sum_{i=1}^n w_i H_i + w_{\text{SSRF}} S + w_{\text{Homograph}} G + w_{\text{Typo}} T + w_{\text{AI}} A\right)$$</div>
+ <div class="math-title">Formula 3: Heuristic Risk Score Clamping</div>
+ <div class="math-equation">$$R = \min\left(100, \sum_{i=1}^n w_i H_i + w_{\text{SSRF}} S + w_{\text{Homograph}} G + w_{\text{Typo}} T\right)$$</div>
  </div>
  
 
@@ -2222,7 +2287,7 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  </tr>
  </thead>
  <tbody>
- <tr><td>SSRF Protection</td><td>Cloud metadata theft (AWS/GCP), internal LAN scans.</td><td>Atomic IP resolution & CIDR blocklist check.</td><td>Instant termination with 100 Risk Score on private/internal targets.</td></tr><tr><td>Homograph Detection</td><td>Punycode domain spoofing (e.g. Cyrillic 'a').</td><td>IDN unmasking & Unicode confusable map.</td><td>Detects zero-width characters and cross-script spoofing.</td></tr><tr><td>Typosquatting Matrix</td><td>Credential harvesting via slight domain misspelling.</td><td>Levenshtein distance matrix against 500+ domains.</td><td>Triggers high-risk alert when edit distance ≤ 2 on protected domains.</td></tr><tr><td>Redirect Chain Sandbox</td><td>Multi-hop cloaking and URL shortener hopping.</td><td>Safe HTTP client with hop clamp ($N=5$).</td><td>Detects infinite redirect loops and evasive cloaking techniques.</td></tr><tr><td>Neural AI Evaluation</td><td>Novel phishing tactics and spear-phishing contexts.</td><td>Groq LLM contextual threat reasoning.</td><td>Provides explainable threat rationale and risk mitigation advice.</td></tr>
+ <tr><td>SSRF Protection</td><td>Cloud metadata theft (AWS/GCP), internal LAN scans.</td><td>Atomic IP resolution & CIDR blocklist check.</td><td>Rejects private/loopback/link-local targets cleanly.</td></tr><tr><td>Homograph Detection</td><td>Punycode domain spoofing (e.g. xn-- labels).</td><td>IDN Punycode & confusable pattern check.</td><td>Flags suspicious Punycode/non-ASCII impersonation signals.</td></tr><tr><td>Lookalike Heuristics</td><td>Character-substitution credential traps.</td><td>Curated regex lookalike matching & keyword rules.</td><td>Elevates risk warnings on character-swap brand variants.</td></tr><tr><td>Shortener Unrolling</td><td>Masked redirects behind shorteners.</td><td>SSRF-guarded HEAD client (max 3 hops).</td><td>Exposes shortener destination before visiting in browser.</td></tr><tr><td>Advisory Classification</td><td>Suspicious URL triage context.</td><td>Heuristic breakdown + optional HuggingFace model inference.</td><td>Advisory indicator only; never guarantees safety.</td></tr>
  </tbody>
  </table>
  </div>
@@ -2232,7 +2297,7 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  Implemented in server.js at <code class="code-chip">/api/scan-link</code>. Outbound HTTP requests use timeout-guarded agents (5000ms max) with strict Content-Length clamps and zero cookie/session propagation.
  </div>
  </div>
@@ -2372,7 +2437,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. The parsing engine executes via JavaScript DataView and Uint8Array instances in the browser sandbox. The server never observes uploaded media or extracted metadata tags.
  </div>
  </div>
@@ -2418,10 +2483,10 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <div class="tool-pane-header">
  <div class="tool-pane-title-group">
  <span class="section-tag">TOOL ARCHITECTURE SPECIFICATION / 07</span>
- <h2>Tool 07: AI Voice Cloning & Multilingual Dubbing Pipeline</h2>
+ <h2>Tool 07: AI Audio &amp; Video Multilingual Dubbing Pipeline</h2>
  <div class="tool-pane-badges">
  <span class="cyber-pill pill-green">Server-Side Ephemeral Processing</span>
- <span class="cyber-pill pill-purple">Threat Defense & AI</span>
+ <span class="cyber-pill pill-purple">Media Localization &amp; AI</span>
  </div>
  </div>
  <div class="tool-pane-actions">
@@ -2433,7 +2498,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </div>
 
  <p class="wp-lead">
- AI Dubbing translates and re-voices multimedia across 8+ international languages. Operating via <code class="code-chip">/api/dub-media</code>, it ingests video/audio into ephemeral RAM buffers, separates audio tracks via isolated FFmpeg commands, performs Whisper Large v3 neural transcription, translates idiomatically via LLMs, and synthesizes localized speech before muxing back into the video with <strong>zero persistent disk retention</strong>.
+ AI Dubbing translates and re-voices multimedia across 8+ international languages. Operating via <code class="code-chip">/api/dub-media</code>, it extracts audio via isolated FFmpeg commands using temporary scratch files, calls Groq Whisper Large v3 for transcription and Groq LLM for translation, synthesizes speech via Google TTS, and unlinks temporary scratch files in <code class="code-chip">finally</code> blocks without persistent database storage.
  </p>
 
  <!-- Pipeline Map -->
@@ -2506,8 +2571,8 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
- All temporary files created during audio extraction or video muxing are wrapped in try-finally blocks guaranteeing immediate unlinking (<code class="code-chip">fs.unlinkSync</code>) across both success and exception paths.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Temporary Scratch Cleanup Scope</strong>
+ All temporary files created during audio extraction or video muxing are wrapped in try-finally cleanup blocks (<code class="code-chip">fs.unlinkSync</code>) across both success and exception paths, while upstream inference follows Groq and Google TTS API policies.
  </div>
  </div>
 
@@ -2552,10 +2617,10 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <div class="tool-pane-header">
  <div class="tool-pane-title-group">
  <span class="section-tag">TOOL ARCHITECTURE SPECIFICATION / 08</span>
- <h2>Tool 08: Ephemeral PDF to Link & Encrypted Document Host</h2>
+ <h2>Tool 08: Ephemeral PDF-to-Link Public Document Sharing</h2>
  <div class="tool-pane-badges">
- <span class="cyber-pill pill-green">Server-Side Protected Ephemeral Storage</span>
- <span class="cyber-pill pill-purple">Document & Media Pipelines</span>
+ <span class="cyber-pill pill-green">24-Hour Temporary Public Storage</span>
+ <span class="cyber-pill pill-purple">Document &amp; Sharing Pipelines</span>
  </div>
  </div>
  <div class="tool-pane-actions">
@@ -2567,7 +2632,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </div>
 
  <p class="wp-lead">
- PDF to Link creates secure, short-lived sharing links (<code class="code-chip">/p/:id</code>) for documents with a <strong>mandatory 24-hour self-destruct lifecycle</strong>. It severs origin file metadata via cryptographically random UUIDs, enforces strict anti-caching HTTP headers, serves files in sandboxed viewports without toolbar leakage, and runs an asynchronous background daemon that unlinks expired documents.
+ PDF to Link generates short-lived public sharing URLs (<code class="code-chip">/p/:id</code>) for non-confidential documents with an <strong>automated 24-hour retention threshold</strong>. It assigns a randomized 6-hex-character filename via <code class="code-chip">crypto.randomBytes(3)</code>, skips database indexing, disallows search crawling, and removes files exceeding 24 hours via an hourly cleanup sweep.
  </p>
 
  <!-- Pipeline Map -->
@@ -2582,8 +2647,8 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">UUIDv4 Filename Severance</div>
- <div class="step-desc">Original filename, author identity, and client timestamps are discarded. A cryptographically random UUIDv4 is assigned.</div>
+ <div class="step-title">Random Short ID Assignment</div>
+ <div class="step-desc">Original filename metadata is discarded and replaced with a random 6-hex-character identifier (<code class="code-chip">crypto.randomBytes(3)</code>).</div>
  </div>
  
  <div class="flow-step">
@@ -2610,9 +2675,8 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
  
  <div class="math-card">
- <div class="math-title">Formula 1: Cryptographic Identifier Entropy</div>
- <div class="math-equation">$$\text{Entropy}(\text{UUIDv4}) = 122 \text{ bits} \implies 2^{122} \approx 5.316 \times 10^{36} \text{ Combinations}$$
-$$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
+ <div class="math-title">Formula 1: Short ID Address Space</div>
+ <div class="math-equation">$$3\text{ random bytes} = 24\text{ bits} = 6\text{ hex chars} \implies 16,777,216\text{ possible identifiers}$$</div>
  </div>
  
  <div class="math-card">
@@ -2631,7 +2695,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  </tr>
  </thead>
  <tbody>
- <tr><td>Retention Lifecycle</td><td>Hard 24-Hour Expiration</td><td>cleanupExpiredPdfs() runs hourly loop</td><td>Guarantees files self-destruct; zero permanent server archiving.</td></tr><tr><td>Database Isolation</td><td>Zero MongoDB Persistence</td><td>Binary stored strictly on temporary filesystem</td><td>Document bytes and contents are never inserted into MongoDB Atlas, ensuring zero database trace.</td></tr><tr><td>Cache Protection</td><td>Mandatory Anti-Caching</td><td>Cache-Control: private, no-cache, no-store</td><td>Ensures sensitive documents never persist in public proxy or browser disk caches.</td></tr><tr><td>Path Traversal Defense</td><td>Strict Regex Validation</td><td>/^[a-zA-Z0-9_-]+$/.test(fileId)</td><td>Completely neutralizes directory traversal attacks (e.g. ../../etc/passwd).</td></tr><tr><td>Iframe Sandbox</td><td>Constrained Viewport</td><td>iframe src="/uploads/pdf/id.pdf#toolbar=0"</td><td>Blocks automated script execution and prevents browser toolbar tracking.</td></tr><tr><td>Metadata Severance</td><td>UUIDv4 Renaming</td><td>crypto.randomUUID()</td><td>Separates document content from original author, workplace, or PC folder names.</td></tr>
+ <tr><td>Retention Lifecycle</td><td>Scheduled 24-Hour Expiration</td><td>cleanupExpiredPdfs() runs hourly</td><td>Deletes expired PDFs during the next hourly cleanup sweep.</td></tr><tr><td>Database Isolation</td><td>No MongoDB Storage</td><td>Binary stored in temporary upload folder</td><td>Document bytes are not written to MongoDB or AI training pipelines.</td></tr><tr><td>Cache Protection</td><td>Crawler Blocking</td><td>Disallow /p/ &amp; /uploads/ in robots.txt</td><td>Helps prevent search engine indexing of temporary public URLs.</td></tr><tr><td>Path Traversal Defense</td><td>Strict Hex ID Validation</td><td>/^[a-fA-F0-9]{6}$/ short ID check</td><td>Prevents directory traversal outside the temporary PDF upload directory.</td></tr><tr><td>Access Model</td><td>Unencrypted Public Link</td><td>/p/:id &rarr; /uploads/pdf/id.pdf</td><td>Anyone holding the URL can read the PDF; use strictly for non-confidential files.</td></tr><tr><td>Metadata Severance</td><td>Short Hex Renaming</td><td>crypto.randomBytes(3).toString('hex')</td><td>Removes client filename prefixes from the stored temporary file path.</td></tr>
  </tbody>
  </table>
  </div>
@@ -2641,7 +2705,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  Routes /api/upload-pdf, /p/:id, and /uploads/pdf/:filename are protected by rate limiters and strict parameter regex validators.
  </div>
  </div>
@@ -2652,8 +2716,8 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Link Guessing & Enumeration Immunity</strong>
- Because document URLs are generated from 122 bits of cryptographic UUIDv4 entropy, guessing a valid URL requires $2^{122}$ requests, rendering automated crawler enumeration impossible.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Unencrypted Public Link Boundary (24-Bit Short ID)</strong>
+ Because shared links use compact 6-hex-character identifiers (24 bits) without client-side encryption or passwords, PDF-to-Link is <strong>not</strong> suitable for confidential, financial, medical, or sensitive documents. Anyone obtaining the URL can view the file until hourly cleanup deletes it after 24 hours.
  </div>
  </div>
  
@@ -2775,7 +2839,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. No server endpoints are invoked. Completely functional offline in air-gapped environments.
  </div>
  </div>
@@ -2909,7 +2973,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. No telemetry, upload endpoints, or tracking scripts are involved in watermark application.
  </div>
  </div>
@@ -2970,7 +3034,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  </div>
 
  <p class="wp-lead">
- Next-Gen QR Code Studio synthesizes permanent, zero-redirect static QR matrices across 15 protocol types (URL + inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, UPI, Geo with optional local-only browser <code>navigator.geolocation</code> or manual entry, Multi-URL <code>hub.html#</code> links, Optional Browser-Gated Scheduled Time Passes, iCalendar, and encrypted <code>PCQR1:</code> vaults) using <strong>Galois Field $GF(2^8)$ Reed-Solomon Error Correction</strong>. It combines closed-loop live optical verification (<code>jsQR</code> + WCAG 2.1 luminance ratio checks), procedural Canvas2D scenic art/3D-relief/painting/diagram compositing with luminance-gated modules, local Canvas brand color extraction, optional <code>pc_qr_presets</code> in local <code>localStorage</code>, Batch ZIP packaging, GIF89a/MediaRecorder motion export, and PBKDF2-HMAC-SHA256 + AES-256-GCM payload encryption completely within volatile browser RAM with zero server uploads.
+ Next-Gen QR Code Studio synthesizes permanent, zero-redirect static QR matrices across 14 protocol types (URL + inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, Geo with optional local-only browser <code>navigator.geolocation</code> or manual entry, Multi-URL <code>hub.html#</code> links, Optional Browser-Gated Scheduled Time Passes, iCalendar, and encrypted <code>PCQR1:</code> vaults) using <strong>Galois Field $GF(2^8)$ Reed-Solomon Error Correction</strong>. It combines closed-loop live optical verification (<code>jsQR</code> + WCAG 2.1 luminance ratio checks), procedural Canvas2D scenic art/3D-relief/painting/diagram compositing with luminance-gated modules, local Canvas brand color extraction, optional <code>pc_qr_presets</code> in local <code>localStorage</code>, Batch ZIP packaging, GIF89a/MediaRecorder motion export, and PBKDF2-HMAC-SHA256 + AES-256-GCM payload encryption completely within volatile browser RAM with zero server uploads.
  </p>
 
  <!-- Pipeline Map -->
@@ -2980,7 +3044,7 @@ $$\text{Brute-force URL discovery is mathematically impossible.}$$</div>
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
  <div class="step-title">Multi-Protocol &amp; Optional Local GPS</div>
- <div class="step-desc">Formats URLs + inline UTM query tags, Wi-Fi escaping, vCard 3.0, UPI URIs, optional RAM-only browser geolocation (or manual coords), or AES-256-GCM <code>PCQR1:</code> ciphertext in memory.</div>
+ <div class="step-desc">Formats URLs + inline UTM query tags, Wi-Fi escaping, vCard 3.0, optional RAM-only browser geolocation (or manual coords), or AES-256-GCM <code>PCQR1:</code> ciphertext in memory.</div>
  </div>
  
  <div class="flow-step">
@@ -3044,7 +3108,7 @@ $$\text{CR} = \frac{\max(L_{\text{fg}}, L_{\text{bg}}) + 0.05}{\min(L_{\text{fg}
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. Unlike online QR redirect generators that route users through third-party tracking redirectors, PixelCraft AI encodes destination URLs directly into the QR matrix. Zero third-party telemetry.
  </div>
  </div>
@@ -3187,7 +3251,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. No images are uploaded to any server. Processes run strictly in local browser worker threads.
  </div>
  </div>
@@ -3321,7 +3385,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. Executes entirely within the browser's native decoding context. No external APIs or servers invoked.
  </div>
  </div>
@@ -3460,7 +3524,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. Calculations execute in background Web Worker threads utilizing typed Float32Array energy buffers to avoid blocking the user interface.
  </div>
  </div>
@@ -3600,7 +3664,7 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Memory Isolation &amp; Zero-Retention Guarantees</strong>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
  100% Client-Side. Runs strictly within client memory using typed arrays. Zero outbound network calls.
  </div>
  </div>

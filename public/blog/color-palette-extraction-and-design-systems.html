@@ -53,29 +53,72 @@
 
  <!-- Schema.org BlogPosting JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "BlogPosting",
- "headline": "Color Palette Extraction Guide: From Imagery to Accessible Design Tokens",
- "description": "Extract dominant HEX color palettes from images using color quantization. Learn median-cut algorithms, color harmony, and WCAG accessibility standards.",
- "image": "https://pixelcraftaitools.com/og-image.png",
- "author": {
- "@type": "Organization",
- "name": "PixelCraft AI Design Engineering Team"
- },
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI",
- "logo": {
- "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg"
- }
- },
- "datePublished": "2026-11-18",
- "dateModified": "2026-11-18",
- "mainEntityOfPage": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html"
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Color Palette Extraction Guide: From Imagery to Accessible Design Tokens",
+            "item": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "Color Palette Extraction Guide: From Imagery to Accessible Design Tokens",
+        "description": "Extract dominant HEX color palettes from images using color quantization. Learn median-cut algorithms, color harmony, and WCAG accessibility standards.",
+        "image": "https://pixelcraftaitools.com/og-image.png",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Design Engineering Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "datePublished": "2026-11-18",
+        "dateModified": "2026-11-18",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html#webpage",
+          "url": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="stylesheet" href="../css/style.css" />
@@ -93,7 +136,7 @@
  <ul class="nav-links">
  <li><a href="/#tools">All Tools</a></li>
  <li><a href="/#features">Features</a></li>
- <li><a href="/">Research Blog</a></li>
+ <li><a href="/blog/index.html">Research Blog</a></li>
  <li><a href="../contact-us.html">Contact</a></li>
  </ul>
  <div class="nav-actions">
@@ -120,7 +163,7 @@
  <div class="article-breadcrumb">
  <a href="/">Home</a>
  <span>&rsaquo;</span>
- <a href="/">Research Blog</a>
+ <a href="/blog/index.html">Research Blog</a>
  <span>&rsaquo;</span>
  <span>Color Palette Extraction &amp; Design</span>
  </div>
@@ -305,7 +348,7 @@
  <a href="../terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
  <a href="../disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
  <a href="../cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
- <a href="/" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+ <a href="/blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
  <a href="../contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
  </div>
  <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">

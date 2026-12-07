@@ -70,18 +70,56 @@
 
  <!-- Schema.org WebPage JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "WebPage",
- "name": "Install PixelCraft AI App - PWA Offline Image & Privacy Utilities",
- "description": "Install PixelCraft AI Progressive Web App (PWA) on your Android, iOS, Windows, or Mac device. Access free photo and security tools offline with 1-click.",
- "url": "https://pixelcraftaitools.com/download-app.html",
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI"
- }
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/download-app.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Install Offline App (PWA)",
+            "item": "https://pixelcraftaitools.com/download-app.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "Install PixelCraft AI App - PWA Offline Image & Privacy Utilities",
+        "description": "Install PixelCraft AI Progressive Web App (PWA) on your Android, iOS, Windows, or Mac device. Access free photo and security tools offline with 1-click.",
+        "url": "https://pixelcraftaitools.com/download-app.html",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "@id": "https://pixelcraftaitools.com/download-app.html#webpage",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/download-app.html#breadcrumb"
+        }
+      }
+    ]
+  }
+  </script>
 
  <!-- Early Theme Init to Prevent Flash of Unstyled Color Theme -->
  <script>
@@ -1079,7 +1117,7 @@
  <span class="badge-sec">PRNU Dither</span>
  </div>
  </div>
- <p class="tool-desc">Dual-payload LSB embedding with Web Crypto AES-256-GCM / CBC authenticated encryption and PRNU-resistant dither.</p>
+ <p class="tool-desc">Dual-payload image steganography with client-side PBKDF2 and AES-256-CTR / AES-256-CBC + HMAC-SHA256 authenticated encryption.</p>
  </li>
  <li class="matrix-tool-item">
  <div class="matrix-tool-header">
@@ -1115,11 +1153,11 @@
  <div class="matrix-tool-header">
  <a href="tools/qr-generator.html" class="tool-name-link">Offline Next-Gen QR Code Studio</a>
  <div class="tool-tags">
- <span class="badge-tech">15 Modes &amp; jsQR</span>
+ <span class="badge-tech">14 Modes &amp; jsQR</span>
  <span class="badge-sec">100% Local RAM</span>
  </div>
  </div>
- <p class="tool-desc">Full offline QR studio supporting 15 payload types, category themes, 18+ social gradient icons, Batch ZIP, optical verification, and AES-256-GCM vaults with zero network requests.</p>
+ <p class="tool-desc">Full offline QR studio supporting 14 payload types, category themes, 19 social gradient icons, Batch ZIP, optical verification, and AES-256-GCM vaults with zero network requests.</p>
  </li>
  </ul>
  </div>

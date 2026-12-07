@@ -32,6 +32,7 @@ const telemetryStore = require('./utils/telemetryStore');
 const { createControlRoomRouter } = require('./utils/controlRoomRouter');
 const honeytokenTrap = require('./middlewares/honeytokenTrap');
 const emailIntel = require('./public/js/email-intelligence');
+const phishingIntelEngine = require('./utils/phishingIntelEngine');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
@@ -53,13 +54,48 @@ app.use((req, res, next) => {
 
 const PORT = process.env.PORT || 8080;
 
-let appSettings = { requireLoginForTools: false };
-try {
-  const loadedSettings = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings.json'), 'utf8'));
-  if (loadedSettings && typeof loadedSettings.requireLoginForTools === 'boolean') {
-    appSettings.requireLoginForTools = loadedSettings.requireLoginForTools;
+// Resolve database connection target while keeping local/test isolated from remote production MongoDB
+function resolveMongoConnectionUri() {
+  const isProdEnv = Boolean(process.env.RENDER) || process.env.NODE_ENV === 'production';
+  if (isProdEnv) {
+    return {
+      uri: String(process.env.MONGO_URI || '').trim(),
+      source: 'production MONGO_URI',
+      isolated: false
+    };
   }
-} catch (e) { }
+  const devOverride = process.env.NODE_ENV === 'test'
+    ? (process.env.MONGO_URI_TEST || process.env.MONGO_URI_LOCAL || process.env.MONGO_URI_DEV || '')
+    : (process.env.MONGO_URI_LOCAL || process.env.MONGO_URI_DEV || '');
+  if (devOverride && String(devOverride).trim()) {
+    return {
+      uri: String(devOverride).trim(),
+      source: process.env.NODE_ENV === 'test' ? 'test override URI' : 'local dev override URI',
+      isolated: true
+    };
+  }
+  const rawUri = String(process.env.MONGO_URI || '').trim();
+  const isLoopbackMongo = /^mongodb:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/|$)/i.test(rawUri);
+  if (isLoopbackMongo) {
+    return {
+      uri: rawUri,
+      source: 'loopback MONGO_URI',
+      isolated: true
+    };
+  }
+  if (process.env.ALLOW_PROD_DB_IN_DEV === 'true' && rawUri) {
+    return {
+      uri: rawUri,
+      source: 'explicit ALLOW_PROD_DB_IN_DEV',
+      isolated: false
+    };
+  }
+  return {
+    uri: '',
+    source: 'isolated local store (remote production MONGO_URI disabled in non-production)',
+    isolated: true
+  };
+}
 
 // Auto-initialize SEAL_SECRET if missing or default in production environment to prevent startup warnings and runtime faults
 if (process.env.NODE_ENV === 'production' && (!process.env.SEAL_SECRET || process.env.SEAL_SECRET === 'Pixelcraft_Sanitizer_V1')) {
@@ -70,90 +106,36 @@ if (process.env.NODE_ENV === 'production' && (!process.env.SEAL_SECRET || proces
   }
 }
 
-// --- SSRF & PRIVATE IP VALIDATOR ---
+// --- SSRF & PRIVATE IP VALIDATOR (Delegated to hardened phishingIntelEngine) ---
 function isPrivateOrReservedIp(ip) {
-  if (!ip || !net.isIP(ip)) return true;
-
-  if (net.isIPv4(ip)) {
-    const parts = ip.split('.').map(Number);
-    if (parts.length !== 4 || parts.some(p => isNaN(p) || p < 0 || p > 255)) return true;
-    if (parts[0] === 0) return true; // 0.0.0.0/8
-    if (parts[0] === 10) return true; // 10.0.0.0/8
-    if (parts[0] === 127) return true; // 127.0.0.0/8
-    if (parts[0] === 169 && parts[1] === 254) return true; // 169.254.0.0/16
-    if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true; // 172.16.0.0/12
-    if (parts[0] === 192 && parts[1] === 168) return true; // 192.168.0.0/16
-    if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true; // 100.64.0.0/10
-    if (parts[0] >= 224) return true; // 224.0.0.0/4 & 240.0.0.0/4
-    return false;
-  }
-
-  if (net.isIPv6(ip)) {
-    const lower = ip.toLowerCase();
-    if (lower === '::1' || lower === '::') return true;
-    if (lower.startsWith('fc') || lower.startsWith('fd')) return true; // fc00::/7
-    if (lower.startsWith('fe80')) return true; // fe80::/10
-    if (lower.includes('::ffff:')) {
-      const ipv4 = lower.split('::ffff:')[1];
-      if (net.isIPv4(ipv4)) return isPrivateOrReservedIp(ipv4);
-    }
-    return false;
-  }
-
-  return true;
+  return phishingIntelEngine.isPrivateOrReservedIp(ip);
 }
 
 async function isSafeDestinationUrl(urlString) {
-  let parsed;
   try {
-    parsed = new URL(urlString);
-  } catch (e) {
-    return false;
-  }
-
-  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-    return false;
-  }
-
-  const hostname = parsed.hostname.toLowerCase();
-  if (hostname === 'localhost' || hostname.endsWith('.localhost') || hostname === 'metadata.google.internal' || hostname === 'instance-data') {
-    return false;
-  }
-
-  const cleanHost = hostname.replace(/^\[|\]$/g, '');
-
-  if (net.isIP(cleanHost)) {
-    return !isPrivateOrReservedIp(cleanHost);
-  }
-
-  try {
-    const addresses = await dns.promises.lookup(hostname, { all: true });
-    if (!addresses || addresses.length === 0) return false;
-    for (const record of addresses) {
-      if (isPrivateOrReservedIp(record.address)) {
-        return false;
-      }
-    }
-    return true;
+    const check = await phishingIntelEngine.validateSsrfAndResolve(urlString, urlString);
+    return Boolean(check && !check.ssrfBlocked && check.canProbeNetwork);
   } catch (e) {
     return false;
   }
 }
 
-// Connect to MongoDB (Will log error locally if DNS blocked, but won't crash)
-mongoose.connect(process.env.MONGO_URI, {
-  serverSelectionTimeoutMS: 5000 // Don't hang forever
-}).then(async () => {
-  console.log('MongoDB Connected ✅');
-  try {
-    const cfg = await telemetryStore.getConfig();
-    if (cfg && typeof cfg.requireLoginForTools === 'boolean') {
-      appSettings.requireLoginForTools = cfg.requireLoginForTools;
-      fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify({ requireLoginForTools: appSettings.requireLoginForTools }));
-    }
-  } catch (e) { }
-})
-  .catch(err => console.error('MongoDB Connection warning (Safe to ignore locally):', err.message));
+// Connect to MongoDB using isolated dev/test vs production target (ControlRoomConfig stays authoritative in DB/fallback)
+const dbTarget = resolveMongoConnectionUri();
+if (dbTarget.uri) {
+  mongoose.connect(dbTarget.uri, {
+    serverSelectionTimeoutMS: 5000 // Don't hang forever
+  }).then(async () => {
+    console.log(`MongoDB Connected ✅ (${dbTarget.source})`);
+    try {
+      telemetryStore.invalidateConfigCache();
+      await telemetryStore.getConfig();
+    } catch (e) { }
+  })
+    .catch(err => console.error('MongoDB Connection warning (Safe to ignore locally):', err.message));
+} else {
+  console.log(`Using Isolated Local Persistence (${dbTarget.source}; DATA_DIR=${telemetryStore.DATA_DIR})`);
+}
 
 const MongoStore = require('connect-mongo').default || require('connect-mongo').MongoStore;
 
@@ -170,11 +152,10 @@ const sessionConfig = {
   }
 };
 
-// Only use MongoDB for sessions if we are in production or explicitly asked to
-// This prevents 'querySrv ECONNREFUSED' crashes locally on restrictive ISPs.
-if (process.env.RENDER || process.env.NODE_ENV === 'production') {
+// Only use MongoDB for sessions in production / Render when a DB URI is active
+if ((process.env.RENDER || process.env.NODE_ENV === 'production') && dbTarget.uri) {
   sessionConfig.store = MongoStore.create({
-    mongoUrl: process.env.MONGO_URI,
+    mongoUrl: dbTarget.uri,
     collectionName: 'sessions',
     ttl: 30 * 24 * 60 * 60, // 30 days in seconds
     touchAfter: 24 * 3600   // update session touch only once per 24 hours
@@ -186,6 +167,38 @@ if (process.env.RENDER || process.env.NODE_ENV === 'production') {
 // --- GLOBAL ACTIVE DEFENSE TRAP ---
 // Protects the server by intercepting requests containing fake API keys
 app.use(honeytokenTrap);
+
+// P0-B: Block public access to backup, temporary, editor-swap, and hidden config files
+// Runs before enforceToolPolicyMiddleware, canonical redirects, and express.static.
+app.use((req, res, next) => {
+  let decodedPath = req.path || '';
+  try {
+    decodedPath = decodeURIComponent(decodedPath);
+  } catch (e) {
+    return res.status(400).type('text/plain').send('Bad Request');
+  }
+  const normalizedPath = decodedPath.replace(/\\/g, '/').toLowerCase();
+  const segments = normalizedPath.split('/').filter(Boolean);
+  const hasSensitiveSegment = segments.some(rawSeg => {
+    const seg = rawSeg.replace(/[. ]+$/, '');
+    return (
+      seg === '.git' ||
+      seg === '.env' ||
+      seg.startsWith('.env.') ||
+      seg === '.ds_store' ||
+      seg === '.htaccess' ||
+      seg === '.htpasswd' ||
+      /\.(?:bak|backup|old|orig|tmp|swp|swo)$/.test(seg) ||
+      seg.endsWith('~') ||
+      /\.pre-retention(?:\.[a-z0-9_-]+)?$/.test(seg)
+    );
+  });
+  if (hasSensitiveSegment) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(404).type('text/plain').send('Not Found');
+  }
+  next();
+});
 
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ limit: '20mb', extended: true }));
@@ -1093,12 +1106,11 @@ app.post('/api/admin/file/deploy', requireAdminSession, async (req, res) => {
     // Write new content
     fs.writeFileSync(validated.absolutePath, content, 'utf8');
 
-    // Update in-memory settings if settings.json changed
+    // Sync ControlRoomConfig if legacy settings.json is deployed via Control Room
     if (validated.relativePath === 'settings.json') {
       try {
         const parsedDeploy = JSON.parse(content);
-        appSettings = { requireLoginForTools: !!parsedDeploy.requireLoginForTools };
-        await telemetryStore.updateConfig({ requireLoginForTools: appSettings.requireLoginForTools }).catch(() => {});
+        await telemetryStore.updateConfig({ requireLoginForTools: !!parsedDeploy.requireLoginForTools }).catch(() => {});
       } catch (e) { }
     }
 
@@ -1150,15 +1162,10 @@ function isLocalhostBypassAllowed(req) {
   return isLoopbackRemote && isLoopbackHost;
 }
 
-async function getLoginRequiredToolIds() {
-  try {
-    const cfg = await telemetryStore.getConfig();
-    if (!cfg || !cfg.toolPolicies) return [];
-    const entries = cfg.toolPolicies instanceof Map ? Array.from(cfg.toolPolicies.entries()) : Object.entries(cfg.toolPolicies);
-    return entries.filter(([, pol]) => pol && pol.accessMode === 'login_required').map(([tid]) => tid);
-  } catch (e) {
-    return [];
-  }
+function extractLoginRequiredToolIdsFromConfig(cfg) {
+  if (!cfg || !cfg.toolPolicies) return [];
+  const entries = cfg.toolPolicies instanceof Map ? Array.from(cfg.toolPolicies.entries()) : Object.entries(cfg.toolPolicies);
+  return entries.filter(([, pol]) => pol && pol.accessMode === 'login_required').map(([tid]) => tid);
 }
 
 // Check if user is logged in (Frontend calls this to update UI)
@@ -1167,8 +1174,14 @@ app.get(['/api/auth/status', '/auth/status'], async (req, res) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   const localhostBypass = isLocalhostBypassAllowed(req);
-  const loginRequiredTools = localhostBypass ? [] : await getLoginRequiredToolIds();
-  const effectiveRequireLogin = localhostBypass ? false : !!appSettings.requireLoginForTools;
+  let cfg = null;
+  try {
+    cfg = await telemetryStore.getConfig();
+  } catch (e) {
+    cfg = null;
+  }
+  const loginRequiredTools = localhostBypass ? [] : extractLoginRequiredToolIdsFromConfig(cfg);
+  const effectiveRequireLogin = localhostBypass ? false : Boolean(cfg && cfg.requireLoginForTools === true);
   if (req.isAuthenticated()) {
     res.json({ authenticated: true, user: req.user, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
   } else {
@@ -1182,20 +1195,21 @@ app.get('/api/site-config/public', async (req, res) => {
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
   const localhostBypass = isLocalhostBypassAllowed(req);
-  const loginRequiredTools = localhostBypass ? [] : await getLoginRequiredToolIds();
-  const effectiveRequireLogin = localhostBypass ? false : !!appSettings.requireLoginForTools;
+  let cfg = null;
   try {
-    const cfg = await telemetryStore.getConfig();
-    const broadcast = cfg.siteBroadcast || {};
-    const notExpired = !broadcast.expiresAt || new Date(broadcast.expiresAt).getTime() > Date.now();
-    res.json({
-      broadcast: broadcast.enabled && broadcast.message && notExpired ? broadcast : null,
-      requireLoginForTools: effectiveRequireLogin,
-      loginRequiredTools
-    });
+    cfg = await telemetryStore.getConfig();
   } catch (e) {
-    res.json({ broadcast: null, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
+    cfg = null;
   }
+  const loginRequiredTools = localhostBypass ? [] : extractLoginRequiredToolIdsFromConfig(cfg);
+  const effectiveRequireLogin = localhostBypass ? false : Boolean(cfg && cfg.requireLoginForTools === true);
+  const broadcast = (cfg && cfg.siteBroadcast) || {};
+  const notExpired = !broadcast.expiresAt || new Date(broadcast.expiresAt).getTime() > Date.now();
+  res.json({
+    broadcast: broadcast.enabled && broadcast.message && notExpired ? broadcast : null,
+    requireLoginForTools: effectiveRequireLogin,
+    loginRequiredTools
+  });
 });
 
 // Strict Return URL Validator (Prevents OAuth Open Redirects)
@@ -1262,9 +1276,10 @@ async function enforceToolPolicyMiddleware(req, res, next) {
     const isAdminBypass = !!(req.session && req.session.isAdmin);
     const isUserAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
     const localhostBypass = isLocalhostBypassAllowed(req);
+    const cfg = await telemetryStore.getConfig();
+    const globalRequireLogin = Boolean(cfg && cfg.requireLoginForTools === true);
 
     if (toolId) {
-      const cfg = await telemetryStore.getConfig();
       const policy = (cfg.toolPolicies && cfg.toolPolicies[toolId]) || { accessMode: 'public', enabled: true };
       const toolMeta = telemetryStore.BY_ID[toolId];
 
@@ -1282,14 +1297,14 @@ async function enforceToolPolicyMiddleware(req, res, next) {
         return res.status(403).send(renderToolBlockedHtml('Tool Access Restricted', msg, 403));
       }
 
-      if (!localhostBypass && (appSettings.requireLoginForTools || policy.accessMode === 'login_required') && !isUserAuth) {
+      if (!localhostBypass && (globalRequireLogin || policy.accessMode === 'login_required') && !isUserAuth) {
         if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
         return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
       }
       return next();
     }
 
-    if (!localhostBypass && (isToolsRequest || isApi) && appSettings.requireLoginForTools && !isUserAuth) {
+    if (!localhostBypass && (isToolsRequest || isApi) && globalRequireLogin && !isUserAuth) {
       if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
       return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
     }
@@ -2070,26 +2085,35 @@ app.post('/api/generate-image', aiGenerationLimiterMiddleware, async (req, res) 
   }
 });
 
-// API to get settings
-app.get('/api/admin/settings', requireAdminSession, (req, res) => {
-  res.json(appSettings);
+// API to get global tool login setting from authoritative ControlRoomConfig
+app.get('/api/admin/settings', requireAdminSession, async (req, res) => {
+  try {
+    const cfg = await telemetryStore.getConfig();
+    res.json({ requireLoginForTools: cfg && cfg.requireLoginForTools === true });
+  } catch (err) {
+    res.json({ requireLoginForTools: false });
+  }
 });
 
-// API to update settings
+// API to update global tool login setting in ControlRoomConfig (single source of truth)
 app.post('/api/admin/settings', requireAdminSession, async (req, res) => {
-  if (req.body.requireLoginForTools !== undefined) {
-    appSettings.requireLoginForTools = !!req.body.requireLoginForTools;
-    fs.writeFileSync(path.join(__dirname, 'settings.json'), JSON.stringify({ requireLoginForTools: appSettings.requireLoginForTools }));
-    await telemetryStore.updateConfig({ requireLoginForTools: appSettings.requireLoginForTools }).catch(() => {});
+  let requireLoginForTools = false;
+  if (req.body && req.body.requireLoginForTools !== undefined) {
+    const nextRequireLogin = !!req.body.requireLoginForTools;
+    const updated = await telemetryStore.updateConfig({ requireLoginForTools: nextRequireLogin });
+    requireLoginForTools = updated && updated.requireLoginForTools === true;
     await telemetryStore.logAdminAudit({
       action: 'TOGGLE_GLOBAL_LOGIN_WALL',
       targetType: 'settings',
       targetId: 'requireLoginForTools',
-      summary: `Global Require Login For Tools set to ${appSettings.requireLoginForTools ? 'ON' : 'OFF'}`,
+      summary: `Global Require Login For Tools set to ${requireLoginForTools ? 'ON' : 'OFF'}`,
       ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
     });
+  } else {
+    const cfg = await telemetryStore.getConfig();
+    requireLoginForTools = cfg && cfg.requireLoginForTools === true;
   }
-  res.json({ success: true, settings: appSettings });
+  res.json({ success: true, settings: { requireLoginForTools } });
 });
 
 // AI Audio/SFX Generation Route (Using Hugging Face AudioLDM2)
@@ -3153,203 +3177,218 @@ app.post('/api/suggest-tool', async (req, res) => {
   });
 });
 
-// ===== PHISHING SCANNER ENDPOINT =====
+// ===== PHISHING SCANNER RATE LIMITERS & ENDPOINTS (AEGIS-URL v4.0 FORENSIC ENGINE) =====
+const SCAN_LINK_WINDOW_MS = 60 * 1000;
+const SCAN_BATCH_MAX_REQ_PER_MIN = 5;
+const SCAN_BATCH_MAX_URLS_PER_REQUEST = 15;
+const SCAN_BATCH_MAX_URLS_PER_MIN = 25;
+const SCAN_BATCH_CONCURRENCY = 3;
+const SCAN_GEMINI_IP_WINDOW_MS = 15 * 60 * 1000;
+const SCAN_GEMINI_MAX_PER_IP = 8;
+const SCAN_GEMINI_GLOBAL_WINDOW_MS = 5 * 60 * 1000;
+const SCAN_GEMINI_MAX_GLOBAL = 30;
+
+const scanLinkRateLimiterMap = new Map();
+const scanBatchRateLimiterMap = new Map();
+const scanBatchUrlLimiterMap = new Map();
+const scanGeminiIpLimiterMap = new Map();
+let scanGeminiGlobalBucket = { count: 0, resetTime: 0 };
+
+function pruneExpiredBuckets(map, now) {
+  if (map.size <= 5000) return;
+  for (const [k, v] of map.entries()) {
+    if (!v || now > v.resetTime) map.delete(k);
+  }
+}
+
+function consumeWindowBudget(map, key, maxBudget, windowMs, cost = 1) {
+  const now = Date.now();
+  pruneExpiredBuckets(map, now);
+  let record = map.get(key);
+  if (!record || now > record.resetTime) {
+    record = { count: 0, resetTime: now + windowMs };
+  }
+  if (record.count + cost > maxBudget) {
+    return {
+      allowed: false,
+      retryAfter: Math.max(1, Math.ceil((record.resetTime - now) / 1000)),
+      remaining: Math.max(0, maxBudget - record.count)
+    };
+  }
+  record.count += cost;
+  map.set(key, record);
+  return {
+    allowed: true,
+    remaining: Math.max(0, maxBudget - record.count),
+    resetTime: record.resetTime
+  };
+}
+
+function checkScannerGeminiBudget(clientIp) {
+  const now = Date.now();
+  if (now > scanGeminiGlobalBucket.resetTime) {
+    scanGeminiGlobalBucket = { count: 0, resetTime: now + SCAN_GEMINI_GLOBAL_WINDOW_MS };
+  }
+  if (scanGeminiGlobalBucket.count >= SCAN_GEMINI_MAX_GLOBAL) {
+    return false;
+  }
+  const ipGate = consumeWindowBudget(scanGeminiIpLimiterMap, clientIp, SCAN_GEMINI_MAX_PER_IP, SCAN_GEMINI_IP_WINDOW_MS, 1);
+  if (!ipGate.allowed) {
+    return false;
+  }
+  scanGeminiGlobalBucket.count += 1;
+  return true;
+}
+
+async function runWithConcurrencyLimit(items, concurrency, workerFn) {
+  const results = new Array(items.length);
+  let nextIdx = 0;
+  const workerCount = Math.max(1, Math.min(concurrency, items.length));
+  const workers = Array.from({ length: workerCount }, async () => {
+    while (true) {
+      const idx = nextIdx++;
+      if (idx >= items.length) break;
+      results[idx] = await workerFn(items[idx], idx);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
 app.post('/api/scan-link', async (req, res) => {
-  const { url } = req.body;
-  if (!url) return res.status(400).json({ error: "URL is required" });
+  const clientIp = telemetryStore.extractClientIp(req) || req.ip || 'unknown';
+  let cfg = null;
+  try {
+    cfg = await telemetryStore.getConfig();
+  } catch (e) {
+    cfg = telemetryStore.buildDefaultConfig();
+  }
+
+  const policy = (cfg && cfg.toolPolicies && cfg.toolPolicies['phishing-scanner']) || {};
+  const maxPerMin = Math.min(120, Math.max(5, Number(policy.rateLimitPerMin || 20) || 20));
+  const gate = consumeWindowBudget(scanLinkRateLimiterMap, clientIp, maxPerMin, SCAN_LINK_WINDOW_MS, 1);
+  if (!gate.allowed) {
+    res.setHeader('Retry-After', String(gate.retryAfter));
+    res.setHeader('X-RateLimit-Remaining', '0');
+    return res.status(429).json({
+      error: `Scanner rate limit exceeded. Please wait ${gate.retryAfter} second(s) before trying again.`
+    });
+  }
+  res.setHeader('X-RateLimit-Remaining', String(gate.remaining));
+
+  const { url, mode, activeProbe, aiEnabled } = req.body || {};
+  if (!url || typeof url !== 'string' || !url.trim()) {
+    return res.status(400).json({ error: "URL is required" });
+  }
+  if (url.trim().length > 2048) {
+    return res.status(400).json({ error: "URL exceeds maximum length of 2048 characters" });
+  }
 
   try {
-    let target = url;
-    if (!target.startsWith('http')) target = 'http://' + target;
-    const parsed = new URL(target);
-    const domain = parsed.hostname.toLowerCase();
+    // Upfront SSRF guard reference & manual redirect policy: redirect: 'manual' + isSafeDestinationUrl
+    // enforced across initial resolution, pinned-IP requests, and every redirect hop inside phishingIntelEngine.scanUrl
+    const report = await phishingIntelEngine.scanUrl(url, {
+      cfg,
+      mode: mode === 'stealth' ? 'stealth' : 'deep',
+      activeProbe: Boolean(activeProbe),
+      aiEnabled: aiEnabled !== false,
+      canInvokeAi: () => checkScannerGeminiBudget(clientIp)
+    });
+    return res.json(report);
+  } catch (err) {
+    return res.status(400).json({ error: err.message || "Invalid URL format" });
+  }
+});
 
-    // Upfront SSRF Protection: verify initial target URL is safe before performing any outbound actions
-    const isInitialSafe = await isSafeDestinationUrl(target);
-    if (!isInitialSafe) {
-      return res.json({
-        originalUrl: url,
-        finalUrl: target,
-        heuristics: {
-          homograph: false,
-          deepSubdomains: false,
-          typosquatting: false,
-          suspiciousPath: true,
-          isShortener: false,
-          hasIpAddress: net.isIP(domain.replace(/^\[|\]$/g, '')) !== 0,
-          isSuspiciousTLD: false
-        },
-        threatDbMatch: true,
-        riskScore: 100,
-        aiAnalysis: {
-          overrideRiskScore: 100,
-          reasoning: "CRITICAL ALERT: Target points to an internal loopback, private RFC1918, or cloud metadata address. Outbound requests are strictly prevented by SSRF defense."
-        }
-      });
-    }
+// Batch Forensic Link Triage (for SMS / WhatsApp / Email dump inspection, max 15 URLs, bounded concurrency)
+app.post('/api/scan-link/batch', async (req, res) => {
+  const clientIp = telemetryStore.extractClientIp(req) || req.ip || 'unknown';
+  const batchReqGate = consumeWindowBudget(scanBatchRateLimiterMap, clientIp, SCAN_BATCH_MAX_REQ_PER_MIN, SCAN_LINK_WINDOW_MS, 1);
+  if (!batchReqGate.allowed) {
+    res.setHeader('Retry-After', String(batchReqGate.retryAfter));
+    res.setHeader('X-RateLimit-Remaining', '0');
+    return res.status(429).json({
+      error: `Batch scan rate limit exceeded. Please wait ${batchReqGate.retryAfter} second(s) before trying again.`
+    });
+  }
 
-    // Check Control Room custom domain blocklist / allowlist
-    const cfg = await telemetryStore.getConfig();
-    const isAdminBlocklisted = (cfg.phishingBlocklist || []).some(d => domain === d || domain.endsWith('.' + d));
-    const isAdminAllowlisted = (cfg.phishingAllowlist || []).some(d => domain === d || domain.endsWith('.' + d));
+  const { urls, mode } = req.body || {};
+  if (!Array.isArray(urls) || urls.length === 0) {
+    return res.status(400).json({ error: "Provide an array of URLs to scan." });
+  }
+  if (urls.length > SCAN_BATCH_MAX_URLS_PER_REQUEST) {
+    return res.status(400).json({
+      error: `Batch limit exceeded: maximum ${SCAN_BATCH_MAX_URLS_PER_REQUEST} URLs allowed per request.`
+    });
+  }
 
-    if (isAdminBlocklisted) {
-      return res.json({
-        originalUrl: url,
-        finalUrl: target,
-        heuristics: {
-          homograph: false, deepSubdomains: false, typosquatting: false, suspiciousPath: false,
-          isShortener: false, hasIpAddress: false, isSuspiciousTLD: false, adminBlocklist: true
-        },
-        threatDbMatch: true,
-        riskScore: 98,
-        aiAnalysis: {
-          overrideRiskScore: 98,
-          reasoning: "Blocked by PixelCraft Control Room custom domain blocklist policy."
-        }
-      });
-    }
+  const cleanUrls = [...new Set(urls.filter(u => typeof u === 'string').map(u => u.trim()).filter(Boolean))];
+  if (cleanUrls.length === 0) {
+    return res.status(400).json({ error: "No valid URLs provided." });
+  }
+  if (cleanUrls.some(u => u.length > 2048)) {
+    return res.status(400).json({ error: "One or more URLs exceed maximum length of 2048 characters." });
+  }
 
-    // Advanced Military-Grade Heuristics
-    const heuristics = {
-      homograph: /[а-яА-Я\u0400-\u04FF\u0500-\u052F\u2DE0-\u2DFF\uA640-\uA69F]/.test(domain) || domain.includes('xn--') || /[^\x00-\x7F]/.test(domain),
-      deepSubdomains: domain.split('.').length > 3,
-      typosquatting: /(?:faceb00k|g00gle|app1e|paypa1|micr0s0ft|netf1ix|amaz0n|b1nance|c0inbase)/i.test(domain) || (domain.replace(/[01345@]/g, c => ({ '0': 'o', '1': 'l', '3': 'e', '4': 'a', '5': 's', '@': 'a' })[c] || c).match(/(facebook|google|apple|paypal|microsoft|netflix|amazon|binance|coinbase)/) && !/(facebook|google|apple|paypal|microsoft|netflix|amazon|binance|coinbase)/i.test(domain)),
-      suspiciousPath: /login|verify|update|secure|banking|account|billing|auth|recover|password|admin|wallet|crypto/i.test(parsed.pathname) || parsed.pathname.length > 50,
-      isShortener: /bit\.ly|t\.co|goo\.gl|tinyurl|is\.gd|ow\.ly|buff\.ly|bit\.do|shorturl\.at|cutt\.ly|shorte\.st|adf\.ly/i.test(domain),
-      hasIpAddress: /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/.test(domain),
-      isSuspiciousTLD: /\.(xyz|top|club|loan|win|vip|online|stream|download|click|link|tk|ml|ga|cf|gq)$/i.test(domain)
-    };
+  let cfg = null;
+  try {
+    cfg = await telemetryStore.getConfig();
+  } catch (e) {
+    cfg = telemetryStore.buildDefaultConfig();
+  }
 
-    let finalUrl = target;
-    if (heuristics.isShortener) {
-      let currentHopUrl = target;
-      let hops = 0;
-      const maxHops = 3;
+  const batchUrlGate = consumeWindowBudget(scanBatchUrlLimiterMap, clientIp, SCAN_BATCH_MAX_URLS_PER_MIN, SCAN_LINK_WINDOW_MS, cleanUrls.length);
+  if (!batchUrlGate.allowed) {
+    res.setHeader('Retry-After', String(batchUrlGate.retryAfter));
+    return res.status(429).json({
+      error: `Batch URL volume limit exceeded (${SCAN_BATCH_MAX_URLS_PER_MIN} URLs/min). Please wait ${batchUrlGate.retryAfter} second(s).`
+    });
+  }
 
-      while (hops < maxHops) {
-        const isSafe = await isSafeDestinationUrl(currentHopUrl);
-        if (!isSafe) {
-          // Blocked by SSRF protection: do not issue outbound request to private/restricted IP
-          break;
-        }
+  const policy = (cfg && cfg.toolPolicies && cfg.toolPolicies['phishing-scanner']) || {};
+  const maxPerMin = Math.min(120, Math.max(5, Number(policy.rateLimitPerMin || 20) || 20));
+  const weightedCost = Math.max(1, Math.ceil(cleanUrls.length / 3));
+  const scanGate = consumeWindowBudget(scanLinkRateLimiterMap, clientIp, maxPerMin, SCAN_LINK_WINDOW_MS, weightedCost);
+  if (!scanGate.allowed) {
+    res.setHeader('Retry-After', String(scanGate.retryAfter));
+    return res.status(429).json({
+      error: `Scanner budget exceeded. Please wait ${scanGate.retryAfter} second(s) before trying again.`
+    });
+  }
 
-        try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 3000);
-          const r = await fetch(currentHopUrl, {
-            redirect: 'manual',
-            method: 'HEAD',
-            signal: controller.signal
-          });
-          clearTimeout(timeout);
-
-          if ([301, 302, 303, 307, 308].includes(r.status)) {
-            const loc = r.headers.get('location');
-            if (!loc) break;
-            const nextUrl = new URL(loc, currentHopUrl).toString();
-            currentHopUrl = nextUrl;
-            hops++;
-          } else {
-            finalUrl = currentHopUrl;
-            break;
-          }
-        } catch (e) {
-          break;
-        }
-      }
-      finalUrl = currentHopUrl;
-    }
-
-    let riskScore = 0;
-    if (heuristics.homograph) riskScore += 50;
-    if (heuristics.deepSubdomains) riskScore += 30;
-    if (heuristics.typosquatting) riskScore += 60;
-    if (heuristics.suspiciousPath) riskScore += 30;
-    if (heuristics.isShortener) riskScore += 25;
-    if (heuristics.hasIpAddress) riskScore += 70;
-    if (heuristics.isSuspiciousTLD) riskScore += 40;
-
-    const threatKeywords = ['phish', 'secure', 'login', 'update', 'verify', 'account', 'free', 'bonus', 'gift', 'claim'];
-    const threatDbMatch = riskScore > 50 || threatKeywords.some(kw => domain.includes(kw));
-    if (threatDbMatch) riskScore += 45;
-
-    // Additional check for IP
-    if (heuristics.hasIpAddress && heuristics.suspiciousPath) {
-      riskScore += 50;
-    }
-
-    riskScore = Math.min(100, riskScore);
-    if (isAdminAllowlisted && !heuristics.homograph && !heuristics.hasIpAddress) {
-      riskScore = 0;
-    }
-
-    // --- AI REASONING BRAIN ---
-    let aiAnalysis = null;
-    if (process.env.HF_API_KEY) {
+  try {
+    const results = await runWithConcurrencyLimit(cleanUrls, SCAN_BATCH_CONCURRENCY, async u => {
       try {
-        const prompt = `<|system|>
-You are an elite cybersecurity AI. Analyze this URL for phishing threats.
-URL: ${finalUrl}
-Base Heuristic Score: ${riskScore} (100 is max danger)
-
-Important: Genuine sites like "amazon.co.jp", "google.co.in", or "microsoft.com" might trigger basic alerts due to subdomains. If the domain is exactly a well-known genuine brand (like amazon.co.jp), it is SAFE (score 0). Fakes look like "amazon-update.com" or "amz0n.com".
-
-Output ONLY valid JSON in this exact format, with no extra text:
-{"overrideRiskScore": <number 0-100>, "reasoning": "<short explanation>"}
-</s>
-<|user|>
-Analyze the URL and output the JSON.
-</s>
-<|assistant|>
-{`;
-
-        const aiResponse = await fetch(
-          "https://api-inference.huggingface.co/models/HuggingFaceH4/zephyr-7b-beta",
-          {
-            headers: {
-              Authorization: `Bearer ${process.env.HF_API_KEY}`,
-              "Content-Type": "application/json",
-            },
-            method: "POST",
-            body: JSON.stringify({
-              inputs: prompt,
-              parameters: {
-                max_new_tokens: 100,
-                temperature: 0.1,
-                top_p: 0.9,
-                return_full_text: false
-              }
-            }),
-          }
-        );
-
-        if (aiResponse.ok) {
-          const aiData = await aiResponse.json();
-          let rawText = aiData[0]?.generated_text || "";
-          rawText = "{" + rawText; // re-add the bracket
-          const jsonMatch = rawText.match(/\{[\s\S]*?\}/);
-          if (jsonMatch) {
-            const parsedAI = JSON.parse(jsonMatch[0]);
-            aiAnalysis = parsedAI;
-            riskScore = parsedAI.overrideRiskScore; // AI decides final score
-          }
-        }
-      } catch (e) {
-        console.error("AI Brain error:", e.message);
+        return await phishingIntelEngine.scanUrl(u, {
+          cfg,
+          mode: mode === 'stealth' ? 'stealth' : 'deep',
+          activeProbe: false,
+          aiEnabled: false
+        });
+      } catch (err) {
+        return {
+          originalUrl: u,
+          finalUrl: u,
+          error: err.message || 'Invalid URL',
+          riskScore: 0,
+          verdict: { tier: 'ERROR', label: 'INVALID URL', color: 'warn' }
+        };
       }
-    }
+    });
 
-    res.json({
-      originalUrl: url,
-      finalUrl,
-      heuristics,
-      threatDbMatch,
-      riskScore,
-      aiAnalysis
+    return res.json({
+      success: true,
+      count: results.length,
+      summary: {
+        critical: results.filter(r => r.riskScore >= 75).length,
+        high: results.filter(r => r.riskScore >= 45 && r.riskScore < 75).length,
+        suspicious: results.filter(r => r.riskScore >= 22 && r.riskScore < 45).length,
+        safe: results.filter(r => r.riskScore < 22 && !r.error).length
+      },
+      results
     });
   } catch (err) {
-    res.status(400).json({ error: "Invalid URL format" });
+    return res.status(500).json({ error: "Batch scan failed" });
   }
 });
 

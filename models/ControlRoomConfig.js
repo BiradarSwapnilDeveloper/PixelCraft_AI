@@ -31,7 +31,8 @@ const ControlRoomConfigSchema = new mongoose.Schema({
     default: 'global'
   },
   requireLoginForTools: {
-    type: Boolean
+    type: Boolean,
+    default: false
   },
   toolPolicies: {
     type: Map,

@@ -44,9 +44,10 @@ find_*.py
 __pycache__/
 *.pyc
 
-# Ephemeral runtime uploads
+# Ephemeral runtime uploads & isolated local dev data
 public/uploads/
 uploads/
+data/local-dev/
 
 
 # Local generated reports

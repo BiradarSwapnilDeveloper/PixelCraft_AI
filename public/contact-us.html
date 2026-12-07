@@ -51,18 +51,63 @@
  <link rel="manifest" href="manifest.json" />
  <link rel="icon" href="logo.jpg?v=5" />
 
- <!-- Schema.org WebPage JSON-LD -->
+ <!-- Schema.org ContactPage, Organization & BreadcrumbList JSON-LD -->
  <script type="application/ld+json">
  {
  "@context": "https://schema.org",
- "@type": "WebPage",
+ "@graph": [
+ {
+ "@type": "Organization",
+ "@id": "https://pixelcraftaitools.com/#organization",
+ "name": "PixelCraft AI",
+ "alternateName": "PixelCraft AI Tools",
+ "url": "https://pixelcraftaitools.com/",
+ "logo": {
+ "@type": "ImageObject",
+ "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+ },
+ "email": "support.pixelcraft205@gmail.com",
+ "founder": {
+ "@type": "Person",
+ "@id": "https://pixelcraftaitools.com/#founder-biradar-swapnil",
+ "name": "Biradar Swapnil",
+ "sameAs": [
+ "https://github.com/BiradarSwapnilDeveloper",
+ "https://www.linkedin.com/in/biradar-swapnil-a81b6734b"
+ ]
+ },
+ "sameAs": [
+ "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+ ]
+ },
+ {
+ "@type": "BreadcrumbList",
+ "@id": "https://pixelcraftaitools.com/contact-us.html#breadcrumb",
+ "itemListElement": [
+ {
+ "@type": "ListItem",
+ "position": 1,
+ "name": "Home",
+ "item": "https://pixelcraftaitools.com/"
+ },
+ {
+ "@type": "ListItem",
+ "position": 2,
+ "name": "Contact Us",
+ "item": "https://pixelcraftaitools.com/contact-us.html"
+ }
+ ]
+ },
+ {
+ "@type": "ContactPage",
+ "@id": "https://pixelcraftaitools.com/contact-us.html#webpage",
  "name": "Contact Us | PixelCraft AI Support & Technical Enquiries",
  "description": "Get in touch with the PixelCraft AI team for technical support, feedback, feature requests, enterprise integration, and security reporting.",
  "url": "https://pixelcraftaitools.com/contact-us.html",
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI"
+ "breadcrumb": { "@id": "https://pixelcraftaitools.com/contact-us.html#breadcrumb" },
+ "publisher": { "@id": "https://pixelcraftaitools.com/#organization" }
  }
+ ]
  }
  </script>
 
@@ -748,15 +793,15 @@
  </a>
 
  <!-- LinkedIn Card -->
- <a href="https://linkedin.com/in/" target="_blank" rel="noopener noreferrer" class="direct-channel-card direct-channel-card--linkedin">
+ <a href="https://www.linkedin.com/in/biradar-swapnil-a81b6734b" target="_blank" rel="noopener noreferrer" class="direct-channel-card direct-channel-card--linkedin">
  <div class="direct-channel-icon direct-channel-icon--linkedin" aria-hidden="true">
  <svg width="34" height="34" viewBox="0 0 24 24">
  <rect x="1.5" y="1.5" width="21" height="21" rx="3.5" fill="#ffffff"/>
  <path fill="#0A66C2" d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
  </svg>
  </div>
- <h3 class="direct-channel-title">LinkedIn</h3>
- <p class="direct-channel-desc">Let's network</p>
+ <h3 class="direct-channel-title">Founder LinkedIn</h3>
+ <p class="direct-channel-desc">Connect with Biradar Swapnil</p>
  </a>
 
  <!-- GitHub Card -->

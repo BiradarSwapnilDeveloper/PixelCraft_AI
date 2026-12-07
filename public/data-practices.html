@@ -53,18 +53,56 @@
 
  <!-- Schema.org WebPage JSON-LD -->
  <script type="application/ld+json">
- {
- "@context": "https://schema.org",
- "@type": "WebPage",
- "name": "Data Retention & Ephemeral Architecture Practices | PixelCraft AI",
- "description": "Comprehensive compliance and technical documentation detailing PixelCraft AI's client-side processing isolation, automatic file purging, and zero-storage model.",
- "url": "https://pixelcraftaitools.com/data-practices.html",
- "publisher": {
- "@type": "Organization",
- "name": "PixelCraft AI"
- }
- }
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/data-practices.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Privacy & Data Practices Inventory",
+            "item": "https://pixelcraftaitools.com/data-practices.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "name": "Data Retention & Ephemeral Architecture Practices | PixelCraft AI",
+        "description": "Comprehensive compliance and technical documentation detailing PixelCraft AI's client-side processing isolation, automatic file purging, and zero-storage model.",
+        "url": "https://pixelcraftaitools.com/data-practices.html",
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "@id": "https://pixelcraftaitools.com/data-practices.html#webpage",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/data-practices.html#breadcrumb"
+        }
+      }
+    ]
+  }
+  </script>
 
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -428,7 +466,7 @@
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
- <tr>
+ <tr id="digital-fingerprint-wiper">
  <td><strong>Digital Fingerprint Wiper</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
  <td>HTML5 Canvas &amp; piexif.js (Zero User-Tracing Watermark)</td>
@@ -473,7 +511,7 @@
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
- <tr>
+ <tr id="pdf-to-link">
  <td><strong>PDF-to-Link Sharing</strong></td>
  <td><span class="tag tag-server">Server-Side</span></td>
  <td><span class="code-chip">POST /api/upload-pdf</span></td>
@@ -491,7 +529,7 @@
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
- <tr>
+ <tr id="ai-captions">
  <td><strong>AI Captions &amp; Transcript Studio</strong></td>
  <td><span class="tag tag-server">Server + AI API + Canvas</span></td>
  <td><span class="code-chip">POST /api/tools/transcribe-media</span>, <span class="code-chip">POST /api/tools/burn-subtitles</span>, optional client <span class="code-chip">OfflineAudioContext</span> WAV</td>
@@ -500,7 +538,7 @@
  <td>No (unless Control Room toggled)</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
- <tr>
+ <tr id="forensic-sanitizer">
  <td><strong>Forensic Sanitizer &amp; Cryptographic Scanner</strong></td>
  <td><span class="tag tag-server">Server In-Memory</span></td>
  <td><span class="code-chip">POST /api/tools/forensic-sanitize</span> &amp; <span class="code-chip">POST /api/tools/verify-seal</span> (Node.js Sharp &amp; ExifReader)</td>

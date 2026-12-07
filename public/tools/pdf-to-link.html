@@ -53,127 +53,181 @@
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
-{
- "@context": "https://schema.org",
- "@graph": [
- {
- "@type": "WebPage",
- "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#webpage",
- "url": "https://pixelcraftaitools.com/tools/pdf-to-link.html",
- "name": "PDF to Link Converter: Share PDF via Web Link | PixelCraft",
- "description": "Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge."
- },
- {
- "@type": "SoftwareApplication",
- "name": "PDF to Link Converter",
- "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
- "applicationCategory": "UtilitiesApplication",
- "offers": {
- "@type": "Offer",
- "price": "0.00",
- "priceCurrency": "INR"
- },
- "featureList": [
- "100% Free & No Signup Required",
- "Instant Shareable Document Web Links",
- "Automated Scannable QR Code Generation",
- "24-Hour Ephemeral Server Hosting",
- "Automated Hourly File Cleanup"
- ],
- "description": "Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge."
- },
- {
- "@type": "FAQPage",
- "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#faq",
- "isPartOf": {
- "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#webpage"
- },
- "mainEntity": [
- {
- "@type": "Question",
- "name": "Can I delete my shared document before the 24 hours expire?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Yes! Upon upload, you are provided with a private administrative deletion key. Entering this key in our control panel allows you to revoke access and immediately purge the document from server storage at any point."
- }
- },
- {
- "@type": "Question",
- "name": "Can search engines (Google, Bing) index my temporary PDF?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "No. All temporary viewing endpoints serve strictX-Robots-Tag: noindex, nofollow, noarchiveHTTP response headers, preventing search engine crawlers from indexing or caching your documents."
- }
- },
- {
- "@type": "Question",
- "name": "Can anyone access my document if they guess the link ID?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "No. Link IDs are generated using cryptographically strong 128-bit UUIDv4 identifiers with over $3.4 \times 10^{38}$ possible combinations, making brute-force enumeration mathematically impossible. Furthermore, even if an attacker knew the link ID, they only receive raw AES-256 ciphertext: without the secret decryption key stored strictly in the URL fragment hash, the document cannot be decrypted."
- }
- },
- {
- "@type": "Question",
- "name": "What happens when an ephemeral link expires?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Once the configured Time-To-Live (TTL) expires or the maximum view count is reached, the encrypted document blob is permanently purged from memory and storage caches. Anyone attempting to visit the link thereafter receives a 404/410 Gone error. The document cannot be recovered by anyone, including PixelCraft AI administrators."
- }
- },
- {
- "@type": "Question",
- "name": "Can recipients download or save the PDF file to their local device?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Yes. When the recipient opens the link and client-side decryption completes, the document renders in a secure, responsive in-browser PDF viewer. A prominent \"Download PDF\" button allows the authorized recipient to save the decrypted document locally if desired."
- }
- },
- {
- "@type": "Question",
- "name": "How does the integrated QR code generation feature work?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Immediately upon document packaging, PixelCraft AI generates a high-contrast QR code encoding the complete secure link (including the fragment key). You can display this QR code on a presentation screen, print it on meeting agendas, or present your phone screen for instant, friction-free mobile camera scanning without typing long URLs."
- }
- },
- {
- "@type": "Question",
- "name": "What happens if a recipient forwards the ephemeral link to an unintended third party?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "If an ephemeral link is configured with a1-Time View Destructionpolicy, the document decrypts once for the first recipient and is immediately purged from the server node. If that recipient later forwards the link, the third party will only receive an expired 410 error. For multi-view time-limited links (e.g., 24-hour window), the recipient possesses the URL fragment key during that duration; once 24 hours expire, access ceases permanently for all parties."
- }
- },
- {
- "@type": "Question",
- "name": "Can corporate firewalls intercept or inspect files sent via ephemeral fragment links?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "No. Because the decryption key is located strictly inside the URL fragment hash (after the#character), web browsers never send the fragment in HTTP requests or TLS SNI headers. Corporate Deep Packet Inspection (DPI) proxies and enterprise firewalls only observe generic HTTPS traffic to the distribution host; they cannot inspect the URL fragment or decrypt the AES-GCM encrypted document payload."
- }
- },
- {
- "@type": "Question",
- "name": "PDF file ka link kaise banaye WhatsApp par share karne ke liye? (How to create a shareable link for PDF?)",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Mobile me PDF file ka link banana bahut simple hai: PixelCraft AI PDF to Link converter me apni PDF document select karein aur 'Upload & Generate Link' par tap karein. Tool turant ek safe shareable web link aur QR code create kar deta hai jise aap WhatsApp, Telegram ya email par bhej sakte hain. Recipient bina kisi heavy file download ke link open karke direct PDF view kar sakta hai."
- }
- },
- {
- "@type": "Question",
- "name": "Can I share large PDF files that exceed email and WhatsApp attachment limits?",
- "acceptedAnswer": {
- "@type": "Answer",
- "text": "Yes. Standard email services limit attachments to 25MB and messaging apps often struggle with multi-megabyte PDF brochures or legal binders. PixelCraft AI converts your PDF into a lightweight HTTPS URL with an integrated QR code, bypassing attachment file size constraints completely while allowing recipients to view and download the document on demand."
- }
- }
- ]
- }
- ]
-}
- </script>
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Tools",
+            "item": "https://pixelcraftaitools.com/#tools"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "PDF to Link Converter",
+            "item": "https://pixelcraftaitools.com/tools/pdf-to-link.html"
+          }
+        ]
+      },
+      {
+        "@type": "WebPage",
+        "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#webpage",
+        "url": "https://pixelcraftaitools.com/tools/pdf-to-link.html",
+        "name": "PDF to Link Converter: Share PDF via Web Link | PixelCraft",
+        "description": "Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge.",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/#website"
+        },
+        "breadcrumb": {
+          "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#breadcrumb"
+        },
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "PDF to Link Converter",
+        "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
+        "applicationCategory": "UtilitiesApplication",
+        "offers": {
+          "@type": "Offer",
+          "price": "0.00",
+          "priceCurrency": "INR"
+        },
+        "featureList": [
+          "100% Free & No Signup Required",
+          "Instant Shareable Document Web Links",
+          "Automated Scannable QR Code Generation",
+          "24-Hour Ephemeral Server Hosting",
+          "Automated Hourly File Cleanup"
+        ],
+        "description": "Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge.",
+        "url": "https://pixelcraftaitools.com/tools/pdf-to-link.html",
+        "isAccessibleForFree": true,
+        "publisher": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#faq",
+        "isPartOf": {
+          "@id": "https://pixelcraftaitools.com/tools/pdf-to-link.html#webpage"
+        },
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can I delete my shared document manually before the 24 hours expire?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No manual deletion panel is currently exposed to uploaders. Uploaded PDFs remain active for up to 24 hours from creation, after which our automated hourly cleanup job permanently removes them from server storage. Please avoid uploading sensitive or confidential files that may need immediate revocation."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can search engines (Google, Bing) index my temporary PDF?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Temporary PDF links use random unlinked short IDs and disallow /p/ and /uploads/ crawling in robots.txt with noindex response headers to keep shared files out of search indexes."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can anyone open my PDF if they receive the shared link?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Each upload generates a randomized unencrypted public link (/p/:shortId). Anyone who receives or obtains that URL can view or download the PDF during the 24-hour window without logging in. Do not upload confidential financial, medical, or legal records."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens when the 24-hour retention period ends?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Once a PDF exceeds the 24-hour retention threshold, the automated hourly server cleanup task deletes the file from disk. Anyone attempting to open an expired link receives a 404 Not Found response and the file cannot be recovered."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can recipients download or save the PDF file to their local device?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. When a recipient opens your shared link, the PDF opens directly in the browser viewer and can be saved locally using standard browser download controls."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does the integrated QR code generation feature work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Immediately after upload, PixelCraft generates a scannable QR code pointing to your public /p/:shortId link in browser memory. You can display this QR code on slides, printed handouts, or phone screens for quick mobile access."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What happens if a recipient forwards the shared PDF link to someone else?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Because shared links are public multi-view URLs without password or single-view locks, anyone who receives a forwarded link can view the PDF until the hourly cleanup job deletes it after 24 hours."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Is my PDF encrypted with client-side keys or password protection?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "No. Uploaded PDFs are transferred over HTTPS and stored temporarily as standard PDF files on the server for public /p/:shortId access during the 24-hour window. For sensitive secrets, avoid public PDF links and use an encrypted container or local tool instead."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "PDF file ka link kaise banaye WhatsApp par share karne ke liye? (How to create a shareable link for PDF?)",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Mobile me PDF file ka link banana bahut simple hai: PixelCraft AI PDF to Link converter me apni PDF document select karein aur 'Upload & Generate Link' par tap karein. Tool turant ek safe shareable web link aur QR code create kar deta hai jise aap WhatsApp, Telegram ya email par bhej sakte hain. Recipient bina kisi heavy file download ke link open karke direct PDF view kar sakta hai."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I share large PDF files that exceed email and WhatsApp attachment limits?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Standard email services limit attachments to 25MB and messaging apps often struggle with multi-megabyte PDF brochures or legal binders. PixelCraft AI converts your PDF into a lightweight HTTPS URL with an integrated QR code, bypassing attachment file size constraints completely while allowing recipients to view and download the document on demand."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What is the maximum PDF file size allowed and how are shared IDs generated?",
+            "acceptedAnswer": {
+              "@type": "Question",
+              "text": "The backend /api/upload-pdf endpoint enforces a 50MB file size limit per PDF upload. Each valid PDF is assigned a randomized 6-character hexadecimal identifier generated from 3 random bytes (/p/:shortId), yielding roughly 16.7 million combinations intended purely for casual non-confidential sharing rather than high-entropy security access control."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What privacy headers protect temporary /p/ links, and how does the QR preview render?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Every /p/:id viewer response sets strict Cache-Control: private, no-cache, no-store, Pragma: no-cache, and X-Robots-Tag: noindex, nofollow, noarchive headers alongside ID character validation. To display the optional shareable QR badge after upload completes, the browser requests a QR PNG from api.qrserver.com using only the public /p/:shortId link (never the PDF file contents), or you can build offline vector QR codes locally with PixelCraft's Advanced QR Generator."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
  <!-- Extra Technical SEO -->
  <!-- Advanced JSON-LD Structured Data for High Ranking -->
@@ -828,118 +882,52 @@
  The engineering workflow balancing rapid distribution with rigorous privacy protections:
  </p>
  <ul>
- <li><strong>Streaming Ingestion &amp; Chunk Hashing:</strong> Uploaded PDFs stream via multipart POST requests through our secure proxy. The file buffer is assigned a cryptographically random, high-entropy 128-bit UUID identifier (e.g., <code>https://pixelcraftaitools.com/view/7f9a2b...</code>), preventing sequential enumeration attacks.</li>
- <li><strong>MIME &amp; Magic Byte Validation:</strong> The server verifies the file's binary header matches the PDF specification (<code>%PDF-1.</code>) to prevent malicious executable masquerading.</li>
- <li><strong>Automated Garbage Collection:</strong> Files are stored with POSIX timestamp metadata. A dedicated cleanup daemon audits the storage volume every 15 minutes, issuing unrecoverable <code>unlink()</code> system calls for any object whose age exceeds 86,400 seconds (24 hours).</li>
+ <li><strong>HTTPS Upload &amp; Randomized Short ID:</strong> Uploaded PDFs stream via multipart POST requests to <code>/api/upload-pdf</code>. Each file is saved under a randomized hexadecimal short ID (e.g., <code>/p/a1b2c3</code>) without requiring user login.</li>
+ <li><strong>PDF File Verification:</strong> The server validates the uploaded file extension and MIME type before writing to temporary PDF storage.</li>
+ <li><strong>Automated Hourly Expiration Sweep:</strong> An automated server cleanup task checks stored PDF timestamps every hour and deletes files that exceed the 24-hour retention threshold.</li>
  </ul>
 
- 
- <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid var(--primary);">
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Zero-Knowledge Ephemeral Link Cryptography: URL Fragment Keys</h4>
- <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- Traditional cloud file sharing services (Google Drive, Dropbox, Box) function under a custodial architecture: the host server stores both your file binary and the decryption keys, granting server administrators, law enforcement subpoenas, and rogue insiders complete access to your documents. PixelCraft AI implements a <strong>Zero-Knowledge Ephemeral Architecture</strong> using RFC 3986 URL fragment hashes:
- </p>
- <div style="font-family: monospace; font-size: 0.85rem; background: var(--surface-card); padding: 12px; border-radius: 6px; color: var(--primary); margin-bottom: 10px; line-height: 1.6;">
- https://pixelcraft.ai/share.html?id=3f8a91b2#key=k9F2aP8xL0qW3vY1zR4tM7bN
- </div>
- <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- How this zero-knowledge cryptographic protocol protects your confidentiality:
- </p>
- <ol style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 12px;">
- <li style="margin-bottom: 6px;"><strong>Client-Side AES-GCM-256 Encryption:</strong> Before dispatch, your browser generates a cryptographically secure pseudo-random 256-bit symmetric key ($K$) via <code>window.crypto.getRandomValues()</code> and encrypts the document blob locally.</li>
- <li style="margin-bottom: 6px;"><strong>Storage of Ciphertext Only:</strong> Only the encrypted ciphertext blob ($C$) is stored on the ephemeral distribution node with a strict Time-To-Live (TTL) expiration timer.</li>
- <li style="margin-bottom: 6px;"><strong>Fragment Hash Isolation:</strong> Under the W3C URI specification, the fragment identifier (everything after the <code>#</code> character) is processed strictly by client browsers and is <strong>NEVER transmitted over HTTP/HTTPS</strong> to web servers or intermediary proxies.</li>
- <li style="margin-bottom: 6px;"><strong>Recipient In-Browser Decryption:</strong> When the recipient opens the link, their browser extracts $K$ from the URL fragment and decrypts the document directly into an ephemeral memory Blob URL (<code>blob:https://...</code>). The host server never possesses the key and is mathematically incapable of reading the document.</li>
- </ol>
- </div>
 
- <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid #ef4444;">
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Deterministic Time-To-Live (TTL) &amp; Shredding Protocols</h4>
+ <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid #f59e0b;">
+ <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Important Privacy Scope: Public Ephemeral Sharing</h4>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- Permanent cloud storage creates dangerous data lingering hazards: employees forget about files shared years ago, leaving proprietary IP, financial records, and patient files accessible indefinitely to anyone with the link.
+ PDF-to-Link is designed for convenience sharing of non-confidential PDFs—such as resumes, slide decks, event flyers, and study notes. Unlike end-to-end encrypted file vaults, shared documents are <strong>not encrypted with client-side passwords or URL-fragment keys</strong>:
  </p>
- <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- PixelCraft AI incorporates hard cryptographic TTL timers ($1	ext{ hour}$, $24	ext{ hours}$, or 1-time view). Upon expiry, the ciphertext record is purged from active memory and cryptographic keys are zeroed, ensuring complete compliance with GDPR Article 17 ("Right to be Forgotten") and preventing long-term exposure from abandoned cloud links.
- </p>
+ <ol style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 0;">
+ <li style="margin-bottom: 6px;"><strong>Unauthenticated Public Access:</strong> Anyone who obtains your <code>/p/:shortId</code> URL or scans the generated QR code can open the PDF within the 24-hour window.</li>
+ <li style="margin-bottom: 6px;"><strong>Transport Encryption &amp; Automated Purge:</strong> Transfers run over HTTPS, and files are not stored in our database or AI training sets; the hourly cleanup daemon deletes documents older than 24 hours.</li>
+ <li><strong>What Not to Upload:</strong> Never upload private contracts, banking statements, medical records, government IDs, or proprietary trade secrets.</li>
+ </ol>
  </div>
 
 
 <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 2. Step-by-Step Sharing Masterclass
+ 2. Step-by-Step Sharing Workflow
  </h3>
  <ol>
- <li><strong>File Selection:</strong> Drag and drop any PDF document (up to 50MB) into the upload dropzone.</li>
- <li><strong>Instant Ephemeral Staging:</strong> Click <em>Upload &amp; Generate Link</em>. The file is staged, assigned a unique token, and generates an instant access URL in under 2 seconds.</li>
- <li><strong>Multi-Channel Distribution:</strong> Copy the HTTPS share link to paste into Slack, Teams, WhatsApp, or email. Alternatively, display the rendered high-resolution QR code on a conference room screen for instantaneous audience scanning.</li>
- <li><strong>Automatic Auto-Destruction:</strong> No manual cleanup required. Exactly 24 hours after creation, all traces of the file are purged from our servers.</li>
+ <li><strong>File Selection:</strong> Select a non-sensitive PDF document in the upload dropzone.</li>
+ <li><strong>Instant Temporary Link:</strong> Click <em>Upload &amp; Generate Link</em> to create your shareable <code>/p/:shortId</code> URL and instant QR code.</li>
+ <li><strong>Multi-Channel Distribution:</strong> Copy the HTTPS share link into Slack, Teams, WhatsApp, or email, or display the rendered QR code on a presentation screen.</li>
+ <li><strong>Scheduled 24-Hour Cleanup:</strong> Our server cleanup task checks file ages hourly and removes files older than 24 hours.</li>
  </ol>
-
- 
- <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid #10b981;">
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Web Crypto API Architecture: Cryptographic Key Derivation &amp; Nonces</h4>
- <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- To prevent replay attacks and cryptographic chosen-ciphertext vulnerabilities, PixelCraft AI implements the W3C <strong>Web Cryptography API</strong> standards:
- </p>
- <ol style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 12px;">
- <li style="margin-bottom: 6px;"><strong>96-Bit Initialization Vector (IV):</strong> Every document encryption operation generates a unique, single-use 96-bit cryptographic nonce via <code>window.crypto.getRandomValues(new Uint8Array(12))</code>. Reusing an IV with the same AES-GCM key destroys confidentiality; PixelCraft AI guarantees complete nonce uniqueness per document dispatch.</li>
- <li style="margin-bottom: 6px;"><strong>128-Bit Authentication Tag (GMAC):</strong> AES-GCM calculates a Galois Message Authentication Code tag over the ciphertext. If an attacker or compromised transmission server modifies even one single bit in transit, decryption immediately aborts with an unrecoverable <code>OperationError</code>, ensuring zero document tampering.</li>
- <li style="margin-bottom: 6px;"><strong>Memory Wiping &amp; Revocation:</strong> Immediately after decryption, the raw encryption key is zeroized from JavaScript memory via <code>CryptoKey</code> object dereferencing, preventing extraction via browser memory dumps or inspector inspection.</li>
- </ol>
- <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- This architectural rigor fulfills <strong>NIST SP 800-53 SC-8 (Transmission Confidentiality and Integrity)</strong> and <strong>SC-28 (Protection of Information at Rest)</strong> standards, making PixelCraft AI suitable for executive communications, legal disclosures, and medical records.
- </p>
- </div>
 
 
 <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 3. Enterprise &amp; Event Operational Scenarios
+ 3. Practical Everyday Sharing Scenarios
  </h3>
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border-color);">
  <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Conference Presentations &amp; Academic Seminars</h4>
  <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Speakers can project the generated QR code onto the final presentation slide, allowing hundreds of attendees to instantly download slide decks or research papers directly to their phones without collecting email addresses.
+ Speakers can project the generated QR code onto the final presentation slide, allowing attendees to download public slide decks or handouts directly to their phones without signing in.
  </p>
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Temporary Vendor RFPs &amp; Bidding Documents</h4>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Public Brochures &amp; Event Handouts</h4>
  <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Procurement departments sharing project specifications with external contractors can distribute ephemeral links that self-destruct once the bidding window closes, eliminating lingering corporate data on contractor devices.
+ Event teams and small businesses sharing menus, schedules, or catalogs can hand out a temporary 24-hour link and QR code without configuring cloud storage permissions.
  </p>
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">WhatsApp &amp; Mobile Remote Document Sharing (Resumes &amp; Portfolios)</h4>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">WhatsApp &amp; Mobile Document Sharing (Resumes &amp; Portfolios)</h4>
  <p style="margin-bottom: 0; font-size: 0.95rem;">
- Job applicants, freelancers, and students sharing resumes, portfolios, or study notes on WhatsApp and messaging channels frequently face issues with heavy file attachments clogging recipients' phone storage. Distributing a clean, high-speed ephemeral link and QR code provides an instantaneous, professional viewing experience across all mobile browsers.
+ Job applicants, freelancers, and students sharing public resumes, portfolios, or study notes on WhatsApp can share a clean web link and QR code rather than large email attachments.
  </p>
- </div>
-
- 
- <div style="margin-top: 24px;">
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 14px;">Enterprise Production Case Studies</h4>
-
- <div style="margin-bottom: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border: 1px solid var(--border-color);">
- <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 1: Investment Banking Pitch Deck Confidential Distribution</h5>
- <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
- <strong>Context:</strong> An M&amp;A advisory team presented a confidential $500M acquisition proposal to three competing private equity suitors during an intensive 48-hour roadshow.<br>
- <strong>Hazard:</strong> Sending attachments via standard email meant copies remained permanently in suitors' corporate email archives, risking leaked valuation metrics to financial journalists.<br>
- <strong>Solution:</strong> The deal team generated 24-hour self-destructing ephemeral links via PixelCraft AI with 1-time view destruction.<br>
- <strong>Outcome:</strong> Each suitor reviewed the deck during their scheduled window. Once closed, links permanently expired, eliminating lingering copies and preventing leaks to the press.
- </p>
- </div>
-
- <div style="margin-bottom: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border: 1px solid var(--border-color);">
- <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 2: Academic &amp; Industry Conference Paper QR Handout</h5>
- <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
- <strong>Context:</strong> A cybersecurity researcher presenting a keynote address wanted to distribute their 45-page whitepaper to 800 attendees without printing hundreds of pounds of paper.<br>
- <strong>Solution:</strong> The speaker converted the PDF whitepaper into an ephemeral link and projected the auto-generated high-density QR code on the auditorium screen.<br>
- <strong>Outcome:</strong> Over 650 attendees instantly downloaded the whitepaper directly to mobile devices in seconds, saving $3,200 in printing costs while eliminating paper waste.
- </p>
- </div>
-
- <div style="margin-bottom: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border: 1px solid var(--border-color);">
- <h5 style="color: var(--text-heading); font-size: 1.05rem; margin-bottom: 6px;">Case Study 3: Emergency Telemedicine Diagnostic Report Sharing</h5>
- <p style="margin-bottom: 6px; color: var(--text-body); font-size: 0.92rem;">
- <strong>Context:</strong> An on-call emergency room physician needed to share an urgent CT scan radiology report with an off-site neurosurgical specialist over personal mobile devices.<br>
- <strong>Solution:</strong> The ER coordinator uploaded the scan PDF through PixelCraft AI's 1-hour self-destruct pipeline and texted the link to the specialist.<br>
- <strong>Outcome:</strong> The specialist reviewed the scan immediately on mobile, formulated a surgical plan, and the document self-destructed 60 minutes later, ensuring zero residual PHI remained on personal mobile devices in full HIPAA compliance.
- </p>
- </div>
  </div>
 
 
@@ -984,51 +972,51 @@
  </h3>
  <div style="display: flex; flex-direction: column; gap: 0px; margin-top: 18px;">
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q1: Can I delete my shared document before the 24 hours expire?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q1: Can I delete my shared document manually before the 24 hours expire?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Yes! Upon upload, you are provided with a private administrative deletion key. Entering this key in our control panel allows you to revoke access and immediately purge the document from server storage at any point.
+ No manual deletion panel is currently exposed to uploaders. Uploaded PDFs remain active for up to 24 hours from creation, after which our automated hourly cleanup job permanently removes them from server storage. Please avoid uploading sensitive or confidential files that may need immediate revocation.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q2: Can search engines (Google, Bing) index my temporary PDF?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- No. All temporary viewing endpoints serve strictX-Robots-Tag: noindex, nofollow, noarchiveHTTP response headers, preventing search engine crawlers from indexing or caching your documents.
+ No. Temporary PDF links use random unlinked short IDs and disallow /p/ and /uploads/ crawling in robots.txt with noindex response headers to keep shared files out of search indexes.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q3: Can anyone access my document if they guess the link ID?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q3: Can anyone open my PDF if they receive the shared link?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- No. Link IDs are generated using cryptographically strong 128-bit UUIDv4 identifiers with over $3.4 	imes 10^{38}$ possible combinations, making brute-force enumeration mathematically impossible. Furthermore, even if an attacker knew the link ID, they only receive raw AES-256 ciphertext: without the secret decryption key stored strictly in the URL fragment hash, the document cannot be decrypted.
+ Yes. Each upload generates a randomized unencrypted public link (<code>/p/:shortId</code>). Anyone who receives or obtains that URL can view or download the PDF during the 24-hour window without logging in. Do not upload confidential financial, medical, or legal records.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: What happens when an ephemeral link expires?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: What happens when the 24-hour retention period ends?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Once the configured Time-To-Live (TTL) expires or the maximum view count is reached, the encrypted document blob is permanently purged from memory and storage caches. Anyone attempting to visit the link thereafter receives a 404/410 Gone error. The document cannot be recovered by anyone, including PixelCraft AI administrators.
+ Once a PDF exceeds the 24-hour retention threshold, the automated hourly server cleanup task deletes the file from disk. Anyone attempting to open an expired link receives a 404 Not Found response and the file cannot be recovered.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q5: Can recipients download or save the PDF file to their local device?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Yes. When the recipient opens the link and client-side decryption completes, the document renders in a secure, responsive in-browser PDF viewer. A prominent "Download PDF" button allows the authorized recipient to save the decrypted document locally if desired.
+ Yes. When a recipient opens your shared link, the PDF opens directly in the browser viewer and can be saved locally using standard browser download controls.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q6: How does the integrated QR code generation feature work?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Immediately upon document packaging, PixelCraft AI generates a high-contrast QR code encoding the complete secure link (including the fragment key). You can display this QR code on a presentation screen, print it on meeting agendas, or present your phone screen for instant, friction-free mobile camera scanning without typing long URLs.
+ Immediately after upload, PixelCraft generates a scannable QR code pointing to your public <code>/p/:shortId</code> link in browser memory. You can display this QR code on slides, printed handouts, or phone screens for quick mobile access.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q7: What happens if a recipient forwards the ephemeral link to an unintended third party?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q7: What happens if a recipient forwards the shared PDF link to someone else?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- If an ephemeral link is configured with a1-Time View Destructionpolicy, the document decrypts once for the first recipient and is immediately purged from the server node. If that recipient later forwards the link, the third party will only receive an expired 410 error. For multi-view time-limited links (e.g., 24-hour window), the recipient possesses the URL fragment key during that duration; once 24 hours expire, access ceases permanently for all parties.
+ Because shared links are public multi-view URLs without password or single-view locks, anyone who receives a forwarded link can view the PDF until the hourly cleanup job deletes it after 24 hours.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q8: Can corporate firewalls intercept or inspect files sent via ephemeral fragment links?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q8: Is my PDF encrypted with client-side keys or password protection?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- No. Because the decryption key is located strictly inside the URL fragment hash (after the#character), web browsers never send the fragment in HTTP requests or TLS SNI headers. Corporate Deep Packet Inspection (DPI) proxies and enterprise firewalls only observe generic HTTPS traffic to the distribution host; they cannot inspect the URL fragment or decrypt the AES-GCM encrypted document payload.
+ No. Uploaded PDFs are transferred over HTTPS and stored temporarily as standard PDF files on the server for public <code>/p/:shortId</code> access during the 24-hour window. For sensitive secrets, avoid public PDF links and use an encrypted container or local tool instead.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -1043,14 +1031,26 @@
  Yes. Standard email services limit attachments to 25MB and messaging apps often struggle with multi-megabyte PDF brochures or legal binders. PixelCraft AI converts your PDF into a lightweight HTTPS URL with an integrated QR code, bypassing attachment file size constraints completely while allowing recipients to view and download the document on demand.
  </p>
  </div>
+ <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q11: What is the maximum PDF file size allowed and how are shared IDs generated?</h4>
+ <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
+ The backend <code>/api/upload-pdf</code> endpoint enforces a <strong>50MB</strong> file size limit per PDF upload. Each valid PDF is assigned a randomized 6-character hexadecimal identifier generated from 3 random bytes (<code>/p/:shortId</code>), yielding roughly 16.7 million combinations intended purely for casual non-confidential sharing rather than high-entropy security access control.
+ </p>
+ </div>
+ <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q12: What privacy headers protect temporary /p/ links, and how does the QR preview render?</h4>
+ <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
+ Every <code>/p/:id</code> viewer response sets strict <code>Cache-Control: private, no-cache, no-store</code>, <code>Pragma: no-cache</code>, and <code>X-Robots-Tag: noindex, nofollow, noarchive</code> headers alongside ID character validation. To display the optional shareable QR badge after upload completes, the browser requests a QR PNG from <code>api.qrserver.com</code> using only the public <code>/p/:shortId</code> link (never the PDF file contents), or you can build offline vector QR codes locally with PixelCraft's <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">Advanced QR Generator</a>.
+ </p>
+ </div>
  </div>
 
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 14px;">Technical Comparison: Ephemeral Zero-Knowledge vs Permanent Cloud Drives</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 14px;">Technical Comparison: Ephemeral Public Links vs Permanent Cloud Drives</h4>
  <div style="overflow-x: auto;">
  <table style="width: 100%; border-collapse: collapse; font-size: 0.92rem; text-align: left; background: var(--surface-subtle); border-radius: 10px; overflow: hidden; border: 1px solid var(--border-color);">
  <thead>
  <tr style="background: var(--surface-card); border-bottom: 2px solid var(--border-color); color: var(--text-heading);">
- <th style="padding: 12px 16px;">Security Feature</th>
+ <th style="padding: 12px 16px;">Sharing Feature</th>
  <th style="padding: 12px 16px; color: var(--primary);">PixelCraft Ephemeral Sharing</th>
  <th style="padding: 12px 16px;">Google Drive / Dropbox</th>
  <th style="padding: 12px 16px;">Email Attachments</th>
@@ -1058,45 +1058,69 @@
  </thead>
  <tbody style="color: var(--text-body);">
  <tr style="border-bottom: 1px solid var(--border-color);">
- <td style="padding: 12px 16px; font-weight: 600;">Key Ownership</td>
- <td style="padding: 12px 16px; color: #10b981;">Client URL Fragment (Zero-Knowledge)</td>
- <td style="padding: 12px 16px; color: #ef4444;">Server Custodial (Vendor Holds Keys)</td>
+ <td style="padding: 12px 16px; font-weight: 600;">Access Model</td>
+ <td style="padding: 12px 16px;">Unencrypted Public Short Link (Anyone with URL)</td>
+ <td style="padding: 12px 16px;">Account / Link Permissions</td>
  <td style="padding: 12px 16px; color: #ef4444;">Unencrypted Cleartext on Mail Relays</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
- <td style="padding: 12px 16px; font-weight: 600;">Data Lingering Risk</td>
- <td style="padding: 12px 16px; color: #10b981;">Zero (Deterministic Auto-Purge)</td>
+ <td style="padding: 12px 16px; font-weight: 600;">Data Retention Window</td>
+ <td style="padding: 12px 16px; color: #10b981;">24-Hour Expiration + Hourly Cleanup</td>
  <td style="padding: 12px 16px; color: #ef4444;">High (Permanent Forgotten Links)</td>
  <td style="padding: 12px 16px; color: #ef4444;">Extreme (Permanent in Sent Folders)</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
  <td style="padding: 12px 16px; font-weight: 600;">Account Requirement</td>
- <td style="padding: 12px 16px; color: #10b981;">None (Anonymous Instant Link)</td>
+ <td style="padding: 12px 16px; color: #10b981;">None (Instant Public Link)</td>
  <td style="padding: 12px 16px;">Mandatory Google/Dropbox Account</td>
  <td style="padding: 12px 16px;">Email Account Required</td>
  </tr>
  <tr style="border-bottom: 1px solid var(--border-color);">
  <td style="padding: 12px 16px; font-weight: 600;">Mobile Handover</td>
- <td style="padding: 12px 16px;">Instant High-Density Dynamic QR</td>
+ <td style="padding: 12px 16px;">Instant QR Code Generation</td>
  <td style="padding: 12px 16px;">Requires Login / App Download</td>
  <td style="padding: 12px 16px;">Requires Typing Long Email Address</td>
  </tr>
  <tr>
- <td style="padding: 12px 16px; font-weight: 600;">Subpoena Vulnerability</td>
- <td style="padding: 12px 16px; color: #10b981;">Ciphertext Indistinguishable from Noise</td>
- <td style="padding: 12px 16px; color: #ef4444;">Vendor Complies with Warrant/Subpoena</td>
- <td style="padding: 12px 16px; color: #ef4444;">ISP / Mail Server Subpoenable</td>
+ <td style="padding: 12px 16px; font-weight: 600;">Confidentiality Scope</td>
+ <td style="padding: 12px 16px;">Non-confidential public sharing only</td>
+ <td style="padding: 12px 16px;">Server custodial access</td>
+ <td style="padding: 12px 16px; color: #ef4444;">Retained across mail servers</td>
  </tr>
  </tbody>
  </table>
  </div>
+
+ <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
+ 6. Verified Storage Lifecycle, Privacy Headers &amp; Practical Boundaries
+ </h3>
+ <p style="margin-bottom: 14px; color: var(--text-body); font-size: 0.96rem;">
+ Knowing exact server storage mechanics prevents accidental data exposure and helps you decide when a temporary public link fits versus local password-protected compilation:
+ </p>
+ <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.94rem; margin-bottom: 18px;">
+ <li style="margin-bottom: 8px;"><strong>Direct Ephemeral Disk Storage (No Permanent Database):</strong> When you submit a PDF up to <strong>50MB</strong> via <code>POST /api/upload-pdf</code>, Express stores the file under a randomized 6-hex filename (<code>&lt;3-byte hex&gt;.pdf</code>) directly inside temporary server PDF storage rather than creating a permanent database account record.</li>
+ <li style="margin-bottom: 8px;"><strong>Automated Startup &amp; Hourly Expiration Sweeps:</strong> <code>cleanupExpiredPdfs</code> runs automatically once on server startup and every <code>60 minutes</code> thereafter, removing files whose modification time exceeds the 24-hour retention threshold. Because container deployments or server restarts on cloud hosts can also reset ephemeral storage early, do not rely on temporary links as durable archival storage.</li>
+ <li style="margin-bottom: 8px;"><strong>No-Cache &amp; Search-Engine Suppression Headers:</strong> Serving <code>/p/:id</code> injects <code>Cache-Control: private, no-cache, no-store</code>, <code>Pragma: no-cache</code>, <code>Expires: 0</code>, and <code>X-Robots-Tag: noindex, nofollow, noarchive</code> while enforcing alphanumeric/hyphen/underscore path validation against traversal attempts.</li>
+ <li style="margin-bottom: 0;"><strong>Why 6-Hex IDs Are Not Access Locks:</strong> With ~16.7 million possible combinations and zero per-file password challenge, randomized <code>/p/:shortId</code> URLs stop casual guessing briefly but must be treated strictly as public convenience links. Never upload government identity cards, passwords, tax returns, banking statements, or signed contracts.</li>
+ </ul>
+
+ <div style="margin-bottom: 24px; padding: 20px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color); border-left: 4px solid #3b82f6;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">QR Badge Rendering &amp; Offline Privacy Alternatives</h4>
+ <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.94rem;">
+ Once an upload succeeds, the interface displays your link along with an image badge fetched via <code>api.qrserver.com</code> encoding only the generated <code>/p/:shortId</code> share URL (your PDF binary never leaves PixelCraft's server toward that QR service). If you want a crisp downloadable QR code generated purely in local browser memory with zero third-party requests, copy your share link into our <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">Advanced QR Generator</a>.
+ </p>
+ <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">
+ Preparing sensitive personal certificates or photo scans from scratch? Compile them entirely inside browser RAM using <a href="images-to-pdf.html" style="color: var(--primary); font-weight: 600;">Images to PDF Converter</a> with optional PDF password encryption before sharing through private channels instead of public web links.
+ </p>
  </div>
 
- <div style="margin-bottom: 24px; padding: 18px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color);">
-
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-bottom: 8px;">Memory Lifecycle: Blob URL Revocation &amp; Heap Cleanup</h4>
- <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.95rem;">
- In browser memory architectures, creating ephemeral URLs via <code>URL.createObjectURL(decryptedBlob)</code> registers an internal heap pointer that persists until the window document is unloaded. When handling confidential financial statements or medical PDF scans, lingering in-memory blobs can represent an unintended side-channel vulnerability if another user shares the same terminal. PixelCraft AI invokes <code>URL.revokeObjectURL()</code> immediately following viewer rendering or document download, explicitly zeroing out cryptographic references and ensuring immediate garbage collection from host workstation RAM.
+ <div style="margin-bottom: 24px; padding: 20px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color); border-left: 4px solid #10b981;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Validation Rules, Link Status Codes &amp; Pre-Send Checks</h4>
+ <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.94rem;">
+ Before sending a file over HTTPS, the browser checks MIME type (<code>application/pdf</code>) and rejects attachments above <code>50MB</code> locally so you do not waste bandwidth waiting on oversized uploads. After uploading, test your live <code>/p/:shortId</code> URL in a fresh browser tab before pasting it into group chats or printing QR posters (<code>PixelCraft-QR.png</code>).
+ </p>
+ <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">
+ If a recipient strips trailing characters from the URL or opens an expired path after the 24-hour hourly cleanup sweep completes, the server responds with HTTP <code>400</code> (malformed characters outside alphanumeric/hyphen/underscore rules) or HTTP <code>404</code> (missing ID or removed file). Re-upload the original local PDF copy whenever you need a fresh 24-hour distribution link.
  </p>
  </div>
 
