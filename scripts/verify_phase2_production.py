@@ -7,7 +7,7 @@ PUBLIC_DIR = os.path.join(BASE_DIR, 'public')
 TOOLS_DIR = os.path.join(PUBLIC_DIR, 'tools')
 
 tools = [
-  'advanced-decoy.html', 'ai-dubbing.html', 'audio-steganography.html',
+  'ai-captions.html', 'advanced-decoy.html', 'ai-dubbing.html', 'audio-steganography.html',
   'color-palette.html', 'digital-fingerprint-wiper.html', 'exif-viewer.html',
   'forensic-sanitizer.html', 'format-converter.html', 'image-compressor.html',
   'images-to-pdf.html', 'pdf-to-link.html', 'phishing-scanner.html',

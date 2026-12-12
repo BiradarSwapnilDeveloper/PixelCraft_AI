@@ -8,7 +8,7 @@ tools = [
     'smart-resize.html', 'images-to-pdf.html', 'exif-viewer.html',
     'phishing-scanner.html', 'ai-dubbing.html', 'pdf-to-link.html',
     'audio-steganography.html', 'watermark-adder.html', 'color-palette.html',
-    'digital-fingerprint-wiper.html', 'forensic-sanitizer.html', 'advanced-decoy.html'
+    'digital-fingerprint-wiper.html', 'forensic-sanitizer.html', 'advanced-decoy.html', 'ai-captions.html'
 ]
 
 all_passed = True

@@ -33,6 +33,8 @@ const { createControlRoomRouter } = require('./utils/controlRoomRouter');
 const honeytokenTrap = require('./middlewares/honeytokenTrap');
 const emailIntel = require('./public/js/email-intelligence');
 const phishingIntelEngine = require('./utils/phishingIntelEngine');
+const indexNow = require('./utils/indexNow');
+const indexNowSubmitter = indexNow.createIndexNowSubmitter();
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
@@ -257,11 +259,49 @@ app.use((req, res, next) => {
   next();
 });
 
+// --- HTTP CACHING & PRIVACY ISOLATION HELPERS (PHASE A) ---
+function hasAuthSessionCookie(req) {
+  const cookieHeader = String((req && req.headers && req.headers.cookie) || '');
+  return /(?:^|;\s*)connect\.sid=/.test(cookieHeader);
+}
+
+function applyPrivateNoStoreHeaders(res, includeVaryCookie = true) {
+  res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  if (includeVaryCookie) {
+    res.setHeader('Vary', 'Cookie, Accept-Encoding');
+  } else {
+    res.setHeader('Vary', 'Accept-Encoding');
+  }
+}
+
+function applyPublicHtmlCacheHeaders(res) {
+  res.removeHeader('Pragma');
+  res.removeHeader('Expires');
+  res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=600');
+  res.setHeader('Vary', 'Accept-Encoding');
+}
+
+function isRequestSessionPersonalized(req) {
+  return Boolean(
+    (req.isAuthenticated && req.isAuthenticated() && req.user) ||
+    (req.session && req.session.isAdmin) ||
+    hasAuthSessionCookie(req)
+  );
+}
+
 // --- API SENSITIVE RESPONSE CACHE-CONTROL MIDDLEWARE ---
 app.use('/api', (req, res, next) => {
   res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
+  res.setHeader('Vary', 'Cookie, Accept-Encoding');
+  next();
+});
+
+app.use('/auth', (req, res, next) => {
+  applyPrivateNoStoreHeaders(res, true);
   next();
 });
 
@@ -320,6 +360,7 @@ app.use(async (req, res, next) => {
 
         const untilStr = req.user.banUntil ? req.user.banUntil.toLocaleString() : 'Permanent';
         const reason = req.user.banReason || 'Violation of Guidelines';
+        applyPrivateNoStoreHeaders(res, true);
         return res.send(`
 <!DOCTYPE html>
 <html lang="en">
@@ -1011,6 +1052,31 @@ app.get('/api/admin/forensic-logs', requireAdminSession, (req, res) => {
   res.json([]);
 });
 
+// Admin-triggered optional IndexNow status & manual submission endpoint (disabled unless INDEXNOW_ENABLED=true)
+app.get('/api/admin/seo/indexnow-status', requireAdminSession, (req, res) => {
+  const cfg = indexNow.getIndexNowConfig();
+  return res.json({
+    success: true,
+    enabled: cfg.enabled,
+    configured: cfg.configured,
+    host: cfg.host,
+    bingVerificationConfigured: Boolean(indexNow.getBingVerificationToken())
+  });
+});
+
+app.post('/api/admin/seo/indexnow', requireAdminSession, async (req, res) => {
+  const cfg = indexNow.getIndexNowConfig();
+  if (!cfg.enabled) {
+    return res.status(503).json({
+      success: false,
+      error: 'IndexNow is disabled. Configure INDEXNOW_ENABLED=true and a valid INDEXNOW_KEY in server environment variables.'
+    });
+  }
+  const urls = Array.isArray(req.body && req.body.urls) ? req.body.urls : [];
+  const result = await indexNowSubmitter.submitUrls(urls);
+  return res.status(result.submitted ? 200 : 400).json(result);
+});
+
 // 6. Hardened Path Containment Validator (RealPath + Relative Containment)
 const validateContainment = (userPath) => {
   if (!userPath || typeof userPath !== 'string') return null;
@@ -1420,18 +1486,12 @@ async function enforceToolPolicyMiddleware(req, res, next) {
     const lowerPath = fullPath.toLowerCase();
     if (lowerPath === '/tools' || lowerPath === '/tools/') return next();
 
-    const isToolsRequest = lowerPath.startsWith('/tools/');
-    if (isToolsRequest) {
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
-      res.setHeader('Pragma', 'no-cache');
-      res.setHeader('Expires', '0');
-      res.setHeader('Vary', 'Cookie');
-    }
-
     const toolId = resolveToolIdFromRequest(req);
+    const isToolsRequest = lowerPath.startsWith('/tools/');
     const isApi = lowerPath.startsWith('/api/');
     const isAdminBypass = !!(req.session && req.session.isAdmin);
     const isUserAuth = !!(req.isAuthenticated && req.isAuthenticated() && req.user);
+    const hasSessionCookie = hasAuthSessionCookie(req);
     const localhostBypass = isLocalhostBypassAllowed(req);
     const cfg = await telemetryStore.getConfig();
     const globalRequireLogin = Boolean(cfg && cfg.requireLoginForTools === true);
@@ -1443,31 +1503,49 @@ async function enforceToolPolicyMiddleware(req, res, next) {
       if (!isAdminBypass && (policy.accessMode === 'maintenance' || policy.enabled === false)) {
         const msg = policy.maintenanceMessage || `${toolMeta ? toolMeta.name : 'This tool'} is temporarily under maintenance.`;
         if (isApi) return res.status(503).json({ error: msg, maintenance: true });
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        applyPrivateNoStoreHeaders(res, true);
         return res.status(503).send(renderToolBlockedHtml(`${toolMeta ? toolMeta.name : 'Tool'} — Scheduled Maintenance`, msg, 503));
       }
 
       if (isUserAuth && !isAdminBypass && Array.isArray(req.user.restrictedTools) && req.user.restrictedTools.includes(toolId)) {
         const msg = 'Your account access to this specific tool has been restricted by an administrator.';
         if (isApi) return res.status(403).json({ error: msg });
-        res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+        applyPrivateNoStoreHeaders(res, true);
         return res.status(403).send(renderToolBlockedHtml('Tool Access Restricted', msg, 403));
       }
 
-      if (!localhostBypass && (globalRequireLogin || policy.accessMode === 'login_required') && !isUserAuth) {
+      const requiresAuthForTool = globalRequireLogin || policy.accessMode === 'login_required';
+      if (!localhostBypass && requiresAuthForTool && !isUserAuth) {
         if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
+        applyPrivateNoStoreHeaders(res, true);
         return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
+      }
+
+      if (isApi || requiresAuthForTool || isUserAuth || isAdminBypass || hasSessionCookie) {
+        applyPrivateNoStoreHeaders(res, true);
+      } else if (isToolsRequest) {
+        applyPublicHtmlCacheHeaders(res);
       }
       return next();
     }
 
     if (!localhostBypass && (isToolsRequest || isApi) && globalRequireLogin && !isUserAuth) {
       if (isApi) return res.status(401).json({ error: 'Authentication required to use this tool.' });
+      applyPrivateNoStoreHeaders(res, true);
       return res.redirect('/login.html?returnTo=' + encodeURIComponent(sanitizeReturnUrl(req.originalUrl)));
+    }
+
+    if (isApi || globalRequireLogin || isUserAuth || isAdminBypass || hasSessionCookie) {
+      applyPrivateNoStoreHeaders(res, true);
+    } else if (isToolsRequest) {
+      applyPublicHtmlCacheHeaders(res);
     }
 
     next();
   } catch (err) {
+    if (req && req.path && req.path.toLowerCase().startsWith('/tools/')) {
+      applyPrivateNoStoreHeaders(res, true);
+    }
     next();
   }
 }
@@ -1637,6 +1715,7 @@ app.get('/auth/google/callback',
 
 // Logout Route - Destroys session and clears cookie
 app.all(['/logout', '/auth/logout', '/api/logout', '/api/auth/logout'], async (req, res, next) => {
+  applyPrivateNoStoreHeaders(res, true);
   if (req.isAuthenticated && req.isAuthenticated() && req.user && mongoose.connection.readyState === 1) {
     try {
       await User.findByIdAndUpdate(req.user._id, { $inc: { logoutCount: 1 } });
@@ -5255,8 +5334,93 @@ app.use((req, res, next) => {
   next();
 });
 
-// Serve all static files (HTML, CSS, JS) from the 'public' folder
-app.use(express.static(path.join(__dirname, 'public')));
+// Optional Bing Webmaster & IndexNow key verification endpoints (disabled unless explicitly configured via env)
+app.get('/BingSiteAuth.xml', (req, res, next) => {
+  const token = indexNow.getBingVerificationToken();
+  if (!token) return next();
+  res.type('application/xml; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+  return res.send(indexNow.buildBingSiteAuthXml(token));
+});
+
+app.use((req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (!indexNow.matchesIndexNowKeyFile(req.path)) return next();
+  const cfg = indexNow.getIndexNowConfig();
+  res.type('text/plain; charset=utf-8');
+  res.setHeader('Cache-Control', 'public, max-age=300, must-revalidate');
+  return res.send(cfg.key);
+});
+
+// Serve all static files (HTML, CSS, JS) from the 'public' folder with privacy-safe HTTP cache policies
+const STATIC_PUBLIC_DIR = path.join(__dirname, 'public');
+app.use(async (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  const lower = String(req.path || '/').toLowerCase();
+  const isHtmlCandidate = lower === '/' || lower.endsWith('.html');
+  if (!isHtmlCandidate) return next();
+
+  if (lower === '/login.html' || lower === '/hub.html') {
+    applyPrivateNoStoreHeaders(res, true);
+    return next();
+  }
+
+  // If request carries an auth/session cookie or authenticated user, never allow shared caching of HTML
+  if (isRequestSessionPersonalized(req)) {
+    applyPrivateNoStoreHeaders(res, true);
+    return next();
+  }
+
+  // Global login wall: never cache public landing if tools are globally gated? Wait - homepage itself stays public for login link,
+  // while individual /tools/* routes were already handled above by enforceToolPolicyMiddleware.
+  if (lower === '/offline.html') {
+    res.removeHeader('Pragma');
+    res.removeHeader('Expires');
+    res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+    res.setHeader('Vary', 'Accept-Encoding');
+    return next();
+  }
+
+  // Only set public shared caching if an earlier route/middleware did not mark response private/no-store
+  const existingCc = String(res.getHeader('Cache-Control') || '').toLowerCase();
+  if (!existingCc.includes('no-store') && !existingCc.includes('private')) {
+    applyPublicHtmlCacheHeaders(res);
+  }
+  return next();
+});
+
+app.use(express.static(STATIC_PUBLIC_DIR, {
+  etag: true,
+  lastModified: true,
+  setHeaders: (res, filePath) => {
+    const rel = path.relative(STATIC_PUBLIC_DIR, filePath).replace(/\\/g, '/').toLowerCase();
+    if (rel === 'sw.js' || rel === 'manifest.json') {
+      res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+      res.setHeader('Vary', 'Accept-Encoding');
+      return;
+    }
+    if (rel === 'robots.txt' || rel === 'sitemap.xml' || rel === 'ads.txt') {
+      res.setHeader('Cache-Control', 'public, max-age=3600, must-revalidate');
+      res.setHeader('Vary', 'Accept-Encoding');
+      return;
+    }
+    if (
+      rel.startsWith('js/vendor/') ||
+      rel.startsWith('icons/') ||
+      rel.startsWith('icon-') ||
+      rel.startsWith('logo.') ||
+      rel.startsWith('og-image.') ||
+      /\.(?:woff2?|ttf|eot)$/i.test(rel)
+    ) {
+      res.setHeader('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400');
+      return;
+    }
+    if (rel.startsWith('css/') || rel.startsWith('js/')) {
+      res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      res.setHeader('Vary', 'Accept-Encoding');
+    }
+  }
+}));
 
 httpServer = app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);

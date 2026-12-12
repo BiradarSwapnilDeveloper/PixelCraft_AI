@@ -9,7 +9,7 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
- <title>EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft</title>
+ <title>EXIF Viewer: Inspect Photo Metadata, GPS | PixelCraft AI</title>
  <meta name="description" content="Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally."/>
  <meta name="keywords" content="exif data viewer online, inspect photo metadata free, view camera details from photo, photo gps location finder, exif reader online free, see photo info, pixelcraft ai" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -26,7 +26,7 @@
  <meta property="og:type" content="website" />
  <meta property="og:site_name" content="PixelCraft AI" />
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/exif-viewer.html" />
- <meta property="og:title" content="EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft" />
+ <meta property="og:title" content="EXIF Viewer: Inspect Photo Metadata, GPS | PixelCraft AI" />
  <meta property="og:description" content="Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally." />
  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
@@ -38,7 +38,7 @@
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
  <meta name="twitter:site" content="@PixelCraftAI" />
- <meta name="twitter:title" content="EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft" />
+ <meta name="twitter:title" content="EXIF Viewer: Inspect Photo Metadata, GPS | PixelCraft AI" />
  <meta name="twitter:description" content="Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
@@ -84,7 +84,7 @@
         "@type": "WebPage",
         "@id": "https://pixelcraftaitools.com/tools/exif-viewer.html#webpage",
         "url": "https://pixelcraftaitools.com/tools/exif-viewer.html",
-        "name": "EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft",
+        "name": "EXIF Viewer: Inspect Photo Metadata, GPS | PixelCraft AI",
         "description": "Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally.",
         "isPartOf": {
           "@id": "https://pixelcraftaitools.com/#website"
@@ -116,6 +116,9 @@
         "description": "Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally.",
         "url": "https://pixelcraftaitools.com/tools/exif-viewer.html",
         "isAccessibleForFree": true,
+        "author": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        },
         "publisher": {
           "@id": "https://pixelcraftaitools.com/#organization"
         }
@@ -1972,7 +1975,7 @@ window.addEventListener('beforeunload', () => {
  When standard EXIF viewers parse GPS coordinates, many silently query public third-party reverse geocoding APIs (such as Google Maps, OpenStreetMap Nominatim, or Mapbox) to display the street address and city name to the user. This creates a severe privacy leak: the third-party geocoding API receives your exact coordinates, IP address, and inspection timestamp, correlating private metadata with external advertising profiles.
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- PixelCraft AI inspects GPS telemetry strictly locally. Coordinates are converted from sexagesimal degrees, minutes, and seconds into decimal floating-point degrees ($DD = D + M/60 + S/3600$) entirely within browser memory. No outbound network requests are initiated, guaranteeing that sensitive investigation coordinates remain confidential to your local workstation.
+ PixelCraft AI inspects GPS telemetry strictly locally. Coordinates are converted from sexagesimal degrees, minutes, and seconds into decimal floating-point degrees ($DD = D + M/60 + S/3600$) entirely within browser memory. No outbound network requests are initiated, keeping sensitive investigation coordinates confined to your local browser session.
  </p>
  </div>
 
@@ -1984,7 +1987,7 @@ window.addEventListener('beforeunload', () => {
  <li><strong>File Drag &amp; Drop:</strong> Select any JPEG, TIFF, PNG, or HEIC image. PixelCraft decodes the raw binary array locally using the WebAssembly-accelerated Exifr engine.</li>
  <li><strong>Automated Telemetry Extraction:</strong> The tool scans all IFD directories, extracting over 120 standard metadata tags in under 10 milliseconds.</li>
  <li><strong>GPS Geolocation Mapping:</strong> If GPS tags are present, the viewer automatically calculates decimal degree coordinates and displays an interactive map link showing the exact real-world capture location down to street-level accuracy.</li>
- <li><strong>Forensic Audit &amp; Risk Remediation:</strong> Evaluate whether the file poses an operational security leak before publishing. If sensitive GPS or serial numbers are present, sanitize the file using our companion <a href="digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a>.</li>
+ <li><strong>Forensic Audit &amp; Risk Remediation:</strong> Evaluate whether the file poses an operational security leak before publishing. If sensitive GPS or serial numbers are present, strip metadata locally with <a href="digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a> or scrub EXIF and trailing binary chunks via our server-assisted <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Image Sanitizer</a>.</li>
  </ol>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">

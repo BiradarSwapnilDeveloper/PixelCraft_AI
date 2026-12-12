@@ -9,7 +9,7 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
- <title>Audio & Video Steganography: Hide Secret Data | PixelCraft</title>
+ <title>Audio Steganography: Hide Data in WAV/MP4 | PixelCraft AI</title>
  <meta name="description" content="Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing."/>
  <meta name="keywords" content="video steganography online free, audio steganography online, hide secret message in video, mp4 steganography, webm stego, covert video communication tool, iso-bmff uuid steganography, plausible deniability decoy, cybersecurity encryption video, pixelcraft ai" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -26,7 +26,7 @@
  <meta property="og:type" content="website" />
  <meta property="og:site_name" content="PixelCraft AI" />
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/audio-steganography.html" />
- <meta property="og:title" content="Audio & Video Steganography: Hide Secret Data | PixelCraft" />
+ <meta property="og:title" content="Audio Steganography: Hide Data in WAV/MP4 | PixelCraft AI" />
  <meta property="og:description" content="Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing." />
  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
@@ -38,7 +38,7 @@
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
  <meta name="twitter:site" content="@PixelCraftAI" />
- <meta name="twitter:title" content="Audio & Video Steganography: Hide Secret Data | PixelCraft" />
+ <meta name="twitter:title" content="Audio Steganography: Hide Data in WAV/MP4 | PixelCraft AI" />
  <meta name="twitter:description" content="Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
@@ -84,7 +84,7 @@
         "@type": "WebPage",
         "@id": "https://pixelcraftaitools.com/tools/audio-steganography.html#webpage",
         "url": "https://pixelcraftaitools.com/tools/audio-steganography.html",
-        "name": "Audio & Video Steganography: Hide Secret Data | PixelCraft",
+        "name": "Audio Steganography: Hide Data in WAV/MP4 | PixelCraft AI",
         "description": "Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing.",
         "isPartOf": {
           "@id": "https://pixelcraftaitools.com/#website"
@@ -113,12 +113,15 @@
           "ISO-BMFF UUID Box & Matroska Container Multiplexing",
           "Dual-Vault Plausible Deniability (Primary & Decoy Keys)",
           "AES-256-GCM Authenticated Client-Side Encryption",
-          "Zero Quality Loss & Sub-Second In-Browser Processing",
-          "100% Client-Side Privacy (Zero Server Telemetry)"
+          "Container Atom Multiplexing Without Video Re-Encoding",
+          "Client-Side Privacy (Zero Server Media Upload)"
         ],
         "description": "Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing.",
         "url": "https://pixelcraftaitools.com/tools/audio-steganography.html",
         "isAccessibleForFree": true,
+        "author": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        },
         "publisher": {
           "@id": "https://pixelcraftaitools.com/#organization"
         }
@@ -159,7 +162,7 @@
             "name": "What happens if I send the stego file over WhatsApp, Telegram, or Discord?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "If you send video or audio via standard Gallery/Photos sharing, WhatsApp and other platforms run a server-side FFmpeg compression pipeline that recompresses frames, recalculates audio MDCT, and strips custom container atoms-destroying the secret. To guarantee 100% secret survival: Always download and send the WhatsApp Armor (.ZIP) file or attach the media file via Paperclip -> Document. In Document mode, WhatsApp transmits binary streams bit-for-bit without server-side transcoding!"
+              "text": "If you send video or audio via standard Gallery/Photos sharing, WhatsApp and other platforms run a server-side FFmpeg compression pipeline that recompresses frames, recalculates audio MDCT, and strips custom container atoms-destroying the secret. To preserve embedded container bytes in transit: Always download and send the WhatsApp Armor (.ZIP) file or attach the media file via Paperclip -> Document, since Document transfers normally send files as binary attachments without server-side re-encoding."
             }
           },
           {
@@ -558,7 +561,7 @@
  <div class="file-drop-area" id="drop-area-video" onclick="document.getElementById('video-input').click()">
  <div class="tool-icon" style="font-size: 3rem; margin-bottom: 10px;">🎥</div>
  <div class="dropzone-title" style="margin: 0; color: var(--text-heading);">Upload Video Carrier File</div>
- <p style="color: #a1a1aa; font-size: 0.9rem; margin-top: 8px;">Supports MP4, WebM, MKV, MOV, AVI &amp; WhatsApp Armor .ZIP (100% Lossless)</p>
+ <p style="color: #a1a1aa; font-size: 0.9rem; margin-top: 8px;">Supports MP4, WebM, MKV, MOV, AVI &amp; WhatsApp Armor .ZIP (Container Multiplexing)</p>
  <input type="file" id="video-input" accept="video/mp4,video/webm,video/x-matroska,video/quicktime,video/x-msvideo,video/*,.zip,application/zip" style="display: none;">
  <button type="button" class="btn btn-outline" style="margin-top: 15px; padding: 10px 20px; border-radius: 8px; border: 1px solid #6366f1; background: transparent; color: #818cf8; font-weight: 600; cursor: pointer;">Browse Video / Armor ZIP</button>
  <div id="video-name-display" style="margin-top: 10px; color: #818cf8; font-weight: 600; font-size: 0.92rem;"></div>
@@ -1299,7 +1302,7 @@
  const w = player.videoWidth || 'HD';
  const h = player.videoHeight || '';
  const dur = Math.round(player.duration || 0);
- metaEl.innerText = `Container: ${file.name.split('.').pop().toUpperCase()} • Dimensions: ${w}x${h} • Duration: ${dur}s • 100% Lossless`;
+ metaEl.innerText = `Container: ${file.name.split('.').pop().toUpperCase()} • Dimensions: ${w}x${h} • Duration: ${dur}s • Container Mux`;
  }
  };
  });
@@ -1479,7 +1482,7 @@
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackCompletion('Audio & Video Steganography', 'mp4', currentStegoBlob ? currentStegoBlob.size : 0, { mode: 'video', forensicId: sessionId });
  }
- if (cardDesc) cardDesc.innerText = `Classified payload multiplexed into ${ext.toUpperCase()} video container via AES-256 with Zero Quality Loss.`;
+ if (cardDesc) cardDesc.innerText = `Classified payload multiplexed into ${ext.toUpperCase()} video container via AES-256 without destructive re-encoding.`;
  if (downloadBtn) {
  downloadBtn.href = url;
  downloadBtn.download = currentStegoFilename;
@@ -1792,7 +1795,7 @@
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackCompletion('Audio & Video Steganography', 'wav', currentStegoBlob ? currentStegoBlob.size : 0, { mode: 'audio', forensicId: sessionId });
  }
- if (cardDesc) cardDesc.innerText = 'Classified payload embedded into 16-bit WAV PCM carrier via QIM & AES-256 with Zero Quality Loss.';
+ if (cardDesc) cardDesc.innerText = 'Classified payload embedded into 16-bit WAV PCM carrier via QIM & AES-256 without re-encoding.';
  if (downloadBtn) {
  downloadBtn.href = url;
  downloadBtn.download = currentStegoFilename;
@@ -2025,8 +2028,8 @@
  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
  <a href="advanced-decoy.html" data-tool-cta="true" data-dest-tool="advanced-decoy.html" data-cta-location="related_tools" data-content-type="cross_tool" style="text-decoration: none; padding: 16px; background: var(--surface-card); border-radius: 12px; border: 1px solid var(--border-color); color: var(--text-main); transition: 0.3s;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-3px)'" onmouseout="this.style.borderColor='var(--border-color)'; this.style.transform='translateY(0)'">
  <div style="font-size: 1.5rem; margin-bottom: 8px;">🪤</div>
- <strong style="display: block; margin-bottom: 4px;">Advanced Decoy Generator</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Plant deceptive canary tripwires to catch attackers during lateral movement.</span>
+ <strong style="display: block; margin-bottom: 4px;">Decoy Steganography Vault</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Embed dual-password AES-256 secret and decoy payloads inside images locally.</span>
  </a>
  <a href="digital-fingerprint-wiper.html" data-tool-cta="true" data-dest-tool="digital-fingerprint-wiper.html" data-cta-location="related_tools" data-content-type="cross_tool" style="text-decoration: none; padding: 16px; background: var(--surface-card); border-radius: 12px; border: 1px solid var(--border-color); color: var(--text-main); transition: 0.3s;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-3px)'" onmouseout="this.style.borderColor='var(--border-color)'; this.style.transform='translateY(0)'">
  <div style="font-size: 1.5rem; margin-bottom: 8px;">🛡️</div>
@@ -2090,7 +2093,7 @@
  </p>
  <ul>
  <li><strong>Payload Serialization:</strong> The message is converted to UTF-8 bytes, encrypted via AES-256, sealed with an authenticated session header, and serialized into a stream of binary bits.</li>
- <li><strong>Modulation Loop:</strong> The encoder iterates through carrier sample frames: <code>sample[i] = (sample[i] &amp; ~1) | payload_bit[k]</code>. This operation guarantees that higher-order bits (which define the timbre, pitch, and musical envelope) remain completely untouched.</li>
+ <li><strong>Modulation Loop:</strong> The encoder iterates through carrier sample frames: <code>sample[i] = (sample[i] &amp; ~1) | payload_bit[k]</code>. This leaves higher-order bits (which define the timbre, pitch, and musical envelope) unchanged.</li>
  <li><strong>Steganalysis Evasion:</strong> By distributing bits using coprime permutation strides and AES-256 pseudorandom initialization vectors, PixelCraft avoids adjacent sample value pair equalization (PoV) that basic Chi-Square automated steganalysis scanners search for.</li>
  </ul>
 
@@ -2248,7 +2251,7 @@
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: What happens if I send the stego file over WhatsApp, Telegram, or Discord?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- If you send video or audio via standard <em>Gallery/Photos sharing</em>, WhatsApp and other platforms run a server-side FFmpeg compression pipeline that recompresses frames, recalculates audio MDCT, and strips custom container atoms, destroying the secret. <strong>To guarantee 100% secret survival</strong>: Always download and send the <strong>🛡️ WhatsApp Armor (.ZIP)</strong> file or attach the media file via <strong>📎 Paperclip &rarr; 📄 Document (दस्तावेज़)</strong>. In Document mode, WhatsApp transmits binary streams bit-for-bit without server-side transcoding!
+ If you send video or audio via standard <em>Gallery/Photos sharing</em>, WhatsApp and other platforms run a server-side FFmpeg compression pipeline that recompresses frames, recalculates audio MDCT, and strips custom container atoms, destroying the secret. <strong>To preserve embedded container bytes in transit</strong>: Always download and send the <strong>🛡️ WhatsApp Armor (.ZIP)</strong> file or attach the media file via <strong>📎 Paperclip &rarr; 📄 Document (दस्तावेज़)</strong>, since Document transfers normally send files as binary attachments without server-side re-encoding.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">

@@ -108,14 +108,17 @@
         },
         "featureList": [
           "100% Free & No Signup Required",
-          "Dominant Color Palette Extraction",
-          "HEX, RGB & HSL Color Codes",
-          "Client-Side Canvas Processing",
-          "Design System Token Export"
+          "Dominant Color Palette Extraction (5, 8, 12, or 16 Swatches)",
+          "HEX & RGB Color Swatch Inspection",
+          "In-Browser K-Means Color Clustering",
+          "One-Click HEX Copy & Palette PNG Export"
         ],
         "description": "Extract dominant color palettes, HEX, and RGB codes from photos and graphics instantly. Features one-click HEX copying and PNG palette export for designers.",
         "url": "https://pixelcraftaitools.com/tools/color-palette.html",
         "isAccessibleForFree": true,
+        "author": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        },
         "publisher": {
           "@id": "https://pixelcraftaitools.com/#organization"
         }
@@ -132,7 +135,7 @@
             "name": "Why does the extracted palette sometimes miss small, bright accent colors?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Standard quantization algorithms prioritize volume: if an image is 95% green foliage and 5% red berry, the dominant cluster boxes will naturally reflect green shades. To capture high-contrast accent colors, our algorithm incorporates a saturation-boosting pass that weights vivid hues during bounding-box calculation."
+              "text": "Clustering extractors partition colors across the full sampled RGB space: if an image is 95% green foliage and 5% bright accent hues, increasing the swatch count (from 5 to 12 or 16 colors) helps k-means separate rarer accent tones into dedicated centroids."
             }
           },
           {
@@ -172,7 +175,7 @@
             "name": "How do I export extracted colors directly into Tailwind CSS?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Copy the generated CSS variables directly into your root:rootstylesheet (e.g.,--brand-primary: #2563eb;). In yourtailwind.config.jsfile, map your theme colors usingcolors: { brand: 'var(--brand-primary)' }for instant utility class availability across your React, Vue, or HTML templates."
+              "text": "Use 'Copy' on individual swatches or 'Copy All HEX' to grab the comma-separated hex palette, then paste those values into your :root CSS custom properties (e.g., --brand-primary: #2563EB;) and reference them inside your tailwind.config.js theme colors."
             }
           },
           {
@@ -185,10 +188,10 @@
           },
           {
             "@type": "Question",
-            "name": "Why does Median Cut algorithm outperform basic histogram averaging?",
+            "name": "How do k-means and Median Cut clustering outperform basic histogram averaging?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Simple histogram frequency analysis identifies the most frequent pixel values, which in typical photos are almost always background sky, white margins, or shadows. This ignores vibrant, visually defining accent colors that occupy only 2% of the canvas area. The Median Cut algorithm recursively subdivides the 3D RGB bounding box along its longest axis, ensuring every visual cluster receives equal volumetric representation regardless of pixel quantity."
+              "text": "Simple histogram frequency counting identifies the single most common pixel values, which in real photographs are often flat sky, white margins, or neutral shadows. Clustering methods like k-means (used here in browser memory) iteratively refine centroids across the 3D RGB space, while Median Cut recursively splits bounding boxes, giving distinct visual tones separate representation."
             }
           },
           {
@@ -249,7 +252,7 @@
  <a href="/" class="back-link">← Back to All Tools</a>
  <div style="font-size:2.5rem;margin-bottom:12px;"></div>
  <h1>Color Palette Extractor - Extract HEX &amp; RGB Codes from Images</h1>
- <p>Extract dominant color palettes, HEX codes, RGB values, and CSS tokens from any image or brand graphic. Features median-cut color clustering, one-click HEX clipboard copying, and PNG palette exports tailored for UI/UX designers, developers, and artists.</p>
+ <p>Extract dominant color palettes, HEX codes, and RGB values from any image or brand graphic in browser memory. Uses client-side k-means clustering across 5, 8, 12, or 16 swatches with one-click HEX copying and PNG palette export.</p>
  <div id="quick-start-guide" class="quick-steps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px auto 8px auto; max-width: 900px; text-align: left;">
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
  <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Upload Image</div>
@@ -257,11 +260,11 @@
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
  <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Inspect Swatches</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Explore extracted dominant colors, median cut clusters, and harmonic pairings.</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Choose 5, 8, 12, or 16 colors and inspect dominant k-means HEX and RGB centroids.</div>
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
  <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Copy & Export</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Click any swatch to copy HEX/RGB/HSL codes or export CSS, Tailwind, or JSON tokens.</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Click any swatch to inspect HEX/RGB values, copy all HEX codes, or export a Palette PNG card.</div>
  </div>
  </div>
  </div>
@@ -593,15 +596,15 @@ function resetTool() {
  </h2>
 
  <p style="font-size: 1.1rem; color: var(--text-body); margin-bottom: 24px; font-weight: 400;">
- Color is the primary visual anchor of digital identity, user experience, and brand recognition. In modern software engineering and creative direction, creating harmonious color palettes is neither arbitrary nor purely intuitive-it is an exact mathematical discipline rooted in perceptual color spaces, spatial quantization clustering, and WCAG accessibility contrast algorithms. The PixelCraft AI <strong>Color Palette Generator &amp; Harmony Studio</strong> analyzes high-resolution imagery in real time within your local browser, extracting dominant hues, calculating harmonious complements, and outputting production-ready CSS variables and Tailwind tokens without uploading your unreleased assets to external servers.
+ Color is the primary visual anchor of digital identity, user experience, and brand recognition. In modern software engineering and creative direction, choosing harmonious palettes begins with extracting accurate tonal representatives from reference photography and brand artwork. The PixelCraft AI <strong>Color Palette Extractor</strong> samples imagery directly inside your local browser, computes dominant RGB centroids via client-side k-means clustering, and gives you instant HEX, RGB, and downloadable Palette PNG cards for mapping into CSS variables or Tailwind themes without uploading unreleased assets to external servers.
  </p>
 
  <div class="callout-box" style="margin: 28px 0;">
  <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Key Architectural Takeaways in Color Extraction</strong>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
- <li><strong>Median Cut &amp; K-Means Quantization:</strong> Rather than picking isolated random pixels, the tool partitions the three-dimensional RGB/Lab color cube into distinct bounding boxes, isolating true dominant tonal clusters.</li>
- <li><strong>Perceptual Color Spaces (CIE Lab &amp; OKLCH):</strong> Standard RGB Euclidean distance does not reflect how human eyes perceive color difference. Advanced quantization clusters colors according to human retinal sensitivity.</li>
- <li><strong>WCAG 2.1 Contrast Standards:</strong> Every extracted color is evaluated against standard background tokens to evaluate accessible text contrast ratios (4.5:1 for standard body text, 7:1 for AAA compliance).</li>
+ <li><strong>K-Means Clustering in Browser RAM:</strong> Instead of picking isolated random pixels, PixelCraft groups sampled RGB pixels across 5, 8, 12, or 16 k-means centroids (compared alongside Octree and Median Cut paradigms below).</li>
+ <li><strong>Perceptual Color Spaces (CIE Lab &amp; OKLCH):</strong> Standard RGB Euclidean distance does not reflect how human eyes perceive subtle tonal shifts, so manual contrast checks and perceptual validation remain essential in design systems.</li>
+ <li><strong>WCAG 2.1 Contrast Planning:</strong> Once HEX and RGB values are copied, validate text/surface pairings against WCAG 2.1 targets (4.5:1 for normal body text, 7:1 for AAA compliance).</li>
  </ul>
  </div>
 
@@ -637,8 +640,8 @@ function resetTool() {
  </h3>
  <ol>
  <li><strong>Source Media Ingestion:</strong> Drag and drop any landscape photograph, film still, brand moodboard, or product mockup into the dropzone. The image is drawn directly to an in-memory HTML5 Canvas element.</li>
- <li><strong>Canvas Pixel Sampling:</strong> The engine downsamples the image to a standardized 150x150 processing matrix via <code>ctx.getImageData()</code>, optimizing algorithmic processing speed to under 15 milliseconds without sacrificing color fidelity.</li>
- <li><strong>Palette Inspection &amp; Format Export:</strong> View the extracted dominant palette cards. Hover to copy HEX, RGB, or HSL values instantly. Export the entire scheme directly as CSS Custom Properties (variables) or Tailwind CSS config blocks for immediate integration into your frontend codebase.</li>
+ <li><strong>Canvas Pixel Sampling &amp; Clustering:</strong> The engine downsamples the image into an in-memory Canvas buffer, filters transparent pixels, and executes k-means clustering across 5, 8, 12, or 16 centroids cleanly inside your browser.</li>
+ <li><strong>Palette Inspection &amp; Export:</strong> Inspect each dominant swatch with HEX and RGB readouts, click any row or <em>Copy All HEX</em> to copy codes, or click <em>Export Palette PNG</em> to download a labeled swatch sheet.</li>
  </ol>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
@@ -746,15 +749,15 @@ function resetTool() {
  </tr>
  <tr>
  <td style="padding: 12px; font-weight: 600;">Export Formats</td>
- <td style="padding: 12px; color: var(--success);">CSS Variables, Tailwind Tokens, HEX, RGB</td>
+ <td style="padding: 12px; color: var(--success);">One-Click HEX, RGB Readouts, Palette PNG</td>
  <td style="padding: 12px;">JSON raw numbers only</td>
  <td style="padding: 12px;">Single clipboard hex</td>
  </tr>
  <tr>
- <td style="padding: 12px; font-weight: 600;">Accessibility Evaluation</td>
- <td style="padding: 12px; color: var(--success);">Automated WCAG 2.1 Contrast ratios</td>
- <td style="padding: 12px; color: var(--danger);">None provided</td>
- <td style="padding: 12px; color: var(--danger);">Manual calculator required</td>
+ <td style="padding: 12px; font-weight: 600;">Luminance Sorting</td>
+ <td style="padding: 12px; color: var(--success);">Dark-to-Light Perceived Luminance Order</td>
+ <td style="padding: 12px; color: var(--danger);">Unordered clusters</td>
+ <td style="padding: 12px; color: var(--danger);">Manual ordering required</td>
  </tr>
  </tbody>
  </table>
@@ -767,7 +770,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q1: Why does the extracted palette sometimes miss small, bright accent colors?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Standard quantization algorithms prioritize volume: if an image is 95% green foliage and 5% red berry, the dominant cluster boxes will naturally reflect green shades. To capture high-contrast accent colors, our algorithm incorporates a saturation-boosting pass that weights vivid hues during bounding-box calculation.
+ Clustering extractors partition colors across the full sampled RGB space: if an image is 95% green foliage and 5% bright accent hues, increasing the swatch count (from 5 to 12 or 16 colors) helps k-means separate rarer accent tones into dedicated centroids.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -797,7 +800,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q6: How do I export extracted colors directly into Tailwind CSS?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Copy the generated CSS variables directly into your root:rootstylesheet (e.g.,--brand-primary: #2563eb;). In yourtailwind.config.jsfile, map your theme colors usingcolors: { brand: 'var(--brand-primary)' }for instant utility class availability across your React, Vue, or HTML templates.
+ Use &lsquo;Copy&rsquo; on individual swatches or &lsquo;Copy All HEX&rsquo; to grab the comma-separated hex palette, then paste those values into your <code>:root</code> CSS custom properties (e.g., <code>--brand-primary: #2563EB;</code>) and reference them inside your <code>tailwind.config.js</code> theme colors.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -807,9 +810,9 @@ function resetTool() {
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q8: Why does Median Cut algorithm outperform basic histogram averaging?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q8: How do k-means and Median Cut clustering outperform basic histogram averaging?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Simple histogram frequency analysis identifies the most frequent pixel values, which in typical photos are almost always background sky, white margins, or shadows. This ignores vibrant, visually defining accent colors that occupy only 2% of the canvas area. The Median Cut algorithm recursively subdivides the 3D RGB bounding box along its longest axis, ensuring every visual cluster receives equal volumetric representation regardless of pixel quantity.
+ Simple histogram frequency counting identifies the single most common pixel values, which in real photographs are often flat sky, white margins, or neutral shadows. Clustering methods like k-means (used here in browser memory) iteratively refine centroids across the 3D RGB space, while Median Cut recursively splits bounding boxes, giving distinct visual tones separate representation.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">

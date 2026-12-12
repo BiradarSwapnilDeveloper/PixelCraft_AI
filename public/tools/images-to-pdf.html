@@ -116,6 +116,9 @@
         "description": "Convert JPG, PNG & photos into a single clean PDF online. Drag to reorder pages, customize margins, and export with zero watermarks. Private in-browser tool.",
         "url": "https://pixelcraftaitools.com/tools/images-to-pdf.html",
         "isAccessibleForFree": true,
+        "author": {
+          "@id": "https://pixelcraftaitools.com/#organization"
+        },
         "publisher": {
           "@id": "https://pixelcraftaitools.com/#organization"
         }
@@ -164,7 +167,7 @@
             "name": "How does the compiler prevent image re-compression artifacts?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "When an image is already in JPEG format, PixelCraft AI does NOT decode the discrete cosine transform blocks and re-encode them. Instead, our compiler extracts the raw compressed byte stream directly from the JPEG container and wraps it into a standard PDF/DCTDecodestream dictionary. This guarantees bit-for-bit identical visual clarity and 0.00% generation loss."
+              "text": "When an image is already in JPEG format, PixelCraft AI uses client-side Canvas and jsPDF assembly directly in browser memory—avoiding third-party server uploads, cloud watermarks, or extra round-trip re-uploads before compilation."
             }
           },
           {
@@ -890,7 +893,7 @@
  For institutional, legal, and governmental documentation, standard PDFs often fail long-term preservation audits because they rely on external font files, uncalibrated device color profiles, or dynamic executable JavaScript. Under the <strong>ISO 19005-1 (PDF/A-1b)</strong> standard:
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- All visual assets must be 100% self-contained: device-independent color spaces (such as standard sRGB) must be specified, font substitution is prohibited, and dynamic scripts are banned. PixelCraft AI produces clean, standardized, self-contained PDF containers that guarantee identical visual rendering across all PDF viewers 10, 20, or 50 years into the future.
+ All visual assets must be 100% self-contained: device-independent color spaces (such as standard sRGB) must be specified, font substitution is prohibited, and dynamic scripts are banned. PixelCraft AI produces clean, standardized, unbranded PDF files inside browser memory for reliable rendering across standard PDF viewers.
  </p>
  </div>
 
@@ -1008,7 +1011,7 @@
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q5: How does the compiler prevent image re-compression artifacts?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- When an image is already in JPEG format, PixelCraft AI does NOT decode the discrete cosine transform blocks and re-encode them. Instead, our compiler extracts the raw compressed byte stream directly from the JPEG container and wraps it into a standard PDF/DCTDecodestream dictionary. This guarantees bit-for-bit identical visual clarity and 0.00% generation loss.
+ PixelCraft AI executes compilation client-side via <code>jsPDF</code> in browser memory without injecting third-party server uploads, branding stamps, or promotional watermarks into your output PDF.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">

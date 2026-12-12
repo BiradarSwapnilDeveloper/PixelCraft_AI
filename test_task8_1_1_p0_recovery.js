@@ -71,6 +71,9 @@ function httpRequest(baseUrl, method, reqPath, headers = {}, body = null) {
     const u = new URL(reqPath, baseUrl);
     const lib = u.protocol === 'https:' ? https : http;
     const reqHeaders = Object.assign({}, headers);
+    if (!reqHeaders.Connection && !reqHeaders.connection) {
+      reqHeaders.Connection = 'close';
+    }
     let payload = body;
     if (payload && !Buffer.isBuffer(payload) && typeof payload !== 'string') {
       payload = JSON.stringify(payload);
@@ -84,6 +87,7 @@ function httpRequest(baseUrl, method, reqPath, headers = {}, body = null) {
       port: u.port || (u.protocol === 'https:' ? 443 : 80),
       path: u.pathname + (u.search || ''),
       method,
+      agent: false,
       headers: reqHeaders,
       timeout: 20000
     }, (res) => {
