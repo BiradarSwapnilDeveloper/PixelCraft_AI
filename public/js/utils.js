@@ -263,7 +263,7 @@ function openSettingsDrawer() {
   const overlay = document.getElementById('pixelcraft-settings-overlay');
   if (drawer && overlay) {
     renderRecentTools();
-    fetchUserSession();
+    fetchUserSession({ force: true });
     updateThemeUI();
     drawer.classList.add('active');
     overlay.classList.add('active');
@@ -497,8 +497,32 @@ function enforceClientToolLoginWall(data) {
   return true;
 }
 
-function fetchUserSession() {
-  fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' })
+let _userSessionInFlight = null;
+let _lastUserSessionData = null;
+let _lastUserSessionAt = 0;
+const AUTH_STATUS_DEDUPE_WINDOW_MS = 5000;
+
+function applyUserSessionState(data) {
+  const safeData = data && typeof data === 'object' ? data : { authenticated: false };
+  if (enforceClientToolLoginWall(safeData)) return true;
+  updateAuthUI(safeData);
+  return false;
+}
+
+function fetchUserSession(options = {}) {
+  const force = Boolean(options && options.force);
+  const now = Date.now();
+
+  if (!force && _lastUserSessionData && (now - _lastUserSessionAt) < AUTH_STATUS_DEDUPE_WINDOW_MS) {
+    applyUserSessionState(_lastUserSessionData);
+    return Promise.resolve(_lastUserSessionData);
+  }
+
+  if (_userSessionInFlight) {
+    return _userSessionInFlight;
+  }
+
+  _userSessionInFlight = fetch('/api/auth/status', { credentials: 'same-origin', cache: 'no-store' })
     .then(res => {
       if (!res.ok) throw new Error('Status HTTP ' + res.status);
       return res.json();
@@ -507,21 +531,32 @@ function fetchUserSession() {
       return fetch('/auth/status', { credentials: 'same-origin', cache: 'no-store' }).then(r => r.json());
     })
     .then(data => {
-      if (enforceClientToolLoginWall(data)) return;
-      updateAuthUI(data);
+      _lastUserSessionData = data || { authenticated: false };
+      _lastUserSessionAt = Date.now();
+      applyUserSessionState(_lastUserSessionData);
+      return _lastUserSessionData;
     })
     .catch(() => {
-      updateAuthUI({ authenticated: false });
+      const fallback = { authenticated: false };
+      applyUserSessionState(fallback);
+      return fallback;
+    })
+    .finally(() => {
+      _userSessionInFlight = null;
     });
+
+  return _userSessionInFlight;
 }
 
 if (isToolRoutePath()) {
   fetchUserSession();
   window.addEventListener('pageshow', (e) => {
-    if (e.persisted) fetchUserSession();
+    if (e.persisted) fetchUserSession({ force: true });
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') fetchUserSession();
+    if (document.visibilityState === 'visible' && (Date.now() - _lastUserSessionAt > 15000)) {
+      fetchUserSession({ force: true });
+    }
   });
 }
 
@@ -591,10 +626,17 @@ function showToast(msg, type = 'default') {
 
 // 5. FILE DOWNLOAD HELPER
 function downloadFile(dataURL, filename) {
+  const isBlob = typeof Blob !== 'undefined' && dataURL instanceof Blob;
+  const href = isBlob ? URL.createObjectURL(dataURL) : dataURL;
   const a = document.createElement('a');
-  a.href = dataURL;
+  a.href = href;
   a.download = filename;
   a.click();
+  if (isBlob) {
+    setTimeout(() => {
+      try { URL.revokeObjectURL(href); } catch (e) {}
+    }, 1500);
+  }
   showToast('Download started!', 'success');
 }
 
@@ -612,8 +654,17 @@ function fileToImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
-    img.onload = () => { resolve(img); };
-    img.onerror = reject;
+    const cleanup = () => {
+      try { URL.revokeObjectURL(url); } catch (e) {}
+    };
+    img.onload = () => {
+      cleanup();
+      resolve(img);
+    };
+    img.onerror = (err) => {
+      cleanup();
+      reject(err);
+    };
     img.src = url;
   });
 }

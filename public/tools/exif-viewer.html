@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/exif-viewer.html" />
  <meta property="og:title" content="EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft" />
  <meta property="og:description" content="Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="EXIF Data Viewer: Inspect Photo Metadata & GPS | PixelCraft" />
  <meta name="twitter:description" content="Inspect camera telemetry, GPS coordinates, exposure settings, shutter speed, and hidden EXIF/IPTC metadata from photos directly inside your browser locally." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -201,7 +201,8 @@
  <!-- Advanced JSON-LD Structured Data for High Ranking -->
  <link rel="stylesheet" href="../css/style.css"/>
  <link rel="stylesheet" href="../css/exif-forensics.css"/>
- <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+ <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" media="print" onload="this.media='all'"/>
+ <noscript><link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/></noscript>
  <!-- AMP Auto Ads Head -->
 
 </head>
@@ -211,7 +212,7 @@
 <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -467,14 +468,27 @@
  </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.esm.js" type="module" id="exifr-script"></script>
-<script src="https://cdn.jsdelivr.net/npm/exifreader@4.44.1/dist/exif-reader.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/piexifjs/1.0.6/piexif.min.js"></script>
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="../js/vendor/exif-reader.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/piexifjs/1.0.6/piexif.min.js" defer></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
 <script src="../js/exif-forensics.js"></script>
 <script src="../js/utils.js"></script>
 <script type="module">
-import * as Exifr from 'https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.esm.js';
+let exifrPromise = null;
+function getExifr() {
+  if (!exifrPromise) {
+    exifrPromise = Promise.race([
+      import('https://cdn.jsdelivr.net/npm/exifr@7.1.3/dist/full.esm.js'),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('Exifr CDN timeout')), 2500))
+    ]).catch((err) => {
+      console.warn('Exifr CDN unavailable; falling back to local binary + ExifReader:', err && err.message ? err.message : err);
+      return { parse: async () => null, thumbnailUrl: async () => null };
+    });
+  }
+  return exifrPromise;
+}
+// Eagerly prefetch Exifr in background without blocking initialization if CDN is offline/blocked
+getExifr();
 
 const F = window.PixelCraftExifForensics;
 const esc = F.escapeHtml;
@@ -550,17 +564,22 @@ async function handleFile(file, appendToBatch = false) {
   try {
     const arrayBuffer = await file.arrayBuffer();
     const previewUrl = URL.createObjectURL(file);
+    const exifrWaitMs = typeof window.ExifReader !== 'undefined' ? 600 : 2500;
+    const exifrPromiseResolved = Promise.race([
+      getExifr(),
+      new Promise((resolve) => setTimeout(() => resolve({ parse: async () => null, thumbnailUrl: async () => null }), exifrWaitMs))
+    ]);
 
     const [hashes, binaryInfo, exifrMerged, exifrMulti, thumbUrl, mainImg] = await Promise.all([
       F.computeFileHashes(arrayBuffer),
       F.analyzeBinaryStructure(arrayBuffer),
-      Exifr.parse(file, true).catch(() => null),
-      Exifr.parse(file, {
+      exifrPromiseResolved.then((Exifr) => Exifr.parse(file, true)).catch(() => null),
+      exifrPromiseResolved.then((Exifr) => Exifr.parse(file, {
         tiff: true, xmp: true, iptc: true, icc: true, jfif: true, ihdr: true,
         makerNote: true, userComment: true, multiSegment: true,
         mergeOutput: true, translateKeys: true, translateValues: true, reviveValues: true
-      }).catch(() => null),
-      Exifr.thumbnailUrl(file).catch(() => null),
+      })).catch(() => null),
+      exifrPromiseResolved.then((Exifr) => Exifr.thumbnailUrl(file)).catch(() => null),
       loadImgElement(previewUrl)
     ]);
 
@@ -570,6 +589,18 @@ async function handleFile(file, appendToBatch = false) {
       try {
         exifReaderExpanded = window.ExifReader.load(arrayBuffer, { expanded: true });
       } catch (_) {}
+    }
+    if (!Object.keys(exif).length && exifReaderExpanded) {
+      for (const grp of ['exif', 'tiff', 'ifd0', 'file', 'gps']) {
+        const obj = exifReaderExpanded[grp];
+        if (obj && typeof obj === 'object') {
+          for (const [k, v] of Object.entries(obj)) {
+            if (exif[k] === undefined && v && typeof v === 'object' && 'description' in v) {
+              exif[k] = v.description;
+            }
+          }
+        }
+      }
     }
 
     // Grab any XMP string from ExifReader if binary parser didn't capture one (e.g. HEIC)
@@ -1308,10 +1339,12 @@ function renderAiAndDqtPanel(rec) {
   if (dlComfy && ai.comfyWorkflow) {
     dlComfy.onclick = () => {
       const blob = new Blob([JSON.stringify(ai.comfyWorkflow, null, 2)], { type: 'application/json' });
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      a.href = blobUrl;
       a.download = `comfyui-workflow-${rec.file.name}.json`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
       showToast('ComfyUI workflow JSON exported!', 'success');
     };
   }
@@ -1516,10 +1549,12 @@ function renderBinaryInspector(rec) {
     dlTrBtn.style.display = 'inline-block';
     dlTrBtn.onclick = () => {
       const b = new Blob([bin.trailingBytes], { type: 'application/octet-stream' });
+      const blobUrl = URL.createObjectURL(b);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(b);
+      a.href = blobUrl;
       a.download = `trailing-payload-${rec.file.name}.bin`;
       a.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
     };
   } else {
     trEl.innerHTML = `<div class="exif-alert-banner exif-alert-success"><strong>✅ Clean Container EOF</strong> — Zero trailing bytes or appended stego payloads detected after image end marker.</div>`;
@@ -1583,6 +1618,7 @@ async function runStripMode(mode) {
     a.href = dlUrl;
     a.download = cleanName;
     a.click();
+    setTimeout(() => URL.revokeObjectURL(dlUrl), 1500);
     statusEl.innerHTML = `<div class="exif-alert-banner exif-alert-success"><strong>✅ Cleaned File Downloaded: ${esc(cleanName)}</strong><div>${esc(res.note)}</div><div style="font-size:0.8rem;margin-top:4px;">Original: ${esc(F.formatBytes(rec.file.size))} → Clean: ${esc(F.formatBytes(res.blob.size))}</div></div>`;
     showToast('Sanitized photo downloaded!', 'success');
     if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('EXIF Data Viewer', res.ext, res.blob.size);
@@ -1740,10 +1776,12 @@ document.getElementById('btn-export-json').addEventListener('click', () => {
   };
   const jsonStr = JSON.stringify(payload, null, 2);
   const blob = new Blob([jsonStr], { type: 'application/json' });
+  const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = blobUrl;
   a.download = `forensic-report-${rec.file.name}.json`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
   showToast('Forensic JSON report exported!', 'success');
   if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('EXIF Data Viewer', 'json', jsonStr.length);
 });
@@ -1756,10 +1794,12 @@ document.getElementById('btn-export-csv').addEventListener('click', () => {
   Object.entries(rec.exifr || {}).forEach(([k, v]) => rows.push([csvEsc(k), csvEsc(formatTagValue(k, v))]));
   const csvStr = rows.map((r) => r.join(',')).join('\n');
   const blob = new Blob([csvStr], { type: 'text/csv' });
+  const blobUrl = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
+  a.href = blobUrl;
   a.download = `exif-tags-${rec.file.name}.csv`;
   a.click();
+  setTimeout(() => URL.revokeObjectURL(blobUrl), 1500);
   showToast('EXIF CSV exported!', 'success');
   if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('EXIF Data Viewer', 'csv', csvStr.length);
 });
@@ -1792,6 +1832,15 @@ function resetTool() {
   addMoreInput.value = '';
 }
 window.resetTool = resetTool;
+window.addEventListener('beforeunload', () => {
+  state.records.forEach((r) => {
+    try {
+      if (r.previewUrl) URL.revokeObjectURL(r.previewUrl);
+      if (r.thumbUrl && r.thumbUrl.startsWith('blob:')) URL.revokeObjectURL(r.thumbUrl);
+      if (r.motionVideoUrl) URL.revokeObjectURL(r.motionVideoUrl);
+    } catch (_) {}
+  });
+});
 </script>
 
 <!-- RELATED TOOLS FOR SEO INTERNAL LINKING -->

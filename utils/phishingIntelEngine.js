@@ -2376,7 +2376,7 @@ TELEMETRY:
 ${JSON.stringify(telemetryPacket)}
 
 RULES:
-1. If "isVerifiedOfficial" is true AND there is NO untrusted open redirect and NO homograph spoof, the site is LEGITIMATE (suggestedRiskScore 0-5).
+1. If "isVerifiedOfficial" is true AND there is NO untrusted open redirect and NO homograph spoof, the site is LEGITIMATE (suggestedRiskScore 0).
 2. If there is confirmed brand impersonation, homograph spoofing, "@" credential diversion, or newly registered domain (<14d) with auth lures, classify as high/critical threat (75-100).
 3. Provide concise forensic reasoning in clear plain English, identify the attack vector, and give actionable safety guidance.
 4. Output ONLY JSON matching:
@@ -2956,8 +2956,21 @@ async function scanUrl(rawInput, options = {}) {
         let adjusted = finalScore;
         if (typeof geminiOut.suggestedRiskScore === 'number') {
           const verifiedSafeLock =
-            (primaryEval.brandInfo.isVerifiedOfficial && !primaryEval.homographInfo.isSuspiciousHomograph && !primaryEval.hasUntrustedOpenRedirect) ||
-            primaryEval.isAdminAllowlisted;
+            (
+              primaryEval.brandInfo.isVerifiedOfficial &&
+              !primaryEval.homographInfo.isSuspiciousHomograph &&
+              !primaryEval.hasUntrustedOpenRedirect &&
+              !primaryEval.isAdminBlocklisted &&
+              !finalEval.isAdminBlocklisted &&
+              !finalEval.homographInfo.isSuspiciousHomograph
+            ) ||
+            (
+              primaryEval.isAdminAllowlisted &&
+              !primaryEval.homographInfo.isSuspiciousHomograph &&
+              !primaryEval.hasAtCredentialTrap &&
+              !primaryEval.hasUntrustedOpenRedirect &&
+              !primaryEval.isAdminBlocklisted
+            );
           const confirmedHighLock =
             primaryEval.homographInfo.isSuspiciousHomograph ||
             Boolean(primaryEval.brandInfo.impersonatedBrand) ||
@@ -2966,7 +2979,7 @@ async function scanUrl(rawInput, options = {}) {
             (rdapIntel && typeof rdapIntel.domainAgeDays === 'number' && rdapIntel.domainAgeDays <= 14 && primaryEval.hasAuthPath);
 
           if (verifiedSafeLock) {
-            adjusted = Math.min(10, Math.max(0, geminiOut.suggestedRiskScore));
+            adjusted = finalScore === 0 ? 0 : Math.min(10, Math.max(0, geminiOut.suggestedRiskScore));
           } else if (confirmedHighLock) {
             adjusted = Math.max(80, Math.min(100, Math.max(finalScore, geminiOut.suggestedRiskScore)));
           } else {

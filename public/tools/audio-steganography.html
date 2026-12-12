@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/audio-steganography.html" />
  <meta property="og:title" content="Audio & Video Steganography: Hide Secret Data | PixelCraft" />
  <meta property="og:description" content="Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Audio & Video Steganography: Hide Secret Data | PixelCraft" />
  <meta name="twitter:description" content="Embed AES-256 encrypted messages and files inside WAV audio and MP4 video containers without audible distortion. Client-side cryptographic processing." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -209,7 +209,7 @@
   </script>
 
  <link rel="stylesheet" href="../css/style.css"/>
- <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js" defer></script>
  <style>
  /* MASTER MODE SWITCH */
  .mode-switch {
@@ -458,7 +458,7 @@
  <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -1046,6 +1046,23 @@
  }
  }
 
+ let activeAudioBlobUrl = null;
+ let activeVideoBlobUrl = null;
+ let activeStegoBlobUrl = null;
+ let activeArmorBlobUrl = null;
+ function revokeTrackedUrl(prev) {
+ if (prev && typeof prev === 'string' && prev.startsWith('blob:')) {
+ try { URL.revokeObjectURL(prev); } catch (e) {}
+ }
+ return null;
+ }
+ window.addEventListener('beforeunload', () => {
+ activeAudioBlobUrl = revokeTrackedUrl(activeAudioBlobUrl);
+ activeVideoBlobUrl = revokeTrackedUrl(activeVideoBlobUrl);
+ activeStegoBlobUrl = revokeTrackedUrl(activeStegoBlobUrl);
+ activeArmorBlobUrl = revokeTrackedUrl(activeArmorBlobUrl);
+ });
+
  /* =======================================================
  AUDIO MODULE LOGIC
  ======================================================= */
@@ -1075,7 +1092,9 @@
 
  const audioPlayer = document.getElementById('audio-player');
  const audioBlob = new Blob([bytes], { type: 'audio/wav' });
- audioPlayer.src = URL.createObjectURL(audioBlob);
+ activeAudioBlobUrl = revokeTrackedUrl(activeAudioBlobUrl);
+ activeAudioBlobUrl = URL.createObjectURL(audioBlob);
+ audioPlayer.src = activeAudioBlobUrl;
  audioPlayer.style.display = 'block';
  
  const successCallback = (buffer) => {
@@ -1265,7 +1284,12 @@
  document.getElementById('video-name-display').innerText = `Selected: ${file.name} (${sizeMb} MB)`;
  
  const player = document.getElementById('video-player');
+ activeVideoBlobUrl = revokeTrackedUrl(activeVideoBlobUrl);
  const blobUrl = URL.createObjectURL(file);
+ activeVideoBlobUrl = blobUrl;
+ player.onerror = () => {
+ showToast('Could not preview this video codec in browser; container atom injection can still run.', 'info');
+ };
  player.src = blobUrl;
  player.style.display = 'block';
 
@@ -1400,7 +1424,9 @@
 
  const mimeType = loadedVideoFile.type || 'video/mp4';
  currentStegoBlob = new Blob([finalBytes], { type: mimeType });
+ activeStegoBlobUrl = revokeTrackedUrl(activeStegoBlobUrl);
  const url = URL.createObjectURL(currentStegoBlob);
+ activeStegoBlobUrl = url;
 
  const origName = loadedVideoFile.name;
  const dotIdx = origName.lastIndexOf('.');
@@ -1421,7 +1447,9 @@
  const zipBytes = createZip(currentStegoFilename, finalBytes);
  currentArmorBlob = new Blob([zipBytes], { type: 'application/zip' });
  currentArmorFilename = `${baseName}_stego_armor.zip`;
+ activeArmorBlobUrl = revokeTrackedUrl(activeArmorBlobUrl);
  const armorUrl = URL.createObjectURL(currentArmorBlob);
+ activeArmorBlobUrl = armorUrl;
 
  // Auto download stego video
  const a = document.createElement('a');
@@ -1714,7 +1742,9 @@
  await new Promise(r => setTimeout(r, 200));
 
  currentStegoBlob = new Blob([view], { type: 'audio/wav' });
+ activeStegoBlobUrl = revokeTrackedUrl(activeStegoBlobUrl);
  const url = URL.createObjectURL(currentStegoBlob);
+ activeStegoBlobUrl = url;
  currentStegoFilename = 'secret_audio.wav';
  const wavBytes = new Uint8Array(view.buffer);
  currentStegoFile = new File([wavBytes], 'secret_audio.wav', { type: 'audio/wav' });
@@ -1730,7 +1760,9 @@
  const audioZipBytes = createZip('secret_audio.wav', wavBytes);
  currentArmorBlob = new Blob([audioZipBytes], { type: 'application/zip' });
  currentArmorFilename = 'secret_audio_armor.zip';
+ activeArmorBlobUrl = revokeTrackedUrl(activeArmorBlobUrl);
  const armorUrl = URL.createObjectURL(currentArmorBlob);
+ activeArmorBlobUrl = armorUrl;
  
  // Trigger auto-download
  const a = document.createElement('a');
@@ -1894,14 +1926,8 @@
  }
  }
 
- // Fallback instruction alert
- alert("📱 WhatsApp 100% Anti-Compression Transmission Protocol:\n\n" +
- "1. Click '🛡️ WhatsApp Armor (.ZIP)' or 'Download Encrypted Media'.\n" +
- "2. In WhatsApp, open the contact or group chat.\n" +
- "3. Tap 📎 (Paperclip / Plus) and choose 📄 'Document' (दस्तावेज़).\n" +
- " ⚠️ CRITICAL: DO NOT select 'Gallery' or 'Photos'!\n" +
- "4. Select your downloaded file.\n\n" +
- "✓ Result: Sent bit-for-bit without server re-encoding or payload destruction!");
+ // Non-blocking protocol guidance (avoids blocking alert dialog)
+ showToast("WhatsApp Protocol: Download 'WhatsApp Armor (.ZIP)', open WhatsApp chat -> Paperclip -> 'Document' (never Gallery/Photos) to preserve bit-exact payload!", 'info');
  };
  }
 

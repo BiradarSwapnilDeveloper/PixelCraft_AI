@@ -27,10 +27,10 @@
   <meta property="og:url" content="https://pixelcraftaitools.com/tools/ai-captions.html" />
   <meta property="og:title" content="AI Captions &amp; Transcripts: Subtitles &amp; Video | PixelCraft" />
   <meta property="og:description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas." />
-  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:locale" content="en_IN" />
   <meta property="og:locale:alternate" content="en_US" />
 
@@ -39,7 +39,7 @@
   <meta name="twitter:site" content="@PixelCraftAI" />
   <meta name="twitter:title" content="AI Captions &amp; Transcripts: Subtitles &amp; Video | PixelCraft" />
   <meta name="twitter:description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas." />
-  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
   <!-- Technical SEO & PWA -->
   <meta name="theme-color" content="#2563eb" />
@@ -48,7 +48,7 @@
   <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
   <meta name="application-name" content="PixelCraft AI" />
   <link rel="manifest" href="../manifest.json" />
-  <link rel="icon" href="../logo.jpg?v=5" />
+  <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
   <!-- Schema.org JSON-LD -->
   <script type="application/ld+json">
@@ -1306,7 +1306,7 @@
 <nav class="navbar" id="navbar">
   <div class="nav-container">
     <a href="/" class="nav-logo">
-      <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+      <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
       <span>PixelCraft AI</span>
     </a>
     <ul class="nav-links">
@@ -3726,6 +3726,7 @@ function resetTool() {
   syncResponsiveBurnButtonSlot();
   fileInput.value = '';
 }
+window.addEventListener('beforeunload', cleanupMediaUrls);
 </script>
 <script src="../js/cookie-consent.js"></script>
 </body>

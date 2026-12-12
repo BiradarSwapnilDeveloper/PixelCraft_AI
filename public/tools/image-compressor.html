@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/image-compressor.html" />
  <meta property="og:title" content="Compress Image Size in KB Online Free | PixelCraft AI" />
  <meta property="og:description" content="Compress JPG, PNG & WebP images to exact target KB online. Fast in-browser compression with zero server uploads and real-time preview. Free & private." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Compress Image Size in KB Online Free | PixelCraft AI" />
  <meta name="twitter:description" content="Compress JPG, PNG & WebP images to exact target KB online. Fast in-browser compression with zero server uploads and real-time preview. Free & private." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -253,7 +253,7 @@
 <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -424,7 +424,12 @@ async function handleFile(file) {
  }
  return;
  }
- origImg.src = URL.createObjectURL(file);
+ if (origImg.dataset.blobUrl) {
+ try { URL.revokeObjectURL(origImg.dataset.blobUrl); } catch (e) {}
+ }
+ const previewBlobUrl = URL.createObjectURL(file);
+ origImg.dataset.blobUrl = previewBlobUrl;
+ origImg.src = previewBlobUrl;
  
  const w = currentImg.naturalWidth || currentImg.width;
  const h = currentImg.naturalHeight || currentImg.height;
@@ -441,7 +446,7 @@ async function handleFile(file) {
 }
 
 function compress() {
- if (!currentImg) return;
+ if (!currentImg) return Promise.resolve(0);
  const q = parseInt(qualitySlider.value) / 100;
  const fmt = formatSelect.value;
  
@@ -467,10 +472,11 @@ function compress() {
  
  document.getElementById('comp-dims').textContent = `${w} × ${h} px`;
 
+ return new Promise((resolve) => {
  if (resultCanvas.toBlob) {
  resultCanvas.toBlob((blob) => {
  if (!blob) {
- fallbackDataUrl(fmt, q);
+ resolve(fallbackDataUrl(fmt, q));
  return;
  }
  if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
@@ -478,10 +484,12 @@ function compress() {
  }
  currentBlobUrl = URL.createObjectURL(blob);
  updateCompStats(blob.size);
+ resolve(blob.size);
  }, fmt, q);
  } else {
- fallbackDataUrl(fmt, q);
+ resolve(fallbackDataUrl(fmt, q));
  }
+ });
 }
 
 function fallbackDataUrl(fmt, q) {
@@ -493,6 +501,7 @@ function fallbackDataUrl(fmt, q) {
  }
  currentBlobUrl = dataUrl;
  updateCompStats(bytes);
+ return bytes;
 }
 
 let currentCompressedBytes = 0;
@@ -526,9 +535,12 @@ function updateCompStats(bytes) {
  }
 }
 
+let isOptimizingTarget = false;
+
 // Preset Target KB Handlers
 document.querySelectorAll('.btn-preset-kb').forEach(btn => {
  btn.addEventListener('click', async () => {
+ if (isOptimizingTarget) return;
  document.querySelectorAll('.btn-preset-kb').forEach(b => {
  b.style.borderColor = 'var(--border-color)';
  b.style.background = 'var(--surface-card)';
@@ -554,11 +566,15 @@ document.querySelectorAll('.btn-preset-kb').forEach(btn => {
 });
 
 async function compressToTargetBytes(targetBytes, targetLabel) {
- if (!currentImg) return;
+ if (!currentImg || isOptimizingTarget) return;
+ isOptimizingTarget = true;
+ const presetBtns = document.querySelectorAll('.btn-preset-kb');
+ presetBtns.forEach(b => { b.disabled = true; });
  const feedbackEl = document.getElementById('target-feedback');
  const noteEl = document.getElementById('target-kb-note');
  if (feedbackEl) feedbackEl.textContent = `Optimizing for ${targetLabel}KB...`;
  
+ try {
  const fmt = formatSelect.value;
  isOriginalRetained = false;
 
@@ -579,12 +595,8 @@ async function compressToTargetBytes(targetBytes, targetLabel) {
  const finalPercent = Math.max(5, Math.min(98, Math.round(bestQ * 100)));
  qualitySlider.value = finalPercent;
  qualityVal.textContent = finalPercent + '%';
- compress();
+ const finalBytes = await compress();
 
- setTimeout(() => {
- const finalBytes = currentCompressedBytes || 0;
-
- // Check if re-encoding produced a larger file when original already satisfied target:
  if (currentFile && currentFile.size <= targetBytes && finalBytes >= currentFile.size) {
  isOriginalRetained = true;
  currentCompressedBytes = currentFile.size;
@@ -622,7 +634,10 @@ async function compressToTargetBytes(targetBytes, targetLabel) {
  noteEl.innerHTML = `⚠️ <em>At native resolution (${currentImg.naturalWidth || currentImg.width}×${currentImg.naturalHeight || currentImg.height}px), compressed file reaches ${formatFileSize(finalBytes)}. For strict portal uploads requiring under ${targetLabel}KB, use our <a href="smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Smart Resizer</a> to resize pixel dimensions (e.g. 140×60px for signature or 350×450px for photo).</em>`;
  }
  }
- }, 100);
+ } finally {
+ presetBtns.forEach(b => { b.disabled = false; });
+ isOptimizingTarget = false;
+ }
 }
 
 function testQualityBytes(q, fmt) {
@@ -702,17 +717,31 @@ document.getElementById('btn-download').addEventListener('click', () =>{
 });
 
 function resetTool() {
+ if (origImg && origImg.dataset && origImg.dataset.blobUrl) {
+ try { URL.revokeObjectURL(origImg.dataset.blobUrl); } catch (e) {}
+ delete origImg.dataset.blobUrl;
+ }
+ if (origImg) origImg.removeAttribute('src');
  if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
  URL.revokeObjectURL(currentBlobUrl);
  }
  isOriginalRetained = false;
  currentBlobUrl = null;
- currentFile = null; 
+ currentFile = null;
  currentImg = null;
- uploadArea.style.display = 'block'; 
- editor.style.display = 'none'; 
+ uploadArea.style.display = 'block';
+ editor.style.display = 'none';
  fileInput.value = '';
 }
+
+window.addEventListener('beforeunload', () => {
+ if (origImg && origImg.dataset && origImg.dataset.blobUrl) {
+ try { URL.revokeObjectURL(origImg.dataset.blobUrl); } catch (e) {}
+ }
+ if (currentBlobUrl && currentBlobUrl.startsWith('blob:')) {
+ try { URL.revokeObjectURL(currentBlobUrl); } catch (e) {}
+ }
+});
 </script>
 
 <!-- RELATED TOOLS FOR SEO INTERNAL LINKING -->

@@ -98,6 +98,49 @@ function cleanStr(val, maxLen = 64) {
   return String(val).replace(/[\r\n\0]/g, ' ').trim().slice(0, maxLen);
 }
 
+const CLOUDFLARE_IPV4_CIDRS = [
+  ['103.21.244.0', 22],
+  ['103.22.200.0', 22],
+  ['103.31.4.0', 22],
+  ['104.16.0.0', 13],
+  ['104.24.0.0', 14],
+  ['108.162.192.0', 18],
+  ['131.0.72.0', 22],
+  ['141.101.64.0', 18],
+  ['162.158.0.0', 15],
+  ['172.64.0.0', 13],
+  ['173.245.48.0', 20],
+  ['188.114.96.0', 20],
+  ['190.93.240.0', 20],
+  ['197.234.240.0', 22],
+  ['198.41.128.0', 17]
+];
+
+const CLOUDFLARE_IPV6_CIDRS = [
+  ['2400:cb00::', 32],
+  ['2405:8100::', 32],
+  ['2405:b500::', 32],
+  ['2606:4700::', 32],
+  ['2803:f800::', 32],
+  ['2a06:98c0::', 29],
+  ['2c0f:f248::', 32]
+];
+
+const cloudflareEdgeBlockList = new net.BlockList();
+for (const [netAddr, prefix] of CLOUDFLARE_IPV4_CIDRS) {
+  cloudflareEdgeBlockList.addSubnet(netAddr, prefix, 'ipv4');
+}
+for (const [netAddr, prefix] of CLOUDFLARE_IPV6_CIDRS) {
+  cloudflareEdgeBlockList.addSubnet(netAddr, prefix, 'ipv6');
+}
+
+function isCloudflareEdgeIp(rawIp) {
+  const clean = cleanStr(rawIp, 64).replace(/^::ffff:/i, '').toLowerCase();
+  const ver = net.isIP(clean);
+  if (!ver) return false;
+  return cloudflareEdgeBlockList.check(clean, ver === 6 ? 'ipv6' : 'ipv4');
+}
+
 function isPrivateProxyIp(rawIp) {
   const clean = cleanStr(rawIp, 64).replace(/^::ffff:/i, '').toLowerCase();
   if (!clean || !net.isIP(clean)) return false;
@@ -148,44 +191,67 @@ function parseClientDevice(req) {
   return { deviceType, browser, os, userAgent: rawUa || 'Unknown' };
 }
 
-function extractClientIp(req) {
+function extractRightMostForwardedIp(headerValue) {
+  if (typeof headerValue !== 'string' || !headerValue.trim()) return '';
+  const candidates = headerValue
+    .split(',')
+    .map(s => cleanStr(s, 64).replace(/^::ffff:/i, ''))
+    .filter(s => s && net.isIP(s));
+  for (let i = candidates.length - 1; i >= 0; i--) {
+    if (!isPrivateProxyIp(candidates[i])) {
+      return candidates[i];
+    }
+  }
+  return candidates.length > 0 ? candidates[candidates.length - 1] : '';
+}
+
+function extractVerifiedClientIp(req, { strictCloudflare = true } = {}) {
   if (!req) return '';
   try {
     const socketRaw = (req.socket && req.socket.remoteAddress) || (req.connection && req.connection.remoteAddress) || '';
     const socketIp = cleanStr(socketRaw, 64).replace(/^::ffff:/i, '');
     const behindProxy = !socketIp || isPrivateProxyIp(socketIp);
 
-    let clean = '';
-    if (behindProxy && req.headers) {
+    if (!behindProxy) {
+      if (isCloudflareEdgeIp(socketIp) && req.headers) {
+        const cfDirect = cleanStr(req.headers['cf-connecting-ip'] || req.headers['true-client-ip'], 64).replace(/^::ffff:/i, '');
+        if (cfDirect && net.isIP(cfDirect) && !isPrivateProxyIp(cfDirect)) {
+          return cfDirect;
+        }
+      }
+      return socketIp;
+    }
+
+    const reqIpClean = req.ip ? cleanStr(req.ip, 64).replace(/^::ffff:/i, '') : '';
+    const xffIp = req.headers ? extractRightMostForwardedIp(req.headers['x-forwarded-for']) : '';
+    const xRealRaw = req.headers && typeof req.headers['x-real-ip'] === 'string'
+      ? cleanStr(req.headers['x-real-ip'], 64).replace(/^::ffff:/i, '')
+      : '';
+    const xRealIp = (xRealRaw && net.isIP(xRealRaw) && !isPrivateProxyIp(xRealRaw)) ? xRealRaw : '';
+    const verifiedHopIp = xffIp || xRealIp || (reqIpClean && net.isIP(reqIpClean) ? reqIpClean : '') || socketIp;
+
+    if (req.headers) {
       const cfIp = cleanStr(req.headers['cf-connecting-ip'] || req.headers['true-client-ip'], 64).replace(/^::ffff:/i, '');
-      if (cfIp && net.isIP(cfIp)) {
-        clean = cfIp;
-      }
-
-      if (!clean && typeof req.headers['x-forwarded-for'] === 'string' && req.headers['x-forwarded-for'].trim()) {
-        const candidates = req.headers['x-forwarded-for']
-          .split(',')
-          .map(s => cleanStr(s, 64).replace(/^::ffff:/i, ''))
-          .filter(s => s && net.isIP(s));
-        const firstPublic = candidates.find(ip => !isPrivateProxyIp(ip));
-        clean = firstPublic || candidates[0] || '';
-      }
-
-      if (!clean && typeof req.headers['x-real-ip'] === 'string') {
-        const realIp = cleanStr(req.headers['x-real-ip'], 64).replace(/^::ffff:/i, '');
-        if (realIp && net.isIP(realIp)) clean = realIp;
+      const cfValid = cfIp && net.isIP(cfIp) && !isPrivateProxyIp(cfIp);
+      if (cfValid && (!strictCloudflare || isCloudflareEdgeIp(verifiedHopIp))) {
+        return cfIp;
       }
     }
 
-    if (!clean) {
-      if (behindProxy && req.ip) {
-        clean = cleanStr(req.ip, 64).replace(/^::ffff:/i, '');
-      } else if (socketIp) {
-        clean = socketIp;
-      } else if (req.ip) {
-        clean = cleanStr(req.ip, 64).replace(/^::ffff:/i, '');
-      }
-    }
+    return verifiedHopIp || socketIp;
+  } catch (e) {
+    return (req && req.ip ? cleanStr(req.ip, 64).replace(/^::ffff:/i, '') : '') || '';
+  }
+}
+
+function extractRateLimitClientIp(req) {
+  return extractVerifiedClientIp(req, { strictCloudflare: true });
+}
+
+function extractClientIp(req) {
+  if (!req) return '';
+  try {
+    const clean = extractVerifiedClientIp(req, { strictCloudflare: false });
 
     // Cache proxy-supplied geo headers ONLY when full city + region/country are provided.
     // Never poison ipGeoCache when Cloudflare only sends cf-ipcountry (e.g. "IN") without city/state.
@@ -2200,7 +2266,10 @@ module.exports = {
   TOOLS,
   BY_ID,
   resolveToolId,
+  isPrivateProxyIp,
+  isCloudflareEdgeIp,
   extractClientIp,
+  extractRateLimitClientIp,
   parseClientDevice,
   maskIpAddress,
   isPrivacySignalBlocked,

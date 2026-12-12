@@ -27,10 +27,10 @@
   <meta property="og:url" content="https://pixelcraftaitools.com/tools/qr-generator.html" />
   <meta property="og:title" content="Free QR Code Generator: Scan, URL, GPS, vCard | PixelCraft" />
   <meta property="og:description" content="Create custom QR codes with logos across 14 types: URL, GPS, vCard, WiFi, WhatsApp &amp; events. Scan QR security, encrypt AES-256 &amp; batch export PNG/SVG." />
-  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:locale" content="en_IN" />
   <meta property="og:locale:alternate" content="en_US" />
 
@@ -39,7 +39,7 @@
   <meta name="twitter:site" content="@PixelCraftAI" />
   <meta name="twitter:title" content="Free QR Code Generator: Scan, URL, GPS, vCard | PixelCraft" />
   <meta name="twitter:description" content="Create custom QR codes with logos across 14 types: URL, GPS, vCard, WiFi, WhatsApp &amp; events. Scan QR security, encrypt AES-256 &amp; batch export PNG/SVG." />
-  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
   <!-- Technical SEO & PWA -->
   <meta name="theme-color" content="#2563eb" />
@@ -48,7 +48,7 @@
   <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
   <meta name="application-name" content="PixelCraft AI" />
   <link rel="manifest" href="../manifest.json" />
-  <link rel="icon" href="../logo.jpg?v=5" />
+  <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
   <!-- Schema.org WebPage, BreadcrumbList, SoftwareApplication & FAQPage JSON-LD -->
   <script type="application/ld+json">
@@ -1534,7 +1534,7 @@
   <nav class="navbar" id="navbar">
     <div class="nav-container">
       <a href="/" class="nav-logo">
-        <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+        <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
         <span>PixelCraft AI</span>
       </a>
       <ul class="nav-links">
@@ -5062,6 +5062,27 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('Custom QR Generator', 'gif', gifBlob.size);
     }
 
+    let activeKvVideoUrl = null;
+    function revokeKvVideoUrl(immediate = false) {
+      if (!activeKvVideoUrl) return;
+      const staleUrl = activeKvVideoUrl;
+      activeKvVideoUrl = null;
+      const player = $('kv-recorded-player');
+      if (player && player.getAttribute('src') === staleUrl) {
+        try { player.pause(); } catch (_) {}
+        player.removeAttribute('src');
+        player.style.display = 'none';
+        const preview = $('kv-preview-canvas');
+        if (preview) preview.style.display = 'block';
+        if (typeof player.load === 'function') player.load();
+      }
+      if (immediate) {
+        URL.revokeObjectURL(staleUrl);
+      } else {
+        setTimeout(() => URL.revokeObjectURL(staleUrl), 1500);
+      }
+    }
+
     async function exportKineticVideo() {
       if (kvRecording) return;
       if (typeof MediaRecorder === 'undefined') {
@@ -5094,7 +5115,9 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
           safeToast('Video codec returned empty stream; click Download Universal GIF!', 'error');
           return;
         }
+        revokeKvVideoUrl(true);
         const url = URL.createObjectURL(blob);
+        activeKvVideoUrl = url;
         const player = $('kv-recorded-player');
         player.src = url;
         player.style.display = 'block';
@@ -5217,7 +5240,9 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
             let nowMs = Date.now();
             if (sMs || eMs) {
               try {
-                const res = await fetch('/?_t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+                const ctrl = new AbortController();
+                const tmr = setTimeout(() => ctrl.abort(), 4000);
+                const res = await fetch('/?_t=' + Date.now(), { method: 'HEAD', cache: 'no-store', signal: ctrl.signal }).finally(() => clearTimeout(tmr));
                 const dh = res.headers.get('date');
                 if (dh && Number.isFinite(Date.parse(dh))) nowMs = Date.parse(dh);
               } catch (e) {}
@@ -5302,9 +5327,12 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
     }
 
     function decodeImageBlob(file) {
+      if (!file) return;
       const reader = new FileReader();
+      reader.onerror = () => safeToast('Could not read uploaded image file.', 'error');
       reader.onload = ev => {
         const img = new Image();
+        img.onerror = () => safeToast('Could not decode uploaded image. File may be corrupted.', 'error');
         img.onload = () => {
           const c = document.createElement('canvas');
           const scale = Math.min(1, 1200 / Math.max(img.width, img.height));
@@ -5398,38 +5426,53 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       safeToast(`Previewed ${Math.min(items.length, 24)} of ${items.length} batch QR codes`, 'success');
     }
 
+    let batchZipBusy = false;
     async function downloadBatchZip(format) {
+      if (batchZipBusy) return;
       if (typeof JSZip === 'undefined') { safeToast('ZIP engine still loading', 'error'); return; }
       const items = parseBatchLines();
       if (!items.length) { safeToast('Enter batch items first', 'error'); return; }
-      safeToast(`Packing ${items.length} ${format.toUpperCase()} QR files into ZIP...`, 'info');
-      const zip = new JSZip();
-      for (let i = 0; i < items.length; i++) {
-        const safeName = items[i].label.replace(/[^a-zA-Z0-9_-]+/g, '_') || `qr_${i + 1}`;
-        if (format === 'png') {
-          const { canvas } = await synthesizeQrCanvas(items[i].payload, 800);
-          const out = document.createElement('canvas');
-          compositeFramedCanvas(canvas, out);
-          const b64 = out.toDataURL('image/png').split(',')[1];
-          zip.file(`${i + 1}_${safeName}.png`, b64, { base64: true });
-        } else {
-          hiddenStage.innerHTML = '';
-          const cfg = buildQrConfig(items[i].payload, 512);
-          cfg.type = 'svg';
-          const qr = new QRCodeStyling(cfg);
-          const blob = await qr.getRawData('svg');
-          zip.file(`${i + 1}_${safeName}.svg`, await blob.text());
+      batchZipBusy = true;
+      const zipPngBtn = $('btn-batch-zip-png');
+      const zipSvgBtn = $('btn-batch-zip-svg');
+      if (zipPngBtn) zipPngBtn.disabled = true;
+      if (zipSvgBtn) zipSvgBtn.disabled = true;
+      try {
+        safeToast(`Packing ${items.length} ${format.toUpperCase()} QR files into ZIP...`, 'info');
+        const zip = new JSZip();
+        for (let i = 0; i < items.length; i++) {
+          const safeName = items[i].label.replace(/[^a-zA-Z0-9_-]+/g, '_') || `qr_${i + 1}`;
+          if (format === 'png') {
+            const { canvas } = await synthesizeQrCanvas(items[i].payload, 800);
+            const out = document.createElement('canvas');
+            compositeFramedCanvas(canvas, out);
+            const b64 = out.toDataURL('image/png').split(',')[1];
+            zip.file(`${i + 1}_${safeName}.png`, b64, { base64: true });
+          } else {
+            hiddenStage.innerHTML = '';
+            const cfg = buildQrConfig(items[i].payload, 512);
+            cfg.type = 'svg';
+            const qr = new QRCodeStyling(cfg);
+            const blob = await qr.getRawData('svg');
+            zip.file(`${i + 1}_${safeName}.svg`, await blob.text());
+          }
         }
+        const zipBlob = await zip.generateAsync({ type: 'blob' });
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `PixelCraft-Batch-QR-${format.toUpperCase()}.zip`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        safeToast(`Downloaded ${items.length} ${format.toUpperCase()} QR codes in ZIP!`, 'success');
+        if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('Custom QR Generator', 'zip', zipBlob.size);
+      } catch (err) {
+        safeToast('Batch ZIP export failed: ' + (err && err.message ? err.message : 'Unknown error'), 'error');
+      } finally {
+        batchZipBusy = false;
+        if (zipPngBtn) zipPngBtn.disabled = false;
+        if (zipSvgBtn) zipSvgBtn.disabled = false;
       }
-      const zipBlob = await zip.generateAsync({ type: 'blob' });
-      const url = URL.createObjectURL(zipBlob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `PixelCraft-Batch-QR-${format.toUpperCase()}.zip`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-      safeToast(`Downloaded ${items.length} ${format.toUpperCase()} QR codes in ZIP!`, 'success');
-      if (window.PixelCraftAnalytics) window.PixelCraftAnalytics.trackDownload('Custom QR Generator', 'zip', zipBlob.size);
     }
 
     // =====================================================================
@@ -6030,8 +6073,9 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
       $('btn-copy-qr').addEventListener('click', copyQrClipboard);
       $('btn-a4-sheet').addEventListener('click', generateA4StickerSheet);
       $('btn-video-export').addEventListener('click', openKineticModal);
-      $('btn-close-kv').addEventListener('click', () => { $('kinetic-modal').classList.remove('open'); cancelAnimationFrame(kvRaf); });
-      $('kinetic-modal').addEventListener('click', e => { if (e.target.id === 'kinetic-modal') { $('kinetic-modal').classList.remove('open'); cancelAnimationFrame(kvRaf); } });
+      $('btn-close-kv').addEventListener('click', () => { $('kinetic-modal').classList.remove('open'); cancelAnimationFrame(kvRaf); revokeKvVideoUrl(); });
+      $('kinetic-modal').addEventListener('click', e => { if (e.target.id === 'kinetic-modal') { $('kinetic-modal').classList.remove('open'); cancelAnimationFrame(kvRaf); revokeKvVideoUrl(); } });
+      window.addEventListener('beforeunload', () => revokeKvVideoUrl(true));
       document.querySelectorAll('.kv-style-btn').forEach(b => {
         b.addEventListener('click', () => {
           kvAnimStyle = b.dataset.kvStyle;

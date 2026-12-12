@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/digital-fingerprint-wiper.html" />
  <meta property="og:title" content="Digital Fingerprint Wiper: Scrub Camera Noise | PixelCraft" />
  <meta property="og:description" content="Disrupt PRNU sensor signatures and camera hardware fingerprints using frequency noise perturbation. Anonymize photos before sharing online with zero uploads." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Digital Fingerprint Wiper: Scrub Camera Noise | PixelCraft" />
  <meta name="twitter:description" content="Disrupt PRNU sensor signatures and camera hardware fingerprints using frequency noise perturbation. Anonymize photos before sharing online with zero uploads." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -205,9 +205,10 @@
   }
   </script>
 
- <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+ <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"></noscript>
  <link rel="stylesheet" href="../css/style.css"/>
- <script src="https://cdnjs.cloudflare.com/ajax/libs/piexifjs/1.0.6/piexif.min.js"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/piexifjs/1.0.6/piexif.min.js" defer></script>
  <style>
  :root {
  --bg-dark: var(--bg-body);
@@ -381,7 +382,7 @@
  <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -558,11 +559,16 @@
  };
  img.onerror = () => {
  logTerminal('ERROR: Data corruption detected.', 'err');
+ showToast('Could not decode image. File may be corrupted or unsupported.', 'error');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('Digital Fingerprint Wiper', 'processing_failed');
  }
  };
  img.src = e.target.result;
+ };
+ reader.onerror = () => {
+ logTerminal('ERROR: Could not read image file.', 'err');
+ showToast('Could not read the selected image file.', 'error');
  };
  reader.readAsDataURL(file);
  }
@@ -725,10 +731,25 @@
  return 'data:image/png;base64,' + btoa(binaryStr);
  }
 
+ let isWipeBusy = false;
+
  // --- Execution Pipeline ---
  btnProcess.addEventListener('click', async () => {
- if (!loadedImage || !legalCheck.checked) return;
+ if (isWipeBusy) return;
+ if (!loadedImage) {
+ showToast('Please upload an image first.', 'error');
+ logTerminal('ERROR: No image uploaded.', 'err');
+ return;
+ }
+ if (!legalCheck.checked) {
+ showToast('Please check the Terms & Privacy Policy box before cleaning.', 'error');
+ logTerminal('WARN: Accept Legal & Ethical Responsibility Policy to proceed.', 'warn');
+ legalCheck.focus();
+ return;
+ }
  
+ isWipeBusy = true;
+ btnProcess.disabled = true;
  btnProcess.classList.remove('active');
  btnProcess.textContent = "Processing...";
  btnDownload.style.display = 'none';
@@ -742,6 +763,7 @@
 
  // Processing needs a small timeout so the DOM updates
  setTimeout(() => {
+ try {
  logTerminal('Removing hardware tracking signatures...');
  hiddenCanvas.width = loadedImage.width;
  hiddenCanvas.height = loadedImage.height;
@@ -808,6 +830,9 @@
  const profile = cameraProfiles[Math.floor(Math.random() * cameraProfiles.length)];
  
  try {
+ if (typeof piexif === 'undefined') {
+   throw new Error('piexif library unavailable');
+ }
  // Build EXIF binary block using piexifjs
  const zeroth = {};
  const exif = {};
@@ -837,9 +862,6 @@
  previewImg.src = finalDataUrl;
  
  logTerminal('Process complete. Image is camouflaged and secure.', 'success');
- scanner.style.display = 'none';
- btnProcess.textContent = "Clean & Anonymize Image";
- if(legalCheck.checked) btnProcess.classList.add('active');
  
  btnDownload.onclick = () => {
  const a = document.createElement('a');
@@ -858,6 +880,16 @@
  }
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackCompletion('Digital Fingerprint Wiper', 'jpg', 0, { mode: 'prnu_scrub' });
+ }
+ } catch (procErr) {
+ logTerminal('ERROR: ' + (procErr && procErr.message ? procErr.message : 'Image scrubbing failed.'), 'err');
+ showToast('Failed to process image cleanly.', 'error');
+ } finally {
+ scanner.style.display = 'none';
+ btnProcess.disabled = false;
+ isWipeBusy = false;
+ btnProcess.textContent = "Clean & Anonymize Image";
+ if (legalCheck.checked) btnProcess.classList.add('active');
  }
  
  }, 1000);

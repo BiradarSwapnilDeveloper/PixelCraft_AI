@@ -30,10 +30,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/" />
  <meta property="og:title" content="Free AI Tools & Private Image Utilities | PixelCraft AI" />
  <meta property="og:description" content="Free private AI tools and image utilities. Compress images, generate QR codes, convert to PDF, and inspect metadata securely in your browser with zero uploads." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -42,7 +42,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Free AI Tools & Private Image Utilities | PixelCraft AI" />
  <meta name="twitter:description" content="Free private AI tools and image utilities. Compress images, generate QR codes, convert to PDF, and inspect metadata securely in your browser with zero uploads." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -51,7 +51,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="manifest.json" />
- <link rel="icon" href="logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="logo.png?v=6" />
 
  <!-- Advanced JSON-LD Structured Data -->
  <script type="application/ld+json">
@@ -66,7 +66,7 @@
  "url": "https://pixelcraftaitools.com/",
  "logo": {
  "@type": "ImageObject",
- "url": "https://pixelcraftaitools.com/logo.jpg?v=5"
+ "url": "https://pixelcraftaitools.com/logo.png?v=6"
  },
  "email": "support.pixelcraft205@gmail.com",
  "founder": {
@@ -240,10 +240,29 @@
  
 
  
- <!-- Fonts: Inter, Outfit & JetBrains Mono -->
+ <!-- Fonts: Inter, Outfit & JetBrains Mono (Non-render-blocking async load + calibrated fallback metrics) -->
  <link rel="preconnect" href="https://fonts.googleapis.com" />
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
- <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+ <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=optional" rel="stylesheet" media="print" onload="this.media='all'" />
+ <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=optional" rel="stylesheet" /></noscript>
+ <style>
+ @font-face {
+ font-family: 'Inter Fallback';
+ src: local('Arial'), local('Helvetica Neue'), local('Liberation Sans');
+ size-adjust: 107%;
+ ascent-override: 90%;
+ descent-override: 22%;
+ line-gap-override: 0%;
+ }
+ @font-face {
+ font-family: 'Outfit Fallback';
+ src: local('Arial'), local('Segoe UI'), local('Liberation Sans');
+ size-adjust: 103%;
+ ascent-override: 96%;
+ descent-override: 24%;
+ line-gap-override: 0%;
+ }
+ </style>
  <!-- Early Theme Init (Default Light Mode) -->
  <script>
  (function() {
@@ -275,6 +294,7 @@
  }
  .hero-left {
  text-align: left;
+ min-height: 410px;
  }
  .hero-badge-pill {
  display: inline-flex;
@@ -863,6 +883,7 @@
  z-index: 1;
  width: 100%;
  max-width: 530px;
+ min-height: 440px;
  background: var(--surface-card);
  border: 1px solid var(--border-color);
  border-radius: 18px;
@@ -1046,14 +1067,16 @@
  position: absolute;
  top: 0;
  bottom: 0;
+ left: 0;
  width: 70px;
  background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.18), transparent);
  animation: scanBeam 3s linear infinite;
+ will-change: transform;
  pointer-events: none;
  }
  @keyframes scanBeam {
- 0% { left: -80px; }
- 100% { left: 100%; }
+ 0% { transform: translateX(-80px); }
+ 100% { transform: translateX(560px); }
  }
  /* Modules 2 & 3: 2 Columns */
  .sandbox-columns-grid {
@@ -2277,7 +2300,7 @@
  <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="logo.jpg?v=5" alt="PixelCraft Logo" />
+ <img src="logo.webp?v=6" alt="PixelCraft Logo" width="36" height="36" />
  <span>PixelCraft AI</span>
  <span class="nav-logo-badge">Enterprise Suite</span>
  </a>
@@ -3503,7 +3526,7 @@
  <!-- Col 1: Brand & Mission -->
  <div class="footer-brand">
  <h3>
- <img src="logo.jpg?v=5" alt="PixelCraft Logo" style="width: 28px; height: 28px; border-radius: 6px;" />
+ <img src="logo.webp?v=6" alt="PixelCraft Logo" style="width: 28px; height: 28px; border-radius: 6px;" width="28" height="28" />
  <span>PixelCraft AI</span>
  </h3>
  <p>An enterprise-grade privacy, digital cryptography, and media utility suite. Transparent, tool-specific data handling engineered for maximum speed and privacy.</p>

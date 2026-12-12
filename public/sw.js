@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pixelcraft-ai-cache-v9';
+const CACHE_NAME = 'pixelcraft-ai-cache-v10';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -8,6 +8,9 @@ const urlsToCache = [
   '/js/vendor/qr-code-styling.js',
   '/js/vendor/jsQR.min.js',
   '/js/vendor/jszip.min.js',
+  '/js/vendor/exif-reader.js',
+  '/logo.webp',
+  '/logo.png',
   '/manifest.json',
   '/icon-192.png',
   '/icon-512.png'

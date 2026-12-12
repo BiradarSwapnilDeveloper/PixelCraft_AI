@@ -36,19 +36,58 @@ const phishingIntelEngine = require('./utils/phishingIntelEngine');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
-// Enterprise SEO: Enforce HTTPS & Canonical Domain (pixelcraftaitools.com) in Production (Task 6.3.6)
-app.use((req, res, next) => {
-  if (process.env.NODE_ENV === 'production') {
-    const proto = req.headers['x-forwarded-proto'];
-    const host = req.headers['host'] || '';
-    if (proto && proto !== 'https') {
-      return res.redirect(301, `https://${host}${req.originalUrl}`);
-    }
-    if (host.startsWith('www.')) {
-      const cleanHost = host.slice(4);
-      return res.redirect(301, `https://${cleanHost}${req.originalUrl}`);
-    }
+const CANONICAL_PUBLIC_ORIGIN = 'https://pixelcraftaitools.com';
+const CANONICAL_PUBLIC_HOST = 'pixelcraftaitools.com';
+const CANONICAL_WWW_HOST = 'www.pixelcraftaitools.com';
+const LEGACY_RENDER_HOST = 'pixelcraft-ai-94y5.onrender.com';
+
+function normalizeRequestHost(rawHostHeader) {
+  const raw = String(rawHostHeader || '').trim().toLowerCase();
+  if (!raw) return '';
+  if (raw.startsWith('[')) {
+    const bracketEnd = raw.indexOf(']');
+    return bracketEnd !== -1 ? raw.slice(0, bracketEnd + 1) : raw;
   }
+  return raw.split(':')[0];
+}
+
+function buildCanonicalRedirectTarget(req) {
+  const rawUrl = String(req.originalUrl || '/').replace(/[\r\n]/g, '');
+  const qIdx = rawUrl.indexOf('?');
+  const rawPath = qIdx === -1 ? rawUrl : rawUrl.slice(0, qIdx);
+  const query = qIdx === -1 ? '' : rawUrl.slice(qIdx);
+  let safePath = rawPath.replace(/^\/{2,}/, '/');
+  if (!safePath.startsWith('/')) safePath = '/' + safePath;
+  return CANONICAL_PUBLIC_ORIGIN + safePath + query;
+}
+
+// Enterprise SEO: Enforce HTTPS & Fixed Canonical Domain (pixelcraftaitools.com) in Production (Tasks 6.3.6 & 10.1)
+app.use((req, res, next) => {
+  const isProductionRuntime = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
+  if (!isProductionRuntime || process.env.IS_PULL_REQUEST === 'true') {
+    return next();
+  }
+
+  // Never alter POST/PUT/DELETE/webhook API payloads or internal health-check probes
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    return next();
+  }
+  if (req.path === '/api/health' || req.path === '/api/health/ready') {
+    return next();
+  }
+
+  const host = normalizeRequestHost(req.headers['host']);
+  const protoHeader = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim().toLowerCase();
+  const isInsecureHttp = Boolean(protoHeader) && protoHeader !== 'https';
+
+  if (
+    host === LEGACY_RENDER_HOST ||
+    host === CANONICAL_WWW_HOST ||
+    (host === CANONICAL_PUBLIC_HOST && isInsecureHttp)
+  ) {
+    return res.redirect(301, buildCanonicalRedirectTarget(req));
+  }
+
   next();
 });
 
@@ -834,7 +873,7 @@ const requireAdminSession = (req, res, next) => {
 
 // 5. Admin Authentication Endpoints
 app.post('/api/admin/login', async (req, res) => {
-  const clientIp = telemetryStore.extractClientIp(req) || 'unknown';
+  const clientIp = getRateLimitClientIp(req) || 'unknown';
   const rateCheck = checkAdminLoginRateLimit(clientIp);
   if (!rateCheck.allowed) {
     const now = Date.now();
@@ -1167,6 +1206,124 @@ function extractLoginRequiredToolIdsFromConfig(cfg) {
   const entries = cfg.toolPolicies instanceof Map ? Array.from(cfg.toolPolicies.entries()) : Object.entries(cfg.toolPolicies);
   return entries.filter(([, pol]) => pol && pol.accessMode === 'login_required').map(([tid]) => tid);
 }
+
+let fatalRejectionDegraded = false;
+let httpServer = null;
+let shutdownInProgress = false;
+
+function getRateLimitClientIp(req) {
+  return telemetryStore.extractRateLimitClientIp(req) || (req && req.ip) || '127.0.0.1';
+}
+
+function createIpWindowLimiter({ map, maxRequests, windowMs, label }) {
+  return function ipWindowLimiterMiddleware(req, res, next) {
+    const clientIp = getRateLimitClientIp(req);
+    const gate = consumeWindowBudget(map, clientIp, maxRequests, windowMs, 1);
+    if (!gate.allowed) {
+      res.setHeader('Retry-After', String(gate.retryAfter));
+      res.setHeader('X-RateLimit-Remaining', '0');
+      return res.status(429).json({
+        success: false,
+        error: `${label} rate limit exceeded. Please wait ${gate.retryAfter} second(s) before trying again.`,
+        retryAfter: gate.retryAfter
+      });
+    }
+    res.setHeader('X-RateLimit-Remaining', String(gate.remaining));
+    next();
+  };
+}
+
+function createUploadMiddleware(multerInstance, fieldName, options = {}) {
+  const maxSizeMessage = options.maxSizeMessage || 'Uploaded file exceeds the maximum allowed size limit.';
+  const invalidMessage = options.invalidMessage || 'Invalid multipart file upload.';
+  const uploadSingle = multerInstance.single(fieldName);
+
+  return function multerJsonMiddleware(req, res, next) {
+    uploadSingle(req, res, (err) => {
+      if (!err) return next();
+      if (req.file && req.file.path) {
+        unlinkQuietly(req.file.path);
+      }
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({
+          success: false,
+          error: maxSizeMessage,
+          code: 'LIMIT_FILE_SIZE'
+        });
+      }
+      if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+        return res.status(400).json({
+          success: false,
+          error: `Unexpected file field. Expected "${fieldName}".`,
+          code: err.code
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        error: err.message || invalidMessage,
+        code: err.code || 'INVALID_UPLOAD'
+      });
+    });
+  };
+}
+
+function registerOrphanDirSweep(dirPath, maxAgeMs = 30 * 60 * 1000) {
+  try {
+    fs.mkdirSync(dirPath, { recursive: true });
+    const sweep = () => {
+      const cutoffMs = Date.now() - maxAgeMs;
+      try {
+        for (const f of fs.readdirSync(dirPath)) {
+          const fp = path.join(dirPath, f);
+          try {
+            const st = fs.statSync(fp);
+            if (st.isFile() && st.mtimeMs < cutoffMs) {
+              fs.unlinkSync(fp);
+            }
+          } catch (e) {}
+        }
+      } catch (e) {}
+    };
+    sweep();
+    const timer = setInterval(sweep, maxAgeMs);
+    if (typeof timer.unref === 'function') timer.unref();
+  } catch (e) {}
+}
+
+// Lightweight liveness & dependency readiness probe (never exposes secrets, paths, or DB URIs)
+app.get(['/api/health', '/api/health/ready'], (req, res) => {
+  const dbState = mongoose.connection ? mongoose.connection.readyState : 0;
+  const dbStatusMap = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+  const dbStateLabel = dbStatusMap[dbState] || 'unknown';
+  const dbConnected = dbState === 1;
+  const dbConfigured = Boolean(dbTarget && dbTarget.uri);
+  const persistenceMode = dbConnected ? 'mongodb' : (dbConfigured ? 'fallback' : 'local-fallback');
+  const wantsReadiness =
+    req.path === '/api/health/ready' ||
+    req.query.check === 'ready' ||
+    req.query.mode === 'readiness' ||
+    req.query.strict === 'true';
+  const strictDbRequired = dbConfigured || req.query.strict === 'true';
+  const effectiveReady = !fatalRejectionDegraded && (strictDbRequired ? dbConnected : true);
+  const payload = {
+    ok: wantsReadiness ? effectiveReady : !fatalRejectionDegraded,
+    live: true,
+    ready: effectiveReady,
+    status: effectiveReady ? 'ok' : 'degraded',
+    persistenceMode,
+    checks: {
+      app: fatalRejectionDegraded ? 'degraded' : 'ok',
+      database: dbStateLabel
+    },
+    uptimeSeconds: Math.round(process.uptime()),
+    timestamp: new Date().toISOString()
+  };
+
+  if (wantsReadiness && !effectiveReady) {
+    return res.status(503).json(payload);
+  }
+  return res.status(200).json(payload);
+});
 
 // Check if user is logged in (Frontend calls this to update UI)
 app.get(['/api/auth/status', '/auth/status'], async (req, res) => {
@@ -1507,92 +1664,152 @@ app.all(['/logout', '/auth/logout', '/api/logout', '/api/auth/logout'], async (r
 
 // ===== AI VIDEO/AUDIO DUBBING ENDPOINT (REAL IMPLEMENTATION) =====
 const googleTTS = require('google-tts-api');
-const { execSync } = require('child_process');
+const { execFile } = require('child_process');
+const { promisify } = require('util');
+const execFileAsync = promisify(execFile);
 // fs and path are already declared at the top of server.js
 const os = require('os');
 
+const DUB_MEDIA_WINDOW_MS = 15 * 60 * 1000;
+const DUB_MEDIA_MAX_PER_IP = 10;
+const dubMediaRateLimiterMap = new Map();
+const DUB_ALLOWED_EXTS = new Set(['.mp3', '.wav', '.m4a', '.aac', '.ogg', '.flac', '.mp4', '.mov', '.webm', '.mkv', '.avi']);
+
+function isSupportedDubMedia(mimetype, originalname) {
+  const mime = String(mimetype || '').toLowerCase();
+  if (mime.startsWith('audio/') || mime.startsWith('video/')) return true;
+  const ext = path.extname(String(originalname || '')).toLowerCase();
+  return DUB_ALLOWED_EXTS.has(ext);
+}
+
 const dubUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 20 * 1024 * 1024 } // 20MB limit for inline Gemini processing
+  limits: { fileSize: 20 * 1024 * 1024 }, // 20MB limit
+  fileFilter: (req, file, cb) => {
+    if (isSupportedDubMedia(file.mimetype, file.originalname)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Unsupported media format. Upload MP4, WebM, MOV, MP3, WAV, M4A, OGG, or FLAC.'));
+    }
+  }
 });
 
-app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
+const limitDubMedia = createIpWindowLimiter({
+  map: dubMediaRateLimiterMap,
+  maxRequests: DUB_MEDIA_MAX_PER_IP,
+  windowMs: DUB_MEDIA_WINDOW_MS,
+  label: 'AI Dubbing'
+});
+
+const handleDubUpload = createUploadMiddleware(dubUpload, 'file', {
+  maxSizeMessage: 'File exceeds the 20MB maximum upload limit.',
+  invalidMessage: 'Invalid media upload.'
+});
+
+async function runFfmpegAsync(args, timeoutMs = 60000) {
+  const ffmpegBin = (await captionEngine.resolveFfmpegBinary()) || 'ffmpeg';
+  await execFileAsync(ffmpegBin, args, {
+    timeout: timeoutMs,
+    maxBuffer: 8 * 1024 * 1024,
+    windowsHide: true
+  });
+}
+
+async function fetchJsonWithTimeout(url, options = {}, timeoutMs = 45000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(url, Object.assign({}, options, { signal: controller.signal }));
+    const raw = await res.text();
+    let data = {};
+    if (raw) {
+      try {
+        data = JSON.parse(raw);
+      } catch (parseErr) {
+        if (!res.ok) throw new Error(`Upstream API returned HTTP ${res.status}`);
+        throw new Error('Upstream API returned invalid JSON response.');
+      }
+    }
+    return { res, data };
+  } catch (err) {
+    if (err && err.name === 'AbortError') {
+      throw new Error(`Upstream AI request timed out after ${Math.round(timeoutMs / 1000)}s.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+app.post('/api/dub-media', limitDubMedia, handleDubUpload, async (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ error: "No file uploaded" });
     }
+    if (!req.file.buffer || req.file.size <= 0) {
+      return res.status(400).json({ error: "Uploaded media file is empty." });
+    }
 
-    const { targetLanguage } = req.body;
-    if (!targetLanguage) {
-      return res.status(400).json({ error: "Target language is required" });
+    const targetLanguage = String((req.body && req.body.targetLanguage) || '').trim();
+    if (!targetLanguage || targetLanguage.length > 40) {
+      return res.status(400).json({ error: "Valid target language is required" });
     }
 
     console.log(`[Dubbing] Received file: ${req.file.originalname} (${req.file.mimetype}) to ${targetLanguage}`);
 
-    const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-    if (!GEMINI_API_KEY) {
-      throw new Error("GEMINI_API_KEY is not configured on the server.");
+    const GROQ_API_KEY = process.env.GROQ_API_KEY;
+    if (!GROQ_API_KEY) {
+      return res.status(503).json({ error: "GROQ_API_KEY is not configured on the server." });
     }
 
-    // 2. Transcribe and Translate using Gemini 3.8 Flash via REST API
-    let mediaDataForGemini = req.file.buffer;
-    let mimeTypeForGemini = req.file.mimetype;
+    let mediaDataForTranscription = req.file.buffer;
+    let mimeTypeForTranscription = req.file.mimetype || 'application/octet-stream';
+    const isVideoInput = mimeTypeForTranscription.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(req.file.originalname || '');
 
-    // Gemini inline_data does not support video/mp4, so we must extract audio first
-    if (mimeTypeForGemini.startsWith('video/')) {
+    // Extract audio asynchronously when source is video
+    if (isVideoInput) {
       const tempDir = os.tmpdir();
       const uniqueIdForExt = crypto.randomBytes(8).toString('hex');
       const tempVideoPath = path.join(tempDir, `vid_ext_${uniqueIdForExt}.mp4`);
       const tempAudioPath = path.join(tempDir, `aud_ext_${uniqueIdForExt}.mp3`);
-      
+
       try {
-        fs.writeFileSync(tempVideoPath, req.file.buffer);
-        // Extract audio from video
-        execSync(`ffmpeg -y -i "${tempVideoPath}" -vn -acodec libmp3lame -q:a 2 "${tempAudioPath}"`, { stdio: 'ignore' });
-        mediaDataForGemini = fs.readFileSync(tempAudioPath);
-        mimeTypeForGemini = 'audio/mp3';
+        await fs.promises.writeFile(tempVideoPath, req.file.buffer);
+        await runFfmpegAsync(['-y', '-i', tempVideoPath, '-vn', '-acodec', 'libmp3lame', '-q:a', '2', tempAudioPath], 60000);
+        mediaDataForTranscription = await fs.promises.readFile(tempAudioPath);
+        mimeTypeForTranscription = 'audio/mp3';
       } catch (extErr) {
         console.error("Audio extraction failed:", extErr);
         throw new Error("Failed to extract audio from video. Does it have an audio track?");
       } finally {
-        [tempVideoPath, tempAudioPath].forEach(filePath => {
-          try {
-            if (fs.existsSync(filePath)) fs.unlinkSync(filePath);
-          } catch (cleanupErr) {
-            console.warn("[Dubbing] Extraction cleanup warning:", cleanupErr.message);
-          }
-        });
+        await Promise.allSettled([tempVideoPath, tempAudioPath].map(fp => fs.promises.unlink(fp).catch(() => {})));
       }
     }
 
     // 2a. Transcribe Audio using Groq Whisper API
     const formData = new globalThis.FormData();
-    const blob = new Blob([mediaDataForGemini], { type: mimeTypeForGemini });
+    const blob = new Blob([mediaDataForTranscription], { type: mimeTypeForTranscription });
     formData.append("file", blob, "audio.mp3");
     formData.append("model", "whisper-large-v3");
 
-    // Read GROQ API Key from Environment Variables
-    const GROQ_API_KEY = process.env.GROQ_API_KEY;
-
-    const transcriptionRes = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
+    const { res: transcriptionRes, data: transcriptionData } = await fetchJsonWithTimeout("https://api.groq.com/openai/v1/audio/transcriptions", {
       method: "POST",
       headers: { "Authorization": `Bearer ${GROQ_API_KEY}` },
       body: formData
-    });
+    }, 45000);
 
-    const transcriptionData = await transcriptionRes.json();
     if (!transcriptionRes.ok) {
-        throw new Error(`Groq Transcription Error: ${transcriptionData.error?.message || 'Unknown error'}`);
+      throw new Error(`Groq Transcription Error: ${transcriptionData.error?.message || 'Unknown error'}`);
     }
 
     const transcribedText = transcriptionData.text;
     if (!transcribedText || transcribedText.trim() === "") {
-        throw new Error("No speech detected in media.");
+      throw new Error("No speech detected in media.");
     }
     console.log(`[Dubbing] Original Transcribed: ${transcribedText}`);
 
-    // 2b. Translate using Groq Llama 3 API
-    const chatRes = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    // 2b. Translate using Groq Qwen API
+    const { res: chatRes, data: chatData } = await fetchJsonWithTimeout("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: {
         "Authorization": `Bearer ${GROQ_API_KEY}`,
@@ -1606,11 +1823,10 @@ app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
           { role: "user", content: transcribedText }
         ]
       })
-    });
+    }, 30000);
 
-    const chatData = await chatRes.json();
     if (!chatRes.ok) {
-        throw new Error(`Groq Translation Error: ${chatData.error?.message || 'Unknown error'}`);
+      throw new Error(`Groq Translation Error: ${chatData.error?.message || 'Unknown error'}`);
     }
 
     const translatedText = chatData.choices?.[0]?.message?.content?.trim() || "";
@@ -1620,15 +1836,13 @@ app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
 
     console.log(`[Dubbing] Translated Text: ${translatedText}`);
 
-    // 3. Convert Translated Text to Speech (TTS) using free google-tts-api
-    // Map common languages to TTS language codes
+    // 3. Convert Translated Text to Speech (TTS) using google-tts-api
     const langMap = {
       'Hindi': 'hi', 'Spanish': 'es', 'French': 'fr', 'German': 'de',
       'Japanese': 'ja', 'Korean': 'ko', 'Arabic': 'ar', 'English': 'en'
     };
     const ttsLang = langMap[targetLanguage] || 'en';
 
-    // google-tts-api has a 200 char limit, but getAllAudioBase64 handles splitting automatically
     const ttsResults = await googleTTS.getAllAudioBase64(translatedText, {
       lang: ttsLang,
       slow: false,
@@ -1637,12 +1851,11 @@ app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
       splitPunct: ".,?!।，。、\n"
     });
 
-    // Combine the base64 chunks into a single audio buffer
-    const audioBuffers = ttsResults.map(res => Buffer.from(res.base64, 'base64'));
+    const audioBuffers = ttsResults.map(r => Buffer.from(r.base64, 'base64'));
     const finalAudioBuffer = Buffer.concat(audioBuffers);
 
-    // 4. Mux audio back to video (if original was video)
-    if (req.file.mimetype.startsWith('video/')) {
+    // 4. Mux audio back to video asynchronously (if original was video)
+    if (isVideoInput) {
       const tempDir = os.tmpdir();
       const uniqueId = crypto.randomBytes(8).toString('hex');
       const origVideoPath = path.join(tempDir, `orig_${uniqueId}.mp4`);
@@ -1653,42 +1866,29 @@ app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
       let ffmpegFailed = false;
 
       try {
-        fs.writeFileSync(origVideoPath, req.file.buffer);
-        fs.writeFileSync(newAudioPath, finalAudioBuffer);
+        await fs.promises.writeFile(origVideoPath, req.file.buffer);
+        await fs.promises.writeFile(newAudioPath, finalAudioBuffer);
 
-        // Run ffmpeg to replace audio
-        // -map 0:v:0 (take video from first input)
-        // -map 1:a:0 (take audio from second input)
-        // -c:v copy (don't re-encode video)
-        // -shortest (finish encoding when the shortest input stream ends)
-        execSync(`ffmpeg -y -i "${origVideoPath}" -i "${newAudioPath}" -c:v copy -map 0:v:0 -map 1:a:0 -shortest "${outputVideoPath}"`, { stdio: 'ignore' });
+        await runFfmpegAsync([
+          '-y', '-i', origVideoPath, '-i', newAudioPath,
+          '-c:v', 'copy', '-map', '0:v:0', '-map', '1:a:0', '-shortest',
+          outputVideoPath
+        ], 60000);
 
-        const finalVideoBuffer = fs.readFileSync(outputVideoPath);
+        const finalVideoBuffer = await fs.promises.readFile(outputVideoPath);
         finalBase64 = finalVideoBuffer.toString('base64');
-
-        // finalBase64 obtained from buffer
       } catch (ffmpegErr) {
         ffmpegFailed = true;
         console.error("[Dubbing] FFmpeg Error:", ffmpegErr.message);
       } finally {
-        // Guarantee cleanup of all temporary files across both success and failure
-        // Output file is only unlinked after being read into finalVideoBuffer
-        [origVideoPath, newAudioPath, outputVideoPath].forEach(filePath => {
-          try {
-            if (fs.existsSync(filePath)) {
-              fs.unlinkSync(filePath);
-            }
-          } catch (cleanupErr) {
-            console.warn("[Dubbing] Muxing cleanup warning:", cleanupErr.message);
-          }
-        });
+        await Promise.allSettled([origVideoPath, newAudioPath, outputVideoPath].map(fp => fs.promises.unlink(fp).catch(() => {})));
       }
 
       if (ffmpegFailed || !finalBase64) {
-        // If ffmpeg fails (maybe not installed), fallback to returning just the audio
         return res.json({
           success: true,
           message: `Video muxing failed (FFmpeg missing). Returning dubbed audio instead.`,
+          mediaMime: 'audio/mp3',
           mediaUrl: `data:audio/mp3;base64,${finalAudioBuffer.toString('base64')}`
         });
       }
@@ -1696,13 +1896,14 @@ app.post('/api/dub-media', dubUpload.single('file'), async (req, res) => {
       return res.json({
         success: true,
         message: `Successfully dubbed into ${targetLanguage}`,
+        mediaMime: 'video/mp4',
         mediaUrl: `data:video/mp4;base64,${finalBase64}`
       });
     } else {
-      // If it was just audio, return the new audio directly
-      res.json({
+      return res.json({
         success: true,
         message: `Successfully dubbed into ${targetLanguage}`,
+        mediaMime: 'audio/mp3',
         mediaUrl: `data:audio/mp3;base64,${finalAudioBuffer.toString('base64')}`
       });
     }
@@ -1750,26 +1951,7 @@ function checkPublicAiRateLimit(ip) {
 const captionEngine = require('./utils/captionEngine');
 
 const captionUploadDir = path.join(os.tmpdir(), 'pixelcraft_captions_tmp');
-try {
-  fs.mkdirSync(captionUploadDir, { recursive: true });
-  const sweepOrphanCaptionFiles = () => {
-    const cutoffMs = Date.now() - 30 * 60 * 1000;
-    try {
-      for (const f of fs.readdirSync(captionUploadDir)) {
-        const fp = path.join(captionUploadDir, f);
-        try {
-          const st = fs.statSync(fp);
-          if (st.isFile() && st.mtimeMs < cutoffMs) {
-            fs.unlinkSync(fp);
-          }
-        } catch (e) {}
-      }
-    } catch (e) {}
-  };
-  sweepOrphanCaptionFiles();
-  const captionSweepInterval = setInterval(sweepOrphanCaptionFiles, 30 * 60 * 1000);
-  if (typeof captionSweepInterval.unref === 'function') captionSweepInterval.unref();
-} catch (e) {}
+registerOrphanDirSweep(captionUploadDir, 30 * 60 * 1000);
 
 const captionStorage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, captionUploadDir),
@@ -1791,22 +1973,28 @@ const captionUpload = multer({
   }
 });
 
-function handleCaptionUpload(req, res, next) {
-  captionUpload.single('file')(req, res, (err) => {
-    if (err) {
-      if (err.code === 'LIMIT_FILE_SIZE') {
-        return res.status(413).json({ error: 'File exceeds the 100MB maximum upload limit.' });
-      }
-      return res.status(400).json({ error: err.message || 'Invalid media upload.' });
-    }
-    next();
-  });
+const handleCaptionUpload = createUploadMiddleware(captionUpload, 'file', {
+  maxSizeMessage: 'File exceeds the 100MB maximum upload limit.',
+  invalidMessage: 'Invalid media upload.'
+});
+
+function limitPublicCaptionAi(req, res, next) {
+  const rateCheck = checkPublicAiRateLimit(getRateLimitClientIp(req));
+  if (!rateCheck.allowed) {
+    res.setHeader('Retry-After', String(rateCheck.retryAfter || 900));
+    res.setHeader('X-RateLimit-Remaining', '0');
+    return res.status(429).json({
+      success: false,
+      error: `AI request rate limit exceeded. Please wait ${Math.ceil((rateCheck.retryAfter || 900) / 60)} minutes before trying again.`,
+      retryAfter: rateCheck.retryAfter
+    });
+  }
+  res.setHeader('X-RateLimit-Remaining', String(rateCheck.remaining));
+  next();
 }
 
 function getClientIpForAi(req) {
-  return req.headers['x-forwarded-for']
-    ? req.headers['x-forwarded-for'].split(',')[0].trim()
-    : (req.socket?.remoteAddress || req.ip || '127.0.0.1');
+  return getRateLimitClientIp(req);
 }
 
 async function unlinkQuietly(filePath) {
@@ -1839,23 +2027,17 @@ app.get('/api/tools/captions-capabilities', async (req, res) => {
   }
 });
 
-app.post('/api/tools/transcribe-media', handleCaptionUpload, async (req, res) => {
+app.post('/api/tools/transcribe-media', limitPublicCaptionAi, handleCaptionUpload, async (req, res) => {
   req.setTimeout(360000);
   res.setTimeout(360000);
 
   const uploadedPath = req.file ? req.file.path : null;
   try {
-    const rateCheck = checkPublicAiRateLimit(getClientIpForAi(req));
-    if (!rateCheck.allowed) {
-      res.setHeader('Retry-After', rateCheck.retryAfter || 900);
-      return res.status(429).json({
-        error: `AI request rate limit exceeded. Please wait ${Math.ceil(rateCheck.retryAfter / 60)} minutes before trying again.`,
-        retryAfter: rateCheck.retryAfter
-      });
-    }
-
     if (!req.file) {
       return res.status(400).json({ error: 'No audio or video file uploaded.' });
+    }
+    if (!req.file.size || req.file.size <= 0) {
+      return res.status(400).json({ error: 'Uploaded audio or video file is empty.' });
     }
 
     const normalized = captionEngine.normalizeMediaMimeType(req.file.mimetype, req.file.originalname);
@@ -1909,7 +2091,7 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
     });
   }
   next();
-}, handleCaptionUpload, async (req, res) => {
+}, limitPublicCaptionAi, handleCaptionUpload, async (req, res) => {
   req.setTimeout(360000);
   res.setTimeout(360000);
 
@@ -1925,19 +2107,13 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
   };
 
   try {
-    const rateCheck = checkPublicAiRateLimit(getClientIpForAi(req));
-    if (!rateCheck.allowed) {
-      cleanupAll();
-      res.setHeader('Retry-After', rateCheck.retryAfter || 900);
-      return res.status(429).json({
-        error: `AI request rate limit exceeded. Please wait ${Math.ceil(rateCheck.retryAfter / 60)} minutes before trying again.`,
-        retryAfter: rateCheck.retryAfter
-      });
-    }
-
     if (!req.file) {
       cleanupAll();
       return res.status(400).json({ error: 'No video file uploaded for subtitle burn-in.' });
+    }
+    if (!req.file.size || req.file.size <= 0) {
+      cleanupAll();
+      return res.status(400).json({ error: 'Uploaded video file is empty.' });
     }
 
     const normalized = captionEngine.normalizeMediaMimeType(req.file.mimetype, req.file.originalname);
@@ -2020,7 +2196,7 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
 });
 
 function aiGenerationLimiterMiddleware(req, res, next) {
-  const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');
+  const clientIp = getRateLimitClientIp(req);
   const rateCheck = checkPublicAiRateLimit(clientIp);
   if (!rateCheck.allowed) {
     res.setHeader('Retry-After', rateCheck.retryAfter || 900);
@@ -2597,7 +2773,7 @@ app.get('/api/contact/security-config', (req, res) => {
 
 // Live Email Intelligence & DNS MX Verification Endpoint
 app.post('/api/contact/validate-email', async (req, res) => {
-  const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');
+  const clientIp = getRateLimitClientIp(req);
   if (!checkEmailValidateRateLimit(clientIp)) {
     return res.status(429).json({ valid: false, status: 'rate_limited', error: 'Too many validation requests. Please wait a moment.' });
   }
@@ -2616,7 +2792,7 @@ app.post('/api/contact/validate-email', async (req, res) => {
 });
 
 app.post('/api/contact', async (req, res) => {
-  const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');
+  const clientIp = getRateLimitClientIp(req);
   const rateCheck = checkContactRateLimit(clientIp);
   if (!rateCheck.allowed) {
     res.setHeader('Retry-After', rateCheck.retryAfter || 900);
@@ -3098,7 +3274,7 @@ function checkToolSuggestionLimit(ip) {
 }
 
 app.post('/api/suggest-tool', async (req, res) => {
-  const clientIp = req.headers['x-forwarded-for'] ? req.headers['x-forwarded-for'].split(',')[0].trim() : (req.socket.remoteAddress || req.ip || '127.0.0.1');
+  const clientIp = getRateLimitClientIp(req);
   const rateCheck = checkToolSuggestionLimit(clientIp);
   if (!rateCheck.allowed) {
     return res.status(429).json({ error: "Too many suggestions submitted. Please wait before suggesting another tool.", retryAfter: rateCheck.retryAfter });
@@ -3256,7 +3432,7 @@ async function runWithConcurrencyLimit(items, concurrency, workerFn) {
 }
 
 app.post('/api/scan-link', async (req, res) => {
-  const clientIp = telemetryStore.extractClientIp(req) || req.ip || 'unknown';
+  const clientIp = getRateLimitClientIp(req);
   let cfg = null;
   try {
     cfg = await telemetryStore.getConfig();
@@ -3302,7 +3478,7 @@ app.post('/api/scan-link', async (req, res) => {
 
 // Batch Forensic Link Triage (for SMS / WhatsApp / Email dump inspection, max 15 URLs, bounded concurrency)
 app.post('/api/scan-link/batch', async (req, res) => {
-  const clientIp = telemetryStore.extractClientIp(req) || req.ip || 'unknown';
+  const clientIp = getRateLimitClientIp(req);
   const batchReqGate = consumeWindowBudget(scanBatchRateLimiterMap, clientIp, SCAN_BATCH_MAX_REQ_PER_MIN, SCAN_LINK_WINDOW_MS, 1);
   if (!batchReqGate.allowed) {
     res.setHeader('Retry-After', String(batchReqGate.retryAfter));
@@ -3406,19 +3582,69 @@ const pdfStorage = multer.diskStorage({
     cb(null, uniqueSuffix + '.pdf');
   }
 });
-const uploadPdfAdvanced = multer({ storage: pdfStorage, limits: { fileSize: 50 * 1024 * 1024 } });
+const PDF_UPLOAD_WINDOW_MS = 10 * 60 * 1000;
+const PDF_UPLOAD_MAX_PER_IP = 15;
+const pdfUploadRateLimiterMap = new Map();
 
-app.post('/api/upload-pdf', uploadPdfAdvanced.single('file'), async (req, res) => {
+const limitPdfUpload = createIpWindowLimiter({
+  map: pdfUploadRateLimiterMap,
+  maxRequests: PDF_UPLOAD_MAX_PER_IP,
+  windowMs: PDF_UPLOAD_WINDOW_MS,
+  label: 'PDF upload'
+});
+
+const uploadPdfAdvanced = multer({
+  storage: pdfStorage,
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const mime = String(file.mimetype || '').toLowerCase();
+    const ext = path.extname(String(file.originalname || '')).toLowerCase();
+    if (mime === 'application/pdf' || ext === '.pdf') {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid file type. Only PDF documents (.pdf) are allowed.'));
+    }
+  }
+});
+
+const handlePdfUpload = createUploadMiddleware(uploadPdfAdvanced, 'file', {
+  maxSizeMessage: 'PDF file exceeds maximum allowed size of 50MB.',
+  invalidMessage: 'Invalid PDF upload.'
+});
+
+async function hasValidPdfMagicHeader(filePath) {
+  let handle = null;
+  try {
+    handle = await fs.promises.open(filePath, 'r');
+    const buf = Buffer.alloc(1024);
+    const { bytesRead } = await handle.read(buf, 0, 1024, 0);
+    if (bytesRead < 5) return false;
+    return buf.subarray(0, bytesRead).includes(Buffer.from('%PDF-', 'ascii'));
+  } catch (e) {
+    return false;
+  } finally {
+    if (handle) {
+      try { await handle.close(); } catch (e) {}
+    }
+  }
+}
+
+app.post('/api/upload-pdf', limitPdfUpload, handlePdfUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
-  
+
+  if (!req.file.size || req.file.size <= 0 || !(await hasValidPdfMagicHeader(req.file.path))) {
+    try { await fs.promises.unlink(req.file.path); } catch (e) {}
+    return res.status(400).json({ error: 'Invalid or corrupted PDF file. File must contain a valid %PDF- header.' });
+  }
+
   res.setHeader('Cache-Control', 'private, no-cache, no-store');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
 
-  // Create a nice small link, e.g. domain.com/p/a1b2c3
+  // Always build shareable PDF URLs from fixed canonical origin rather than untrusted Host/X-Forwarded-Host headers
   const shortId = req.file.filename.replace('.pdf', '');
-  const viewerUrl = `${req.protocol}://${req.get('host')}/p/${shortId}`;
-  
+  const viewerUrl = `${CANONICAL_PUBLIC_ORIGIN}/p/${shortId}`;
+
   return res.json({ success: true, url: viewerUrl });
 });
 
@@ -3931,11 +4157,256 @@ app.post('/api/admin/delete-user', requireAdminSession, async (req, res) => {
 // Removed Forensic Logger API to comply with zero-data privacy policy
 
 
-const uploadMemory = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
+const FORENSIC_WINDOW_MS = 10 * 60 * 1000;
+const FORENSIC_SANITIZE_MAX_PER_IP = 20;
+const FORENSIC_VERIFY_MAX_PER_IP = 30;
+const forensicSanitizeRateLimiterMap = new Map();
+const forensicVerifyRateLimiterMap = new Map();
+const FORENSIC_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp', '.gif', '.avif', '.tiff', '.tif', '.bmp', '.heic', '.heif', '.svg']);
+const JPEG_EOF_BYTES = Buffer.from([0xff, 0xd9]);
+const PNG_IEND_BYTES = Buffer.from([0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82]);
+const PNG_MAGIC_BYTES = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
+function isSupportedForensicImage(mimetype, originalname) {
+  const mime = String(mimetype || '').toLowerCase();
+  if (mime.startsWith('image/')) return true;
+  const ext = path.extname(String(originalname || '')).toLowerCase();
+  return FORENSIC_IMAGE_EXTS.has(ext);
+}
+
+function hasSuspiciousTrailingBytes(buffer, eofEnd) {
+  if (!Number.isInteger(eofEnd) || eofEnd <= 0 || eofEnd > buffer.length) return false;
+  const trailingCount = buffer.length - eofEnd;
+  if (trailingCount <= 0) return false;
+  if (trailingCount > 8) return true;
+  for (let i = eofEnd; i < buffer.length; i++) {
+    const b = buffer[i];
+    if (b !== 0x00 && b !== 0x0a && b !== 0x0d) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function parsePngIendEndOffset(buffer) {
+  if (buffer.length < 33 || !buffer.subarray(0, 8).equals(PNG_MAGIC_BYTES)) {
+    return { valid: false, reason: 'Invalid PNG signature or truncated header' };
+  }
+  let offset = 8;
+  while (offset + 12 <= buffer.length) {
+    const len = buffer.readUInt32BE(offset);
+    if (len > 0x7fffffff || offset + 12 + len > buffer.length) {
+      return { valid: false, reason: 'Truncated or overflowing PNG chunk length' };
+    }
+    for (let i = 0; i < 4; i++) {
+      const c = buffer[offset + 4 + i];
+      const isAlpha = (c >= 65 && c <= 90) || (c >= 97 && c <= 122);
+      if (!isAlpha) {
+        return { valid: false, reason: 'Malformed PNG chunk type' };
+      }
+    }
+    const isIend =
+      buffer[offset + 4] === 0x49 && // I
+      buffer[offset + 5] === 0x45 && // E
+      buffer[offset + 6] === 0x4e && // N
+      buffer[offset + 7] === 0x44;   // D
+    if (isIend) {
+      const hasValidCrc = buffer.subarray(offset + 4, offset + 12).equals(PNG_IEND_BYTES);
+      if (len !== 0 || !hasValidCrc) {
+        return { valid: false, reason: 'Invalid PNG IEND terminator chunk' };
+      }
+      return { valid: true, eofEnd: offset + 12 };
+    }
+    offset += 12 + len;
+  }
+  return { valid: false, reason: 'Missing PNG IEND terminator' };
+}
+
+function parseJpegEoiEndOffset(buffer) {
+  if (buffer.length < 4 || buffer[0] !== 0xff || buffer[1] !== 0xd8) {
+    return { valid: false, reason: 'Invalid JPEG SOI header' };
+  }
+  let pos = 2;
+  let seenSos = false;
+
+  while (pos < buffer.length - 1) {
+    while (pos < buffer.length - 1 && buffer[pos] === 0xff && buffer[pos + 1] === 0xff) {
+      pos += 1;
+    }
+    if (pos >= buffer.length - 1 || buffer[pos] !== 0xff) {
+      return { valid: false, reason: 'Corrupt JPEG marker stream' };
+    }
+    const marker = buffer[pos + 1];
+
+    if (marker === 0xd9) {
+      if (!seenSos) {
+        return { valid: false, reason: 'Unexpected JPEG EOI before image scan' };
+      }
+      return { valid: true, eofEnd: pos + 2 };
+    }
+
+    if (marker === 0x00 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd8)) {
+      pos += 2;
+      continue;
+    }
+
+    if (pos + 4 > buffer.length) {
+      return { valid: false, reason: 'Truncated JPEG marker length' };
+    }
+    const segLen = buffer.readUInt16BE(pos + 2);
+    if (segLen < 2 || pos + 2 + segLen > buffer.length) {
+      return { valid: false, reason: 'Invalid JPEG segment length' };
+    }
+
+    if (marker === 0xda) {
+      // SOS: jump over scan header, then scan entropy data until the true EOI (or next progressive marker)
+      seenSos = true;
+      pos += 2 + segLen;
+      while (pos < buffer.length) {
+        const ffIdx = buffer.indexOf(0xff, pos);
+        if (ffIdx === -1 || ffIdx + 1 >= buffer.length) {
+          return { valid: false, reason: 'Truncated JPEG entropy stream missing EOI' };
+        }
+        const nextByte = buffer[ffIdx + 1];
+        if (nextByte === 0x00 || (nextByte >= 0xd0 && nextByte <= 0xd7)) {
+          pos = ffIdx + 2;
+          continue;
+        }
+        if (nextByte === 0xff) {
+          pos = ffIdx + 1;
+          continue;
+        }
+        if (nextByte === 0xd9) {
+          return { valid: true, eofEnd: ffIdx + 2 };
+        }
+        // Progressive JPEG hit next marker segment
+        pos = ffIdx;
+        break;
+      }
+      continue;
+    }
+
+    // Standard variable-length segment (APP0..APP15 incl. EXIF thumbnails, DQT, DHT, SOFn, COM): skip cleanly
+    pos += 2 + segLen;
+  }
+
+  return { valid: false, reason: 'Missing JPEG EOI marker' };
+}
+
+function parseWebpEndOffset(buffer) {
+  if (
+    buffer.length < 12 ||
+    buffer.toString('ascii', 0, 4) !== 'RIFF' ||
+    buffer.toString('ascii', 8, 12) !== 'WEBP'
+  ) {
+    return { valid: false, reason: 'Invalid WebP RIFF header' };
+  }
+  const riffSize = buffer.readUInt32LE(4);
+  const expectedEnd = 8 + riffSize;
+  if (riffSize < 4 || expectedEnd > buffer.length) {
+    return { valid: false, reason: 'Truncated WebP RIFF container' };
+  }
+  return { valid: true, eofEnd: expectedEnd };
+}
+
+function inspectTrailingPayloadAfterEof(buffer, mimetype, originalname) {
+  if (!Buffer.isBuffer(buffer) || buffer.length < 4) {
+    return {
+      status: 'Inconclusive',
+      hasTrailingPayload: false,
+      alert: '⚠️ Warning: Image buffer too small to verify container EOF safely.'
+    };
+  }
+  const mime = String(mimetype || '').toLowerCase();
+  const ext = path.extname(String(originalname || '')).toLowerCase();
+  const isJpegMagic = buffer[0] === 0xff && buffer[1] === 0xd8;
+  const isPngMagic = buffer.length >= 8 && buffer.subarray(0, 8).equals(PNG_MAGIC_BYTES);
+  const isWebpMagic = buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP';
+
+  const expectJpeg = mime === 'image/jpeg' || mime === 'image/jpg' || ext === '.jpg' || ext === '.jpeg' || isJpegMagic;
+  const expectPng = mime === 'image/png' || ext === '.png' || isPngMagic;
+  const expectWebp = mime === 'image/webp' || ext === '.webp' || isWebpMagic;
+
+  let parsed = null;
+  if (expectPng && isPngMagic) {
+    parsed = parsePngIendEndOffset(buffer);
+  } else if (expectJpeg && isJpegMagic) {
+    parsed = parseJpegEoiEndOffset(buffer);
+  } else if (expectWebp && isWebpMagic) {
+    parsed = parseWebpEndOffset(buffer);
+  } else {
+    return {
+      status: 'Inconclusive',
+      hasTrailingPayload: false,
+      alert: '⚠️ Validation Notice: Container EOF check is inconclusive for this format; Sharp re-encoding strips non-pixel data.'
+    };
+  }
+
+  if (!parsed || !parsed.valid) {
+    return {
+      status: 'Inconclusive',
+      hasTrailingPayload: false,
+      alert: `⚠️ Warning: Image container validation inconclusive (${parsed ? parsed.reason : 'invalid structure'}).`
+    };
+  }
+
+  if (hasSuspiciousTrailingBytes(buffer, parsed.eofEnd)) {
+    return {
+      status: 'Found',
+      hasTrailingPayload: true,
+      alert: '⚠️ Alert: Hidden payload detected after image EOF!'
+    };
+  }
+
+  return {
+    status: 'Clean',
+    hasTrailingPayload: false,
+    alert: 'No hidden binary payloads detected.'
+  };
+}
+
+function detectTrailingPayloadAfterEof(buffer, mimetype, originalname) {
+  return inspectTrailingPayloadAfterEof(buffer, mimetype, originalname).hasTrailingPayload;
+}
+detectTrailingPayloadAfterEof.inspect = inspectTrailingPayloadAfterEof;
+
+const uploadMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    if (isSupportedForensicImage(file.mimetype, file.originalname)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid image format. Upload a supported raster image (JPG, PNG, WebP, GIF, AVIF, TIFF).'));
+    }
+  }
+});
+
+const limitForensicSanitize = createIpWindowLimiter({
+  map: forensicSanitizeRateLimiterMap,
+  maxRequests: FORENSIC_SANITIZE_MAX_PER_IP,
+  windowMs: FORENSIC_WINDOW_MS,
+  label: 'Forensic Sanitizer'
+});
+
+const limitVerifySeal = createIpWindowLimiter({
+  map: forensicVerifyRateLimiterMap,
+  maxRequests: FORENSIC_VERIFY_MAX_PER_IP,
+  windowMs: FORENSIC_WINDOW_MS,
+  label: 'Seal verification'
+});
+
+const handleForensicImageUpload = createUploadMiddleware(uploadMemory, 'image', {
+  maxSizeMessage: 'Image exceeds the 50MB maximum upload limit.',
+  invalidMessage: 'Invalid image upload.'
+});
 
 // Forensic Image Sanitizer Endpoint
-app.post('/api/tools/forensic-sanitize', uploadMemory.single('image'), async (req, res) => {
+app.post('/api/tools/forensic-sanitize', limitForensicSanitize, handleForensicImageUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+  if (!req.file.buffer || req.file.buffer.length === 0) {
+    return res.status(400).json({ error: 'Uploaded image file is empty.' });
+  }
 
   try {
     const crypto = require('crypto');
@@ -3946,30 +4417,14 @@ app.post('/api/tools/forensic-sanitize', uploadMemory.single('image'), async (re
     let threats = [];
     let locationData = null;
 
-    // 1. Hex Analysis / Steganography Check
-    let hasMalware = false;
-    const hex = buffer.toString('hex');
-    const jpegEOF = 'ffd9';
-    const pngEOF = '49454e44ae426082'; // IEND chunk + CRC
-
-    if (req.file.mimetype === 'image/jpeg') {
-      const lastIndex = hex.lastIndexOf(jpegEOF);
-      // Allow some padding bytes like 00 or 0A (up to 10 bytes)
-      if (lastIndex !== -1 && lastIndex < hex.length - 20) {
-        hasMalware = true;
-        threats.push({ type: 'Malware/Steganography', status: 'Found', alert: '⚠️ Alert: Hidden payload detected after image EOF!' });
-      }
-    } else if (req.file.mimetype === 'image/png') {
-      const lastIndex = hex.lastIndexOf(pngEOF);
-      if (lastIndex !== -1 && lastIndex < hex.length - 20) {
-        hasMalware = true;
-        threats.push({ type: 'Malware/Steganography', status: 'Found', alert: '⚠️ Alert: Hidden payload detected after image EOF!' });
-      }
-    }
-
-    if (!hasMalware) {
-      threats.push({ type: 'Malware/Steganography', status: 'Clean', alert: 'No hidden binary payloads detected.' });
-    }
+    // 1. Zero-copy Format-Aware Container EOF / Trailer Steganography Check (catches appended fake EOF/IEND markers)
+    const trailerInspection = detectTrailingPayloadAfterEof.inspect(buffer, req.file.mimetype, req.file.originalname);
+    const hasMalware = trailerInspection.status === 'Found';
+    threats.push({
+      type: 'Malware/Steganography',
+      status: trailerInspection.status,
+      alert: trailerInspection.alert
+    });
 
     // 2. EXIF & OSINT Extraction
     try {
@@ -4166,8 +4621,11 @@ function extractPixelSeal(rawBuffer, width, height, channels) {
   return bytes.toString('hex');
 }
 
-app.post('/api/tools/verify-seal', uploadMemory.single('image'), async (req, res) => {
+app.post('/api/tools/verify-seal', limitVerifySeal, handleForensicImageUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ error: 'No image uploaded' });
+  if (!req.file.buffer || req.file.buffer.length === 0) {
+    return res.status(400).json({ error: 'Uploaded image file is empty.' });
+  }
   try {
     const ExifReader = require('exifreader');
     const sharp = require('sharp');
@@ -4264,39 +4722,84 @@ app.post('/api/tools/verify-seal', uploadMemory.single('image'), async (req, res
 // ============================================================================
 // WCTSE: WhatsApp-Calibrated Temporal Steganography Engine API Endpoints
 // ============================================================================
+const WCTSE_AVR_WINDOW_MS = 15 * 60 * 1000;
+const WCTSE_AVR_MAX_PER_IP = 15;
+const wctseAvrRateLimiterMap = new Map();
+const limitWctseAvr = createIpWindowLimiter({
+  map: wctseAvrRateLimiterMap,
+  maxRequests: WCTSE_AVR_MAX_PER_IP,
+  windowMs: WCTSE_AVR_WINDOW_MS,
+  label: 'Video Steganography Engine'
+});
+
+function createVideoCarrierFileFilter() {
+  const allowedExts = new Set(['.mp4', '.mov', '.webm', '.mkv', '.avi', '.zip']);
+  return (req, file, cb) => {
+    const ext = path.extname(String(file.originalname || '')).toLowerCase();
+    const mime = String(file.mimetype || '').toLowerCase();
+    if (allowedExts.has(ext) || mime.startsWith('video/') || mime === 'application/zip' || mime === 'application/x-zip-compressed') {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid video carrier format. Supported: MP4, MOV, WebM, MKV, AVI, ZIP.'));
+    }
+  };
+}
+
 const wctseUploadDir = path.join(__dirname, 'tmp', 'wctse_uploads');
-try { fs.mkdirSync(wctseUploadDir, { recursive: true }); } catch (e) {}
+registerOrphanDirSweep(wctseUploadDir, 30 * 60 * 1000);
 
 const wctseUpload = multer({
   dest: wctseUploadDir,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB max video carrier
-  fileFilter: (req, file, cb) => {
-    const allowedExts = ['.mp4', '.mov', '.webm', '.mkv', '.avi', '.zip'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedExts.includes(ext) || file.mimetype.startsWith('video/') || file.mimetype === 'application/zip') {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid video carrier format. Supported: MP4, MOV, WebM, MKV, AVI, ZIP.'));
-    }
-  }
+  fileFilter: createVideoCarrierFileFilter()
+});
+
+const handleWctseUpload = createUploadMiddleware(wctseUpload, 'video', {
+  maxSizeMessage: 'Video carrier exceeds the 100MB maximum upload limit.',
+  invalidMessage: 'Invalid video carrier upload.'
 });
 
 const avrUploadDir = path.join(__dirname, 'uploads', 'avr_shield');
-try { fs.mkdirSync(avrUploadDir, { recursive: true }); } catch (e) {}
+registerOrphanDirSweep(avrUploadDir, 30 * 60 * 1000);
 
 const avrUpload = multer({
   dest: avrUploadDir,
   limits: { fileSize: 100 * 1024 * 1024 }, // 100 MB max video carrier
-  fileFilter: (req, file, cb) => {
-    const allowedExts = ['.mp4', '.mov', '.webm', '.mkv', '.avi', '.zip'];
-    const ext = path.extname(file.originalname).toLowerCase();
-    if (allowedExts.includes(ext) || file.mimetype.startsWith('video/') || file.mimetype === 'application/zip') {
-      cb(null, true);
-    } else {
-      cb(new Error('Invalid video carrier format. Supported: MP4, MOV, WebM, MKV, AVI, ZIP.'));
-    }
-  }
+  fileFilter: createVideoCarrierFileFilter()
 });
+
+const handleAvrUpload = createUploadMiddleware(avrUpload, 'video', {
+  maxSizeMessage: 'Video carrier exceeds the 100MB maximum upload limit.',
+  invalidMessage: 'Invalid video carrier upload.'
+});
+
+function streamVideoAndCleanup(res, outputPath) {
+  let cleaned = false;
+  const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
+    unlinkQuietly(outputPath);
+  };
+  const readStream = fs.createReadStream(outputPath);
+  readStream.on('error', () => {
+    try { readStream.destroy(); } catch (e) {}
+    cleanup();
+  });
+  readStream.on('close', cleanup);
+  res.on('close', () => {
+    try { readStream.destroy(); } catch (e) {}
+    cleanup();
+  });
+  readStream.pipe(res);
+}
+
+function sanitizeVideoEngineError(err, fallbackMsg) {
+  const msg = String((err && err.message) || '');
+  if (!msg || /traceback|[a-z]:\\|\/tmp\/|\/usr\/|module\s|errno/i.test(msg)) {
+    return fallbackMsg;
+  }
+  return msg.slice(0, 220);
+}
 
 function runAvrShieldCommand(args, timeoutMs = 60000) {
   return new Promise((resolve, reject) => {
@@ -4360,24 +4863,32 @@ function runWctseCommand(args, timeoutMs = 60000) {
 }
 
 // 1. Analyze Video Carrier
-app.post('/api/tools/wctse/analyze', wctseUpload.single('video'), async (req, res) => {
+app.post('/api/tools/wctse/analyze', limitWctseAvr, handleWctseUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   try {
     const analysis = await runWctseCommand(['analyze', uploadedPath], 30000);
     res.json({ success: true, ...analysis });
   } catch (err) {
     console.error('WCTSE analyze error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Failed to analyze video' });
+    res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'Failed to analyze video.') });
   } finally {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
   }
 });
 
 // 2. Embed Secret Message
-app.post('/api/tools/wctse/embed', wctseUpload.single('video'), async (req, res) => {
+app.post('/api/tools/wctse/embed', limitWctseAvr, handleWctseUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   const secretText = String(req.body.secretText || '').trim();
   const password = String(req.body.password || '').trim();
   const profileId = String(req.body.profileId || '1');
@@ -4385,7 +4896,7 @@ app.post('/api/tools/wctse/embed', wctseUpload.single('video'), async (req, res)
   const decoyPass = String(req.body.decoyPassword || '').trim() || 'null';
 
   if (!secretText || !password) {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
     return res.status(400).json({ success: false, error: 'Secret message and password are required.' });
   }
 
@@ -4433,29 +4944,31 @@ app.post('/api/tools/wctse/embed', wctseUpload.single('video'), async (req, res)
     res.setHeader('X-WCTSE-Session', wctseSessionId);
     res.setHeader('X-WCTSE-Mode', embedResult.mode || 'MODE_A');
 
-    const readStream = fs.createReadStream(outputPath);
-    readStream.pipe(res);
-    readStream.on('close', () => {
-      fs.unlink(outputPath, () => {});
-    });
+    streamVideoAndCleanup(res, outputPath);
   } catch (err) {
     console.error('WCTSE embed error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Failed to embed secret in video carrier.' });
-    if (fs.existsSync(outputPath)) fs.unlink(outputPath, () => {});
+    unlinkQuietly(outputPath);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'Failed to embed secret in video carrier.') });
+    }
   } finally {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
   }
 });
 
 // 3. Extract Secret Message (Blind Dual Recovery Path)
-app.post('/api/tools/wctse/extract', wctseUpload.single('video'), async (req, res) => {
+app.post('/api/tools/wctse/extract', limitWctseAvr, handleWctseUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   const password = String(req.body.password || '').trim();
   const isSimulated = String(req.body.isSimulated || 'false');
 
   if (!password) {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
     return res.status(400).json({ success: false, error: 'Decryption password is required.' });
   }
 
@@ -4464,16 +4977,20 @@ app.post('/api/tools/wctse/extract', wctseUpload.single('video'), async (req, re
     res.json(extractResult);
   } catch (err) {
     console.error('WCTSE extract error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Failed to extract payload.' });
+    res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'Failed to extract payload.') });
   } finally {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
   }
 });
 
 // 4. Simulate WhatsApp Compression & Transcoding
-app.post('/api/tools/wctse/simulate', wctseUpload.single('video'), async (req, res) => {
+app.post('/api/tools/wctse/simulate', limitWctseAvr, handleWctseUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   const profileName = String(req.body.profileName || 'standard').toLowerCase();
   const password = String(req.body.password || '').trim();
 
@@ -4493,10 +5010,10 @@ app.post('/api/tools/wctse/simulate', wctseUpload.single('video'), async (req, r
     });
   } catch (err) {
     console.error('WCTSE simulation error:', err);
-    res.status(500).json({ success: false, error: err.message || 'WhatsApp simulation failed.' });
+    res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'WhatsApp simulation failed.') });
   } finally {
-    fs.unlink(uploadedPath, () => {});
-    if (fs.existsSync(simOutputPath)) fs.unlink(simOutputPath, () => {});
+    unlinkQuietly(uploadedPath);
+    unlinkQuietly(simOutputPath);
   }
 });
 
@@ -4504,31 +5021,39 @@ app.post('/api/tools/wctse/simulate', wctseUpload.single('video'), async (req, r
 // AVR-SHIELD Endpoints (Audio-Visual Redundant Resilient Payload Engine)
 // ============================================================================
 // 1. Analyze Carrier
-app.post('/api/tools/avr-shield/analyze', avrUpload.single('video'), async (req, res) => {
+app.post('/api/tools/avr-shield/analyze', limitWctseAvr, handleAvrUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   try {
     const analysis = await runAvrShieldCommand(['analyze', uploadedPath], 30000);
     res.json({ success: true, ...analysis });
   } catch (err) {
     console.error('AVR-SHIELD analyze error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Failed to analyze video' });
+    res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'Failed to analyze video.') });
   } finally {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
   }
 });
 
 // 2. Embed Secret Message
-app.post('/api/tools/avr-shield/embed', avrUpload.single('video'), async (req, res) => {
+app.post('/api/tools/avr-shield/embed', limitWctseAvr, handleAvrUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   const secretText = String(req.body.secretText || '').trim();
   const password = String(req.body.password || '').trim();
   const decoyText = String(req.body.decoyText || '').trim() || 'null';
   const decoyPass = String(req.body.decoyPassword || '').trim() || 'null';
 
   if (!secretText || !password) {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
     return res.status(400).json({ success: false, error: 'Secret message and password are required.' });
   }
 
@@ -4573,29 +5098,31 @@ app.post('/api/tools/avr-shield/embed', avrUpload.single('video'), async (req, r
     res.setHeader('X-AVR-Engine', 'AVR-SHIELD-V1');
     res.setHeader('X-AVR-Session', avrSessionId);
 
-    const readStream = fs.createReadStream(outputPath);
-    readStream.pipe(res);
-    readStream.on('close', () => {
-      fs.unlink(outputPath, () => {});
-    });
+    streamVideoAndCleanup(res, outputPath);
   } catch (err) {
     console.error('AVR-SHIELD embed error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Failed to embed secret in video carrier.' });
-    if (fs.existsSync(outputPath)) fs.unlink(outputPath, () => {});
+    unlinkQuietly(outputPath);
+    if (!res.headersSent) {
+      res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'Failed to embed secret in video carrier.') });
+    }
   } finally {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
   }
 });
 
 // 3. Extract Secret Message (3-Path Coordinator)
-app.post('/api/tools/avr-shield/extract', avrUpload.single('video'), async (req, res) => {
+app.post('/api/tools/avr-shield/extract', limitWctseAvr, handleAvrUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   const password = String(req.body.password || '').trim();
   const isSimulated = String(req.body.isSimulated || 'false');
 
   if (!password) {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
     return res.status(400).json({ success: false, error: 'Decryption password is required.' });
   }
 
@@ -4604,16 +5131,20 @@ app.post('/api/tools/avr-shield/extract', avrUpload.single('video'), async (req,
     res.json(extractResult);
   } catch (err) {
     console.error('AVR-SHIELD extract error:', err);
-    res.status(500).json({ success: false, error: err.message || 'Failed to extract payload.' });
+    res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'Failed to extract payload.') });
   } finally {
-    fs.unlink(uploadedPath, () => {});
+    unlinkQuietly(uploadedPath);
   }
 });
 
 // 4. Simulate WhatsApp Compression & Transcoding
-app.post('/api/tools/avr-shield/simulate', avrUpload.single('video'), async (req, res) => {
+app.post('/api/tools/avr-shield/simulate', limitWctseAvr, handleAvrUpload, async (req, res) => {
   if (!req.file) return res.status(400).json({ success: false, error: 'No video carrier uploaded' });
   const uploadedPath = req.file.path;
+  if (!req.file.size || req.file.size <= 0) {
+    unlinkQuietly(uploadedPath);
+    return res.status(400).json({ success: false, error: 'Uploaded video carrier is empty.' });
+  }
   const profileName = String(req.body.profileName || 'standard').toLowerCase();
   const password = String(req.body.password || '').trim();
 
@@ -4633,10 +5164,10 @@ app.post('/api/tools/avr-shield/simulate', avrUpload.single('video'), async (req
     });
   } catch (err) {
     console.error('AVR-SHIELD simulation error:', err);
-    res.status(500).json({ success: false, error: err.message || 'WhatsApp simulation failed.' });
+    res.status(500).json({ success: false, error: sanitizeVideoEngineError(err, 'WhatsApp simulation failed.') });
   } finally {
-    fs.unlink(uploadedPath, () => {});
-    if (fs.existsSync(simOutputPath)) fs.unlink(simOutputPath, () => {});
+    unlinkQuietly(uploadedPath);
+    unlinkQuietly(simOutputPath);
   }
 });
 
@@ -4695,8 +5226,9 @@ app.get('/index.html', (req, res) => {
 });
 
 // 2. Canonical Redirect: Consolidate legacy /blog.html and directory /blog onto /blog/index.html
-app.get(['/blog.html', '/blog'], (req, res) => {
-  res.redirect(301, '/blog/index.html');
+app.get(['/blog.html', '/blog', '/blog/'], (req, res) => {
+  const queryString = req.url.includes('?') ? req.url.substring(req.url.indexOf('?')) : '';
+  res.redirect(301, '/blog/index.html' + queryString);
 });
 
 // 3. Prevent 404 on /tools and /tools/ by redirecting to tools discovery section on homepage
@@ -4726,7 +5258,7 @@ app.use((req, res, next) => {
 // Serve all static files (HTML, CSS, JS) from the 'public' folder
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.listen(PORT, () => {
+httpServer = app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
   if (process.env.NODE_ENV === 'production') {
     if (!process.env.SEAL_SECRET || process.env.SEAL_SECRET === 'Pixelcraft_Sanitizer_V1') {
@@ -4893,3 +5425,162 @@ app.post('/api/admin/retention/toggle-hold', requireAdminSession, async (req, re
     res.status(500).json({ error: 'Failed to update legal hold' });
   }
 });
+
+// Unmatched API endpoints always return structured JSON 404 (never Express HTML errors)
+app.use('/api', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: 'API endpoint not found.'
+  });
+});
+
+// Centralized 4-argument Express error middleware (JSON errors, zero HTML stack trace leakage)
+app.use((err, req, res, next) => {
+  if (!err) return next();
+  if (res.headersSent) return next(err);
+
+  const reqUrl = String(req.originalUrl || req.url || '');
+  const acceptsJson = Boolean(
+    reqUrl.startsWith('/api/') ||
+    (req.headers && typeof req.headers.accept === 'string' && req.headers.accept.includes('application/json'))
+  );
+
+  if (err instanceof multer.MulterError) {
+    if (err.code === 'LIMIT_FILE_SIZE') {
+      return res.status(413).json({
+        success: false,
+        error: 'Uploaded file exceeds the maximum allowed size limit.',
+        code: 'LIMIT_FILE_SIZE'
+      });
+    }
+    return res.status(400).json({
+      success: false,
+      error: err.message || 'Invalid multipart file upload.',
+      code: err.code || 'MULTER_ERROR'
+    });
+  }
+
+  if (err.type === 'entity.too.large' || err.status === 413 || err.statusCode === 413) {
+    return res.status(413).json({
+      success: false,
+      error: 'Request payload exceeds the maximum allowed size limit.',
+      code: 'PAYLOAD_TOO_LARGE'
+    });
+  }
+
+  if (err instanceof SyntaxError && (err.status === 400 || err.statusCode === 400 || err.type === 'entity.parse.failed')) {
+    return res.status(400).json({
+      success: false,
+      error: 'Malformed JSON request body.',
+      code: 'INVALID_JSON'
+    });
+  }
+
+  const rawStatus = Number(err.statusCode || err.status || 500);
+  const status = (rawStatus >= 400 && rawStatus <= 599) ? rawStatus : 500;
+  console.error(`[Express Error Handler] ${req.method} ${reqUrl} -> ${status}:`, err.message || err);
+
+  if (status >= 500) {
+    if (acceptsJson) {
+      return res.status(status).json({
+        success: false,
+        error: 'An internal server error occurred.'
+      });
+    }
+    return res.status(status).type('text/plain').send('Internal Server Error');
+  }
+
+  const safeClientMessage = (err.expose && typeof err.message === 'string' && !/[\\/]|node_modules|at\s+\S+/i.test(err.message))
+    ? err.message
+    : 'Bad request.';
+  if (acceptsJson) {
+    return res.status(status).json({
+      success: false,
+      error: safeClientMessage
+    });
+  }
+  return res.status(status).type('text/plain').send(safeClientMessage);
+});
+
+function redactLogText(raw) {
+  return String(raw || '')
+    .replace(/Bearer\s+[A-Za-z0-9._\-~+/]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/([?&](?:key|api_key|token|secret|password|auth|code)=)[^&\s]+/gi, '$1[REDACTED]')
+    .replace(/(mongodb(?:\+srv)?:\/\/)[^\s]+/gi, '$1[REDACTED_URI]');
+}
+
+function isFatalProgrammerRejection(reason) {
+  if (!reason || typeof reason !== 'object') return false;
+  if (reason.type === 'entity.parse.failed' || reason.type === 'entity.too.large') return false;
+  const name = String(reason.name || '');
+  const code = String(reason.code || '');
+  return (
+    name === 'TypeError' ||
+    name === 'ReferenceError' ||
+    name === 'RangeError' ||
+    name === 'EvalError' ||
+    name === 'SyntaxError' ||
+    name === 'AssertionError' ||
+    code === 'ERR_INTERNAL_ASSERTION'
+  );
+}
+
+function initiateGracefulShutdown(signalOrReason, exitCode = 0) {
+  if (shutdownInProgress) return;
+  shutdownInProgress = true;
+  console.log(`[Server Shutdown] Initiating graceful shutdown (${signalOrReason}, exit=${exitCode})...`);
+
+  const forceTimer = setTimeout(() => {
+    console.error('[Server Shutdown] Forced exit after drain timeout.');
+    process.exit(exitCode);
+  }, 5000);
+  if (typeof forceTimer.unref === 'function') forceTimer.unref();
+
+  const closeDbAndExit = () => {
+    try {
+      if (mongoose.connection && mongoose.connection.readyState !== 0) {
+        mongoose.connection.close(false)
+          .catch(() => {})
+          .finally(() => process.exit(exitCode));
+        return;
+      }
+    } catch (_) {}
+    process.exit(exitCode);
+  };
+
+  if (httpServer && typeof httpServer.close === 'function') {
+    try {
+      httpServer.close(() => closeDbAndExit());
+    } catch (_) {
+      closeDbAndExit();
+    }
+  } else {
+    closeDbAndExit();
+  }
+}
+
+if (!process.__pixelcraftRejectionGuardInstalled) {
+  process.__pixelcraftRejectionGuardInstalled = true;
+  process.on('unhandledRejection', (reason) => {
+    const fatal = isFatalProgrammerRejection(reason);
+    const detail = reason && reason.stack
+      ? redactLogText(reason.stack).slice(0, 1500)
+      : redactLogText(reason && reason.message ? reason.message : reason);
+
+    if (fatal) {
+      fatalRejectionDegraded = true;
+      console.error('[Unhandled Rejection - CRITICAL]:', detail);
+      if (process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER)) {
+        initiateGracefulShutdown('fatal-unhandledRejection', 1);
+      }
+    } else {
+      console.error('[Unhandled Rejection - Operational]:', detail);
+    }
+  });
+}
+
+if (!process.__pixelcraftSignalHandlersInstalled) {
+  process.__pixelcraftSignalHandlersInstalled = true;
+  process.once('SIGTERM', () => initiateGracefulShutdown('SIGTERM', 0));
+  process.once('SIGINT', () => initiateGracefulShutdown('SIGINT', 0));
+}

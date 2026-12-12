@@ -29,10 +29,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/smart-resize.html" />
  <meta property="og:title" content="Photo Resizer: Resize Images in Pixels, CM & KB | PixelCraft" />
  <meta property="og:description" content="Resize photos by exact pixels, millimeters, or aspect ratios. Perfect for passport photos, exam application forms & social media presets. In-browser & free." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -41,7 +41,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Photo Resizer: Resize Images in Pixels, CM & KB | PixelCraft" />
  <meta name="twitter:description" content="Resize photos by exact pixels, millimeters, or aspect ratios. Perfect for passport photos, exam application forms & social media presets. In-browser & free." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -50,7 +50,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -227,7 +227,7 @@
  <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -324,8 +324,7 @@
  </div>
  </div>
  </div>
- <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
- <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+ <script src="../js/vendor/jszip.min.js"></script>
 
  
  
@@ -512,7 +511,7 @@
  zip.file(`${p.platform.replace(/[^a-zA-Z0-9]/g, '')}-${p.type.replace(/[^a-zA-Z0-9]/g, '-')}-${p.w}x${p.h}.png`, base64, { base64: true });
  });
  const blob = await zip.generateAsync({ type: 'blob' });
- saveAs(blob, `pixelcraft-resized-${currentFilter}.zip`);
+ downloadFile(blob, `pixelcraft-resized-${currentFilter}.zip`);
  showToast('ZIP downloaded!', 'success');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackDownload('Smart Social Resize', 'zip', blob.size);

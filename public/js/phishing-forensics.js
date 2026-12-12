@@ -636,6 +636,8 @@
       startPipelineAnimation();
 
       try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 45000);
         const res = await fetch('/api/scan-link', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -644,10 +646,13 @@
             mode: scanModeSel ? scanModeSel.value : 'deep',
             activeProbe: activeProbeChk ? activeProbeChk.checked : false,
             aiEnabled: aiAnalystChk ? aiAnalystChk.checked : true
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Forensic scan failed');
+          }),
+          signal: controller.signal
+        }).finally(() => clearTimeout(timer));
+        const raw = await res.text();
+        let data = {};
+        try { data = raw ? JSON.parse(raw) : {}; } catch (e) {}
+        if (!res.ok) throw new Error(data.error || `Forensic scan failed (HTTP ${res.status})`);
 
         finishPipelineAnimation(true);
         renderDossier(data);
@@ -661,7 +666,8 @@
         }
       } catch (err) {
         finishPipelineAnimation(false);
-        notify(`Scan failed: ${err.message}`, 'error');
+        const msg = (err && err.name === 'AbortError') ? 'Forensic scan timed out. Please retry.' : (err && err.message ? err.message : 'Scan failed');
+        notify(`Scan failed: ${msg}`, 'error');
         if (window.PixelCraftAnalytics) {
           window.PixelCraftAnalytics.trackError('Phishing Link Scanner', 'processing_failed');
         }
@@ -709,11 +715,12 @@
   document.getElementById('btn-export-json')?.addEventListener('click', () => {
     if (!currentReport) return;
     const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: 'application/json' });
+    const blobUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = blobUrl;
     a.download = `${currentReport.investigationId || 'forensic-report'}.json`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_) {} }, 1500);
   });
 
   document.getElementById('btn-export-csv')?.addEventListener('click', () => {
@@ -735,11 +742,12 @@
     ];
     const csv = rows.map(row => row.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const blob = new Blob([csv], { type: 'text/csv' });
+    const blobUrl = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
+    a.href = blobUrl;
     a.download = `${r.investigationId || 'forensic-ioc'}.csv`;
     a.click();
-    URL.revokeObjectURL(a.href);
+    setTimeout(() => { try { URL.revokeObjectURL(blobUrl); } catch (_) {} }, 1500);
   });
 
   document.getElementById('btn-print-dossier')?.addEventListener('click', () => {
@@ -794,17 +802,26 @@
         notify('Paste an SMS, WhatsApp forward, or list of URLs first', 'error');
         return;
       }
+      if (urls.length > 15) {
+        notify(`Batch triage supports up to 15 URLs per scan (${urls.length} detected). Scanning the first 15 links.`, 'warn');
+        urls.splice(15);
+      }
 
       batchScanBtn.disabled = true;
       batchScanBtn.innerHTML = '⏳ Scanning Queue...';
       try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 60000);
         const res = await fetch('/api/scan-link/batch', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ urls, mode: scanModeSel ? scanModeSel.value : 'deep' })
-        });
-        const payload = await res.json();
-        if (!res.ok) throw new Error(payload.error || 'Batch scan failed');
+          body: JSON.stringify({ urls, mode: scanModeSel ? scanModeSel.value : 'deep' }),
+          signal: controller.signal
+        }).finally(() => clearTimeout(timer));
+        const raw = await res.text();
+        let payload = {};
+        try { payload = raw ? JSON.parse(raw) : {}; } catch (e) {}
+        if (!res.ok) throw new Error(payload.error || `Batch scan failed (HTTP ${res.status})`);
 
         batchResultsCache = (payload.results || []).sort((a, b) => (b.riskScore || 0) - (a.riskScore || 0));
         batchResultsWrap.innerHTML = `
@@ -847,7 +864,8 @@
           });
         });
       } catch (err) {
-        notify(`Batch scan failed: ${err.message}`, 'error');
+        const msg = (err && err.name === 'AbortError') ? 'Batch scan timed out. Try fewer URLs.' : (err && err.message ? err.message : 'Batch scan failed');
+        notify(`Batch scan failed: ${msg}`, 'error');
       } finally {
         batchScanBtn.disabled = false;
         batchScanBtn.innerHTML = '⚡ Batch Triage All Links';
@@ -862,8 +880,10 @@
       return;
     }
     const reader = new FileReader();
+    reader.onerror = () => notify('Could not read uploaded QR image file.', 'error');
     reader.onload = ev => {
       const img = new Image();
+      img.onerror = () => notify('Could not decode uploaded image. File may be corrupted or unsupported.', 'error');
       img.onload = () => {
         const canvas = document.createElement('canvas');
         const maxDim = 1000;

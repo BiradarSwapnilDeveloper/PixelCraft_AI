@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/advanced-decoy.html" />
  <meta property="og:title" content="Decoy Steganography: Dual-Password Image Vault | PixelCraft" />
  <meta property="og:description" content="Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Decoy Steganography: Dual-Password Image Vault | PixelCraft" />
  <meta name="twitter:description" content="Hide secret messages in images with dual-password plausible deniability and client-side AES-256 encryption. Social-safe and lossless in browser RAM." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -222,7 +222,7 @@
   </script>
 
  <link rel="stylesheet" href="../css/style.css"/>
- <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js" defer></script>
  <style>
  .decoy-card {
  max-width: 900px;
@@ -376,7 +376,7 @@
  <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -618,13 +618,20 @@
  let decryptImage = null;
 
  function handleFile(file, isEncrypt) {
- if (!file || !file.type.startsWith('image/')) {
- showToast('Please select an image file (PNG or JPEG).', 'error');
+ const isImg = file && ((file.type && file.type.startsWith('image/')) || /\.(png|jpe?g|webp|bmp|gif)$/i.test(file.name || ''));
+ if (!isImg) {
+ showToast('Please select a valid image file (PNG or JPEG).', 'error');
  return;
  }
  const reader = new FileReader();
+ reader.onerror = () => {
+ showToast('Could not read the selected image file.', 'error');
+ };
  reader.onload = (e) => {
  const img = new Image();
+ img.onerror = () => {
+ showToast('Could not decode image file. File may be corrupted or unsupported.', 'error');
+ };
  img.onload = () => {
  if(isEncrypt) {
  targetImage = img;
@@ -1516,6 +1523,7 @@
 
  // Handlers
  document.getElementById('btn-encrypt').addEventListener('click', async () => {
+ if (typeof CryptoJS === 'undefined') return showToast('Encryption library is unavailable. Check connection and reload.', 'error');
  if(!targetImage) return showToast('Please select a carrier image first.', 'error');
  const rMsg = document.getElementById('enc-real-msg').value.trim();
  const rPwd = document.getElementById('enc-real-pwd').value;
@@ -1653,6 +1661,7 @@
  });
 
  document.getElementById('btn-decrypt').addEventListener('click', async () => {
+ if (typeof CryptoJS === 'undefined') return showToast('Decryption library is unavailable. Check connection and reload.', 'error');
  const errBox = document.getElementById('dec-error');
  const resBox = document.getElementById('dec-result');
  if (errBox) errBox.style.display = 'none';

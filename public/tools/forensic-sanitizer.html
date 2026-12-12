@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/forensic-sanitizer.html" />
  <meta property="og:title" content="Forensic Image Sanitizer: Strip Hidden Metadata | PixelCraft" />
  <meta property="og:description" content="Deep sanitize images by stripping embedded metadata, polyglot payloads, and ICC tracking markers. Sealed cryptographic verification with zero data retention." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Forensic Image Sanitizer: Strip Hidden Metadata | PixelCraft" />
  <meta name="twitter:description" content="Deep sanitize images by stripping embedded metadata, polyglot payloads, and ICC tracking markers. Sealed cryptographic verification with zero data retention." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -400,7 +400,7 @@
  <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -521,16 +521,6 @@
  <input type="file" id="fileInput" accept="image/*" style="display: none;">
 
  <script>
- // Force unregister any existing service workers that might be intercepting POST requests
- if ('serviceWorker' in navigator) {
- navigator.serviceWorker.getRegistrations().then(function(registrations) {
- for(let registration of registrations) {
- registration.unregister();
- console.log('ServiceWorker unregistered aggressively.');
- }
- });
- }
-
  const dropzone = document.getElementById('dropzone');
  const fileInput = document.getElementById('fileInput');
  const previewWrapper = document.getElementById('previewWrapper');
@@ -546,6 +536,12 @@
 
  let currentFile = null;
  let sanitizedDataUrl = null;
+
+ function fetchWithTimeout(url, options = {}, timeoutMs = 45000) {
+ const controller = new AbortController();
+ const timer = setTimeout(() => controller.abort(), timeoutMs);
+ return fetch(url, Object.assign({}, options, { signal: controller.signal })).finally(() => clearTimeout(timer));
+ }
 
  // --- Terminal Logger ---
  function logTerminal(msg, type = '') {
@@ -596,6 +592,10 @@
  sanitizedDataUrl = null;
  logTerminal(`TARGET ACQUIRED: ${file.name} [${(file.size/1024).toFixed(1)} KB]`, 'sys');
  };
+ reader.onerror = () => {
+ logTerminal('ERROR: Could not read image file.', 'err');
+ showToast('Could not read the selected image file.', 'error');
+ };
  reader.readAsDataURL(file);
  }
 
@@ -626,19 +626,19 @@
  formData.append('image', currentFile);
  
  try {
- let res = await fetch('/api/tools/forensic-sanitize', {
+ let res = await fetchWithTimeout('/api/tools/forensic-sanitize', {
  method: 'POST',
  body: formData
- });
+ }, 45000);
 
  // If cloud container (e.g., Render free tier) was cold-starting (502/503/504), wait 3.5s and retry once
  if (res.status === 502 || res.status === 503 || res.status === 504) {
  logTerminal(`Cloud instance initializing (Status ${res.status}). Auto-retrying in 3.5s...`, 'warn');
  await new Promise(r => setTimeout(r, 3500));
- res = await fetch('/api/tools/forensic-sanitize', {
+ res = await fetchWithTimeout('/api/tools/forensic-sanitize', {
  method: 'POST',
  body: formData
- });
+ }, 45000);
  }
  
  const rawText = await res.text();
@@ -654,24 +654,34 @@
  }
  
  if (data.error) throw new Error(data.error);
+ if (!res.ok) throw new Error(`Sanitization failed (HTTP ${res.status}).`);
  
  logTerminal('Scan complete. Displaying threats.', 'success');
  
- // Render Threats
+ // Render Threats using DOM textContent to prevent Stored-EXIF HTML/XSS injection
  threatList.innerHTML = '';
- data.threats.forEach(t => {
+ (Array.isArray(data.threats) ? data.threats : []).forEach(t => {
  const item = document.createElement('div');
  let cssClass = 'safe';
- if (t.status === 'Found' && t.type.includes('Location')) cssClass = 'danger';
- else if (t.status === 'Found') cssClass = 'warning';
- 
+ const statusStr = String(t.status || '');
+ const typeStr = String(t.type || '');
+ if (statusStr === 'Found' && typeStr.includes('Location')) cssClass = 'danger';
+ else if (statusStr === 'Found') cssClass = 'warning';
+
  item.className = `threat-item ${cssClass}`;
- item.innerHTML = `
- <div class="threat-title">${t.type} [${t.status}]</div>
- ${t.alert ? `<div class="threat-alert">${t.alert}</div>` : ''}
- `;
+ const titleDiv = document.createElement('div');
+ titleDiv.className = 'threat-title';
+ titleDiv.textContent = `${typeStr} [${statusStr}]`;
+ item.appendChild(titleDiv);
+
+ if (t.alert) {
+ const alertDiv = document.createElement('div');
+ alertDiv.className = 'threat-alert';
+ alertDiv.textContent = String(t.alert);
+ item.appendChild(alertDiv);
+ }
  threatList.appendChild(item);
- logTerminal(`Threat Check: ${t.type} -> ${t.status}`);
+ logTerminal(`Threat Check: ${typeStr} -> ${statusStr}`);
  });
  
  threatDashboard.style.display = 'block';
@@ -690,7 +700,8 @@
  }
  
  } catch (err) {
- logTerminal('ERROR: ' + err.message, 'err');
+ const errMsg = (err && err.name === 'AbortError') ? 'Sanitization request timed out. Please try again.' : (err && err.message ? err.message : 'Sanitization failed.');
+ logTerminal('ERROR: ' + errMsg, 'err');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('Forensic Image Sanitizer', 'processing_failed');
  }
@@ -706,9 +717,14 @@
  logTerminal('ERROR: Select an image to verify first.', 'err');
  return;
  }
+ if (btnVerify.disabled) return;
+ const prevLabel = btnVerify.textContent;
+ btnVerify.disabled = true;
+ btnVerify.textContent = 'Verifying...';
  
  logTerminal('Verifying Cryptographic Seal...', 'sys');
  
+ try {
  // Convert base64 to blob if we are verifying the currently sanitized image
  // Or if the user uploaded an already sanitized image, just use currentFile
  let fileToVerify = currentFile;
@@ -722,21 +738,20 @@
  const formData = new FormData();
  formData.append('image', fileToVerify);
  
- try {
- let res = await fetch('/api/tools/verify-seal', {
+ let res = await fetchWithTimeout('/api/tools/verify-seal', {
  method: 'POST',
  body: formData
- });
-
+ }, 45000);
+ 
  if (res.status === 502 || res.status === 503 || res.status === 504) {
  logTerminal(`Cloud instance initializing (Status ${res.status}). Auto-retrying in 3.5s...`, 'warn');
  await new Promise(r => setTimeout(r, 3500));
- res = await fetch('/api/tools/verify-seal', {
+ res = await fetchWithTimeout('/api/tools/verify-seal', {
  method: 'POST',
  body: formData
- });
+ }, 45000);
  }
-
+ 
  const rawText = await res.text();
  let data;
  try {
@@ -749,6 +764,7 @@
  }
  
  if (data.error) throw new Error(data.error);
+ if (!res.ok) throw new Error(`Verification failed (HTTP ${res.status}).`);
  
  if (data.verified) {
  if (data.sealSource === 'PIXEL_DOMAIN_RECOVERED') {
@@ -763,7 +779,11 @@
  }
  
  } catch (err) {
- logTerminal('ERROR: ' + err.message, 'err');
+ const msg = (err && err.name === 'AbortError') ? 'Verification request timed out. Please try again.' : (err && err.message ? err.message : 'Verification failed.');
+ logTerminal('ERROR: ' + msg, 'err');
+ } finally {
+ btnVerify.disabled = false;
+ btnVerify.textContent = prevLabel;
  }
  });
  

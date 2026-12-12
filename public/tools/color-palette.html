@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/color-palette.html" />
  <meta property="og:title" content="Color Palette Extractor: Extract HEX Codes | PixelCraft AI" />
  <meta property="og:description" content="Extract dominant color palettes, HEX, and RGB codes from photos and graphics instantly. Features one-click HEX copying and PNG palette export for designers." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Color Palette Extractor: Extract HEX Codes | PixelCraft AI" />
  <meta name="twitter:description" content="Extract dominant color palettes, HEX, and RGB codes from photos and graphics instantly. Features one-click HEX copying and PNG palette export for designers." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -217,7 +217,7 @@
 <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -323,24 +323,43 @@
 <script src="../js/utils.js"></script>
 <script>
 let currentImg = null, extractedColors = [];
+let currentPreviewUrl = null;
 const fileInput = document.getElementById('file-input');
 const uploadArea = document.getElementById('upload-area');
 const editor = document.getElementById('editor');
 
+function revokeCurrentPreviewUrl() {
+ if (currentPreviewUrl && currentPreviewUrl.startsWith('blob:')) {
+ try { URL.revokeObjectURL(currentPreviewUrl); } catch (e) {}
+ }
+ currentPreviewUrl = null;
+}
+window.addEventListener('beforeunload', revokeCurrentPreviewUrl);
+
 setupDragDrop(uploadArea, handleFile);
-fileInput.addEventListener('change', e =>{ if(e.target.files[0]) handleFile(e.target.files[0]); });
+fileInput.addEventListener('change', e =>{ if(e.target.files[0]) handleFile(e.target.files[0]); fileInput.value = ''; });
 document.getElementById('num-colors').addEventListener('change', () =>{ if(currentImg) extractColors(); });
 
 async function handleFile(file) {
- if (!file || !file.type || !file.type.startsWith('image/')) {
+ if (!file || (!file.type && !/\.(png|jpe?g|webp|gif|bmp)$/i.test(file.name || '')) || (file.type && !file.type.startsWith('image/'))) {
  showToast('Please upload a valid image file.', 'error');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('Color Palette Extractor', 'invalid_input');
  }
  return;
  }
+ try {
  currentImg = await fileToImage(file);
- document.getElementById('preview-img').src = URL.createObjectURL(file);
+ } catch (err) {
+ showToast('Could not load image. File may be corrupted or unsupported.', 'error');
+ if (window.PixelCraftAnalytics) {
+ window.PixelCraftAnalytics.trackError('Color Palette Extractor', 'unsupported_format');
+ }
+ return;
+ }
+ revokeCurrentPreviewUrl();
+ currentPreviewUrl = URL.createObjectURL(file);
+ document.getElementById('preview-img').src = currentPreviewUrl;
  uploadArea.style.display = 'none';
  editor.style.display = 'block';
  if (typeof editor.scrollIntoView === 'function') {
@@ -430,8 +449,6 @@ function renderPalette() {
  list.style.cssText = 'display:flex;flex-direction:column;gap:10px;';
  extractedColors.forEach(([r,g,b]) =>{
  const hex = rgbToHex(r,g,b);
- const lum = getLuminance(r,g,b);
- const textColor = lum >128 ? '#1e293b' : '#ffffff';
  const row = document.createElement('div');
  row.style.cssText = 'display:flex;align-items:center;gap:12px;background:var(--bg);border-radius:10px;padding:10px 14px;cursor:pointer;transition:all 0.2s;';
  row.innerHTML = `
@@ -440,9 +457,16 @@ function renderPalette() {
  <div style="font-weight:700;font-size:0.9rem;color:var(--dark);">${hex}</div>
  <div style="font-size:0.78rem;color:var(--text-light);">rgb(${r}, ${g}, ${b})</div>
  </div>
- <button onclick="copyToClipboard('${hex}',this)" style="background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:6px 12px;font-size:0.78rem;font-weight:600;cursor:pointer;color:var(--text);transition:all 0.2s;" onmouseenter="this.style.borderColor='var(--primary)';this.style.color='var(--primary)'" onmouseleave="this.style.borderColor='var(--border)';this.style.color='var(--text)'">Copy</button>
+ <button type="button" class="palette-copy-btn" style="background:var(--white);border:1.5px solid var(--border);border-radius:8px;padding:6px 12px;font-size:0.78rem;font-weight:600;cursor:pointer;color:var(--text);transition:all 0.2s;">Copy</button>
  `;
- row.addEventListener('click', () =>copyToClipboard(hex, null));
+ const copyBtn = row.querySelector('.palette-copy-btn');
+ if (copyBtn) {
+ copyBtn.addEventListener('click', (e) => {
+ e.stopPropagation();
+ copyToClipboard(hex, copyBtn);
+ });
+ }
+ row.addEventListener('click', () => copyToClipboard(hex, null));
  list.appendChild(row);
  });
  container.appendChild(list);
@@ -456,19 +480,30 @@ function copyToClipboard(text, btn) {
 }
 
 document.getElementById('btn-copy-all').addEventListener('click', () =>{
+ if (!extractedColors || !extractedColors.length) {
+ showToast('No extracted colors available to copy.', 'error');
+ return;
+ }
  const hexes = extractedColors.map(([r,g,b]) =>rgbToHex(r,g,b)).join(', ');
- copyToClipboard(hexes, null);
+ navigator.clipboard.writeText(hexes).then(() => {
  showToast('All colors copied!', 'success');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackDownload('Color Palette Extractor', 'hex', 0);
  }
+ }).catch(() => showToast('Copy error', 'error'));
 });
 
 document.getElementById('btn-export').addEventListener('click', () =>{
+ if (!extractedColors || !extractedColors.length) {
+ showToast('No colors to export. Upload an image first.', 'error');
+ return;
+ }
  const c = document.createElement('canvas');
  const sw = 120, sh = 160;
  c.width = sw * extractedColors.length; c.height = sh;
  const ctx = c.getContext('2d');
+ ctx.fillStyle = '#ffffff';
+ ctx.fillRect(0, 0, c.width, c.height);
  extractedColors.forEach(([r,g,b], i) =>{
  ctx.fillStyle = `rgb(${r},${g},${b})`;
  ctx.fillRect(i*sw, 0, sw, sh*0.7);
@@ -476,7 +511,7 @@ document.getElementById('btn-export').addEventListener('click', () =>{
  ctx.font = 'bold 12px Arial';
  ctx.textAlign = 'center';
  ctx.fillText(rgbToHex(r,g,b), i*sw + sw/2, sh*0.7 + 24);
- ctx.fillStyle = '#64748b';
+ ctx.fillStyle = '#475569';
  ctx.font = '10px Arial';
  ctx.fillText(`rgb(${r},${g},${b})`, i*sw + sw/2, sh*0.7 + 40);
  });
@@ -488,6 +523,9 @@ document.getElementById('btn-export').addEventListener('click', () =>{
 });
 
 function resetTool() {
+ revokeCurrentPreviewUrl();
+ const pImg = document.getElementById('preview-img');
+ if (pImg) pImg.removeAttribute('src');
  currentImg = null; extractedColors = [];
  uploadArea.style.display = 'block'; editor.style.display = 'none'; fileInput.value = '';
 }

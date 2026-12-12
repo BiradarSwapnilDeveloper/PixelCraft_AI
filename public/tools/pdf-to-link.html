@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/pdf-to-link.html" />
  <meta property="og:title" content="PDF to Link Converter: Share PDF via Web Link | PixelCraft" />
  <meta property="og:description" content="Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="PDF to Link Converter: Share PDF via Web Link | PixelCraft" />
  <meta name="twitter:description" content="Convert PDF files into shareable web links and QR codes instantly. Share resumes, guides, and documents easily with automatic 24-hour privacy purge." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -220,7 +220,7 @@
             "name": "What privacy headers protect temporary /p/ links, and how does the QR preview render?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Every /p/:id viewer response sets strict Cache-Control: private, no-cache, no-store, Pragma: no-cache, and X-Robots-Tag: noindex, nofollow, noarchive headers alongside ID character validation. To display the optional shareable QR badge after upload completes, the browser requests a QR PNG from api.qrserver.com using only the public /p/:shortId link (never the PDF file contents), or you can build offline vector QR codes locally with PixelCraft's Advanced QR Generator."
+              "text": "Every /p/:id viewer response sets strict Cache-Control: private, no-cache, no-store, Pragma: no-cache, and X-Robots-Tag: noindex, nofollow, noarchive headers alongside ID character validation. After upload completes, the preview QR code is generated locally inside your browser using PixelCraft's local QR engine without transmitting your generated /p/:shortId link to any third-party QR server."
             }
           }
         ]
@@ -446,7 +446,7 @@
 <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -589,6 +589,7 @@
  
 
 
+<script src="../js/vendor/qr-code-styling.js"></script>
 <script src="../js/utils.js"></script>
 <script>
  const fileInput = document.getElementById('file-input');
@@ -598,6 +599,19 @@
  const resultBox = document.getElementById('result-box');
  const pdfLinkInput = document.getElementById('pdf-link');
  const statusText = document.getElementById('status-text');
+ let currentQrBlob = null;
+ let currentQrObjectUrl = null;
+
+ function revokeCurrentQrUrl() {
+ if (currentQrObjectUrl && currentQrObjectUrl.startsWith('blob:')) {
+ try { URL.revokeObjectURL(currentQrObjectUrl); } catch (e) {}
+ }
+ currentQrObjectUrl = null;
+ currentQrBlob = null;
+ const qrImg = document.getElementById('qr-code');
+ if (qrImg) qrImg.removeAttribute('src');
+ }
+ window.addEventListener('beforeunload', revokeCurrentQrUrl);
 
  // Simple Confetti effect
  function fireConfetti() {
@@ -654,11 +668,17 @@
  });
 
  function handleFile(file) {
- if(file.type !== 'application/pdf') {
- showToast('Please upload a valid PDF file.', 'error');
+ if (!file) return;
+ const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name || '');
+ if (!isPdf) {
+ showToast('Please upload a valid PDF file (.pdf).', 'error');
  return;
  }
- if(file.size > 50 * 1024 * 1024) {
+ if (file.size <= 0) {
+ showToast('Selected PDF file is empty (0 bytes).', 'error');
+ return;
+ }
+ if (file.size > 50 * 1024 * 1024) {
  showToast('File size must be under 50MB.', 'error');
  return;
  }
@@ -669,8 +689,7 @@
  uploadArea.style.display = 'none';
  uploadStatus.style.display = 'block';
  resultBox.style.display = 'none';
- 
- // Fake progress simulation while uploading
+
  let progress = 0;
  const progressInterval = setInterval(() => {
  progress += Math.random() * 10;
@@ -680,28 +699,41 @@
 
  const formData = new FormData();
  formData.append('file', file);
+ const controller = new AbortController();
+ const timeoutId = setTimeout(() => controller.abort(), 60000);
 
  fetch('/api/upload-pdf', {
  method: 'POST',
- body: formData
+ body: formData,
+ signal: controller.signal
  })
- .then(res => res.json())
- .then(data => {
+ .then(async res => {
+ const raw = await res.text();
+ let data = {};
+ try { data = raw ? JSON.parse(raw) : {}; } catch (e) {}
+ if (!res.ok) {
+ throw new Error(data.error || `Upload failed (HTTP ${res.status})`);
+ }
+ return data;
+ })
+ .then(async data => {
+ clearTimeout(timeoutId);
  clearInterval(progressInterval);
- if(data.success) {
+ if(data.success && data.url) {
  progressBar.style.width = '100%';
  statusText.textContent = 'Success! Generating link...';
- 
- setTimeout(() => {
- showResult(data.url, file.name);
- }, 500);
+ await showResult(data.url, file.name);
  } else {
  throw new Error(data.error || 'Upload failed');
  }
  })
  .catch(err => {
+ clearTimeout(timeoutId);
  clearInterval(progressInterval);
- showToast('Upload failed. Please try again.', 'error');
+ const errMsg = (err && err.name === 'AbortError')
+ ? 'Upload timed out. Please check your connection and try again.'
+ : (err && err.message ? err.message : 'Upload failed. Please try again.');
+ showToast(errMsg, 'error');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('PDF to Link Converter', 'processing_failed');
  }
@@ -709,24 +741,43 @@
  });
  }
 
- function showResult(url, filename) {
+ async function showResult(url, filename) {
  uploadStatus.style.display = 'none';
  resultBox.style.display = 'block';
  if (typeof resultBox.scrollIntoView === 'function') {
  resultBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
  }
- 
+
  pdfLinkInput.value = url;
  document.getElementById('open-link').href = url;
- 
- // Generate QR Code using api.qrserver.com
- const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=${encodeURIComponent(url)}&color=000000&bgcolor=ffffff`;
- document.getElementById('qr-code').src = qrUrl;
 
- // Set Share Links
+ revokeCurrentQrUrl();
+ if (typeof QRCodeStyling !== 'undefined') {
+ try {
+ const qr = new QRCodeStyling({
+ width: 300,
+ height: 300,
+ type: 'canvas',
+ data: url,
+ margin: 12,
+ qrOptions: { errorCorrectionLevel: 'M' },
+ dotsOptions: { color: '#0f172a', type: 'rounded' },
+ backgroundOptions: { color: '#ffffff' }
+ });
+ const qrBlob = await qr.getRawData('png');
+ if (qrBlob) {
+ currentQrBlob = qrBlob;
+ currentQrObjectUrl = URL.createObjectURL(qrBlob);
+ document.getElementById('qr-code').src = currentQrObjectUrl;
+ }
+ } catch (qrErr) {
+ console.warn('Local QR generation error:', qrErr);
+ }
+ }
+
  const encodedUrl = encodeURIComponent(url);
  const shareText = encodeURIComponent(`Here is the PDF I shared with you: ${filename}`);
- 
+
  document.getElementById('share-wa').href = `https://api.whatsapp.com/send?text=${shareText}%0A${encodedUrl}`;
  document.getElementById('share-tg').href = `https://t.me/share/url?url=${encodedUrl}&text=${shareText}`;
  document.getElementById('share-em').href = `mailto:?subject=${encodeURIComponent('Shared PDF: ' + filename)}&body=${shareText}%0A%0A${encodedUrl}`;
@@ -738,9 +789,16 @@
  }
  }
 
- function copyLink() {
+ async function copyLink() {
+ const val = pdfLinkInput.value || '';
+ if (!val) return;
+ try {
+ if (navigator.clipboard && navigator.clipboard.writeText) {
+ await navigator.clipboard.writeText(val);
+ } else {
  pdfLinkInput.select();
  document.execCommand('copy');
+ }
  const copyBtn = document.getElementById('copy-btn');
  const oldText = copyBtn.textContent;
  copyBtn.textContent = '✅ Copied!';
@@ -749,6 +807,9 @@
  window.PixelCraftAnalytics.trackDownload('PDF to Link Converter', 'link', 0);
  }
  setTimeout(() => { copyBtn.textContent = oldText; }, 2000);
+ } catch (e) {
+ showToast('Could not copy link to clipboard.', 'error');
+ }
  }
 
  // Guard share buttons if clicked prior to link generation
@@ -765,6 +826,7 @@
  });
 
  function resetTool() {
+ revokeCurrentQrUrl();
  uploadArea.style.display = 'block';
  uploadStatus.style.display = 'none';
  resultBox.style.display = 'none';
@@ -774,30 +836,30 @@
  }
 
  function downloadQR() {
- const qrUrl = document.getElementById('qr-code').src;
- fetch(qrUrl)
- .then(res => res.blob())
- .then(blob => {
- const url = window.URL.createObjectURL(blob);
+ if (!currentQrBlob) {
+ showToast('QR code is not ready yet.', 'error');
+ return;
+ }
+ try {
+ const url = window.URL.createObjectURL(currentQrBlob);
  const a = document.createElement('a');
  a.href = url;
  a.download = "PixelCraft-QR.png";
  document.body.appendChild(a);
  a.click();
  a.remove();
- window.URL.revokeObjectURL(url);
+ setTimeout(() => window.URL.revokeObjectURL(url), 1500);
  showToast('QR code downloaded!', 'success');
  if (window.PixelCraftAnalytics) {
- window.PixelCraftAnalytics.trackDownload('PDF to Link Converter', 'png', blob.size);
+ window.PixelCraftAnalytics.trackDownload('PDF to Link Converter', 'png', currentQrBlob.size || 0);
  }
- })
- .catch(err => {
+ } catch (err) {
  console.error(err);
  showToast('Error downloading QR code', 'error');
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('PDF to Link Converter', 'processing_failed');
  }
- });
+ }
  }
 </script>
 
@@ -1040,7 +1102,7 @@
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q12: What privacy headers protect temporary /p/ links, and how does the QR preview render?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Every <code>/p/:id</code> viewer response sets strict <code>Cache-Control: private, no-cache, no-store</code>, <code>Pragma: no-cache</code>, and <code>X-Robots-Tag: noindex, nofollow, noarchive</code> headers alongside ID character validation. To display the optional shareable QR badge after upload completes, the browser requests a QR PNG from <code>api.qrserver.com</code> using only the public <code>/p/:shortId</code> link (never the PDF file contents), or you can build offline vector QR codes locally with PixelCraft's <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">Advanced QR Generator</a>.
+ Every <code>/p/:id</code> viewer response sets strict <code>Cache-Control: private, no-cache, no-store</code>, <code>Pragma: no-cache</code>, and <code>X-Robots-Tag: noindex, nofollow, noarchive</code> headers alongside ID character validation. After upload completes, the preview QR code is generated locally inside your browser using PixelCraft's local QR engine without transmitting your generated <code>/p/:shortId</code> link to any third-party QR server, or you can further customize QR designs offline in <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">Advanced QR Generator</a>.
  </p>
  </div>
  </div>
@@ -1105,9 +1167,9 @@
  </ul>
 
  <div style="margin-bottom: 24px; padding: 20px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color); border-left: 4px solid #3b82f6;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">QR Badge Rendering &amp; Offline Privacy Alternatives</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Local QR Badge Rendering &amp; Offline Privacy Alternatives</h4>
  <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.94rem;">
- Once an upload succeeds, the interface displays your link along with an image badge fetched via <code>api.qrserver.com</code> encoding only the generated <code>/p/:shortId</code> share URL (your PDF binary never leaves PixelCraft's server toward that QR service). If you want a crisp downloadable QR code generated purely in local browser memory with zero third-party requests, copy your share link into our <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">Advanced QR Generator</a>.
+ Once an upload succeeds, the interface displays your link along with a locally generated QR badge rendered directly inside your browser via <code>qr-code-styling.js</code> (neither your PDF nor your share link is transmitted to any external QR API). For branded frames, UTM presets, or SVG export, copy your share link into our <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">Advanced QR Generator</a>.
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.9rem;">
  Preparing sensitive personal certificates or photo scans from scratch? Compile them entirely inside browser RAM using <a href="images-to-pdf.html" style="color: var(--primary); font-weight: 600;">Images to PDF Converter</a> with optional PDF password encryption before sharing through private channels instead of public web links.

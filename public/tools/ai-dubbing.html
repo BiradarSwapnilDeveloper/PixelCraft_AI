@@ -28,10 +28,10 @@
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/ai-dubbing.html" />
  <meta property="og:title" content="AI Voice & Video Dubbing: Multi-Language Speech | PixelCraft" />
  <meta property="og:description" content="Translate and dub audio & video speech into Hindi, English, Spanish, and French. Neural voice translation with synchronized preview and audio export." />
- <meta property="og:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
  <meta property="og:image:height" content="630" />
- <meta property="og:image:type" content="image/png" />
+ <meta property="og:image:type" content="image/jpeg" />
  <meta property="og:locale" content="en_IN" />
  <meta property="og:locale:alternate" content="en_US" />
 
@@ -40,7 +40,7 @@
  <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="AI Voice & Video Dubbing: Multi-Language Speech | PixelCraft" />
  <meta name="twitter:description" content="Translate and dub audio & video speech into Hindi, English, Spanish, and French. Neural voice translation with synchronized preview and audio export." />
- <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.png" />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
  <!-- Technical SEO & PWA -->
  <meta name="theme-color" content="#2563eb" />
@@ -49,7 +49,7 @@
  <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
  <meta name="application-name" content="PixelCraft AI" />
  <link rel="manifest" href="../manifest.json" />
- <link rel="icon" href="../logo.jpg?v=5" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
 
  <!-- Schema.org SoftwareApplication JSON-LD -->
  <script type="application/ld+json">
@@ -172,7 +172,7 @@
             "name": "What is the maximum media file duration supported?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Our public interface supports audio and video clips up to 50MB in file size (roughly 5 to 10 minutes of HD video or 45 minutes of compressed MP3 audio). For longer multi-hour lectures, splitting media into logical chapter segments ensures fastest processing turnaround."
+              "text": "Our platform supports audio and video clips up to 20MB in file size per request. For longer multi-hour lectures or high-bitrate recordings, splitting or compressing clips into shorter 20MB segments ensures fast processing turnaround."
             }
           },
           {
@@ -209,10 +209,10 @@
           },
           {
             "@type": "Question",
-            "name": "Why did my video upload fail between 20MB and 50MB, or cut off at the end?",
+            "name": "Why did my video upload fail near 20MB, or cut off at the end?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "While the browser interface warns above 50MB, the backend /api/dub-media uploader enforces a 20MB memory limit per request and caps LLM translation at 800 output tokens. Additionally, FFmpeg remuxes video with the -shortest flag, meaning if synthesized speech exceeds the video track duration, trailing audio stops when the video ends. Compressing or splitting clips under 20MB resolves this cleanly."
+              "text": "Both the browser uploader and backend /api/dub-media endpoint enforce a strict 20MB memory limit per request and cap LLM translation at 800 output tokens. Additionally, FFmpeg remuxes video with the -shortest flag, meaning if synthesized speech exceeds the video track duration, trailing audio stops when the video ends. Compressing or splitting clips cleanly under 20MB resolves this."
             }
           },
           {
@@ -261,7 +261,7 @@
 <nav class="navbar" id="navbar">
  <div class="nav-container">
  <a href="/" class="nav-logo">
- <img src="../logo.jpg?v=5" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
  <span>PixelCraft AI</span>
  </a>
  <ul class="nav-links">
@@ -305,7 +305,7 @@
  <div id="quick-start-guide" class="quick-steps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px auto 8px auto; max-width: 900px; text-align: left;">
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
  <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Upload Audio or Video</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Select your MP4, MP3, WAV, or WebM media file (up to 50MB).</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Select your MP4, MP3, WAV, or WebM media file (up to 20MB).</div>
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
  <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Choose Target Language</div>
@@ -407,25 +407,33 @@ const editor = document.getElementById('editor');
 const fileNameDisplay = document.getElementById('file-name');
 const overlay = document.getElementById('loading-overlay');
 let dubbedMediaUrl = null;
+let dubbedMediaMime = '';
+let isDubbingBusy = false;
 
 setupDragDrop(uploadArea, handleFile);
-fileInput.addEventListener('change', e => { 
- if(e.target.files[0]) handleFile(e.target.files[0]); 
+fileInput.addEventListener('change', e => {
+ if(e.target.files[0]) handleFile(e.target.files[0]);
 });
 
 function handleFile(file) {
- // Validate type
- if(!file.type.startsWith('video/') && !file.type.startsWith('audio/')) {
+ const isMedia = (file.type && (file.type.startsWith('video/') || file.type.startsWith('audio/'))) ||
+ /\.(mp3|wav|m4a|aac|ogg|flac|mp4|mov|webm|mkv|avi)$/i.test(file.name || '');
+ if (!isMedia) {
  showToast("Please upload a valid audio or video file.", "error");
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('AI Audio & Video Dubbing', 'unsupported_format');
  }
  return;
  }
- 
- // Validate size (e.g. max 50MB)
- if(file.size > 50 * 1024 * 1024) {
- showToast("File is too large. Max size is 50MB.", "error");
+
+ if (file.size <= 0) {
+ showToast("Selected media file is empty.", "error");
+ return;
+ }
+
+ // Match server dubUpload 20MB limit
+ if (file.size > 20 * 1024 * 1024) {
+ showToast("File is too large. Max size is 20MB.", "error");
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('AI Audio & Video Dubbing', 'file_too_large');
  }
@@ -433,6 +441,7 @@ function handleFile(file) {
  }
 
  currentFile = file;
+ dubbedMediaMime = '';
  fileNameDisplay.textContent = file.name;
  uploadArea.style.display = 'none';
  editor.style.display = 'block';
@@ -442,10 +451,13 @@ function handleFile(file) {
 }
 
 async function processDubbing() {
- if(!currentFile) return;
- 
+ if (!currentFile || isDubbingBusy) return;
+ isDubbingBusy = true;
+
  const targetLang = document.getElementById('target-language').value;
- 
+ const controller = new AbortController();
+ const timeoutId = setTimeout(() => controller.abort(), 120000);
+
  overlay.style.display = 'flex';
  document.getElementById('result-section').style.display = 'none';
 
@@ -456,26 +468,47 @@ async function processDubbing() {
 
  const res = await fetch('/api/dub-media', {
  method: 'POST',
- body: formData
+ body: formData,
+ signal: controller.signal
  });
 
- if(!res.ok) {
- const err = await res.json();
- throw new Error(err.error || "Dubbing failed");
+ const rawText = await res.text();
+ let data = {};
+ try { data = rawText ? JSON.parse(rawText) : {}; } catch (e) {}
+
+ if (!res.ok) {
+ throw new Error(data.error || `Dubbing failed (HTTP ${res.status})`);
+ }
+ if (!data.mediaUrl) {
+ throw new Error(data.error || "Dubbing completed without a valid media payload.");
  }
 
- const data = await res.json();
- 
  dubbedMediaUrl = data.mediaUrl;
+ const mimeMatch = String(dubbedMediaUrl).match(/^data:([^;]+);/i);
+ dubbedMediaMime = data.mediaMime || (mimeMatch ? mimeMatch[1] : currentFile.type || 'audio/mp3');
+
  const mediaContainer = document.getElementById('media-container');
  mediaContainer.innerHTML = '';
- 
- if (currentFile.type.startsWith('video/')) {
- mediaContainer.innerHTML = `<video controls style="max-width: 100%; max-height: 400px; border-radius: 8px;"><source src="${dubbedMediaUrl}" type="${currentFile.type}">Your browser does not support the video tag.</video>`;
+ if (dubbedMediaMime.startsWith('video/')) {
+ const vid = document.createElement('video');
+ vid.controls = true;
+ vid.style.cssText = 'max-width: 100%; max-height: 400px; border-radius: 8px;';
+ const src = document.createElement('source');
+ src.src = dubbedMediaUrl;
+ src.type = dubbedMediaMime;
+ vid.appendChild(src);
+ mediaContainer.appendChild(vid);
  } else {
- mediaContainer.innerHTML = `<audio controls style="width: 100%;"><source src="${dubbedMediaUrl}" type="${currentFile.type}">Your browser does not support the audio element.</audio>`;
+ const aud = document.createElement('audio');
+ aud.controls = true;
+ aud.style.cssText = 'width: 100%;';
+ const src = document.createElement('source');
+ src.src = dubbedMediaUrl;
+ src.type = dubbedMediaMime;
+ aud.appendChild(src);
+ mediaContainer.appendChild(aud);
  }
- 
+
  overlay.style.display = 'none';
  const resSection = document.getElementById('result-section');
  resSection.style.display = 'block';
@@ -485,26 +518,30 @@ async function processDubbing() {
  showToast(`Success! Dubbed into ${targetLang}`, "success");
 
  if (window.PixelCraftAnalytics) {
- const ext = currentFile.name.split('.').pop() || 'media';
+ const ext = dubbedMediaMime.startsWith('video/') ? 'mp4' : 'mp3';
  window.PixelCraftAnalytics.trackCompletion('AI Audio & Video Dubbing', ext, currentFile.size);
  }
 
  } catch (err) {
  overlay.style.display = 'none';
- showToast(err.message, "error");
+ const msg = (err && err.name === 'AbortError') ? 'Dubbing request timed out. Please try a shorter clip.' : (err && err.message ? err.message : 'Dubbing failed.');
+ showToast(msg, "error");
  if (window.PixelCraftAnalytics) {
  window.PixelCraftAnalytics.trackError('AI Audio & Video Dubbing', 'processing_failed');
  }
+ } finally {
+ clearTimeout(timeoutId);
+ isDubbingBusy = false;
  }
 }
 
 document.getElementById('btn-download').addEventListener('click', () => {
- if (!dubbedMediaUrl) return;
- 
+ if (!dubbedMediaUrl || !currentFile) return;
+
  const origName = currentFile.name.replace(/\.[^/.]+$/, '');
  const lang = document.getElementById('target-language').value;
- const ext = currentFile.name.split('.').pop();
- 
+ const ext = dubbedMediaMime.startsWith('video/') ? 'mp4' : 'mp3';
+
  downloadFile(dubbedMediaUrl, `${origName}_${lang}_dubbed.${ext}`);
  showToast('Dubbed media downloaded!', 'success');
  if (window.PixelCraftAnalytics) {
@@ -515,9 +552,10 @@ document.getElementById('btn-download').addEventListener('click', () => {
 function resetTool() {
  currentFile = null;
  dubbedMediaUrl = null;
+ dubbedMediaMime = '';
  document.getElementById('result-section').style.display = 'none';
- uploadArea.style.display = 'block'; 
- editor.style.display = 'none'; 
+ uploadArea.style.display = 'block';
+ editor.style.display = 'none';
  fileInput.value = '';
 }
 </script>
@@ -763,7 +801,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q6: What is the maximum media file duration supported?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Our public interface supports audio and video clips up to 50MB in file size (roughly 5 to 10 minutes of HD video or 45 minutes of compressed MP3 audio). For longer multi-hour lectures, splitting media into logical chapter segments ensures fastest processing turnaround.
+ Our platform supports audio and video clips up to 20MB in file size per request. For longer multi-hour lectures or high-bitrate recordings, splitting or compressing clips into shorter 20MB segments ensures fast processing turnaround.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -791,9 +829,9 @@ function resetTool() {
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
- <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q11: Why did my video upload fail between 20MB and 50MB, or cut off at the end?</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q11: Why did my video upload fail near 20MB, or cut off at the end?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- While the browser interface warns above 50MB, the backend <code>/api/dub-media</code> uploader enforces a strict <strong>20MB</strong> memory limit per request and caps translation output at <code>800</code> tokens. Additionally, FFmpeg remuxes dubbed video with the <code>-shortest</code> flag, meaning if synthesized speech runs longer than the visual track, trailing words stop when the video ends. Compressing or trimming source clips below 20MB resolves both constraints cleanly.
+ Both the browser uploader and backend <code>/api/dub-media</code> uploader enforce a strict <strong>20MB</strong> memory limit per request and cap translation output at <code>800</code> tokens. Additionally, FFmpeg remuxes dubbed video with the <code>-shortest</code> flag, meaning if synthesized speech runs longer than the visual track, trailing words stop when the video ends. Compressing or trimming source clips below 20MB resolves both constraints cleanly.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -819,7 +857,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border-color); border-left: 4px solid #f59e0b;">
  <h4 style="color: var(--text-heading); font-size: 1.12rem; margin-top: 0; margin-bottom: 8px;">Practical Workflow Tips &amp; Verified Boundaries</h4>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.92rem;">
- <li style="margin-bottom: 6px;"><strong>Stay Under 20MB &amp; Short Segments:</strong> Even though the dropzone accepts up to 50MB client-side, uploads exceeding 20MB will fail server ingestion, and long monologues can hit the 800-token translation cap. Split multi-part lessons into 2–4 minute segments first.</li>
+ <li style="margin-bottom: 6px;"><strong>Stay Under 20MB &amp; Short Segments:</strong> Uploads exceeding 20MB are rejected upfront by both client and server validation, and long monologues can hit the 800-token translation cap. Split multi-part lessons into 2–4 minute segments first.</li>
  <li style="margin-bottom: 6px;"><strong>Audio Track Replacement Behavior:</strong> Synthesized speech completely replaces the existing audio channel on video files rather than ducking ambient music. Keep background noise minimal when recording source tutorials.</li>
  <li><strong>Accessibility Pairings &amp; Privacy:</strong> Need readable multi-language subtitles instead of voice replacement? Pair your clip with our browser-ready <a href="ai-captions.html" style="color: var(--primary); font-weight: 600;">AI Captions Generator</a>. Avoid uploading proprietary recordings covered by strict non-disclosure rules because audio streams transit PixelCraft's server plus third-party Groq and Google TTS endpoints during processing.</li>
  </ul>
