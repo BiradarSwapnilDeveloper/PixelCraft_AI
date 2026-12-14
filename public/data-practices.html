@@ -37,7 +37,6 @@
 
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
- <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Data Retention & Ephemeral Privacy Practices | PixelCraft AI" />
  <meta name="twitter:description" content="Comprehensive compliance and technical documentation detailing PixelCraft AI's client-side processing isolation, automatic file purging, and zero-storage model." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
@@ -399,8 +398,8 @@
  <!-- Key Metrics Grid -->
  <section class="stats-grid">
  <div class="stat-card">
- <div class="stat-value" style="color: var(--accent-green);">10+ Tools</div>
- <div class="stat-label">100% Client-Side Sandbox (Zero Upload)</div>
+ <div class="stat-value" style="color: var(--accent-green);">11 / 16</div>
+ <div class="stat-label">Active Client-Side Tools (4 Server, 1 Hybrid)</div>
  </div>
  <div class="stat-card">
  <div class="stat-value" style="color: var(--accent-cyan);">24 Hours</div>
@@ -450,20 +449,20 @@
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Audio Steganography</strong></td>
+ <td><strong>Audio Steganography (Active UI)</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>Web Audio API / PCM Spread-Spectrum + Disclosed <code>PX-AUD-*</code> Integrity Tag</td>
- <td>None (Audio bytes &amp; secrets stay in RAM; consented security provenance logs non-content session ID only under 180d TTL)</td>
- <td>None</td>
+ <td>Web Audio API / PCM Spread-Spectrum + Disclosed <code>PX-AUD-*</code> Integrity Tag (dormant <code>wctse</code> backend routes unused in UI)</td>
+ <td>None in active UI (Audio bytes &amp; secrets stay in RAM; optional consented telemetry uses anonymized non-content session metrics; registry classifies A/V Stego as <code>hybrid</code> for backend-only <code>/api/tools/wctse/*</code> &amp; <code>/api/tools/avr-shield/*</code>)</td>
+ <td>None in active UI</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Video Steganography</strong></td>
+ <td><strong>Video Steganography (Active UI)</strong></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>ISO-BMFF UUID Box / Frame Analysis + Disclosed <code>PX-VID-*</code> Integrity Tag</td>
- <td>None (Video containers &amp; secrets stay in RAM; consented security provenance logs non-content session ID only under 180d TTL)</td>
- <td>None</td>
+ <td>Client ISO-BMFF UUID Box / Frame Analysis + Disclosed <code>PX-VID-*</code> Integrity Tag (dormant <code>avr-shield</code> backend routes unused in UI)</td>
+ <td>None in active UI (Video containers &amp; secrets stay in RAM in the active frontend; backend WCTSE/AVR server routes remain dormant unless invoked directly)</td>
+ <td>None in active UI</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
@@ -551,9 +550,9 @@
  <tr>
  <td><strong>Phishing URL Scanner</strong></td>
  <td><span class="tag tag-server">Server Inspection</span></td>
- <td><span class="code-chip">POST /api/scan</span></td>
- <td>URL analyzed in Node.js runtime memory. Zero persistence.</td>
- <td>Optional external threat feeds if configured</td>
+ <td><span class="code-chip">POST /api/scan-link</span> &amp; <span class="code-chip">POST /api/scan-link/batch</span> (15 URLs/batch, 2,048 chars/URL, IP rate limits) + local <span class="code-chip">jsQR</span></td>
+ <td>URLs inspected in volatile Node.js runtime memory with SSRF guards. Zero database URL persistence.</td>
+ <td>DNS/TLS/RDAP lookups + optional Gemini AI threat triage</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>

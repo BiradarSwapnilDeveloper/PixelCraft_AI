@@ -37,7 +37,6 @@
 
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
- <meta name="twitter:site" content="@PixelCraftAI" />
  <meta name="twitter:title" content="Phishing Link Scanner &amp; URL Forensics | PixelCraft AI" />
  <meta name="twitter:description" content="Inspect suspicious URLs, SMS forwards, and QR codes for homograph spoofs, brand lookalikes, open redirects, DNS/TLS/RDAP signals, and redirect hops safely." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
@@ -98,7 +97,7 @@
  },
  {
  "@type": "SoftwareApplication",
- "name": "AEGIS-URL Phishing Link & Threat Forensics Console",
+ "name": "Phishing Link & Suspicious URL Scanner (AEGIS-URL)",
  "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
  "applicationCategory": "SecurityApplication",
  "offers": {
@@ -250,8 +249,22 @@
 <div class="tool-page" style="padding-bottom: 20px;">
  <div class="tool-page-header" style="max-width: 1120px;">
  <a href="/" class="back-link">← Back to All Tools</a>
- <h1>AEGIS-URL: Law-Enforcement Grade Phishing Link Forensics</h1>
- <p>Dissect suspicious URLs, SMS/WhatsApp scam forwards, and QR codes with verified brand eTLD+1 matching, Unicode homoglyph X-ray, visual confusable detection, live DNS/TLS/RDAP domain age telemetry, SSRF-guarded redirect tracing, and Gemini AI cyber-forensic triage.</p>
+ <h1>Phishing Link &amp; Suspicious URL Scanner</h1>
+ <p>Inspect suspicious URLs, SMS/WhatsApp scam forwards, and QR codes safely without clicking them in your browser. Runs SSRF-guarded redirect tracing, Unicode IDN homograph checks, eTLD+1 brand lookalike detection, live DNS/TLS/RDAP domain signals, and optional AI triage. See our <a href="../blog/the-dangers-of-phishing-and-homograph-attacks.html" style="color: var(--primary); font-weight: 600;">Phishing &amp; Homograph Guide</a> and <a href="../blog/qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600;">QR Quishing Guide</a>.</p>
+ <div id="quick-start-guide" class="quick-steps" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin: 24px auto 8px auto; max-width: 960px; text-align: left;">
+ <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 1 • Paste URL, SMS or QR</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Choose Single URL, SMS/WhatsApp Bulk Extract (up to 15 links), or local QR image decoding without opening the destination page.</div>
+ </div>
+ <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 2 • Inspect Signals Safely</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Runs SSRF-guarded redirect checks on public IPs, eTLD+1 brand comparisons, Punycode checks, TLS validity, and RDAP registration age.</div>
+ </div>
+ <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
+ <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Verify Before Clicking</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Review the heuristic breakdown and warnings as triage guidance; never enter passwords or OTPs on unverified lookalike domains.</div>
+ </div>
+ </div>
  </div>
 
  <div class="pf-shell">
@@ -523,7 +536,7 @@
  <a href="advanced-decoy.html" data-tool-cta="true" data-dest-tool="advanced-decoy.html" data-cta-location="related_tools" data-content-type="cross_tool" style="text-decoration: none; padding: 16px; background: var(--surface-card); border-radius: 12px; border: 1px solid var(--border-color); color: var(--text-main); transition: 0.3s;">
  <div style="font-size: 1.5rem; margin-bottom: 8px;">🪤</div>
  <strong style="display: block; margin-bottom: 4px;">Advanced Decoy Generator</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Plant deceptive canary tripwires to catch attackers during lateral movement.</span>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Hide dual AES-encrypted decoy and secret messages inside one PNG carrier.</span>
  </a>
  <a href="qr-generator.html" data-tool-cta="true" data-dest-tool="qr-generator.html" data-cta-location="related_tools" data-content-type="cross_tool" style="text-decoration: none; padding: 16px; background: var(--surface-card); border-radius: 12px; border: 1px solid var(--border-color); color: var(--text-main); transition: 0.3s;">
  <div style="font-size: 1.5rem; margin-bottom: 8px;">📱</div>
@@ -741,7 +754,7 @@
  </div>
 
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 18px; margin-top: 28px; font-size: 0.94rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
- <span>Read our research guides: <a href="../blog/the-dangers-of-phishing-and-homograph-attacks.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">The Dangers of Phishing &amp; Homograph Attacks</a> &bull; <a href="../blog/understanding-ai-prompt-injection-attacks.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Prompt Injection Attacks</a> &bull; <a href="../blog/how-honeypots-and-canary-tokens-detect-breaches.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Honeypots &amp; Canary Tokens</a>.</span>
+ <span>Read our research guides: <a href="../blog/the-dangers-of-phishing-and-homograph-attacks.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">The Dangers of Phishing &amp; Homograph Attacks</a> &bull; <a href="../blog/qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">QR Code Security &amp; Quishing</a> &bull; <a href="../blog/understanding-ai-prompt-injection-attacks.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Prompt Injection Attacks</a> &bull; <a href="../blog/how-honeypots-and-canary-tokens-detect-breaches.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Honeypots &amp; Canary Tokens</a>.</span>
  <span style="font-size: 0.85rem; color: var(--text-light);">PixelCraft Threat Intelligence • AEGIS-URL v4.0</span>
  </div>
  </article>
