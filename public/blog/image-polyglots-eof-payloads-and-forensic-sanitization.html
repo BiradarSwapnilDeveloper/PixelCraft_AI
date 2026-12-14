@@ -1,0 +1,361 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+ <!-- Google AdSense -->
+ <meta name="google-adsense-account" content="ca-pub-3788374704176398">
+
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+ <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
+ <title>Image Polyglots &amp; Forensic Sanitization | PixelCraft AI</title>
+ <meta name="description" content="Learn how image polyglots and EOF trailing payloads work, why EXIF removal alone is incomplete, and how Sharp re-encoding and HMAC seals inspect images." />
+ <meta name="keywords" content="image polyglots explained, eof trailing payload detection, forensic image sanitization, exif metadata stripping vs re-encoding, sharp image sanitizer, hmac image seal, pixelcraft ai" />
+ <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+ <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+ <meta name="author" content="PixelCraft AI" />
+ <meta name="publisher" content="PixelCraft AI" />
+ <meta name="language" content="English" />
+ <meta name="distribution" content="Global" />
+ <meta name="revisit-after" content="1 days" />
+ <meta name="rating" content="Safe For Kids" />
+ <link rel="canonical" href="https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html" />
+
+ <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+ <meta property="og:type" content="article" />
+ <meta property="og:site_name" content="PixelCraft AI" />
+ <meta property="og:url" content="https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html" />
+ <meta property="og:title" content="Image Polyglots &amp; Forensic Sanitization | PixelCraft AI" />
+ <meta property="og:description" content="Learn how image polyglots and EOF trailing payloads work, why EXIF removal alone is incomplete, and how Sharp re-encoding and HMAC seals inspect images." />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
+ <meta property="og:image:width" content="1200" />
+ <meta property="og:image:height" content="630" />
+ <meta property="og:image:type" content="image/jpeg" />
+ <meta property="og:locale" content="en_IN" />
+ <meta property="og:locale:alternate" content="en_US" />
+
+ <!-- Twitter Card -->
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:site" content="@PixelCraftAI" />
+ <meta name="twitter:title" content="Image Polyglots &amp; Forensic Sanitization | PixelCraft AI" />
+ <meta name="twitter:description" content="Learn how image polyglots and EOF trailing payloads work, why EXIF removal alone is incomplete, and how Sharp re-encoding and HMAC seals inspect images." />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
+
+ <!-- Technical SEO & PWA -->
+ <meta name="theme-color" content="#2563eb" />
+ <meta name="mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
+ <meta name="application-name" content="PixelCraft AI" />
+ <link rel="manifest" href="../manifest.json" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
+
+ <!-- Schema.org BlogPosting JSON-LD -->
+ <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "Image Polyglots, EOF Payloads & Forensic Sanitization",
+            "item": "https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "Image Polyglots, EOF Payloads & Forensic Sanitization Explained",
+        "description": "Learn how image polyglots and EOF trailing payloads work, why EXIF removal alone is incomplete, and how Sharp re-encoding and HMAC seals inspect images.",
+        "image": "https://pixelcraftaitools.com/og-image.jpg",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Security Research Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.png?v=6"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "datePublished": "2026-12-12",
+        "dateModified": "2026-12-12",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html#webpage",
+          "url": "https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+ </script>
+
+ <link rel="preconnect" href="https://fonts.googleapis.com" />
+ <link rel="stylesheet" href="../css/style.css" />
+
+</head>
+<body>
+ <div id="toast-container" class="toast-container"></div>
+
+ <nav class="navbar" id="navbar">
+ <div class="nav-container">
+ <a href="/" class="nav-logo">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
+ <span>PixelCraft AI</span>
+ </a>
+ <ul class="nav-links">
+ <li><a href="/#tools">All Tools</a></li>
+ <li><a href="/#features">Features</a></li>
+ <li><a href="/blog/index.html">Research Blog</a></li>
+ <li><a href="../contact-us.html">Contact</a></li>
+ </ul>
+ <div class="nav-actions">
+ <button id="theme-toggle-btn" class="nav-icon-btn" title="Toggle Theme (Dark / Light)" aria-label="Toggle Theme">
+ <span style="font-size: 1.15rem;">🌙</span>
+ </button>
+ <button id="settings-toggle-btn" class="nav-icon-btn" title="Platform Settings & Account Info" aria-label="Open Platform Settings">
+ <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+ <circle cx="12" cy="12" r="3"></circle>
+ <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+ </svg>
+ </button>
+ <a href="/auth/google" class="nav-cta" id="nav-auth-btn">
+ <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+ <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+ </svg>
+ <span>Sign In</span>
+ </a>
+ </div>
+ </div>
+</nav>
+
+ <article class="article-container">
+ <div class="article-breadcrumb">
+ <a href="/">Home</a>
+ <span>&rsaquo;</span>
+ <a href="/blog/index.html">Research Blog</a>
+ <span>&rsaquo;</span>
+ <span>Image Polyglots &amp; Forensic Sanitization</span>
+ </div>
+
+ <div class="article-card">
+ <span class="post-badge">Defensive File Forensics</span>
+ <h1>Image Polyglots, EOF Payloads &amp; Forensic Sanitization Explained</h1>
+
+ <div class="post-meta">
+ <span>✍️ By PixelCraft AI Security Research Team</span>
+ <span>📅 Dec 12, 2026</span>
+ <span>⏱️ 10 Min Read</span>
+ <span>🛡️ Defensive Media Architecture</span>
+ </div>
+
+ <div class="editorial-disclosure">
+ <strong>Editorial Disclosure &amp; Safety Policy:</strong> Researched and reviewed by Swapnil Biradar and the PixelCraft AI Security Team. This article provides purely defensive container analysis based directly on PixelCraft's <a href="../tools/forensic-sanitizer.html">Forensic Image Sanitizer</a> implementation (`server.js`). It intentionally omits exploit construction instructions and avoids unsupported security guarantees.
+ </div>
+
+ <p>Most people assume an uploaded <code>.jpg</code> or <code>.png</code> image contains nothing more than visible pixels. In practice, raster image formats are structured binary containers capable of carrying embedded metadata blocks, custom chunks, color profiles, and trailing bytes positioned past the image's logical end-of-file (EOF) boundary.</p>
+
+ <div class="callout-box">
+ <strong>Key Security Reality:</strong> Checking a file extension or HTTP <code>Content-Type</code> header proves nothing about internal file structure—and deleting standard EXIF tags alone does not remove non-standard container chunks or appended trailing bytes.
+ </div>
+
+ <h2>1. What Image Polyglots and EOF Trailing Payloads Are</h2>
+ <p>An <strong>image polyglot</strong> is a single binary file crafted so two different parsers interpret the same bytes under different formats—for example, starting with a valid raster image structure while embedding secondary data or archive headers later in the byte stream so an image viewer renders a clean picture while another interpreter reads a separate structure.</p>
+ <p>An <strong>EOF trailing payload</strong> (sometimes called an appended trailer) places extra bytes after the image format's logical end terminator. Because standard image decoders normally stop reading once the image frame completes, an ordinary preview displays normally even when megabytes of unrelated data sit appended at the tail of the file.</p>
+
+ <h2>2. How File Signatures, Extensions &amp; Containers Work</h2>
+ <p>Operating systems and upload forms rely on multiple signals, none of which guarantee container cleanliness on their own:</p>
+ <ul>
+ <li><strong>File Extensions &amp; MIME Headers:</strong> Strings such as <code>photo.jpg</code> or <code>image/png</code> are only labels chosen by the sender or browser. Renaming an arbitrary binary file to <code>.png</code> does not transform its contents.</li>
+ <li><strong>PNG Container Signatures (`parsePngIendEndOffset`):</strong> Valid PNG files open with an exact 8-byte header (<code>89 50 4E 47 0D 0A 1A 0A</code>) followed by length-prefixed four-letter chunks (<code>IHDR</code>, ancillary chunks, <code>IDAT</code> pixel streams) terminating at a zero-length <code>IEND</code> chunk and CRC (<code>49 45 4E 44 AE 42 60 82</code>).</li>
+ <li><strong>JPEG Container Structure (`parseJpegEoiEndOffset`):</strong> Valid JPEGs begin with Start-of-Image (<code>FF D8</code>), chain variable-length segments (such as <code>APP1</code> EXIF tags, quantization tables, Huffman tables), enter a Start-of-Scan (<code>FF DA</code>) entropy stream using byte-stuffing (<code>FF 00</code>) and restart markers (<code>FF D0–D7</code>), and finish at End-of-Image (<code>FF D9</code>). A naive regex scanning only from the end of a buffer can be fooled if an attacker appends a fake trailing <code>FF D9</code> or <code>IEND</code> sequence after extra bytes—proper validation walks the container forward from byte zero.</li>
+ <li><strong>WebP Container Framing (`parseWebpEndOffset`):</strong> WebP wraps image chunks inside a Resource Interchange File Format header (<code>RIFF</code> + 32-bit little-endian size + <code>WEBP</code>), defining an expected byte boundary at <code>8 + riffSize</code>.</li>
+ </ul>
+
+ <h2>3. Why Metadata Stripping Alone Is Not Complete Sanitization</h2>
+ <p>Stripping common GPS coordinates or camera make/model fields via metadata editors targets only recognized EXIF/XMP/IPTC dictionaries. That leaves three structural blind spots:</p>
+ <ul>
+ <li><strong>Embedded EXIF Thumbnails &amp; Vendor Notes:</strong> Naive scrubbers sometimes erase main GPS strings while leaving proprietary MakerNote blobs or outdated uncropped JPEG thumbnails embedded in <code>IFD1</code>.</li>
+ <li><strong>Non-Conforming Private Chunks &amp; Profiles:</strong> Unrecognized PNG chunks (`tEXt`/`zTXt`/custom chunk names) or oversized ICC profiles survive basic tag-deletion routines.</li>
+ <li><strong>Post-EOF Trailing Payloads:</strong> Editing only metadata segments near the top of a JPEG or PNG leaves trailing data appended after the true EOI or IEND terminator untouched.</li>
+ </ul>
+
+ <h2>4. How Full Decode-and-Reencode Normalizes Raster Images</h2>
+ <p>Content Disarm and Reconstruction (CDR) principles minimize structural ambiguity by decoding only the visual raster pixels into raw RGBA memory and encoding a brand-new clean container from scratch. Any malformed segments, unrecognized chunks, embedded preview thumbnails, and post-EOF trailers are never part of the raw pixel array—so they are discarded automatically when the fresh container is written.</p>
+
+ <div class="table-responsive">
+ <table class="data-table">
+ <thead>
+ <tr>
+ <th>Sanitization Method</th>
+ <th>Clears EXIF GPS &amp; Camera Tags</th>
+ <th>Strips Post-EOF Trailing Bytes</th>
+ <th>Strips Unrecognized Ancillary Chunks</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td>Extension / MIME Check Only</td>
+ <td>No</td>
+ <td>No</td>
+ <td>No</td>
+ </tr>
+ <tr>
+ <td>Header-Only EXIF Tag Editor</td>
+ <td>Partial / Tag-Specific</td>
+ <td>Usually No</td>
+ <td>Usually No</td>
+ </tr>
+ <tr>
+ <td><strong>Full Pixel Decode + Sharp PNG Re-encode</strong></td>
+ <td><strong>Yes</strong></td>
+ <td><strong>Yes</strong></td>
+ <td><strong>Yes</strong></td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ <h2>5. How PixelCraft Forensic Sanitizer Actually Works</h2>
+ <p>Examining `server.js` (`/api/tools/forensic-sanitize` and `/api/tools/verify-seal`) and <a href="../tools/forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Image Sanitizer</a> verifies the exact pipeline executed for uploaded raster images:</p>
+ <ul>
+ <li><strong>50 MB Volatile Memory Buffer &amp; Fail-Closed Design:</strong> Express accepts JPEG, PNG, WebP, GIF, AVIF, and TIFF images up to <strong>50 MB</strong> using <code>multer.memoryStorage()</code> (with IP rate limiting via `limitForensicSanitize`). Nothing is saved to persistent site storage, and if image decoding fails, the route returns HTTP <code>422</code> rather than ever passing the original unscrubbed file back as a "clean" download.</li>
+ <li><strong>Format-Aware Forward EOF Scanner (`inspectTrailingPayloadAfterEof`):</strong> Walks PNG chunks cleanly to `IEND+CRC`, parses JPEG markers and SOS entropy byte-stuffing strictly to the first valid structural EOI (catching appended fake `FF D9`/`IEND` trailers), and validates WebP `RIFF` bounds. When >8 non-padding bytes exist beyond EOF, it flags a threat (`Found`). When a file is truncated, corrupt, or uses a container outside structural JPEG/PNG/WebP EOF walking (such as GIF, AVIF, or TIFF), it reports <code>Inconclusive</code> transparently instead of falsely reporting <code>Clean</code>.</li>
+ <li><strong>EXIF OSINT Inspection &amp; Sharp Pixel Re-Encoding:</strong> Reads exposed `Model` and `GPSLatitude` / `GPSLongitude` strings via <code>ExifReader</code>, then runs <code>Sharp</code> (<code>.rotate()</code> auto-orientation + bounding inside `4096 &times; 4096` with <code>withoutEnlargement: true</code> to protect container RAM), extracts raw pixels, and encodes a brand-new standardized <strong>PNG</strong> (`compressionLevel: 6`).</li>
+ <li><strong>Dual-Anchor HMAC-SHA256 Seal (`verify-seal`):</strong> Over the scrubbed pixel buffer, the server computes an <code>HMAC-SHA256</code> hex digest using server <code>SEAL_SECRET</code> (`Pixelcraft_Verified_&lt;64-hex&gt;`) and writes it into EXIF `IFD0.ImageDescription` (<em>Anchor 1</em>) plus a 272-bit `40&times;40` pixel luminance grid with `0x534C` sync header (`Anchor 2`, skipped for tiny images below `40&times;40` px or under 3 channels). Uploading a sanitized PNG later to `/api/tools/verify-seal` checks EXIF first (`EXIF_METADATA_HEADER`) and falls back to the pixel luminance grid (`PIXEL_DOMAIN_RECOVERED`) when messaging apps strip EXIF tags.</li>
+ </ul>
+
+ <div class="blog-tool-cta-card">
+ <div class="blog-tool-cta-header">
+ <span class="blog-tool-cta-icon">🛡️</span>
+ <h3 class="blog-tool-cta-title">Inspect &amp; Sanitize Untrusted Images Now</h3>
+ </div>
+ <p class="blog-tool-cta-desc">
+ Detect trailing post-EOF payloads, scrub GPS/camera telemetry in volatile server RAM, re-encode via Sharp to clean PNG, or verify an existing HMAC seal.
+ </p>
+ <div class="blog-tool-cta-actions">
+ <a href="../tools/forensic-sanitizer.html" class="tool-cta-btn" data-tool-cta="true" data-dest-tool="forensic-sanitizer.html" data-cta-location="blog_mid" data-content-type="blog_article">
+ <span>Open Forensic Sanitizer</span>
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+ </a>
+ <a href="../tools/exif-viewer.html" class="tool-cta-secondary-link" data-tool-cta="true" data-dest-tool="exif-viewer.html" data-cta-location="blog_mid_secondary" data-content-type="blog_article">
+ <span>Read-only local inspection? Open EXIF Viewer &rarr;</span>
+ </a>
+ </div>
+ </div>
+
+ <h2>6. What Forensic Sanitizer Does NOT Guarantee</h2>
+ <p>Responsible security engineering requires clear boundaries alongside defensive controls:</p>
+ <ul>
+ <li><strong>Not Antivirus or Endpoint EDR:</strong> Sharp pixel re-encoding strips container trailers and metadata, but Forensic Sanitizer is <em>not</em> a signature malware scanner or sandboxed AV engine, and cannot inspect encrypted archives, scripts, or executables unrelated to raster images.</li>
+ <li><strong>Zero-Day Parser &amp; Spatial LSB Caveats:</strong> Feeding any untrusted file into an image decoder carries inherent parser-surface considerations; additionally, subtle spatial pixel steganography (LSB bits baked directly inside visible RGB pixel values rather than trailing bytes) is preserved when copying pixel matrices, unlike EXIF/EOF data.</li>
+ <li><strong>HMAC Seal Scope:</strong> Verification confirms recovery of a valid 64-hex HMAC structure stamped with the active server `SEAL_SECRET`—it is not a third-party X.509 certificate authority, legal notarization, or tamper-proof guarantee if an attacker heavily crops or rotates away the `40&times;40` grid cells.</li>
+ <li><strong>Server Upload vs. Browser-Only Options:</strong> Because Sharp &amp; HMAC run inside temporary server RAM (`/api/tools/forensic-sanitize`), use <a href="../tools/digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a> or <a href="../tools/exif-viewer.html" style="color: var(--primary); font-weight: 600;">EXIF Viewer</a> whenever zero server transmission or browser-only camera PRNU noise scrubbing is your priority.</li>
+ </ul>
+
+ <h2>7. Safe File-Handling Habits Before Opening Unknown Images</h2>
+ <ol>
+ <li>Inspect suspicious URLs first in <a href="../tools/phishing-scanner.html" style="color: var(--primary); font-weight: 600;">Phishing Scanner</a> before downloading attachments from unknown senders.</li>
+ <li>Avoid judging file safety solely by `.png` or `.jpg` icon previews in file explorers or chat clients.</li>
+ <li>Keep OS and image-viewing libraries patched alongside endpoint antivirus, using image sanitization as one normalized layer rather than a sole barrier.</li>
+ </ol>
+
+ <div class="related-tools">
+ <h3>Related Privacy &amp; Image Forensics Tools</h3>
+ <p>Combine container sanitization with read-only metadata checks and sensor privacy:</p>
+ <div class="blog-related-grid">
+ <a href="../tools/forensic-sanitizer.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="forensic-sanitizer.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <div>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">🧹</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Forensic Image Sanitizer</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Detect EOF trailers, scrub EXIF tags via Sharp up to 50MB, and issue an HMAC seal.</span>
+ </div>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
+ </a>
+ <a href="../tools/exif-viewer.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="exif-viewer.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <div>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">🔍</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">EXIF Data Viewer</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Inspect GPS coordinates, shutter telemetry, and camera headers in browser RAM.</span>
+ </div>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
+ </a>
+ <a href="../tools/digital-fingerprint-wiper.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="digital-fingerprint-wiper.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <div>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">🥷</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Digital Fingerprint Wiper</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Zero-upload client-side EXIF stripping and PRNU sensor noise disruption.</span>
+ </div>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
+ </a>
+ </div>
+ </div>
+
+ <div style="margin-top: 28px; padding: 20px; background: rgba(37, 99, 235, 0.06); border: 1px solid var(--border-color); border-radius: 12px;">
+ <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Further Reading on Image Metadata &amp; Device Privacy</h3>
+ <p style="margin: 0; font-size: 0.92rem; color: var(--text-body); line-height: 1.6;">Compare trailing-byte sanitization with standard EXIF tagging in <a href="exif-metadata-privacy-risks-and-removal.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">EXIF Metadata Privacy Risks &amp; Removal</a> and sensor noise isolation in <a href="what-is-prnu-sensor-fingerprinting.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">What Is PRNU Sensor Fingerprinting?</a>.</p>
+ </div>
+
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards &amp; Verified Implementation References</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">ISO/IEC 15948 / W3C. <em>Portable Network Graphics (PNG) Functional Specification (Signature &amp; IEND Chunk Integrity)</em>.</li>
+ <li style="margin-bottom: 8px;">ITU-T Recommendation T.81 (JPEG) &amp; Google Developers. <em>RIFF / WebP Container Specification</em>.</li>
+ <li>PixelCraft AI Security Team. <em>Forensic Sanitizer Implementation (`server.js` `inspectTrailingPayloadAfterEof`, `Sharp` 4096px re-encode &amp; Dual-Anchor `HMAC-SHA256`)</em>. Verified December 2026.</li>
+ </ol>
+ </div>
+ </div>
+ </article>
+
+ <footer class="footer" style="background: var(--surface-card); padding: 50px 20px 30px; text-align: center; border-top: 1px solid var(--border-color); margin-top: 60px;">
+ <div style="max-width: 1200px; margin: 0 auto;">
+ <div style="display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-bottom: 24px;">
+ <a href="../about-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">About Us</a>
+ <a href="../privacy-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Privacy Policy</a>
+ <a href="../terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
+ <a href="../disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
+ <a href="../cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
+ <a href="/blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+ <a href="../contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
+ </div>
+ <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">
+ &copy; 2026 PixelCraft AI. All rights reserved.<br>
+ A Decentralized Privacy, Cryptography &amp; Digital Security Toolset.
+ </p>
+ </div>
+</footer>
+
+ <script src="../js/utils.js"></script>
+ <script src="../js/cookie-consent.js"></script>
+</body>
+</html>

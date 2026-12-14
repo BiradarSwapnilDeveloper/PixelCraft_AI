@@ -103,7 +103,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-11-18",
+        "dateModified": "2026-12-12",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/passport-and-exam-photo-resizing-guide.html#webpage",
@@ -174,19 +174,19 @@
 
  <div class="post-meta">
  <span>✍️ By PixelCraft AI Media Engineering Team</span>
- <span>📅 Nov 18, 2026</span>
- <span>⏱️ 9 Min Read</span>
- <span>📐 Standards-Compliant Formatting</span>
+ <span>📅 Nov 18, 2026 (Updated Dec 2026)</span>
+ <span>⏱️ 11 Min Read</span>
+ <span>📐 Official Portal Verification</span>
  </div>
 
  <div class="editorial-disclosure">
- <strong>Editorial Disclosure:</strong> Researched and authored by the PixelCraft AI Media Engineering Team. Technical review supervised by Swapnil Biradar (Lead Security Architect). Conforms to ICAO Doc 9303 Part 3 (Machine Readable Travel Documents) and official Indian recruitment portal specifications (UPSC, SSC, IBPS). Feedback or corrections: <em>support.pixelcraft205@gmail.com</em>.
+ <strong>Editorial Disclosure &amp; Source Policy:</strong> Researched and maintained by the PixelCraft AI Media Engineering Team under the supervision of Swapnil Biradar. Specifications below were verified directly against official public portal instructions (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer">ibps.in</a>, <a href="https://upsconline.nic.in/" target="_blank" rel="noopener noreferrer">upsconline.nic.in</a>, <a href="https://www.upsc.gov.in/" target="_blank" rel="noopener noreferrer">upsc.gov.in</a>, <a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer">ssc.gov.in</a>, <a href="https://www.passportindia.gov.in/" target="_blank" rel="noopener noreferrer">passportindia.gov.in</a>, and <a href="https://mportal.passportindia.gov.in/gpsp" target="_blank" rel="noopener noreferrer">mportal.passportindia.gov.in</a>) in December 2026. Recruitment and consular rules change across examination cycles—items marked <em>notification-dependent</em> or <em>unconfirmed</em> must always be checked against your active application PDF. Feedback: <em>support.pixelcraft205@gmail.com</em>.
  </div>
 
- <p>Every year, hundreds of thousands of online applications for government examinations, civil services, recruitment portals, and international passports face automated rejection during the document verification stage. The most common cause is not applicant eligibility, but rather <strong>improperly formatted photographs and scanned signatures</strong>. Automated portal ingestion daemons validate aspect ratios, strict bounding boxes, and maximum file size ceilings before human examiners ever view an application.</p>
+ <p>Every year, online applications for banking recruitment, civil services, staff selection commissions, and international travel documents fail automated upload validation due to incorrect image geometry, unsupported file extensions (such as uploading <code>PNG</code> where <code>JPG/JPEG</code> is mandated), or files falling outside strict kilobyte bounds.</p>
 
  <div class="callout-box">
- <strong>The Core Distinction: Aspect Ratio vs File Weight:</strong> Resizing physical dimensions (width and height in pixels or millimeters) determines the image's geometric proportions. File compression (in kilobytes) determines storage overhead. Attempting to fit a photo into a 50KB limit by merely stretching or shrinking pixels causes facial distortion and rejection.
+ <strong>Critical PixelCraft Pipeline Note (Resize &rarr; Convert to JPG &rarr; Compress):</strong> <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Smart Photo Resizer</a> exports lossless <strong>.png</strong> files by design, whereas Indian government recruitment portals almost always mandate <strong>JPG / JPEG</strong> uploads under tight KB limits. Always follow three local browser steps: <strong>1) Resize</strong> in <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Smart Resize</a> &rarr; <strong>2) Convert PNG to JPG</strong> in <a href="../tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a> &rarr; <strong>3) Compress toward exact KB limits</strong> in <a href="../tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>.
  </div>
 
  <h2>1. The Geometry of Official Portrait Rejection</h2>
@@ -197,71 +197,127 @@
  <li><strong>Eye-Line Position:</strong> Portals look for centered facial alignment with horizontal eye-level situated between 50% and 60% from the bottom margin. Off-center crops or tilt angles cause automated failure flags.</li>
  </ul>
 
- <h2>2. Standard Dimensions Reference Across Major Authorities</h2>
- <p>Below is a comparative breakdown of official dimension specifications and aspect ratios established by leading international and Indian recruitment authorities:</p>
+ <h2>2. Verified Exam &amp; Passport Specifications by Official Authority</h2>
+ <p>The summary table below separates confirmed official guidelines from cycle-specific rules and channel-dependent or unconfirmed variants. Always confirm exact constraints in your active recruitment advertisement or consular checklist before uploading:</p>
 
+ <div class="table-responsive">
  <table class="data-table">
  <thead>
  <tr>
- <th>Authority / Portal</th>
+ <th>Authority &amp; Portal</th>
  <th>Asset Type</th>
- <th>Prescribed Dimensions</th>
- <th>Aspect Ratio</th>
- <th>File Size Ceiling</th>
+ <th>Official / Preferred Dimensions</th>
+ <th>Format &amp; File Size</th>
+ <th>Verification Status &amp; Scope</th>
  </tr>
  </thead>
  <tbody>
  <tr>
- <td>Indian Passport Seva (MEA)</td>
+ <td><strong>IBPS CRP</strong> (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer">ibps.in</a>)</td>
  <td>Candidate Photograph</td>
- <td>35 mm &times; 45 mm (413 &times; 531 px at 300 DPI)</td>
- <td>0.7778 (7:9)</td>
- <td>20 KB to 100 KB</td>
+ <td>200 &times; 230 px (preferred; 4.5 &times; 3.5 cm ref.)</td>
+ <td>JPG/JPEG &bull; 20–50 KB</td>
+ <td>Confirmed in IBPS Guidelines; plus live webcam/QR photo capture during form fill.</td>
  </tr>
  <tr>
- <td>UPSC CSE (Civil Services)</td>
- <td>Recent Passport Photo</td>
- <td>500 &times; 500 px (Square)</td>
- <td>1.0000 (1:1)</td>
- <td>20 KB to 300 KB</td>
- </tr>
- <tr>
- <td>SSC CGL (Staff Selection Commission)</td>
- <td>Scanned Signature</td>
- <td>~6.0 cm &times; 2.0 cm (600 &times; 200 px)</td>
- <td>3.0000 (3:1)</td>
- <td>10 KB to 20 KB</td>
- </tr>
- <tr>
- <td>SSC CHSL (Annexure-IV)</td>
- <td>Scanned Signature</td>
- <td>~4.0 cm &times; 2.0 cm (400 &times; 200 px)</td>
- <td>2.0000 (2:1)</td>
- <td>10 KB to 20 KB</td>
- </tr>
- <tr>
- <td>IBPS CRP (Banking Recruitment)</td>
- <td>Candidate Photograph</td>
- <td>200 &times; 230 px (Preferred)</td>
- <td>0.8696 (20:23)</td>
- <td>20 KB to 50 KB</td>
- </tr>
- <tr>
- <td>IBPS CRP (Banking Recruitment)</td>
+ <td><strong>IBPS CRP</strong> (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer">ibps.in</a>)</td>
  <td>Candidate Signature</td>
- <td>140 &times; 60 px (Preferred)</td>
- <td>2.3333 (7:3)</td>
- <td>10 KB to 20 KB</td>
+ <td>140 &times; 60 px (preferred; black ink)</td>
+ <td>JPG/JPEG &bull; 10–20 KB</td>
+ <td>Confirmed in IBPS Guidelines; plain white paper, no CAPITAL letters.</td>
  </tr>
  <tr>
- <td>US Department of State / Schengen</td>
- <td>Visa Photograph</td>
- <td>2 &times; 2 inches (600 &times; 600 px at 300 DPI)</td>
- <td>1.0000 (1:1)</td>
- <td>Up to 240 KB</td>
+ <td><strong>IBPS CRP</strong> (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer">ibps.in</a>)</td>
+ <td>Left Thumb Impression</td>
+ <td>240 &times; 240 px at 200 DPI (~3 &times; 3 cm preferred)</td>
+ <td>JPG/JPEG &bull; 20–50 KB</td>
+ <td>Confirmed in IBPS Guidelines; black or blue ink on white paper.</td>
+ </tr>
+ <tr>
+ <td><strong>IBPS CRP</strong> (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer">ibps.in</a>)</td>
+ <td>Handwritten Declaration</td>
+ <td>800 &times; 400 px at 200 DPI (~10 &times; 5 cm preferred)</td>
+ <td>JPG/JPEG &bull; 50–100 KB</td>
+ <td>Confirmed in IBPS Guidelines; English text, black ink, white paper, no CAPITALS.</td>
+ </tr>
+ <tr>
+ <td><strong>UPSC CAF Module</strong> (<a href="https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf" target="_blank" rel="noopener noreferrer">upsconline.nic.in</a>)</td>
+ <td>Photograph &amp; Live Photo</td>
+ <td>75% face coverage; 350–1000 px square in CSE-type OTR notices</td>
+ <td>JPG &bull; 20–200 KB (CAF) / up to 300 KB (cycle-dependent)</td>
+ <td>Verified in UPSC CAF PDF &amp; cited CSE notices; mandatory live photo + uploaded photo match.</td>
+ </tr>
+ <tr>
+ <td><strong>UPSC CAF Module</strong> (<a href="https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf" target="_blank" rel="noopener noreferrer">upsconline.nic.in</a>)</td>
+ <td>Triple Signature</td>
+ <td>350–500 px (3 stacked black-ink signatures in 1 image)</td>
+ <td>JPG &bull; 20–100 KB</td>
+ <td>Verified in current UPSC CAF PDF; exact box aspect depends on active vacancy portal.</td>
+ </tr>
+ <tr>
+ <td><strong>SSC</strong> (<a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer">ssc.gov.in</a>)</td>
+ <td>Candidate Photograph</td>
+ <td>Live webcam / MySSC app capture (no static upload in standard OTR)</td>
+ <td>Portal Live Capture Only</td>
+ <td>Verified in 2025–2026 notices (e.g. CTGD 2026 Para 8.4). Static 3.5&times;4.5 cm upload is legacy/unconfirmed unless stated.</td>
+ </tr>
+ <tr>
+ <td><strong>SSC</strong> (<a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer">ssc.gov.in</a>)</td>
+ <td>Scanned Signature</td>
+ <td>Notice-dependent (~6.0 &times; 2.0 cm or ~4.0 &times; 2.0 cm box)</td>
+ <td>JPEG/JPG &bull; 10–20 KB</td>
+ <td>Verified in cited notices; running handwriting on white paper, check exact notice cm box.</td>
+ </tr>
+ <tr>
+ <td><strong>Indian Passport Seva</strong> (<a href="https://www.passportindia.gov.in/psp/FaqApplicationForm" target="_blank" rel="noopener noreferrer">passportindia.gov.in</a>)</td>
+ <td>Physical Baseline / Domestic PSK</td>
+ <td>35 mm &times; 45 mm (413 &times; 531 px at 300 DPI print)</td>
+ <td>Live capture at PSK; physical print for exceptions</td>
+ <td>MEA baseline verified. Routine domestic adult applicants captured live at PSK counters.</td>
+ </tr>
+ <tr>
+ <td><strong>Global Passport Seva / Mission</strong> (<a href="https://mportal.passportindia.gov.in/gpsp" target="_blank" rel="noopener noreferrer">mportal.passportindia.gov.in</a>)</td>
+ <td>Overseas Digital Upload</td>
+ <td>Reported 630 &times; 810 px JPEG / Mission-specific rules</td>
+ <td>Channel-dependent (reported &le;250 KB)</td>
+ <td>Marked Mission/VFS-dependent (third-party VFS pages unverified via automation); check Embassy guide.</td>
  </tr>
  </tbody>
  </table>
+ </div>
+
+ <h3>2.1 IBPS (PO, Clerk, RRB &amp; Specialist CRP Guidelines)</h3>
+ <p>Under the official <em>Guidelines for Scanning and Upload of Documents</em> published with Institute of Banking Personnel Selection (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer">ibps.in</a>) recruitment notifications, IBPS labels pixel counts as <em>preferred</em> scanner/editor targets alongside strict file format and KB boundaries:</p>
+ <ul>
+ <li><strong>Candidate Photograph:</strong> Frame a recent color passport-style picture (4.5 cm &times; 3.5 cm physical reference) against a light/white background, sized to approximately <strong>200 &times; 230 px (preferred)</strong> in <strong>JPG / JPEG</strong> between <strong>20 KB and 50 KB</strong> (scanned at 200 DPI minimum, True Colour). Recent IBPS registrations also prompt candidates to capture a <strong>live photograph</strong> using a webcam or mobile QR link in addition to the uploaded photo.</li>
+ <li><strong>Candidate Signature:</strong> Sign with a <strong>black ink pen</strong> on plain white paper, sized around <strong>140 &times; 60 px (preferred)</strong> in <strong>JPG / JPEG</strong> strictly between <strong>10 KB and 20 KB</strong>. Signatures written in <strong>CAPITAL LETTERS</strong> are explicitly disallowed.</li>
+ <li><strong>Left Thumb Impression (LTI):</strong> Place a clean left thumb impression on white paper using <strong>black or blue ink</strong>, cropped to roughly <strong>240 &times; 240 px at 200 DPI</strong> (approx. 3 cm &times; 3 cm) in <strong>JPG / JPEG</strong> between <strong>20 KB and 50 KB</strong>.</li>
+ <li><strong>Handwritten Declaration:</strong> Write the prescribed English declaration text clearly on white paper with <strong>black ink</strong> (not in capital letters), sized around <strong>800 &times; 400 px at 200 DPI</strong> (approx. 10 cm &times; 5 cm) in <strong>JPG / JPEG</strong> strictly between <strong>50 KB and 100 KB</strong>. <em>(Supporting mark sheets or category certificates in IBPS forms use separate A4 PDF uploads up to 500 KB where specified.)</em></li>
+ </ul>
+
+ <h3>2.2 UPSC (Common Application Form vs Cycle-Specific CSE Notices)</h3>
+ <p>UPSC rules vary meaningfully between the current unified Common Application Form (CAF) module and cycle-specific examination advertisements—never assume older notice rules apply blindly to every vacancy:</p>
+ <ul>
+ <li><strong>Current CAF Module Instruction (<a href="https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf" target="_blank" rel="noopener noreferrer">UPSC CAF Photo &amp; Signature PDF</a>):</strong> Uploads require a recent color passport photo saved as <code>photo.jpg</code> in <strong>JPG</strong> format between <strong>20 KB and 200 KB</strong>, with <strong>3/4th (75%) face coverage</strong> on a plain white background, both ear lobes visible, neutral expression, and <strong>no signature across the photograph</strong>. Additionally, <strong>Live Photograph Capture</strong> (via webcam or mobile QR scan) is mandatory and automatically compared against your uploaded photograph.</li>
+ <li><strong>Triple Signature Requirement (CAF PDF):</strong> Candidates must sign their signature <strong>three times vertically</strong> (one below the other with clear gaps) in black ink on plain unruled white paper, capture all three stacked signatures in one single <code>signature.jpg</code> image (never copy-pasting one signature three times), saved as <strong>JPG</strong> between <strong>20 KB and 100 KB</strong> and documented at <strong>350 – 500 pixels</strong> in the CAF PDF.</li>
+ <li><strong>Cycle-Specific Square Range &amp; Name/Date Strip Context:</strong> Observed UPSC OTR and Civil Services cycles (for example, <em>CSE Notice No. 05/2024-CSP, Appendix-II</em>) documented square uploads ranging from <strong>350 &times; 350 px to 1000 &times; 1000 px</strong> (20–300 KB) alongside a cycle-specific requirement showing the candidate's name and Date of Photograph at the bottom of a photo taken within 10 days. Because those strip overlays, upper 300 KB bounds, and exact pixel ranges depend on each examination cycle (whereas recent notifications such as <a href="https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf" target="_blank" rel="noopener noreferrer">NDA &amp; NA I 2027 Notice</a> direct candidates directly to CAF instructions), check whether your specific advertisement mandates a name/date strip or CAF 200 KB rules. Any exam-specific upper pixel threshold not explicitly stated in the active advertisement PDF remains <strong>unconfirmed / notice-dependent</strong>.</li>
+ </ul>
+
+ <h3>2.3 SSC (<a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer">ssc.gov.in</a> Live Capture OTR vs Scanned Signature Variants)</h3>
+ <p>Under the redesigned Staff Selection Commission portal (<code>ssc.gov.in</code>), photo handling shifted away from static gallery uploads:</p>
+ <ul>
+ <li><strong>Live Photograph Workflow (Standard Current OTR):</strong> Confirmed in current notices such as <a href="https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_CTGD_2026.pdf" target="_blank" rel="noopener noreferrer">SSC CTGD 2026 Notice (Para 8.4–8.5)</a>, candidates do <strong>not</strong> prepare or upload a pre-existing photo file for normal applications. Instead, the module captures a real-time live photo via webcam or the official <em>MySSC</em> mobile app in good front lighting against a plain light background—<strong>without caps, masks, or spectacles</strong>. Pointing your camera at an existing printed photograph results in summary rejection.</li>
+ <li><strong>Exceptional Static Photo Uploads (Unconfirmed as a General Rule):</strong> Static <code>3.5 cm &times; 4.5 cm</code> JPEG photo uploads (<code>20–50 KB</code>) belong either to pre-2024 legacy SSC systems or rare exceptional provisions. Treat static SSC photo uploads as <strong>unconfirmed for standard current exams</strong> unless your specific vacancy notice explicitly instructs uploading a photograph file.</li>
+ <li><strong>Scanned Signature Rules (10–20 KB JPEG; Notice-Specific cm Box):</strong> Candidate signatures remain file-based uploads strictly in <strong>JPEG</strong> format between <strong>10 KB and 20 KB</strong>, drawn in running handwriting on plain white paper (no CAPITAL/BLOCK letters, no blurred or miniature scans). Box measurements depend on the individual notice PDF—such as <strong>about 6.0 cm &times; 2.0 cm</strong> (3:1 aspect) in CGL 2024/2025 Para 9.6 and CTGD 2026 Para 8.7 versus <strong>about 4.0 cm &times; 2.0 cm</strong> (2:1) in CHSL 2024 / standard Annexure-IV templates. Because SSC does not publish a universal pixel width/height requirement, verify the centimeter box in your active notice on <code>ssc.gov.in</code>.</li>
+ </ul>
+
+ <h3>2.4 Indian Passport — Domestic PSK Baseline vs Overseas Global Seva &amp; VFS Channels</h3>
+ <p>Indian passport photo formatting splits cleanly between in-person domestic centers and overseas digital submissions:</p>
+ <ul>
+ <li><strong>MEA 35 mm &times; 45 mm Physical Baseline (<a href="https://www.passportindia.gov.in/psp/FaqApplicationForm" target="_blank" rel="noopener noreferrer">passportindia.gov.in</a>):</strong> Official Ministry of External Affairs guidance (<a href="https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf" target="_blank" rel="noopener noreferrer">Passport Instruction Booklet V3.0</a>) defines standard printed photographs at <strong>4.5 cm length &times; 3.5 cm width</strong> (35 mm &times; 45 mm; 413 &times; 531 px at 300 DPI print) on a plain white/off-white background with dark/contrasting clothing, frontal head alignment, and ICAO Doc 9303 facial visibility.</li>
+ <li><strong>Domestic PSK / POPSK Applications:</strong> Routine adult applicants applying inside India through <a href="https://www.passportindia.gov.in/psp/Apply" target="_blank" rel="noopener noreferrer">Passport Seva Portal</a> undergo <strong>live digital photo &amp; biometric capture at the PSK/POPSK counter</strong>—physical 35 &times; 45 mm prints are carried mainly for special scenarios (such as minors under age 4, offline forms, or specific verification forms).</li>
+ <li><strong>Global Passport Seva, Embassies &amp; VFS Outsourced Centers:</strong> Applicants abroad using <a href="https://mportal.passportindia.gov.in/gpsp" target="_blank" rel="noopener noreferrer">Global Passport Seva Portal</a>, Embassy portals, or VFS Global often face digital portal photo/signature uploads (for instance, Mission/VFS channels cite <code>630 &times; 810 px</code> JPEG uploads under <code>250 KB</code> or physical <code>2 &times; 2 inch</code> prints depending on jurisdiction). Because external VFS URLs returned HTTP 403 during automated verification and exact digital upload limits vary by Mission and country, treat any digital pixel dimension or KB cap outside the MEA 35 &times; 45 mm baseline as <strong>channel-specific / unconfirmed across all Missions</strong> until checked on your local Embassy or VFS checklist.</li>
+ </ul>
 
  <h2>3. Understanding DPI vs Screen Pixels for Online Uploads</h2>
  <p>A frequent point of confusion among applicants is the difference between <strong>DPI (Dots Per Inch)</strong> and <strong>pixel dimensions</strong>:</p>
@@ -270,36 +326,41 @@
  <li><strong>Web Portal Ingestion (Pure Pixels):</strong> Web browsers and cloud servers do not measure physical paper dots; they read raw digital pixels. If an exam portal asks for a 200&times;230 px image, changing the metadata DPI tag from 72 to 300 does not alter the actual resolution or file dimensions.</li>
  </ul>
 
- <h2>4. Step-by-Step: Formatting Photos Client-Side Without Distortion</h2>
- <p>To prepare an official photo or signature without uploading private personal identity documents to third-party cloud servers, follow this four-step workflow:</p>
+ <h2>4. Step-by-Step: Resize, Convert PNG to JPG &amp; Compress Client-Side</h2>
+ <p>Follow this exact 4-step browser pipeline so you never upload an incompatible <code>.png</code> or oversized camera file to an Indian exam or passport portal:</p>
  <ol>
- <li><strong>Capture with Proper Lighting:</strong> Take the source photo against a plain white or light off-white background with uniform lighting, avoiding harsh shadows behind the ears or chin. Keep eyes open and neutral expression.</li>
- <li><strong>Select Cover-Fit Resizing:</strong> In <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PixelCraft AI Photo Resizer</a>, upload your master portrait. Choose your target dimensions or verified preset. The engine uses centered cover-fit interpolation, cropping excess background evenly rather than squishing the face.</li>
- <li><strong>Verify Aspect Ratio Lock:</strong> If entering custom pixel dimensions, keep the aspect ratio lock engaged unless you intentionally crop with dedicated framing boundaries.</li>
- <li><strong>Inspect Output Resolution and File Weight:</strong> Download the resized asset. If the portal also enforces a tight file size ceiling (e.g., maximum 50 KB), transfer the resized image into the <a href="../tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a> to optimize JPEG quantization without reducing pixel dimensions.</li>
+ <li><strong>Capture with Proper Lighting:</strong> Take the source photo against a plain white or light off-white background with uniform lighting, avoiding harsh shadows behind the ears or chin. Keep eyes open and neutral expression (for SSC and UPSC/IBPS live photo checks, also remove caps and glares/spectacles).</li>
+ <li><strong>Resize Dimensions Without Stretching (Outputs PNG):</strong> In <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PixelCraft AI Smart Photo Resizer</a>, choose your matching aspect/pixel preset (e.g., IBPS 200&times;230 px photo, IBPS 140&times;60 px signature, 35&times;45 mm passport print proportion, or notice-aligned signature ratio) and download the cropped <strong>.png</strong> output.</li>
+ <li><strong>Convert PNG to Portal-Required JPG / JPEG:</strong> Because Smart Photo Resizer exports lossless <strong>.png</strong>—and IBPS, UPSC, SSC, and digital visa uploads expect <strong>JPG / JPEG</strong>—transcode the resized file in <a href="../tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a> to standard JPG.</li>
+ <li><strong>Compress to Exact Target KB &amp; Verify Clarity:</strong> Transfer the JPG into <a href="../tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>, select <strong>JPG</strong> format, and choose <strong>20KB</strong>, <strong>50KB</strong>, <strong>100KB</strong>, or <strong>200KB</strong> (ensuring you stay <em>above</em> any minimum byte floor such as 10 KB or 20 KB while checking visual sharpness).</li>
  </ol>
 
  <!-- CONTEXTUAL BLOG-TO-TOOL CTA (MID-ARTICLE) -->
  <div class="blog-tool-cta-card">
  <div class="blog-tool-cta-header">
  <span class="blog-tool-cta-icon">📐</span>
- <h3 class="blog-tool-cta-title">Need to Format Your Exam or Passport Photo Now?</h3>
+ <h3 class="blog-tool-cta-title">3-Step Pipeline: Resize (PNG) &rarr; Convert to JPG &rarr; Compress to KB</h3>
  </div>
  <p class="blog-tool-cta-desc">
- Resize portraits and signatures to official UPSC, SSC, IBPS, or 35&times;45 mm passport presets with automatic aspect-ratio lock directly in your browser. Zero server uploads.
+ Resize portraits and signatures locally inside browser memory, convert Smart Resize's PNG download to portal-ready JPG, and tune file size toward 20KB, 50KB, 100KB, or 200KB ceilings.
  </p>
  <div class="blog-tool-cta-actions">
  <a href="../tools/smart-resize.html" class="tool-cta-btn" data-tool-cta="true" data-dest-tool="smart-resize.html" data-cta-location="blog_mid" data-content-type="blog_article">
- <span>🚀 Open Smart Photo Resizer</span>
+ <span>1. Open Smart Photo Resizer</span>
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
  </a>
+ <a href="../tools/format-converter.html" class="tool-cta-secondary-link" data-tool-cta="true" data-dest-tool="format-converter.html" data-cta-location="blog_mid_converter" data-content-type="blog_article">
+ <span>2. Convert PNG to JPG &rarr;</span>
+ </a>
  <a href="../tools/image-compressor.html" class="tool-cta-secondary-link" data-tool-cta="true" data-dest-tool="image-compressor.html" data-cta-location="blog_mid_secondary" data-content-type="blog_article">
- <span>Need target KB compression? Launch Image Compressor &rarr;</span>
+ <span>3. Compress to KB Limit &rarr;</span>
  </a>
  </div>
  </div>
 
  <h2>5. Frequently Asked Questions</h2>
+ <h3>Why do I need Format Converter and Image Compressor after using Smart Resize?</h3>
+ <p><a href="../tools/smart-resize.html">Smart Photo Resizer</a> exports lossless <code>.png</code> images so pixel dimensions and aspect crops remain crisp. Because Indian recruitment portals (IBPS, UPSC, SSC) normally reject <code>.png</code> uploads and impose strict byte ceilings (10–20 KB, 20–50 KB, or 20–200 KB), converting the PNG to JPG in <a href="../tools/format-converter.html">Format Converter</a> and tuning target file size in <a href="../tools/image-compressor.html">Image Compressor</a> ensures both dimension and byte validation succeed.</p>
  <h3>Does resizing a portrait reduce visual clarity?</h3>
  <p>Downscaling a high-resolution camera photograph (such as 12 megapixels) to passport dimensions (413&times;531 px) using high-quality bicubic interpolation preserves crisp visual edges while discarding redundant pixels. However, attempting to upscale a blurry 100-pixel thumbnail into a 600-pixel portrait will result in softness and pixelation.</p>
 
@@ -341,17 +402,18 @@
  </div>
 
  <div style="margin-top: 28px; padding: 20px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px;">
-  <h3 style="color: #e2e8f0; font-size: 1.05rem; margin: 0 0 8px;">Exam Photos vs. Annotated KYC Document Scans</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.6;">Keep passport and entrance exam photographs cleanly unwatermarked after sizing in <a href="/tools/smart-resize.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">Photo &amp; Exam Resizer</a> and optimizing file weight in <a href="/tools/image-compressor.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">Image Compressor</a>. For separate ID photocopy submissions that benefit from purpose labels (such as <em>"For KYC Verification Only"</em>), apply an angled label locally with <a href="/tools/watermark-adder.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">Watermark Adder</a>.</p>
+  <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Exam Photos vs. Annotated KYC Document Scans</h3>
+  <p style="margin: 0; font-size: 0.92rem; color: var(--text-body); line-height: 1.6;">Keep passport and entrance exam photographs cleanly unwatermarked after sizing in <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Photo &amp; Exam Resizer</a>, converting to JPG in <a href="../tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a>, and optimizing file weight in <a href="../tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>. For separate ID photocopy submissions that benefit from purpose labels (such as <em>"For KYC Verification Only"</em>), apply an angled label locally with <a href="../tools/watermark-adder.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Watermark Adder</a>.</p>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Official References</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
- <li style="margin-bottom: 8px;">International Civil Aviation Organization (ICAO). (2015). <em>Doc 9303: Machine Readable Travel Documents, Part 3: Specifications Common to all MRTDs</em>. ICAO Standards.</li>
- <li style="margin-bottom: 8px;">Ministry of External Affairs (MEA), Government of India. (2024). <em>Passport Seva Photo Specification Guidelines</em>. Passport Seva Portal.</li>
- <li style="margin-bottom: 8px;">Union Public Service Commission (UPSC). (2024). <em>Examination Notice No. 05/2024-CSP: Instructions to Candidates for Image Upload</em>.</li>
- <li>Staff Selection Commission (SSC). (2024). <em>Notice of Combined Graduate Level Examination (CGL 2024): Guidelines for Scanned Signature and Photograph</em>.</li>
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Official References (Verified December 2026)</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">Institute of Banking Personnel Selection (IBPS). <em>Official Portal &amp; CRP Guidelines for Scanning and Upload of Documents</em> (200&times;230 px / 140&times;60 px / 240&times;240 px LTI / 800&times;400 px Declaration): <a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">https://www.ibps.in/</a> (check active recruitment notice PDF on ibps.in).</li>
+ <li style="margin-bottom: 8px;">Union Public Service Commission (UPSC). <em>Instructions for Uploading Photo, Live Photograph &amp; Triple Signature (Common Application Form)</em>: <a href="https://upsconline.nic.in/caf/assets/PDF/instruction-photo-signature-upload-upsc.pdf" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">upsconline.nic.in CAF PDF</a> &amp; <a href="https://www.upsc.gov.in/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">https://www.upsc.gov.in/</a> (compare cycle-specific notices such as CSE Notice No. 05/2024-CSP and <a href="https://www.upsc.gov.in/uploads/2026/09/Notif-NDANA-I-27-Engl-02122027.pdf" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">NDA/NA I 2027</a>).</li>
+ <li style="margin-bottom: 8px;">Staff Selection Commission (SSC). <em>Official Portal &amp; Current OTR Live Photo / Scanned Signature Clauses</em>: <a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">https://ssc.gov.in/</a> &amp; <a href="https://ssc.gov.in/api/attachment/uploads/masterData/NoticeBoards/Notice_of_CTGD_2026.pdf" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">Notice_of_CTGD_2026.pdf (Para 8.4–8.7)</a> alongside historical CGL 2024 / CHSL 2024 comparison notes.</li>
+ <li style="margin-bottom: 8px;">Ministry of External Affairs (MEA), Government of India. <em>Passport Seva FAQs, Application Portal &amp; Instruction Booklet V3.0</em>: <a href="https://www.passportindia.gov.in/psp/FaqApplicationForm" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">passportindia.gov.in/psp/FaqApplicationForm</a>, <a href="https://www.passportindia.gov.in/AppOnlineProject/pdf/ApplicationformInstructionBooklet-V3.0.pdf" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">Instruction Booklet V3.0 PDF</a>, and <a href="https://mportal.passportindia.gov.in/gpsp" target="_blank" rel="noopener noreferrer" style="color: var(--primary);">Global Passport Seva Portal</a> (local Mission / VFS upload specs vary by jurisdiction).</li>
+ <li>International Civil Aviation Organization (ICAO). <em>Doc 9303: Machine Readable Travel Documents, Part 3</em> (MRTD Portrait Proportions &amp; Facial Positioning).</li>
  </ol>
  </div>
  </div>

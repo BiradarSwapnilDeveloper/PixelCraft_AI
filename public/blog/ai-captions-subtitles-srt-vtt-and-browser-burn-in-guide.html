@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+ <!-- Google AdSense -->
+ <meta name="google-adsense-account" content="ca-pub-3788374704176398">
+
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+ <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
+ <title>AI Captions, SRT/VTT &amp; Burn-In Guide | PixelCraft AI</title>
+ <meta name="description" content="Generate SRT, VTT, TXT, and JSON subtitles up to 100MB in 13 language modes with speaker labels, timing offset, and Canvas or FFmpeg ASS caption burn-in." />
+ <meta name="keywords" content="ai captions guide, srt vs vtt subtitles, burn subtitles into video, browser canvas burn-in, ffmpeg ass subtitles, speaker diarization, bilingual captions, pixelcraft ai" />
+ <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+ <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+ <meta name="author" content="PixelCraft AI" />
+ <meta name="publisher" content="PixelCraft AI" />
+ <meta name="language" content="English" />
+ <meta name="distribution" content="Global" />
+ <meta name="revisit-after" content="1 days" />
+ <meta name="rating" content="Safe For Kids" />
+ <link rel="canonical" href="https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html" />
+
+ <!-- Open Graph / Facebook / WhatsApp / LinkedIn -->
+ <meta property="og:type" content="article" />
+ <meta property="og:site_name" content="PixelCraft AI" />
+ <meta property="og:url" content="https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html" />
+ <meta property="og:title" content="AI Captions, SRT/VTT &amp; Burn-In Guide | PixelCraft AI" />
+ <meta property="og:description" content="Generate SRT, VTT, TXT, and JSON subtitles up to 100MB in 13 language modes with speaker labels, timing offset, and Canvas or FFmpeg ASS caption burn-in." />
+ <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
+ <meta property="og:image:width" content="1200" />
+ <meta property="og:image:height" content="630" />
+ <meta property="og:image:type" content="image/jpeg" />
+ <meta property="og:locale" content="en_IN" />
+ <meta property="og:locale:alternate" content="en_US" />
+
+ <!-- Twitter Card -->
+ <meta name="twitter:card" content="summary_large_image" />
+ <meta name="twitter:site" content="@PixelCraftAI" />
+ <meta name="twitter:title" content="AI Captions, SRT/VTT &amp; Burn-In Guide | PixelCraft AI" />
+ <meta name="twitter:description" content="Generate SRT, VTT, TXT, and JSON subtitles up to 100MB in 13 language modes with speaker labels, timing offset, and Canvas or FFmpeg ASS caption burn-in." />
+ <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
+
+ <!-- Technical SEO & PWA -->
+ <meta name="theme-color" content="#2563eb" />
+ <meta name="mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-capable" content="yes" />
+ <meta name="apple-mobile-web-app-title" content="PixelCraft AI" />
+ <meta name="application-name" content="PixelCraft AI" />
+ <link rel="manifest" href="../manifest.json" />
+ <link rel="icon" type="image/png" href="../logo.png?v=6" />
+
+ <!-- Schema.org BlogPosting JSON-LD -->
+ <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        "@id": "https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html#breadcrumb",
+        "itemListElement": [
+          {
+            "@type": "ListItem",
+            "position": 1,
+            "name": "Home",
+            "item": "https://pixelcraftaitools.com/"
+          },
+          {
+            "@type": "ListItem",
+            "position": 2,
+            "name": "Research Blog",
+            "item": "https://pixelcraftaitools.com/blog/index.html"
+          },
+          {
+            "@type": "ListItem",
+            "position": 3,
+            "name": "AI Captions: SRT, VTT, Diarization & Burn-In Guide",
+            "item": "https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html"
+          }
+        ]
+      },
+      {
+        "@type": "BlogPosting",
+        "headline": "AI Captions, SRT/VTT & Burn-In Guide: Subtitles, Diarization & Browser Rendering",
+        "description": "Generate SRT, VTT, TXT, and JSON subtitles up to 100MB in 13 language modes with speaker labels, timing offset, and Canvas or FFmpeg ASS caption burn-in.",
+        "image": "https://pixelcraftaitools.com/og-image.jpg",
+        "author": {
+          "@type": "Organization",
+          "name": "PixelCraft AI Media Engineering Team"
+        },
+        "publisher": {
+          "@type": "Organization",
+          "@id": "https://pixelcraftaitools.com/#organization",
+          "name": "PixelCraft AI",
+          "url": "https://pixelcraftaitools.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://pixelcraftaitools.com/logo.png?v=6"
+          },
+          "sameAs": [
+            "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI"
+          ]
+        },
+        "datePublished": "2026-12-12",
+        "dateModified": "2026-12-12",
+        "mainEntityOfPage": {
+          "@type": "WebPage",
+          "@id": "https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html#webpage",
+          "url": "https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html",
+          "isPartOf": {
+            "@id": "https://pixelcraftaitools.com/#website"
+          },
+          "breadcrumb": {
+            "@id": "https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html#breadcrumb"
+          }
+        }
+      }
+    ]
+  }
+ </script>
+
+ <link rel="preconnect" href="https://fonts.googleapis.com" />
+ <link rel="stylesheet" href="../css/style.css" />
+
+</head>
+<body>
+ <div id="toast-container" class="toast-container"></div>
+
+ <nav class="navbar" id="navbar">
+ <div class="nav-container">
+ <a href="/" class="nav-logo">
+ <img src="../logo.webp?v=6" alt="PixelCraft Logo" style="height: 38px; border-radius: 8px; vertical-align: middle;" width="38" height="38">
+ <span>PixelCraft AI</span>
+ </a>
+ <ul class="nav-links">
+ <li><a href="/#tools">All Tools</a></li>
+ <li><a href="/#features">Features</a></li>
+ <li><a href="/blog/index.html">Research Blog</a></li>
+ <li><a href="../contact-us.html">Contact</a></li>
+ </ul>
+ <div class="nav-actions">
+ <button id="theme-toggle-btn" class="nav-icon-btn" title="Toggle Theme (Dark / Light)" aria-label="Toggle Theme">
+ <span style="font-size: 1.15rem;">🌙</span>
+ </button>
+ <button id="settings-toggle-btn" class="nav-icon-btn" title="Platform Settings & Account Info" aria-label="Open Platform Settings">
+ <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+ <circle cx="12" cy="12" r="3"></circle>
+ <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+ </svg>
+ </button>
+ <a href="/auth/google" class="nav-cta" id="nav-auth-btn">
+ <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+ <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+ </svg>
+ <span>Sign In</span>
+ </a>
+ </div>
+ </div>
+</nav>
+
+ <article class="article-container">
+ <div class="article-breadcrumb">
+ <a href="/">Home</a>
+ <span>&rsaquo;</span>
+ <a href="/blog/index.html">Research Blog</a>
+ <span>&rsaquo;</span>
+ <span>AI Captions, SRT/VTT &amp; Burn-In Guide</span>
+ </div>
+
+ <div class="article-card">
+ <span class="post-badge">Speech Recognition &amp; Subtitling</span>
+ <h1>AI Captions, SRT/VTT &amp; Burn-In Guide: Subtitles, Diarization &amp; Browser Rendering</h1>
+
+ <div class="post-meta">
+ <span>✍️ By PixelCraft AI Media Engineering Team</span>
+ <span>📅 Dec 12, 2026</span>
+ <span>⏱️ 10 Min Read</span>
+ <span>🎞️ Verified Against AI Captions Studio</span>
+ </div>
+
+ <div class="editorial-disclosure">
+ <strong>Editorial Disclosure &amp; Scope:</strong> Authored by the PixelCraft AI Media Engineering Team based directly on verified implementation in <a href="../tools/ai-captions.html">AI Captions &amp; Transcript Studio</a> (`utils/captionEngine.js` and `server.js`). Technical review by Swapnil Biradar. General accessibility background is separated clearly from verified PixelCraft tool behavior.
+ </div>
+
+ <p>Timed text transforms spoken audio and video into accessible, searchable content across silent mobile feeds, classrooms, podcasts, and international audiences. Choosing the right format—whether a lightweight sidecar file like <strong>.SRT</strong> or <strong>.VTT</strong> or permanently rendered hard-coded captions—depends on where your video will live and how accurate the underlying transcript needs to be.</p>
+
+ <div class="callout-box">
+ <strong>How PixelCraft AI Captions Differs from Generic Transcript Sites:</strong> Uploads up to <strong>100 MB</strong> route through ephemeral server transcription via Google Gemini API (with <code>store: false</code> and immediate file deletion), while inline cue editing, timing shifts (<code>-2.00s</code> to <code>+2.00s</code>), and <code>.SRT / .VTT / .TXT / .JSON</code> exports compute locally in browser memory—paired with server FFmpeg <code>.ASS</code> MP4 burn-in or a zero-upload browser Canvas fallback.
+ </div>
+
+ <h2>1. Subtitles vs. Captions &amp; Practical Accessibility Uses</h2>
+ <p>Although creators often use the terms interchangeably, general video publishing draws a practical distinction between two timed-text traditions:</p>
+ <ul>
+ <li><strong>Subtitles:</strong> Primarily designed for viewers who can hear the audio track but need dialogue translated from a source language (for example, an English software tutorial subtitled into Hindi or Spanish).</li>
+ <li><strong>Closed Captions &amp; Transcripts:</strong> Built for deaf and hard-of-hearing audiences, quiet viewing environments, noisy commutes, and educational review—capturing spoken words, speaker turns, and clear conversational segmentation.</li>
+ </ul>
+ <p>Automated speech tools generate <em>draft timed text</em> rather than legal broadcast transcripts. Every real-world workflow still benefits from quick human proofreading before publishing.</p>
+
+ <h2>2. Supported Output Formats: SRT, VTT, TXT, JSON &amp; Hardcoded MP4</h2>
+ <p>PixelCraft's <a href="../tools/ai-captions.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Captions Studio</a> generates four downloadable text/data artifacts client-side from your edited timeline state, plus two hardcoded video burn-in paths:</p>
+
+ <div class="table-responsive">
+ <table class="data-table">
+ <thead>
+ <tr>
+ <th>Format</th>
+ <th>Syntax &amp; Timestamp Style</th>
+ <th>Where to Use It</th>
+ <th>Generated By</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td><strong>SubRip (`.srt`)</strong></td>
+ <td>Sequential index, `HH:MM:SS,mmm --> HH:MM:SS,mmm` (comma millisecond), plain lines</td>
+ <td>YouTube, Vimeo, Premiere Pro, DaVinci Resolve, VLC, social uploads</td>
+ <td>Browser Blob from edited timeline + offset</td>
+ </tr>
+ <tr>
+ <td><strong>WebVTT (`.vtt`)</strong></td>
+ <td>Requires `WEBVTT` header, `HH:MM:SS.mmm --> HH:MM:SS.mmm` (dot millisecond)</td>
+ <td>HTML5 <code>&lt;video&gt;</code> &amp; <code>&lt;track&gt;</code> web embeds, LMS players, Safari/Chrome</td>
+ <td>Browser Blob from edited timeline + offset</td>
+ </tr>
+ <tr>
+ <td><strong>Plain Text (`.txt`)</strong></td>
+ <td>Continuous prose or speaker-labeled paragraphs without timecodes</td>
+ <td>Study notes, newsletter recaps, show notes, internal memos</td>
+ <td>Browser Blob (`buildTranscriptText` logic)</td>
+ </tr>
+ <tr>
+ <td><strong>Timeline Data (`.json`)</strong></td>
+ <td>Structured cue array (`startSeconds`, `endSeconds`, `speaker`, `text`, `translatedText`)</td>
+ <td>Developer pipelines, CMS imports, custom caption automation</td>
+ <td>Browser Blob in Original, Translated, or Dual mode</td>
+ </tr>
+ <tr>
+ <td><strong>Burned-In Video</strong></td>
+ <td>Pixels baked permanently onto video frames (no sidecar track needed)</td>
+ <td>Instagram Reels, TikTok, Shorts, WhatsApp status, legacy players</td>
+ <td>Server FFmpeg ASS overlay (MP4) or Browser Canvas + MediaRecorder</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
+ <h2>3. Verified PixelCraft AI Captions Architecture (Up to 100 MB)</h2>
+ <p>Inspecting <code>server.js</code> (`/api/tools/transcribe-media`, `/api/tools/captions-capabilities`, `/api/tools/burn-subtitles`) and `utils/captionEngine.js` confirms the exact runtime capabilities:</p>
+ <ul>
+ <li><strong>100 MB Media Limit &amp; Containers:</strong> Supports audio and video files up to <strong>100 MB</strong> across `MP4`, `MOV`, `WebM`, `AVI`, `MKV`, `MPEG`, `3GP`, `MP3`, `WAV`, `M4A`, `AAC`, `OGG`, `FLAC`, and `OPUS`. When <em>Include Video Visual Context</em> is unchecked on long videos, the browser can pre-extract a lightweight mono audio track via `OfflineAudioContext` so uploads run far faster over mobile connections.</li>
+ <li><strong>13 Language Modes:</strong> Keep output in `Original` (auto-detected spoken language, including code-switched Hindi-English/Urdu) or translate cues across <strong>13 modes</strong>: <code>Original</code>, <code>English</code>, <code>Hindi</code>, <code>Urdu</code>, <code>Roman Urdu</code>, <code>Spanish</code>, <code>French</code>, <code>German</code>, <code>Arabic</code>, <code>Japanese</code>, <code>Korean</code>, <code>Portuguese</code>, and <code>Chinese</code>.</li>
+ <li><strong>Speaker Diarization &amp; Renaming:</strong> Toggle speaker labels (`Speaker 1`, `Speaker 2`) on or off, then rename any detected speaker label globally across all cues in one click before export.</li>
+ <li><strong>Custom Vocabulary &amp; Visual Scene Context:</strong> Pass up to <code>300</code> characters of domain jargon, product names, or proper nouns (`Custom Terms / Names`) to assist ASR spelling. When processing video with slides or on-screen text, enabling <em>Include Video Visual Context</em> supplies visual context cues during analysis (requiring the full video upload rather than audio-only browser extraction).</li>
+ <li><strong>Pacing, Bilingual Dual Mode &amp; Sync Offset:</strong> Switch between <em>Standard Subtitles</em> (1–2 lines, capped around 8 words / 52 chars per cue) and <em>Short / Reels Dynamic</em> (fast 2–6 word bursts, `<= 4` words / 28 chars). Selecting any non-Original target language unlocks <em>Original</em>, <em>Translated</em>, and stacked bilingual <em>Dual</em> modes alongside the interactive <strong>Audio Sync Offset</strong> slider (`-2.00s` to `+2.00s` in `0.05s` increments).</li>
+ </ul>
+
+ <h2>4. Sidecar Subtitles vs. Hardcoded Burn-In (FFmpeg ASS vs. Browser Canvas)</h2>
+ <p>Deciding between a downloadable `.SRT`/`.VTT` sidecar file and burned-in captions comes down to accessibility versus visual lock-in:</p>
+ <ul>
+ <li><strong>Sidecar `.SRT` / `.VTT` Files Stay Editable &amp; Accessible:</strong> Viewers can toggle languages, screen readers can parse HTML5 `&lt;track&gt;` cues cleanly, search engines can index transcripts, and text never pixelates when video scales up. Prefer sidecars for YouTube, webinars, and documentation embeds.</li>
+ <li><strong>Hardcoded Burn-In Locks Styling Everywhere:</strong> Messaging apps, vertical Reels, and muted autoplay social feeds strip sidecar files or ignore user caption preferences. Burning captions onto the video ensures styling and bilingual lines always display identically.</li>
+ <li><strong>Server FFmpeg ASS Rendering:</strong> When the host reports `serverFfmpegBurnIn: true` via `/api/tools/captions-capabilities`, `POST /api/tools/burn-subtitles` converts your live SRT text (with your chosen font size, Top/Middle/Bottom ASS alignment `8`/`5`/`2`, color hex, Dark Pill Box vs. Outline+Shadow style, and `720p` fast vs. `1080p` quality) into a `.ass` (`ScriptType: v4.00+`) overlay and encodes MP4 using `libx264` ultrafast presets.</li>
+ <li><strong>Zero-Upload Browser Canvas Fallback:</strong> If server FFmpeg is unavailable (endpoint returns HTTP `501 FFMPEG_UNAVAILABLE`) or you explicitly choose local rendering, the studio draws live frames and styled subtitles onto an HTML5 `&lt;canvas&gt;` synchronized with an audio `MediaRecorder` stream directly in browser memory—outputting the container format your browser supports (`WebM` or `MP4`) without uploading video again.</li>
+ </ul>
+
+ <h2>5. Practical Creator &amp; Educator Workflows</h2>
+ <ol>
+ <li><strong>Short-Form Creators (Reels / YouTube Shorts):</strong> Choose <em>Short / Reels Dynamic</em> pacing (`2–6` words), upload your trimmed MP4 clip (staying well under `100 MB`), verify brand spellings with Custom Terms, adjust sync by `0.05s` if camera audio lags, and burn Dark Pill Box captions via FFmpeg or Browser Canvas.</li>
+ <li><strong>Educators &amp; Multilingual Course Authors:</strong> Enable <em>Include Video Visual Context</em> so slide terminology informs transcription, select a target language such as Hindi or Urdu to unlock stacked <em>Dual</em> captions, export `.VTT` for web courses and `.TXT` for student study handouts, and pair translations with <a href="../tools/ai-dubbing.html" style="color: var(--primary); font-weight: 600;">AI Dubbing</a> when voice localization is also useful.</li>
+ <li><strong>Long Podcasts Under 100 MB:</strong> Turn off Visual Context so your browser compresses dialogue cleanly via `OfflineAudioContext` before upload, check diarization speaker labels, rename hosts cleanly, and download `.JSON` + `.SRT` for archive editing.</li>
+ </ol>
+
+ <div class="blog-tool-cta-card">
+ <div class="blog-tool-cta-header">
+ <span class="blog-tool-cta-icon">💬</span>
+ <h3 class="blog-tool-cta-title">Generate SRT, VTT &amp; Burned-In Captions Now</h3>
+ </div>
+ <p class="blog-tool-cta-desc">
+ Transcribe audio or video up to 100MB across 13 language modes, shift sync offsets in real time, and download .SRT/.VTT/.TXT/.JSON or burned-in video.
+ </p>
+ <div class="blog-tool-cta-actions">
+ <a href="../tools/ai-captions.html" class="tool-cta-btn" data-tool-cta="true" data-dest-tool="ai-captions.html" data-cta-location="blog_mid" data-content-type="blog_article">
+ <span>Open AI Captions Studio</span>
+ <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+ </a>
+ <a href="../tools/ai-dubbing.html" class="tool-cta-secondary-link" data-tool-cta="true" data-dest-tool="ai-dubbing.html" data-cta-location="blog_mid_secondary" data-content-type="blog_article">
+ <span>Need spoken audio dubbing? AI Dubbing &rarr;</span>
+ </a>
+ </div>
+ </div>
+
+ <h2>6. Common Limitations &amp; Privacy Architecture (Verified Only)</h2>
+ <ul>
+ <li><strong>Transcription &amp; Speaker ID Limits:</strong> No speech-to-text system achieves 100% word accuracy on noisy street recordings, heavy music beds, overlapping speakers, or unfamiliar regional idioms. Speaker diarization may merge similar-timbre voices or split one voice across turns; translated wording is also automated draft text that requires review before formal publication.</li>
+ <li><strong>Timing &amp; Subtitle Format Caveats:</strong> Tight conversational exchanges can drop slightly ahead of visual cuts depending on video keyframe spacing—use the `-2.00s` to `+2.00s` sync offset slider to inspect opening, middle, and ending lines before saving. Note also that `.SRT` viewers handle plain line breaks reliably across tools, whereas advanced color positioning applies primarily to ASS/canvas burn-ins rather than raw SRT syntax.</li>
+ <li><strong>Ephemeral Server &amp; Gemini API Privacy Handling:</strong> Media uploaded for transcription is <em>not</em> 100% offline: files `<= 10 MB` travel through direct inline REST requests to Google Gemini API, and `10–100 MB` clips pass transiently through temporary server scratch storage and Gemini Files API with <code>store: false</code>, explicit <code>ai.files.delete()</code> cleanup in `finally` blocks, and 30-minute orphan sweeps. Avoid uploading restricted legal or non-disclosure footage when third-party cloud API inference is disallowed by your policy.</li>
+ </ul>
+
+ <h2>7. Frequently Asked Questions</h2>
+ <h3>Does AI Captions guarantee 100% accurate transcripts and speaker labels?</h3>
+ <p>No. Automated ASR and diarization remain probabilistic—noise, overlapping talkers, and uncommon acronyms can introduce spelling or speaker-tag errors. Supplying difficult names in Custom Vocabulary and proofreading inline before export is always recommended.</p>
+
+ <h3>What happens if FFmpeg is not installed on the server during video burn-in?</h3>
+ <p>The backend `/api/tools/burn-subtitles` route checks live FFmpeg availability first and fails cleanly with HTTP <code>501</code> (`FFMPEG_UNAVAILABLE`), prompting AI Captions to fall back seamlessly to local HTML5 Canvas + `MediaRecorder` rendering right inside your browser without extra uploads.</p>
+
+ <div class="related-tools">
+ <h3>Related Video &amp; Document Tools</h3>
+ <p>Pair timed captions cleanly with PixelCraft AI's companion utilities:</p>
+ <div class="blog-related-grid">
+ <a href="../tools/ai-captions.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="ai-captions.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <div>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">💬</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">AI Captions &amp; Subtitles</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Generate SRT/VTT/TXT/JSON and burn captions in 13 language modes.</span>
+ </div>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
+ </a>
+ <a href="../tools/ai-dubbing.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="ai-dubbing.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <div>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">🎙️</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">AI Voice &amp; Video Dubbing</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Translate spoken tracks up to 20MB into 8 global TTS languages.</span>
+ </div>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
+ </a>
+ <a href="../blog/browser-side-vs-server-side-file-processing.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="browser-side-vs-server-side-file-processing.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <div>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">🏗️</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client vs. Server Architecture</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Understand which PixelCraft tools stay local vs. use temporary server APIs.</span>
+ </div>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Read Guide &rarr;</span>
+ </a>
+ </div>
+ </div>
+
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Technical Standards &amp; Verified Implementation References</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). <em>WebVTT: The Web Video Text Tracks Format</em>. W3C Technical Specification.</li>
+ <li style="margin-bottom: 8px;">PixelCraft AI Engineering. <em>AI Captions Backend (`utils/captionEngine.js`, `server.js` `/api/tools/transcribe-media` &amp; `/api/tools/burn-subtitles`) and Canvas/MediaRecorder Fallback</em>. Verified December 2026.</li>
+ <li>FFmpeg Project &amp; Libass Documentation. <em>SubStation Alpha (ASS v4.00+) Text Filter Rendering &amp; libx264 Faststart Muxing</em>.</li>
+ </ol>
+ </div>
+ </div>
+ </article>
+
+ <footer class="footer" style="background: var(--surface-card); padding: 50px 20px 30px; text-align: center; border-top: 1px solid var(--border-color); margin-top: 60px;">
+ <div style="max-width: 1200px; margin: 0 auto;">
+ <div style="display: flex; justify-content: center; gap: 28px; flex-wrap: wrap; margin-bottom: 24px;">
+ <a href="../about-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">About Us</a>
+ <a href="../privacy-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Privacy Policy</a>
+ <a href="../terms-conditions.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Terms of Service</a>
+ <a href="../disclaimer.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Disclaimer</a>
+ <a href="../cookies-policy.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Cookies Policy</a>
+ <a href="/blog/index.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Research</a>
+ <a href="../contact-us.html" style="color: var(--text-muted); text-decoration: none; font-weight: 500;">Contact</a>
+ </div>
+ <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">
+ &copy; 2026 PixelCraft AI. All rights reserved.<br>
+ A Decentralized Privacy, Cryptography &amp; Digital Security Toolset.
+ </p>
+ </div>
+</footer>
+
+ <script src="../js/utils.js"></script>
+ <script src="../js/cookie-consent.js"></script>
+</body>
+</html>

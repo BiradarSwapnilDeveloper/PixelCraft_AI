@@ -493,9 +493,10 @@ async function main() {
 
     const sitemap = fs.readFileSync(path.join(ROOT_DIR, 'public', 'sitemap.xml'), 'utf8');
     const locs = [...sitemap.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1]);
-    assert.strictEqual(locs.length, 42, `Expected 42 URLs in sitemap.xml, found ${locs.length}`);
+    assert.strictEqual(locs.length, 45, `Expected 45 URLs in sitemap.xml, found ${locs.length}`);
     assert(!locs.some((u) => u.includes('onrender.com') || u.includes('offline.html')));
-    assert(sitemap.includes('<loc>https://pixelcraftaitools.com/tools/ai-captions.html</loc><lastmod>2026-12-12</lastmod>'));
+    const aiCaptionsMod = sitemap.match(/<loc>https:\/\/pixelcraftaitools\.com\/tools\/ai-captions\.html<\/loc><lastmod>(\d{4}-\d{2}-\d{2})<\/lastmod>/);
+    assert(aiCaptionsMod && aiCaptionsMod[1] >= '2026-12-12', 'Expected ai-captions.html sitemap lastmod >= 2026-12-12');
 
     ok('QR no-UPI guard, AI Captions blog outreach, Blog Hub 16-tool coverage, blog.html viewport, Whitepaper brand & Sitemap parity verified');
   } catch (e) {

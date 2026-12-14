@@ -11,7 +11,7 @@
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
  <title>AI Voice and Video Dubbing Translator | PixelCraft AI</title>
  <meta name="description" content="Translate and dub audio and video up to 20MB into Hindi, English, Spanish, French, German, Japanese, Korean, and Arabic via ephemeral server processing."/>
- <meta name="keywords" content="ai dubbing free online, ai voice dubbing hindi english, video dubbing ai free, voice translator online, free ai audio dubbing tool, multi language voice cloner, pixelcraft ai" />
+ <meta name="keywords" content="ai dubbing free online, ai voice dubbing hindi english, video dubbing ai free, multilingual tts translator, speech translation online, pixelcraft ai" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
  <meta name="author" content="PixelCraft AI" />
@@ -135,7 +135,7 @@
             "name": "Why does dubbing sometimes sound faster or slower than the original speaker?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Different languages convey identical concepts using varying numbers of syllables. In linguistic science, this is known as syllable-timing versus stress-timing. To ensure video lipsync and scene alignment remain intact, our engine applies non-linear time compression or expansion to match the target audio block with the original visual cut."
+              "text": "Different languages convey identical ideas using different syllable counts. PixelCraft generates speech via standard Google Text-to-Speech pacing rather than dynamically time-warping syllables to match lip movement, and FFmpeg remuxes video with -shortest so audio trims at the video end if translation runs longer."
             }
           },
           {
@@ -159,7 +159,7 @@
             "name": "How does PixelCraft prevent AI hallucination during translation?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "The translation model is constrained with low temperature sampling (temperature = 0.2) and strict system prompts instructing direct semantic translation without embellishment or commentary. Technical terms, acronyms, and proper nouns are protected using cross-lingual named entity recognition (NER)."
+              "text": "The backend /api/dub-media route instructs the configured Groq Qwen model (qwen/qwen3.8-27b, capped at 800 output tokens) to return only the direct translation without introductions, quotes, or commentary. Even with strict prompting, automated speech recognition or translation can still mishear domain jargon, so always preview the generated dub before publishing."
             }
           },
           {
@@ -167,7 +167,7 @@
             "name": "Can I dub video files that contain background music?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Yes, our server applies bandpass audio filtering and vocal frequency isolation to isolate the speaker's vocal track before transcribing. However, for optimum studio-quality results, files with separate voice tracks or minimal background audio yield the crispest synthetic dub."
+              "text": "You can upload clips with background audio (video audio is extracted via FFmpeg into MP3 before Groq Whisper large-v3 transcription), though quiet speech without heavy music produces cleaner transcripts. Note that when FFmpeg remuxes the translated TTS track onto your video, the original background audio track is replaced completely rather than mixed."
             }
           },
           {
@@ -191,7 +191,7 @@
             "name": "How does the system handle phonetic alignment across languages with different syllable counts?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "When translating from English to German or Spanish, text length frequently expands by 15% to 30% (lexical dilation). Without adjustment, dubbed audio extends past visual scene cuts. Advanced dubbing systems utilizeDynamic Time Warping (DTW)combined with semantic contraction algorithms: non-essential adjectives are condensed, and vocoder tempo is dynamically modulated up to 1.15x during rapid sentence segments to maintain exact lip-flap boundary alignment."
+              "text": "When translating between languages such as English, Hindi, Spanish, or German, phrase length often changes by 15% to 30%. Dedicated studio dubbing software uses dynamic time warping to stretch or speed speech, whereas PixelCraft outputs standard Google TTS audio cadence and combines video frames using FFmpeg -shortest (so audio stops cleanly if translated narration exceeds clip duration)."
             }
           },
           {
@@ -630,39 +630,39 @@ function resetTool() {
  </h2>
 
  <p style="font-size: 1.1rem; color: var(--text-body); margin-bottom: 24px; font-weight: 400;">
- Automated voice dubbing is one of the most computationally complex frontiers in artificial intelligence. True multimedia localization extends far beyond simplistic speech-to-text transcription and machine translation. It requires preserving the speaker's emotional timbre, pitch cadence, acoustic environment, and micro-timing-all while translating spoken discourse across radically divergent phonetic and linguistic structures. PixelCraft AI's <strong>AI Video &amp; Audio Dubbing Studio</strong> brings together state-of-the-art transformer neural networks to deliver enterprise-grade multilingual translation without requiring expensive cloud subscriptions or invasive telemetry.
+ Multilingual dubbing automates the path from spoken speech to translated audio across video and podcast clips without manual studio recording. While high-budget post-production suites sometimes attempt acoustic voice matching or multi-track mixing, PixelCraft AI's <strong>AI Video &amp; Audio Dubbing Studio</strong> implements a straightforward, transparent <strong>ASR &rarr; LLM Translation &rarr; Standard TTS</strong> pipeline: files up to <strong>20MB</strong> are transcribed with Groq <code>whisper-large-v3</code>, translated with the configured <code>qwen/qwen3.8-27b</code> model, and rendered using standardized <code>google-tts-api</code> voices across eight supported target languages (subject to server FFmpeg and <code>GROQ_API_KEY</code> availability in the active deployment environment).
  </p>
 
  <div class="callout-box" style="margin: 28px 0;">
  <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Key Architectural Insights for AI Voice Dubbing</strong>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
- <li><strong>Multi-Stage AI Pipeline:</strong> Dubbing uses three server-orchestrated steps: speech-to-text transcription (Groq Whisper Large-v3), LLM translation (Groq Qwen), and translated speech synthesis (Google TTS).</li>
- <li><strong>Audio Extraction &amp; Video Muxing:</strong> FFmpeg extracts the source audio track and merges the translated speech back onto MP4/WebM containers or outputs clean MP3 audio.</li>
+ <li><strong>Multi-Stage Server Pipeline (Up to 20MB):</strong> Dubbing uses three server-orchestrated steps inside <code>/api/dub-media</code>: speech-to-text transcription (Groq <code>whisper-large-v3</code>), translation (Groq <code>qwen/qwen3.8-27b</code>, 800-token cap), and standardized speech synthesis (Google Text-to-Speech via <code>google-tts-api</code>)—not personal voice cloning.</li>
+ <li><strong>Eight Supported Target Languages &amp; Environment Dependencies:</strong> Choose English, Hindi, Spanish, French, German, Japanese, Korean, or Arabic. Live execution depends on an active server <code>GROQ_API_KEY</code> (returns HTTP 503 if unconfigured) and server <code>FFmpeg</code> binaries for video audio extraction and MP4 muxing.</li>
  <li><strong>Temporary Scratch Storage:</strong> PixelCraft writes working files only to temporary OS scratch storage during active execution and deletes them upon completion rather than archiving uploads in site databases.</li>
  </ul>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 1. Technical Anatomy of the End-to-End Neural Dubbing Pipeline
+ 1. Technical Anatomy of PixelCraft AI's Verified Dubbing Pipeline
  </h3>
  <p>
- Converting a spoken monologue from an English video into fluent Hindi, Spanish, or German while preserving timing and natural human inflection involves a coordinated sequence of neural operations:
+ Turning spoken dialogue from an MP4 tutorial or MP3 voice note into Hindi, Spanish, French, German, Japanese, Korean, Arabic, or English passes through four concrete backend stages inside <code>/api/dub-media</code>:
  </p>
  <ul>
- <li><strong>Acoustic Isolation &amp; Noise Cancellation:</strong> When media is submitted, the server extracts the audio stream into a pristine 16kHz mono PCM buffer. High-pass filters and spectral subtraction algorithms isolate human vocal tract frequencies from background noise, music, and ambient reverb.</li>
- <li><strong>Whisper-Powered Acoustic Transcription:</strong> The isolated voice stream is tokenized and processed through OpenAI Whisper's deep encoder-decoder architecture. Attention heads track phonemic boundaries, generating word-level and syllable-level timestamps with sub-100ms accuracy.</li>
- <li><strong>Cross-Lingual Idiomatic Translation:</strong> The extracted text is processed through specialized linguistic neural models that take sentence context, colloquial nuance, and technical terminology into account. Rather than translating verbatim word-for-word, the engine rephrases sentences so that syllable counts remain close to the source audio's cadence.</li>
- <li><strong>Neural Acoustic Synthesis &amp; Phoneme Rendering:</strong> The translated script is fed into a neural vocoder trained on high-density human phonemes. Mel-spectrograms are generated and converted back into raw audio waveforms using deep neural vocoders, achieving natural breathing pauses and lifelike voice dynamics.</li>
+ <li><strong>Step 1 — Video Audio Demuxing (FFmpeg Required):</strong> When the uploaded <code>&le; 20MB</code> file is a video container (such as MP4, MOV, WebM, MKV, or AVI), FFmpeg writes volatile temp files in <code>os.tmpdir()</code>, extracts an MP3 audio track (<code>-vn -acodec libmp3lame -q:a 2</code>), and immediately deletes those temporary files in a <code>finally</code> cleanup block. (Audio-only uploads go straight to transcription; video dubbing requires a working FFmpeg binary on the server.)</li>
+ <li><strong>Step 2 — Speech Recognition via Groq Whisper Large-v3:</strong> Extracted audio is submitted to Groq's OpenAI-compatible <code>/audio/transcriptions</code> endpoint using <code>whisper-large-v3</code> (requires a configured <code>GROQ_API_KEY</code> on the server; otherwise the API fails cleanly with status 503 rather than stubbing fake audio).</li>
+ <li><strong>Step 3 — Translation via Groq Qwen (<code>qwen/qwen3.8-27b</code>):</strong> The recognized transcript text is sent to Groq chat completions using <code>qwen/qwen3.8-27b</code> with <code>max_tokens: 800</code> and a strict system instruction to output only the direct translated script without extra quotes or commentary.</li>
+ <li><strong>Step 4 — Google Text-to-Speech &amp; Container Muxing:</strong> Translated sentences are passed to <code>google-tts-api</code> for the selected target code (<code>en</code>, <code>hi</code>, <code>es</code>, <code>fr</code>, <code>de</code>, <code>ja</code>, <code>ko</code>, <code>ar</code>) and concatenated into MP3 audio. For video inputs, FFmpeg stream-copies the original video frames (<code>-c:v copy</code>) alongside the new synthesized audio track (<code>-map 0:v:0 -map 1:a:0 -shortest</code>) without cloning the original speaker's voiceprint or mixing background music.</li>
  </ul>
 
  
  <div style="margin-top: 18px; padding: 18px; background: var(--surface-subtle); border-radius: 10px; border-left: 3px solid var(--primary);">
- <h4 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 8px;">Server Orchestration: FFmpeg Extraction, Groq ASR &amp; Google TTS</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 8px;">Why This Is Standardized Speech Synthesis—Not Voice Cloning</h4>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- Unlike voice-cloning studio pipelines, PixelCraft's dubbing tool synthesizes clear multilingual speech using a standardized TTS voice matched to your selected target language rather than cloning the original speaker's biometric voiceprint.
+ PixelCraft AI Dubbing does not sample, clone, or replicate the speaker's personal vocal identity. Instead, it converts translated text into clean, uniform speech using standardized Google Text-to-Speech voices matched to your chosen target language code.
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- This prioritizes predictability, lower latency, and avoidance of unauthorized voice cloning across supported languages.
+ This design prevents unauthorized biometric voice spoofing, keeps inference predictable when upstream credentials and FFmpeg are active, and pairs cleanly with <a href="ai-captions.html" style="color: var(--primary); font-weight: 600;">AI Captions</a> when you prefer retaining original spoken audio alongside translated subtitles.
  </p>
  </div>
 
@@ -779,7 +779,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q1: Why does dubbing sometimes sound faster or slower than the original speaker?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Different languages convey identical concepts using varying numbers of syllables. In linguistic science, this is known as syllable-timing versus stress-timing. To ensure video lipsync and scene alignment remain intact, our engine applies non-linear time compression or expansion to match the target audio block with the original visual cut.
+ Different languages convey identical ideas using different syllable counts. PixelCraft generates speech via standard Google Text-to-Speech pacing rather than dynamically time-warping syllables to match lip movement, and FFmpeg remuxes video with <code>-shortest</code> so audio trims at the video end if translation runs longer.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -797,13 +797,13 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: How does PixelCraft prevent AI hallucination during translation?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- The translation model is constrained with low temperature sampling (temperature = 0.2) and strict system prompts instructing direct semantic translation without embellishment or commentary. Technical terms, acronyms, and proper nouns are protected using cross-lingual named entity recognition (NER).
+ The backend <code>/api/dub-media</code> route instructs the configured Groq Qwen model (<code>qwen/qwen3.8-27b</code>, capped at 800 output tokens) to return only the direct translation without introductions, quotes, or commentary. Even with strict prompting, automated speech recognition or translation can still mishear domain jargon, so always preview the generated dub before publishing.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q5: Can I dub video files that contain background music?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Yes, our server applies bandpass audio filtering and vocal frequency isolation to isolate the speaker's vocal track before transcribing. However, for optimum studio-quality results, files with separate voice tracks or minimal background audio yield the crispest synthetic dub.
+ You can upload clips with background audio (video audio is extracted via FFmpeg into MP3 before Groq Whisper large-v3 transcription), though quiet speech without heavy music produces cleaner transcripts. Note that when FFmpeg remuxes the translated TTS track onto your video, the original background audio track is replaced completely rather than mixed.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -821,7 +821,7 @@ function resetTool() {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q8: How does the system handle phonetic alignment across languages with different syllable counts?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- When translating from English to German or Spanish, text length frequently expands by 15% to 30% (lexical dilation). Without adjustment, dubbed audio extends past visual scene cuts. Advanced dubbing systems utilizeDynamic Time Warping (DTW)combined with semantic contraction algorithms: non-essential adjectives are condensed, and vocoder tempo is dynamically modulated up to 1.15x during rapid sentence segments to maintain exact lip-flap boundary alignment.
+ When translating between languages such as English, Hindi, Spanish, or German, phrase length often changes by 15% to 30%. Dedicated studio dubbing software uses dynamic time warping to stretch or speed speech, whereas PixelCraft outputs standard Google TTS audio cadence and combines video frames using FFmpeg <code>-shortest</code> (so audio stops cleanly if translated narration exceeds clip duration).
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -858,8 +858,9 @@ function resetTool() {
  </p>
  <ol style="padding-left: 20px; color: var(--text-body); font-size: 0.94rem; margin-bottom: 18px;">
  <li style="margin-bottom: 8px;"><strong>In-Memory Receipt &amp; Scratch Extraction:</strong> <code>POST /api/dub-media</code> accepts up to <strong>20MB</strong> via <code>multer.memoryStorage()</code>. If you upload a video container, FFmpeg extracts an isolated MP3 audio stream inside OS temporary scratch space (<code>vid_ext_*</code> / <code>aud_ext_*</code>) before unlinking scratch files inside a <code>finally</code> cleanup block.</li>
- <li style="margin-bottom: 8px;"><strong>Whisper-Large-v3 Transcription &amp; Qwen Translation:</strong> Extracted speech goes to Groq's <code>whisper-large-v3</code> endpoint, and the resulting transcript is translated into your target language via Groq's Qwen model with <code>max_tokens: 800</code>. Short, single-speaker tutorials produce markedly higher punctuation accuracy than rapid multi-speaker interviews.</li>
- <li style="margin-bottom: 8px;"><strong>Google TTS Generation &amp; Video Stream-Copy Muxing:</strong> Translated sentences are synthesized through <code>google-tts-api</code> across eight supported target codes (English, Hindi, Spanish, French, German, Japanese, Korean, Arabic). For video files, FFmpeg copies video frames without re-encoding (<code>-c:v copy</code>) and attaches the translated track via <code>-shortest</code>, encoding the result back to your browser as a base64 download payload.</li>
+ <li style="margin-bottom: 8px;"><strong>Whisper-Large-v3 Transcription &amp; Qwen Translation:</strong> Extracted speech goes to Groq's <code>whisper-large-v3</code> endpoint, and the resulting transcript is translated into your target language via Groq's configured <code>qwen/qwen3.8-27b</code> model with <code>max_tokens: 800</code>. Short, single-speaker tutorials produce clearer transcripts than rapid multi-speaker interviews.</li>
+ <li style="margin-bottom: 8px;"><strong>Google TTS Generation &amp; Video Stream-Copy Muxing:</strong> Translated sentences are synthesized through <code>google-tts-api</code> across eight supported target languages (English, Hindi, Spanish, French, German, Japanese, Korean, Arabic). For video files, FFmpeg copies video frames without re-encoding (<code>-c:v copy</code>) and attaches the translated track via <code>-shortest</code>, encoding the result back to your browser as a base64 download payload.</li>
+ <li style="margin-bottom: 8px;"><strong>Server Runtime Dependencies (Qualified):</strong> Live dubbing depends on both an active server <code>GROQ_API_KEY</code> environment variable (without it, <code>/api/dub-media</code> returns HTTP 503 rather than mocking output) and a reachable <code>FFmpeg</code> binary when processing video files. Availability is environment-dependent on the deployed host.</li>
  </ol>
 
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 20px; margin-bottom: 24px; border: 1px solid var(--border-color); border-left: 4px solid #f59e0b;">

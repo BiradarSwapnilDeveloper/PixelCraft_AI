@@ -210,6 +210,14 @@
               "@type": "Answer",
               "text": "Yes. PixelCraft AI includes multi-platform export. You can upload an image and export all platform presets simultaneously into a single compressed ZIP archive via JSZip with zero server uploads."
             }
+          },
+          {
+            "@type": "Question",
+            "name": "Why does Smart Resize export PNG files, and what if my exam portal requires JPG?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Smart Resize exports lossless PNG files (individually and in batch ZIPs) to prevent cropping generation loss across its 25 dimension presets. Because many government exam and visa portals accept only JPG/JPEG files (not PNG) under strict KB caps, follow the 3-step workflow: (1) Resize here and download PNG, (2) Convert PNG to JPG in Format Converter, and (3) Compress to your portal's KB limit in Image Compressor."
+            }
           }
         ]
       }
@@ -288,6 +296,10 @@
  <button type="button" onclick="selectQuickPreset('social')" style="background:var(--surface-card); border:1px solid var(--border-color); border-radius:20px; padding:6px 14px; font-size:0.82rem; font-weight:600; color:var(--text-main); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.borderColor='var(--primary)'; this.style.color='var(--primary)'" onmouseout="this.style.borderColor='var(--border-color)'; this.style.color='var(--text-main)'">📸 Instagram Square (1080x1080)</button>
  <button type="button" onclick="selectQuickPreset('social')" style="background:var(--surface-card); border:1px solid var(--border-color); border-radius:20px; padding:6px 14px; font-size:0.82rem; font-weight:600; color:var(--text-main); cursor:pointer; transition:all 0.2s;" onmouseover="this.style.borderColor='var(--primary)'; this.style.color='var(--primary)'" onmouseout="this.style.borderColor='var(--border-color)'; this.style.color='var(--text-main)'">▶️ YouTube Thumbnail (1280x720)</button>
  </div>
+
+ <div id="png-export-notice" style="margin: 14px auto 0; max-width: 900px; padding: 12px 16px; border-radius: 10px; background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.25); font-size: 0.88rem; color: var(--text-body); text-align: left; line-height: 1.55;">
+ <strong style="color: var(--text-heading);">ℹ️ Export Format Notice (PNG Output):</strong> Smart Resize exports lossless <strong>.png</strong> files (and batch ZIPs of PNGs) for all 25 presets. Many application portals (IBPS, UPSC, SSC, visas) require <strong>JPG/JPEG</strong> uploads under strict KB limits rather than PNG. <strong>Recommended workflow:</strong> <strong>1) Resize</strong> here (.png) &rarr; <strong>2) Convert to JPG</strong> in <a href="format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a> &rarr; <strong>3) Compress to KB</strong> in <a href="image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a> (<a href="../blog/passport-and-exam-photo-resizing-guide.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Exam &amp; Passport Specs</a>).
+ </div>
  </div>
  <div class="tool-workspace">
  <div class="upload-area" id="upload-area" onclick="document.getElementById('file-input').click()">
@@ -304,9 +316,9 @@
  <button class="btn btn-blue" id="btn-download-all">Download All (ZIP)</button>
  <button class="btn btn-gray" onclick="resetTool()">New Image</button>
  </div>
- <div class="next-step-hint" style="margin-top:14px;font-size:0.85rem;color:var(--text-muted);text-align:center;">
- Need to reduce image size to exact KB? Try <a href="image-compressor.html" style="color:var(--primary);text-decoration:underline;">Image Compressor</a> or <a href="format-converter.html" style="color:var(--primary);text-decoration:underline;">Format Converter</a>.
  </div>
+ <div id="editor-format-handoff" class="next-step-hint" style="margin:0 0 18px 0;padding:12px 16px;border-radius:10px;background:var(--surface-subtle);border:1px solid var(--border-color);border-left:4px solid var(--primary);font-size:0.86rem;color:var(--text-body);line-height:1.55;">
+ <strong style="color:var(--text-heading);">📌 Preparing for Govt / Exam Forms?</strong> All cards below download as lossless <strong>PNG</strong> files. If your portal requires <strong>JPG/JPEG</strong> (most IBPS, UPSC, SSC &amp; visa uploads do not accept PNG), complete the 3-step workflow: <strong>Resize (PNG)</strong> &rarr; <a href="format-converter.html" style="color:var(--primary);font-weight:600;text-decoration:underline;">Convert to JPG/JPEG in Format Converter</a> &rarr; <a href="image-compressor.html" style="color:var(--primary);font-weight:600;text-decoration:underline;">Compress to 20KB/50KB/100KB in Image Compressor</a>.
  </div>
 
  <!-- Preset Filter Tabs -->
@@ -655,7 +667,7 @@
  <li><strong>Input Asset Ingestion:</strong> Drag and drop your high-resolution original image (up to 4K/8K resolution supported).</li>
  <li><strong>Select Preset Canvas Target:</strong> Choose from pre-configured social media standards: Instagram Square (1080x1080), Instagram Story/Reel (1080x1920), YouTube Thumbnail (1280x720), or LinkedIn Banner (1584x396). Alternatively, input custom pixel dimensions with aspect ratio lock toggles.</li>
  <li><strong>Interactive Crop Alignment:</strong> Adjust the focus anchor (Center, Top, Bottom) to ensure critical subject matter remains perfectly framed within the new aspect ratio.</li>
- <li><strong>High-Resolution Instant Export:</strong> Download the resized asset in crisp PNG or optimized WebP/JPG format in under one second.</li>
+ <li><strong>High-Resolution Lossless PNG Export (Plus Portal Conversion Handoff):</strong> Download individual resized assets or all 25 presets in a batch ZIP as crisp <strong>PNG</strong> files. If an application portal requires <strong>JPG/JPEG</strong> or a tight KB ceiling (20KB/50KB/100KB), convert your downloaded PNG with <a href="format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a> and optimize file weight with <a href="image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>.</li>
  </ol>
 
  
@@ -785,7 +797,8 @@
  <div style="margin: 20px 0; padding: 16px 20px; background: rgba(37,99,235,0.08); border-left: 4px solid var(--primary); border-radius: 8px; font-size: 0.92rem; color: var(--text-body); line-height: 1.6;">
  <strong style="color: var(--text-heading);">⚠️ Candidate Advisory &amp; Official Notification Verification:</strong> Recruitment boards aur government agencies ke image requirements portal aur workflow ke mutabiq vary karte hain:
  <ul style="margin: 8px 0 0 0; padding-left: 18px; line-height: 1.5;">
- <li><strong>Indian Passport &amp; Screen Preview Disclaimer:</strong> Ministry of External Affairs (MEA) photo specifications (<a href="https://www.passportindia.gov.in/AppOnlineProject/online/photoSpec" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">passportindia.gov.in/photoSpec</a>) ke mutabiq physical print standard 35x45 mm (413x531 px at 300 DPI) hota hai. Routine adult domestic applicants ke liye Passport Seva Kendra (PSK/POPSK) par Counter A par live digital capture hoti hai (physical prints minors (&lt;4 yrs), offline applications, ya Indian Missions abroad ke liye require hote hain). Dhyan rahe: Hamara 207x266 px preset 35x45 mm ka 150 DPI mathematical screen preview hai jo sirf display convenience ke liye diya gaya hai; 207x266 px koi officially prescribed passport upload requirement nahi hai.</li>
+ <li><strong>Smart Resize PNG Output &amp; Portal JPG Workflow:</strong> This tool currently exports lossless <strong>PNG</strong> files only. PNG is <em>not</em> accepted by every recruitment or visa portal—many Indian forms (including IBPS, UPSC, and SSC) mandate <strong>JPG/JPEG</strong> plus strict KB limits. Recommended workflow: <strong>Resize here (.png)</strong> &rarr; <a href="format-converter.html" style="color:var(--primary); text-decoration:underline; font-weight:600;">Convert to JPG/JPEG in Format Converter</a> &rarr; <a href="image-compressor.html" style="color:var(--primary); text-decoration:underline; font-weight:600;">Compress to Portal KB Limit in Image Compressor</a>.</li>
+ <li><strong>Indian Passport &amp; Screen Preview Disclaimer:</strong> Ministry of External Affairs (MEA) guidelines (<a href="https://www.passportindia.gov.in/psp/FaqApplicationForm" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">passportindia.gov.in/psp/FaqApplicationForm</a>) specify a 35x45 mm (4.5 x 3.5 cm) physical print format (413x531 px at 300 DPI) for applicable offline/minor/special forms. Routine domestic adult applicants undergo live digital capture at PSK/POPSK counters, while overseas Missions/Global Passport Seva channels specify separate digital upload rules (always check your local Embassy/Mission/VFS portal). Our 207x266 px preset is a 150 DPI display convenience preview, not an official portal upload requirement.</li>
  <li><strong>IBPS CRP (PO/Clerk/RRB):</strong> Official IBPS candidate guidelines (<a href="https://www.ibps.in/" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">ibps.in</a>) candidate photograph ke liye 200x230 px aur signature ke liye 140x60 px (black ink on white paper, 7:3 aspect ratio) ko <em>preferred dimensions</em> ke roop me specify karti hain, jabki file size limits (photo 20-50 KB, signature 10-20 KB) mandatory criteria hain.</li>
  <li><strong>UPSC Civil Services Examination (Notice No. 05/2024-CSP, Appendix-II):</strong> UPSC CSE 2024 instructions ke mutabiq photo 10 din se purani nahi honi chahiye, bottom strip par candidate ka naam aur Date of Photograph (DOP) printed hona anivarya hai, aur face lagbhag 75% frame cover kare. Ye requirements is specific examination notice ke liye verified hain.</li>
  <li><strong>SSC (Staff Selection Commission) Notice-Specific Signature Rules:</strong> Naye portal (<a href="https://ssc.gov.in/" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">ssc.gov.in</a>) par photo file upload band hai (live webcam/MySSC mobile app capture mandatory hai). Scanned signature upload specific exam notices par nirbhar karta hai: SSC CGL 2024/2025 Notice (F. No. HQ-C11018/1/2024-C-1, Para 9.6) me <em>about 6.0 cm width x 2.0 cm height</em> (3:1 ratio) aur 10-20 KB JPEG prescribed hai, jabki SSC CHSL 2024 Notice (F. No. HQ-C1102/5/2024-C-1) aur standard Application Annexure-IV me <em>about 4.0 cm width x 2.0 cm height</em> (2:1 ratio) aur 10-20 KB JPEG diya gaya hai. Ye criteria cited notices ke liye verified hain lekin sabhi SSC exams par universally lagu hone ka dawa nahi karte; hamesha candidate apni active notification check karein.</li>
@@ -796,7 +809,7 @@
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color);">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">1. Indian Passport: Optional Physical Print Size (35x45 mm / 300 DPI)</h4>
  <p style="margin: 0; font-size: 0.93rem; color: var(--text-body); line-height: 1.6;">
- Ministry of External Affairs official photo guidelines (<a href="https://www.passportindia.gov.in/AppOnlineProject/online/photoSpec" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">passportindia.gov.in</a>) ke mutabiq physical print passport photograph ka standard $35\text{ mm}\times 45\text{ mm}$ ($3.5\text{ cm}\times 4.5\text{ cm}$) hota hai (300 DPI print quality par <strong>413 &times; 531 pixels</strong>). Domestic PSK centers par routine capture Counter A par live hoti hai; physical print optional/situational hai. Hamara <strong>207 &times; 266 pixels</strong> preset 150 DPI par mathematically derived screen preview hai - ye sirf user convenience preview ke taur par diya gaya hai aur koi officially prescribed passport upload requirement nahi hai.
+ Ministry of External Affairs official guidelines (<a href="https://www.passportindia.gov.in/psp/FaqApplicationForm" target="_blank" rel="noopener noreferrer" style="color:var(--primary); text-decoration:underline;">passportindia.gov.in</a>) ke mutabiq physical print passport photograph ka standard $35\text{ mm}\times 45\text{ mm}$ ($3.5\text{ cm}\times 4.5\text{ cm}$) hota hai (300 DPI print quality par <strong>413 &times; 531 pixels</strong>). Domestic PSK centers par routine capture Counter A par live hoti hai; physical print optional/situational hai. Hamara <strong>207 &times; 266 pixels</strong> preset 150 DPI par mathematically derived screen preview hai - ye sirf user convenience preview ke taur par diya gaya hai aur koi officially prescribed passport upload requirement nahi hai.
  </p>
  </div>
 
@@ -893,6 +906,12 @@
  Yes. PixelCraft AI includes multi-platform export. You can upload an image and export all platform presets simultaneously into a single compressed ZIP archive via JSZip with zero server uploads.
  </p>
  </div>
+ <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
+ <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q11: Why does Smart Resize export PNG files, and what if my exam portal requires JPG?</h4>
+ <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
+ Smart Resize exports lossless PNG files (individually and in batch ZIPs) to prevent cropping generation loss across its 25 dimension presets. Because many government exam and visa portals accept only JPG/JPEG files (not PNG) under strict KB caps, follow the 3-step workflow: (1) Resize here and download PNG, (2) Convert PNG to JPG in <a href="format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a>, and (3) Compress to your portal's KB limit in <a href="image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>.
+ </p>
+ </div>
  </div>
 
  <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 12px;">Multi-Platform Production Resizing Checklist</h4>
@@ -900,14 +919,14 @@
  <li><strong>Social Card Dimensions:</strong> Verify that Open Graph banner artwork strictly matches $1200 	imes 630	ext{ pixels}$ with critical typography within the central safe area.</li>
  <li><strong>Mobile DPR Compensation:</strong> Export high-density assets at $2	imes$ or $3	imes$ hardware pixel resolutions to prevent blurring on OLED and Retina displays.</li>
  <li><strong>Aspect Ratio Locking:</strong> Double-check that proportional scaling constraints are enabled to prevent vertical or horizontal image stretching.</li>
- <li><strong>Format Compatibility:</strong> Select modern WebP format for web delivery or lossless PNG for UI icons and screenshots requiring transparency.</li>
- <li><strong>Batch Verification:</strong> Review downscaled asset file sizes to ensure individual thumbnails remain under 80KB for fast mobile cellular page loads.</li>
+ <li><strong>Format Compatibility &amp; Handoff:</strong> Smart Resize exports lossless <code>.png</code> files across all 25 presets. Convert to <code>.jpg/.jpeg</code> in <a href="format-converter.html" style="color: var(--primary); text-decoration: underline;">Format Converter</a> for portals that reject PNG, or convert/compress to WebP/JPG for fast web delivery.</li>
+ <li><strong>Batch Verification:</strong> Review downscaled asset file sizes in <a href="image-compressor.html" style="color: var(--primary); text-decoration: underline;">Image Compressor</a> to meet portal KB caps (20KB/50KB/100KB) or keep web thumbnails lightweight.</li>
  </ul>
  </div>
 
-
-
- <div style="margin-bottom: 24px; padding: 18px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color);">
+ <div style="margin-bottom: 24px; padding: 18px 20px; background: var(--surface-subtle); border-radius: 12px; border: 1px solid var(--border-color); border-left: 4px solid var(--primary); font-size: 0.93rem; color: var(--text-body);">
+ <strong>Next-Step Workflow for Govt Exams &amp; Passports:</strong> After exporting your <strong>PNG</strong> crop from Smart Resize, convert it to <strong>JPG/JPEG</strong> in <a href="format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a> and dial in exact KB limits (20KB, 50KB, 100KB, or 200KB) in <a href="image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>. Need official exam &amp; passport specs? Read our <a href="../blog/passport-and-exam-photo-resizing-guide.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Passport &amp; Exam Photo Resizing Guide</a>.
+ </div>
 
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 32px; font-size: 0.95rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
  <span>Read our technical guide: <a href="../blog/mastering-lossless-image-compression-for-web.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Mastering Lossless Image Optimization</a>.</span>
