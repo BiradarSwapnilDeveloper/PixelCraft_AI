@@ -1583,7 +1583,7 @@
  }
  .blog-grid {
  display: grid;
- grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+ grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
  gap: 26px;
  margin-bottom: 40px;
  }
@@ -1592,6 +1592,9 @@
  border: 1px solid var(--border-color) !important;
  border-radius: var(--radius-xl) !important;
  padding: 28px !important;
+ width: 100%;
+ min-width: 0;
+ box-sizing: border-box;
  text-decoration: none !important;
  display: flex !important;
  flex-direction: column !important;
@@ -2245,6 +2248,9 @@
  }
  .tools-grid {
  grid-template-columns: 1fr !important;
+ }
+ .blog-grid {
+ grid-template-columns: minmax(0, 1fr) !important;
  }
  .footer-grid-nav {
  grid-template-columns: 1fr !important;
