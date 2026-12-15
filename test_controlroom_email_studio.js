@@ -215,7 +215,28 @@ async function main() {
       includeToolsShowcase: false
     });
     assert(!noShowcase.html.includes('Featured Workspace Highlights'), 'Showcase should hide when disabled');
-    pass('adminMailer validates addresses/URLs, escapes XSS, renders all 4 UI/UX themes & toggles tools showcase');
+
+    // Premium personalization tokens, mobile responsive CSS rules, callout banner, signature & security bundle
+    const premRendered = adminMailer.buildBrandedAdminEmailHtml({
+      to: 'yazeed.demo@example.com',
+      recipientName: 'Yazeed Hany',
+      lastTool: 'Image Compressor',
+      toolsUsed: 4,
+      subject: 'Welcome {{firstName}} — Enjoy {{lastTool}}',
+      greeting: 'Hi {{firstName}},',
+      calloutText: 'Special notice for {{firstName}} — tried {{toolsUsed}} tools!',
+      message: 'Thanks for using {{lastTool}} on PixelCraft AI.',
+      toolBundle: 'security',
+      senderName: 'Swapnil Biradar',
+      senderRole: 'Founder, PixelCraft AI'
+    });
+    assert(premRendered.subject === 'Welcome Yazeed — Enjoy Image Compressor', 'Subject token interpolation failed');
+    assert(premRendered.html.includes('Hi Yazeed,'), 'Greeting token interpolation failed');
+    assert(premRendered.html.includes('Special notice for Yazeed — tried 4 tools!'), 'Callout banner missing or uninterpolated');
+    assert(premRendered.html.includes('Swapnil Biradar'), 'Signature missing');
+    assert(premRendered.html.includes('Forensic Sanitizer') && premRendered.html.includes('EXIF Data Viewer'), 'Security tool bundle missing');
+    assert(premRendered.html.includes('@media only screen and (max-width: 600px)') && premRendered.html.includes('.pc-tool-col'), 'Responsive mobile email media query missing');
+    pass('adminMailer validates addresses/URLs, escapes XSS, interpolates tokens, supports tool bundles/callout/signature & mobile CSS');
   } catch (e) { fail('adminMailer unit tests', e); }
 
   // 2. Isolated Router unit integration test (mock dispatchAdminEmail + fail-closed failure handling)
@@ -291,7 +312,12 @@ async function main() {
     assert.strictEqual(failSend.status, 502);
     const failJson = JSON.parse(failSend.body);
     assert.strictEqual(failJson.delivered, false);
-    pass('Control Room router /email/preview and /email/send validate cleanly, never leak sends in preview, and handle failures honestly');
+
+    const histRes = await httpRequest(mockPort, 'GET', '/api/admin/email/history?limit=10');
+    assert.strictEqual(histRes.status, 200);
+    const histJson = JSON.parse(histRes.body);
+    assert(Array.isArray(histJson.history) && histJson.history.length >= 1, 'Expected sent email logged in history');
+    pass('Control Room router /email/preview, /email/send & /email/history validate cleanly, never leak sends, and track audit history');
   } catch (e) { fail('Router integration test', e); } finally {
     if (mockAppSrv) await new Promise(r => mockAppSrv.close(r));
   }
@@ -321,6 +347,8 @@ async function main() {
     assert.strictEqual(unauthPrev.status, 401);
     const unauthSend = await httpRequest(port, 'POST', '/api/admin/email/send', {}, { to: 'a@b.com', subject: 'hi', message: 'hi' });
     assert.strictEqual(unauthSend.status, 401);
+    const unauthHist = await httpRequest(port, 'GET', '/api/admin/email/history');
+    assert.strictEqual(unauthHist.status, 401);
 
     const loginRes = await httpRequest(port, 'POST', '/api/admin/login', {}, { password: adminKey });
     assert.strictEqual(loginRes.status, 200);
@@ -513,7 +541,50 @@ async function main() {
       assert.strictEqual(closedOnEsc, true, 'Escape must close Email Studio modal');
       assert.strictEqual(sendEndpointCalls, 0, 'Email send must NOT trigger unless user explicitly clicks Send');
       assert.strictEqual(pageErrors.length, 0, `Browser exceptions occurred: ${pageErrors.join('; ')}`);
-      pass('Headless Chrome Control Room: Gmail chip opens Email Studio (without triggering row dossier), switches themes/custom UI preview live, mobile toggle & Escape work');
+      pass('Headless Chrome Desktop: Gmail chip opens Email Studio (without opening Dossier), switches themes/custom UI preview live, mobile preview & Escape work');
+
+      // Mobile Chrome Layout & Email Studio Tab Check (390x844)
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }, page.sessionId);
+      await new Promise(r => setTimeout(r, 250));
+
+      const mobileShellState = await cdp.evalJs(page.sessionId, `(() => {
+        const stageW = document.getElementById('mc-stage').getBoundingClientRect().width;
+        const shellOverflow = document.documentElement.scrollWidth > window.innerWidth;
+        const railOpenBefore = document.getElementById('mc-rail').classList.contains('mobile-open');
+        document.getElementById('toggle-rail-btn').click();
+        const railOpenAfter = document.getElementById('mc-rail').classList.contains('mobile-open');
+        document.querySelector('[data-view="users"]').click();
+        const railClosedOnNav = !document.getElementById('mc-rail').classList.contains('mobile-open');
+        return { stageW, shellOverflow, railOpenBefore, railOpenAfter, railClosedOnNav };
+      })()`);
+      assert(mobileShellState.stageW >= 380, `Mobile stage compressed unexpectedly: ${mobileShellState.stageW}`);
+      assert.strictEqual(mobileShellState.shellOverflow, false, 'Mobile Control Room horizontal overflow detected');
+      assert.strictEqual(mobileShellState.railOpenBefore, false);
+      assert.strictEqual(mobileShellState.railOpenAfter, true, 'Mobile hamburger drawer did not open');
+      assert.strictEqual(mobileShellState.railClosedOnNav, true, 'Mobile drawer did not close on view selection');
+
+      await new Promise(r => setTimeout(r, 300));
+      await cdp.evalJs(page.sessionId, `document.querySelector('#users-intel-tbody [data-compose-email="demo.creator@gmail.com"]').click()`);
+      await new Promise(r => setTimeout(r, 350));
+
+      const mobStudio = await cdp.evalJs(page.sessionId, `(() => {
+        const modal = document.getElementById('email-studio-modal');
+        const mr = modal.getBoundingClientRect();
+        document.querySelector('[data-es-mob-tab="preview"]').click();
+        const previewDisp = getComputedStyle(document.querySelector('.es-preview-pane')).display;
+        const editorDisp = getComputedStyle(document.querySelector('.es-editor-pane')).display;
+        document.querySelector('[data-es-mob-tab="history"]').click();
+        const histDisp = getComputedStyle(document.querySelector('.es-history-pane')).display;
+        document.getElementById('es-close-btn').click();
+        return { modalWidth: mr.width, previewDisp, editorDisp, histDisp, closed: !document.getElementById('email-studio-overlay').classList.contains('open') };
+      })()`);
+      assert(mobStudio.modalWidth >= 388, `Mobile Email Studio should span clean edge-to-edge mobile sheet, got ${mobStudio.modalWidth}`);
+      assert.strictEqual(mobStudio.previewDisp, 'flex', 'Mobile Preview tab did not reveal preview pane');
+      assert.strictEqual(mobStudio.editorDisp, 'none', 'Mobile Preview tab did not hide editor pane');
+      assert.strictEqual(mobStudio.histDisp, 'flex', 'Mobile History tab did not reveal history pane');
+      assert.strictEqual(mobStudio.closed, true);
+      assert.strictEqual(sendEndpointCalls, 0);
+      pass('Headless Chrome Mobile (390x844): un-compressed full-width Control Room, slide-over drawer, and crisp tabbed Email Studio verified');
     } finally {
       await cdp.closeContext(page);
     }

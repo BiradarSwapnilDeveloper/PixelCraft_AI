@@ -2,32 +2,103 @@
 
 const CANONICAL_ORIGIN = 'https://pixelcraftaitools.com';
 
-const FEATURED_EMAIL_TOOLS = Object.freeze([
-  {
+const EMAIL_TOOL_CATALOG = Object.freeze({
+  'image-compressor': {
+    id: 'image-compressor',
     icon: '🖼️',
     name: 'Image Compressor',
-    desc: 'Compress JPG, PNG & WebP cleanly to exact 20KB–200KB exam or web targets in your browser.',
+    desc: 'Compress JPG, PNG & WebP cleanly to exact 20KB–200KB exam or web targets.',
     url: `${CANONICAL_ORIGIN}/tools/image-compressor.html`
   },
-  {
+  'smart-resize': {
+    id: 'smart-resize',
     icon: '📐',
     name: 'Smart Photo Resize',
-    desc: '25 instant presets for Indian exam portals (UPSC, SSC, IBPS, Passport) & social formats.',
+    desc: '25 instant presets for Indian exam portals (UPSC, SSC, IBPS, Passport) & social.',
     url: `${CANONICAL_ORIGIN}/tools/smart-resize.html`
   },
-  {
+  'format-converter': {
+    id: 'format-converter',
+    icon: '🔄',
+    name: 'Format Converter',
+    desc: 'Convert PNG, JPG, WebP & AVIF batches rapidly in your browser.',
+    url: `${CANONICAL_ORIGIN}/tools/format-converter.html`
+  },
+  'images-to-pdf': {
+    id: 'images-to-pdf',
+    icon: '📄',
+    name: 'Images to PDF',
+    desc: 'Merge photos & scanned documents into clean PDFs locally.',
+    url: `${CANONICAL_ORIGIN}/tools/images-to-pdf.html`
+  },
+  'pdf-to-link': {
+    id: 'pdf-to-link',
+    icon: '🔗',
+    name: 'PDF to Link',
+    desc: 'Generate a temporary 24-hour shareable link & QR code for PDF files.',
+    url: `${CANONICAL_ORIGIN}/tools/pdf-to-link.html`
+  },
+  'qr-generator': {
+    id: 'qr-generator',
+    icon: '📱',
+    name: 'Custom QR Studio',
+    desc: 'Design custom logo QR codes & scan suspicious QR payloads safely.',
+    url: `${CANONICAL_ORIGIN}/tools/qr-generator.html`
+  },
+  'phishing-scanner': {
+    id: 'phishing-scanner',
     icon: '🛡️',
     name: 'Phishing Link Scanner',
-    desc: 'Inspect suspicious URLs, SMS forwards & QR codes with IDN homoglyph & DNS/TLS forensics.',
+    desc: 'Inspect suspicious URLs, SMS forwards & QR codes for IDN homoglyphs & DNS/TLS clues.',
     url: `${CANONICAL_ORIGIN}/tools/phishing-scanner.html`
   },
-  {
+  'forensic-sanitizer': {
+    id: 'forensic-sanitizer',
+    icon: '🧹',
+    name: 'Forensic Sanitizer',
+    desc: 'Strip hidden metadata, inspect container trailers & re-encode clean images.',
+    url: `${CANONICAL_ORIGIN}/tools/forensic-sanitizer.html`
+  },
+  'exif-viewer': {
+    id: 'exif-viewer',
+    icon: '🔍',
+    name: 'EXIF Data Viewer',
+    desc: 'Inspect camera telemetry, GPS tags & metadata right inside your browser.',
+    url: `${CANONICAL_ORIGIN}/tools/exif-viewer.html`
+  },
+  'advanced-decoy': {
+    id: 'advanced-decoy',
+    icon: '🎭',
+    name: 'Decoy Steganography',
+    desc: 'Dual-password plausible deniability carrier encoding inside PNG images.',
+    url: `${CANONICAL_ORIGIN}/tools/advanced-decoy.html`
+  },
+  'ai-captions': {
+    id: 'ai-captions',
     icon: '🎬',
     name: 'AI Captions Studio',
-    desc: 'Generate accurate SRT/VTT subtitles, speaker labels & burn-ins across 13 language modes.',
+    desc: 'Generate timestamps, SRT/VTT captions & burn-ins across 13 language modes.',
     url: `${CANONICAL_ORIGIN}/tools/ai-captions.html`
+  },
+  'ai-dubbing': {
+    id: 'ai-dubbing',
+    icon: '🎙️',
+    name: 'AI Audio & Video Dubbing',
+    desc: 'Translate & dub audio or video clips up to 20MB across supported languages.',
+    url: `${CANONICAL_ORIGIN}/tools/ai-dubbing.html`
   }
-]);
+});
+
+const EMAIL_TOOL_BUNDLES = Object.freeze({
+  popular: ['image-compressor', 'smart-resize', 'phishing-scanner', 'ai-captions'],
+  'media-pdf': ['image-compressor', 'smart-resize', 'format-converter', 'images-to-pdf'],
+  security: ['phishing-scanner', 'forensic-sanitizer', 'exif-viewer', 'advanced-decoy'],
+  'ai-qr': ['ai-captions', 'ai-dubbing', 'qr-generator', 'pdf-to-link']
+});
+
+const FEATURED_EMAIL_TOOLS = Object.freeze(
+  EMAIL_TOOL_BUNDLES.popular.map(id => EMAIL_TOOL_CATALOG[id])
+);
 
 const EMAIL_THEMES = Object.freeze({
   'obsidian-cyan': {
@@ -44,7 +115,7 @@ const EMAIL_THEMES = Object.freeze({
     badgeBorder: 'rgba(255, 255, 255, 0.28)',
     badgeColor: '#ffffff',
     accent: '#22d3ee',
-    accentSoft: 'rgba(34, 211, 238, 0.10)',
+    accentSoft: 'rgba(34, 211, 238, 0.08)',
     accentBorder: '#06b6d4',
     heading: '#f8fafc',
     bodyText: '#cbd5e1',
@@ -71,7 +142,7 @@ const EMAIL_THEMES = Object.freeze({
     badgeBorder: 'rgba(255, 255, 255, 0.30)',
     badgeColor: '#ffffff',
     accent: '#34d399',
-    accentSoft: 'rgba(16, 185, 129, 0.10)',
+    accentSoft: 'rgba(16, 185, 129, 0.08)',
     accentBorder: '#10b981',
     heading: '#f0fdf4',
     bodyText: '#cbd5e1',
@@ -98,7 +169,7 @@ const EMAIL_THEMES = Object.freeze({
     badgeBorder: 'rgba(255, 255, 255, 0.28)',
     badgeColor: '#ffffff',
     accent: '#c084fc',
-    accentSoft: 'rgba(168, 85, 247, 0.11)',
+    accentSoft: 'rgba(168, 85, 247, 0.09)',
     accentBorder: '#a855f7',
     heading: '#faf5ff',
     bodyText: '#d8cfe8',
@@ -178,6 +249,15 @@ function sanitizeCtaUrl(rawUrl) {
   return `${CANONICAL_ORIGIN}/#tools`;
 }
 
+function interpolateTokens(text, ctx) {
+  return String(text ?? '')
+    .replace(/\{\{\s*firstName\s*\}\}/gi, ctx.firstName || 'Creator')
+    .replace(/\{\{\s*name\s*\}\}/gi, ctx.name || 'Creator')
+    .replace(/\{\{\s*email\s*\}\}/gi, ctx.email || '')
+    .replace(/\{\{\s*lastTool\s*\}\}/gi, ctx.lastTool || 'PixelCraft AI Studio')
+    .replace(/\{\{\s*toolsUsed\s*\}\}/gi, String(ctx.toolsUsed || 0));
+}
+
 function linkifyEscapedText(escapedText, accentColor) {
   return escapedText.replace(
     /https?:\/\/[^\s<>"')]+/gi,
@@ -199,35 +279,34 @@ function formatMessageToRichHtml(message, theme) {
         const safeLine = linkifyEscapedText(escapeHtml(cleanLine), theme.accent);
         return `
           <tr>
-            <td valign="top" style="width:22px;padding:5px 0;color:${theme.accent};font-weight:700;font-size:14px;">✦</td>
-            <td valign="top" style="padding:5px 0 5px 6px;color:${theme.bodyText};font-size:14.5px;line-height:1.62;">${safeLine}</td>
+            <td valign="top" style="width:20px;padding:4px 0;color:${theme.accent};font-weight:700;font-size:13px;">✦</td>
+            <td valign="top" style="padding:4px 0 4px 6px;color:${theme.bodyText};font-size:14px;line-height:1.58;">${safeLine}</td>
           </tr>`;
       }).join('');
       return `
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:14px 0;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-left:4px solid ${theme.accentBorder};border-radius:10px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:12px 0;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-left:4px solid ${theme.accentBorder};border-radius:10px;">
           <tr>
-            <td style="padding:12px 16px;">
+            <td style="padding:10px 13px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">${itemsHtml}</table>
             </td>
           </tr>
         </table>`;
     }
 
-    // Handle mixed lines inside a single paragraph cleanly (convert inline bullets inside a block too)
     const renderedLines = [];
     let pendingList = [];
 
     const flushList = () => {
       if (!pendingList.length) return;
       renderedLines.push(`
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:12px 0;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-left:4px solid ${theme.accentBorder};border-radius:10px;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:10px 0;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-left:4px solid ${theme.accentBorder};border-radius:10px;">
           <tr>
-            <td style="padding:10px 15px;">
+            <td style="padding:10px 13px;">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
                 ${pendingList.map(item => `
                   <tr>
                     <td valign="top" style="width:20px;padding:4px 0;color:${theme.accent};font-weight:700;font-size:13px;">✦</td>
-                    <td valign="top" style="padding:4px 0 4px 6px;color:${theme.bodyText};font-size:14.5px;line-height:1.6;">${item}</td>
+                    <td valign="top" style="padding:4px 0 4px 6px;color:${theme.bodyText};font-size:14px;line-height:1.58;">${item}</td>
                   </tr>
                 `).join('')}
               </table>
@@ -246,9 +325,9 @@ function formatMessageToRichHtml(message, theme) {
         flushList();
         const escaped = linkifyEscapedText(escapeHtml(trimmed), theme.accent);
         if (trimmed.endsWith(':') && trimmed.length <= 72 && lines.length > 1) {
-          renderedLines.push(`<p style="margin:14px 0 4px 0;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${theme.accent};">${escaped}</p>`);
+          renderedLines.push(`<p style="margin:12px 0 4px 0;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${theme.accent};">${escaped}</p>`);
         } else {
-          renderedLines.push(`<p style="margin:0 0 12px 0;font-size:15px;line-height:1.7;color:${theme.bodyText};">${escaped}</p>`);
+          renderedLines.push(`<p style="margin:0 0 11px 0;font-size:14.5px;line-height:1.65;color:${theme.bodyText};">${escaped}</p>`);
         }
       }
     }
@@ -257,18 +336,42 @@ function formatMessageToRichHtml(message, theme) {
   }).join('');
 }
 
+function resolveShowcaseTools(input = {}) {
+  if (Array.isArray(input.selectedToolIds) && input.selectedToolIds.length > 0) {
+    const valid = input.selectedToolIds
+      .map(id => EMAIL_TOOL_CATALOG[String(id || '').trim()])
+      .filter(Boolean)
+      .slice(0, 4);
+    if (valid.length > 0) return valid;
+  }
+  const bundleKey = Object.prototype.hasOwnProperty.call(EMAIL_TOOL_BUNDLES, input.toolBundle)
+    ? input.toolBundle
+    : 'popular';
+  return EMAIL_TOOL_BUNDLES[bundleKey].map(id => EMAIL_TOOL_CATALOG[id]).filter(Boolean);
+}
+
 function validateAdminEmailInput(input = {}) {
   const to = String(input.to || '').trim().slice(0, 254);
   if (!isValidEmailAddress(to)) {
     return { valid: false, error: 'Enter a valid recipient email address.' };
   }
 
-  const subject = sanitizeSingleLine(input.subject, 160);
+  const recipientName = sanitizeSingleLine(input.recipientName, 80);
+  const firstName = recipientName ? recipientName.split(/\s+/)[0] : '';
+  const tokenCtx = {
+    firstName,
+    name: recipientName,
+    email: to,
+    lastTool: sanitizeSingleLine(input.lastTool, 64),
+    toolsUsed: Math.max(0, Number(input.toolsUsed) || 0)
+  };
+
+  const subject = sanitizeSingleLine(interpolateTokens(input.subject, tokenCtx), 160);
   if (!subject) {
     return { valid: false, error: 'Email subject cannot be empty.' };
   }
 
-  const rawMessage = String(input.message || '').replace(/\r\n/g, '\n').trim();
+  const rawMessage = interpolateTokens(String(input.message || '').replace(/\r\n/g, '\n').trim(), tokenCtx);
   if (!rawMessage) {
     return { valid: false, error: 'Message content cannot be empty.' };
   }
@@ -280,17 +383,23 @@ function validateAdminEmailInput(input = {}) {
     ? input.templateTheme
     : 'obsidian-cyan';
 
-  const recipientName = sanitizeSingleLine(input.recipientName, 80);
   const badgeText = sanitizeSingleLine(input.badgeText || 'PIXELCRAFT AI STUDIO', 48);
-  const heroTitle = sanitizeSingleLine(input.heroTitle || subject, 120);
+  const heroTitle = sanitizeSingleLine(interpolateTokens(input.heroTitle || subject, tokenCtx), 120);
   const heroSubtitle = sanitizeSingleLine(input.heroSubtitle || 'Privacy-First Media, QR, PDF & Threat Forensics Workspace', 140);
   const greeting = sanitizeSingleLine(
-    input.greeting || (recipientName ? `Hi ${recipientName.split(/\s+/)[0]},` : 'Hello there,'),
+    interpolateTokens(input.greeting || (firstName ? `Hi ${firstName},` : 'Hello there,'), tokenCtx),
     90
   );
-  const ctaLabel = sanitizeSingleLine(input.ctaLabel || 'Explore All 16 Free Tools ->', 60);
+  const calloutText = sanitizeSingleLine(interpolateTokens(input.calloutText || '', tokenCtx), 180);
+  const senderName = sanitizeSingleLine(input.senderName || '', 60);
+  const senderRole = sanitizeSingleLine(input.senderRole || '', 80);
+  const ctaLabel = sanitizeSingleLine(interpolateTokens(input.ctaLabel || 'Explore All 16 Free Tools ->', tokenCtx), 60);
   const ctaUrl = sanitizeCtaUrl(input.ctaUrl);
   const includeToolsShowcase = input.includeToolsShowcase !== false;
+  const toolBundle = Object.prototype.hasOwnProperty.call(EMAIL_TOOL_BUNDLES, input.toolBundle)
+    ? input.toolBundle
+    : 'popular';
+  const showcaseTools = resolveShowcaseTools(input);
 
   return {
     valid: true,
@@ -304,9 +413,14 @@ function validateAdminEmailInput(input = {}) {
       heroTitle,
       heroSubtitle,
       greeting,
+      calloutText,
+      senderName,
+      senderRole,
       ctaLabel,
       ctaUrl,
-      includeToolsShowcase
+      includeToolsShowcase,
+      toolBundle,
+      showcaseTools
     }
   };
 }
@@ -327,44 +441,62 @@ function buildBrandedAdminEmailHtml(rawInput = {}) {
   const safeCtaUrl = escapeHtml(d.ctaUrl);
   const richBodyHtml = formatMessageToRichHtml(d.message, theme);
 
-  const toolsShowcaseHtml = d.includeToolsShowcase
+  const calloutHtml = d.calloutText
+    ? `
+      <div style="margin:0 0 14px 0;padding:11px 14px;border-radius:10px;background:${theme.tileBg};border:1px solid ${theme.accentBorder};font-size:13px;line-height:1.5;color:${theme.heading};font-weight:600;">
+        <span style="color:${theme.accent};margin-right:6px;">⚡</span>${linkifyEscapedText(escapeHtml(d.calloutText), theme.accent)}
+      </div>`
+    : '';
+
+  const signatureHtml = d.senderName
     ? `
       <tr>
-        <td style="padding:4px 28px 24px 28px;">
-          <div style="font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:0.09em;color:${theme.accent};margin-bottom:12px;">Featured Workspace Highlights</div>
+        <td class="pc-sec-pad" style="padding:2px 22px 14px 22px;">
+          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:10px;">
+            <tr>
+              <td style="padding:11px 14px;">
+                <div style="font-size:13px;font-weight:700;color:${theme.heading};">
+                  ✓ ${escapeHtml(d.senderName)}
+                </div>
+                ${d.senderRole ? `<div style="font-size:11.5px;color:${theme.mutedText};margin-top:2px;">${escapeHtml(d.senderRole)}</div>` : ''}
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>`
+    : '';
+
+  const renderToolRow = (leftTool, rightTool) => `
+    <tr>
+      <td class="pc-tool-col" width="49%" valign="top" style="padding:0 6px 8px 0;">
+        <a href="${escapeHtml(leftTool.url)}" target="_blank" rel="noopener noreferrer" class="pc-tool-card" style="display:block;text-decoration:none;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:10px;padding:12px;">
+          <div style="font-size:16px;margin-bottom:4px;">${leftTool.icon}</div>
+          <div style="font-size:13px;font-weight:700;color:${theme.heading};margin-bottom:3px;">${escapeHtml(leftTool.name)}</div>
+          <div style="font-size:11.5px;line-height:1.45;color:${theme.mutedText};">${escapeHtml(leftTool.desc)}</div>
+        </a>
+      </td>
+      ${rightTool ? `
+      <td class="pc-tool-col" width="49%" valign="top" style="padding:0 0 8px 6px;">
+        <a href="${escapeHtml(rightTool.url)}" target="_blank" rel="noopener noreferrer" class="pc-tool-card" style="display:block;text-decoration:none;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:10px;padding:12px;">
+          <div style="font-size:16px;margin-bottom:4px;">${rightTool.icon}</div>
+          <div style="font-size:13px;font-weight:700;color:${theme.heading};margin-bottom:3px;">${escapeHtml(rightTool.name)}</div>
+          <div style="font-size:11.5px;line-height:1.45;color:${theme.mutedText};">${escapeHtml(rightTool.desc)}</div>
+        </a>
+      </td>` : '<td class="pc-tool-col" width="49%"></td>'}
+    </tr>`;
+
+  let toolRowsHtml = '';
+  for (let i = 0; i < d.showcaseTools.length; i += 2) {
+    toolRowsHtml += renderToolRow(d.showcaseTools[i], d.showcaseTools[i + 1]);
+  }
+
+  const toolsShowcaseHtml = d.includeToolsShowcase && d.showcaseTools.length > 0
+    ? `
+      <tr>
+        <td class="pc-tools-pad" style="padding:4px 22px 16px 22px;">
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${theme.accent};margin-bottom:9px;">Featured Workspace Highlights</div>
           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
-            <tr>
-              <td width="49%" valign="top" style="padding:0 6px 10px 0;">
-                <a href="${escapeHtml(FEATURED_EMAIL_TOOLS[0].url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:12px;padding:14px;">
-                  <div style="font-size:18px;margin-bottom:6px;">${FEATURED_EMAIL_TOOLS[0].icon}</div>
-                  <div style="font-size:13.5px;font-weight:700;color:${theme.heading};margin-bottom:4px;">${escapeHtml(FEATURED_EMAIL_TOOLS[0].name)}</div>
-                  <div style="font-size:12px;line-height:1.5;color:${theme.mutedText};">${escapeHtml(FEATURED_EMAIL_TOOLS[0].desc)}</div>
-                </a>
-              </td>
-              <td width="49%" valign="top" style="padding:0 0 10px 6px;">
-                <a href="${escapeHtml(FEATURED_EMAIL_TOOLS[1].url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:12px;padding:14px;">
-                  <div style="font-size:18px;margin-bottom:6px;">${FEATURED_EMAIL_TOOLS[1].icon}</div>
-                  <div style="font-size:13.5px;font-weight:700;color:${theme.heading};margin-bottom:4px;">${escapeHtml(FEATURED_EMAIL_TOOLS[1].name)}</div>
-                  <div style="font-size:12px;line-height:1.5;color:${theme.mutedText};">${escapeHtml(FEATURED_EMAIL_TOOLS[1].desc)}</div>
-                </a>
-              </td>
-            </tr>
-            <tr>
-              <td width="49%" valign="top" style="padding:0 6px 0 0;">
-                <a href="${escapeHtml(FEATURED_EMAIL_TOOLS[2].url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:12px;padding:14px;">
-                  <div style="font-size:18px;margin-bottom:6px;">${FEATURED_EMAIL_TOOLS[2].icon}</div>
-                  <div style="font-size:13.5px;font-weight:700;color:${theme.heading};margin-bottom:4px;">${escapeHtml(FEATURED_EMAIL_TOOLS[2].name)}</div>
-                  <div style="font-size:12px;line-height:1.5;color:${theme.mutedText};">${escapeHtml(FEATURED_EMAIL_TOOLS[2].desc)}</div>
-                </a>
-              </td>
-              <td width="49%" valign="top" style="padding:0 0 0 6px;">
-                <a href="${escapeHtml(FEATURED_EMAIL_TOOLS[3].url)}" target="_blank" rel="noopener noreferrer" style="display:block;text-decoration:none;background:${theme.tileBg};border:1px solid ${theme.tileBorder};border-radius:12px;padding:14px;">
-                  <div style="font-size:18px;margin-bottom:6px;">${FEATURED_EMAIL_TOOLS[3].icon}</div>
-                  <div style="font-size:13.5px;font-weight:700;color:${theme.heading};margin-bottom:4px;">${escapeHtml(FEATURED_EMAIL_TOOLS[3].name)}</div>
-                  <div style="font-size:12px;line-height:1.5;color:${theme.mutedText};">${escapeHtml(FEATURED_EMAIL_TOOLS[3].desc)}</div>
-                </a>
-              </td>
-            </tr>
+            ${toolRowsHtml}
           </table>
         </td>
       </tr>`
@@ -376,62 +508,80 @@ function buildBrandedAdminEmailHtml(rawInput = {}) {
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>${escapeHtml(d.subject)}</title>
+  <style type="text/css">
+    @media only screen and (max-width: 600px) {
+      .pc-body { padding: 10px 6px !important; }
+      .pc-card { border-radius: 14px !important; }
+      .pc-hero-pad { padding: 18px 14px 16px 14px !important; }
+      .pc-hero-title { font-size: 20px !important; line-height: 1.25 !important; }
+      .pc-sec-pad { padding: 16px 14px 10px 14px !important; }
+      .pc-msg-box { padding: 13px 12px !important; border-radius: 10px !important; }
+      .pc-tools-pad { padding: 4px 14px 14px 14px !important; }
+      .pc-tool-col { display: block !important; width: 100% !important; padding: 0 0 8px 0 !important; }
+      .pc-tool-card { padding: 11px 12px !important; }
+      .pc-cta-pad { padding: 4px 14px 18px 14px !important; }
+      .pc-cta-btn { display: block !important; width: 100% !important; box-sizing: border-box !important; text-align: center !important; padding: 13px 16px !important; }
+      .pc-footer-pad { padding: 14px 12px !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:24px 12px;background-color:${theme.outerBg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${theme.bodyText};">
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:620px;margin:0 auto;background-color:${theme.cardBg};border:1px solid ${theme.cardBorder};border-radius:18px;overflow:hidden;">
+<body class="pc-body" style="margin:0;padding:18px 10px;background-color:${theme.outerBg};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${theme.bodyText};">
+  <table role="presentation" class="pc-card" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:600px;margin:0 auto;background-color:${theme.cardBg};border:1px solid ${theme.cardBorder};border-radius:16px;overflow:hidden;">
     <tr>
-      <td style="background:${theme.heroBg};background-image:${theme.heroGradient};padding:28px 28px 26px 28px;color:${theme.heroText};">
+      <td class="pc-hero-pad" style="background:${theme.heroBg};background-image:${theme.heroGradient};padding:22px 22px 20px 22px;color:${theme.heroText};">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
           <tr>
             <td valign="middle">
               <table role="presentation" cellspacing="0" cellpadding="0" border="0">
                 <tr>
-                  <td valign="middle" style="padding-right:10px;">
-                    <img src="${CANONICAL_ORIGIN}/logo.webp?v=6" alt="PixelCraft AI" width="32" height="32" style="display:block;border-radius:8px;border:1px solid rgba(255,255,255,0.25);" />
+                  <td valign="middle" style="padding-right:8px;">
+                    <img src="${CANONICAL_ORIGIN}/logo.webp?v=6" alt="PixelCraft AI" width="28" height="28" style="display:block;border-radius:7px;border:1px solid rgba(255,255,255,0.25);" />
                   </td>
                   <td valign="middle">
-                    <span style="font-size:13px;font-weight:800;letter-spacing:0.06em;color:${theme.heroText};">PIXELCRAFT AI</span>
+                    <span style="font-size:12.5px;font-weight:800;letter-spacing:0.06em;color:${theme.heroText};">PIXELCRAFT AI</span>
                   </td>
                 </tr>
               </table>
             </td>
             <td align="right" valign="middle">
-              <span style="display:inline-block;padding:5px 11px;border-radius:999px;background:${theme.badgeBg};border:1px solid ${theme.badgeBorder};font-size:10.5px;font-weight:700;letter-spacing:0.08em;color:${theme.badgeColor};">${safeBadge}</span>
+              <span style="display:inline-block;padding:4px 9px;border-radius:999px;background:${theme.badgeBg};border:1px solid ${theme.badgeBorder};font-size:10px;font-weight:700;letter-spacing:0.07em;color:${theme.badgeColor};">${safeBadge}</span>
             </td>
           </tr>
         </table>
-        <h1 style="margin:20px 0 8px 0;font-size:24px;line-height:1.25;font-weight:800;color:${theme.heroText};letter-spacing:-0.01em;">${safeHeroTitle}</h1>
-        <p style="margin:0;font-size:13.5px;line-height:1.5;color:${theme.heroSub};">${safeHeroSub}</p>
+        <h1 class="pc-hero-title" style="margin:16px 0 6px 0;font-size:22px;line-height:1.25;font-weight:800;color:${theme.heroText};letter-spacing:-0.01em;">${safeHeroTitle}</h1>
+        <p style="margin:0;font-size:13px;line-height:1.45;color:${theme.heroSub};">${safeHeroSub}</p>
       </td>
     </tr>
     <tr>
-      <td style="padding:28px 28px 18px 28px;">
-        <p style="margin:0 0 14px 0;font-size:17px;font-weight:700;color:${theme.heading};">${safeGreeting}</p>
-        <div style="background:${theme.accentSoft};border:1px solid ${theme.cardBorder};border-radius:14px;padding:18px 20px;">
+      <td class="pc-sec-pad" style="padding:20px 22px 14px 22px;">
+        <p style="margin:0 0 12px 0;font-size:16px;font-weight:700;color:${theme.heading};">${safeGreeting}</p>
+        ${calloutHtml}
+        <div class="pc-msg-box" style="background:${theme.accentSoft};border:1px solid ${theme.cardBorder};border-radius:12px;padding:15px 16px;">
           ${richBodyHtml}
         </div>
       </td>
     </tr>
     ${toolsShowcaseHtml}
+    ${signatureHtml}
     <tr>
-      <td align="center" style="padding:6px 28px 28px 28px;">
-        <a href="${safeCtaUrl}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background-color:${theme.ctaSolid};background-image:${theme.ctaBg};color:${theme.ctaText};padding:14px 30px;border-radius:12px;text-decoration:none;font-size:15px;font-weight:700;letter-spacing:0.01em;">
+      <td class="pc-cta-pad" align="center" style="padding:6px 22px 22px 22px;">
+        <a href="${safeCtaUrl}" target="_blank" rel="noopener noreferrer" class="pc-cta-btn" style="display:inline-block;background-color:${theme.ctaSolid};background-image:${theme.ctaBg};color:${theme.ctaText};padding:13px 26px;border-radius:10px;text-decoration:none;font-size:14.5px;font-weight:700;letter-spacing:0.01em;">
           ${safeCtaLabel}
         </a>
-        <div style="margin-top:12px;font-size:12px;color:${theme.mutedText};word-break:break-all;">
+        <div style="margin-top:10px;font-size:11.5px;color:${theme.mutedText};word-break:break-all;">
           Direct link: <a href="${safeCtaUrl}" target="_blank" rel="noopener noreferrer" style="color:${theme.accent};text-decoration:underline;">${safeCtaUrl}</a>
         </div>
       </td>
     </tr>
     <tr>
-      <td style="background:${theme.footerBg};border-top:1px solid ${theme.divider};padding:18px 24px;text-align:center;font-size:12px;line-height:1.6;color:${theme.mutedText};">
-        <div style="font-weight:700;color:${theme.heading};margin-bottom:4px;">PixelCraft AI — 16 Free Image, PDF, QR, AI &amp; Privacy Utilities</div>
+      <td class="pc-footer-pad" style="background:${theme.footerBg};border-top:1px solid ${theme.divider};padding:15px 20px;text-align:center;font-size:11.5px;line-height:1.6;color:${theme.mutedText};">
+        <div style="font-weight:700;color:${theme.heading};margin-bottom:3px;">PixelCraft AI — 16 Free Image, PDF, QR, AI &amp; Privacy Utilities</div>
         <div>
           <a href="${CANONICAL_ORIGIN}/#tools" target="_blank" rel="noopener noreferrer" style="color:${theme.accent};text-decoration:none;font-weight:600;">Explore Tools</a>
           &nbsp;&bull;&nbsp;
           <a href="${CANONICAL_ORIGIN}/blog/index.html" target="_blank" rel="noopener noreferrer" style="color:${theme.mutedText};text-decoration:none;">Guides</a>
           &nbsp;&bull;&nbsp;
-          <a href="${CANONICAL_ORIGIN}/data-practices.html" target="_blank" rel="noopener noreferrer" style="color:${theme.mutedText};text-decoration:none;">Privacy Architecture</a>
+          <a href="${CANONICAL_ORIGIN}/data-practices.html" target="_blank" rel="noopener noreferrer" style="color:${theme.mutedText};text-decoration:none;">Privacy</a>
           &nbsp;&bull;&nbsp;
           <a href="${CANONICAL_ORIGIN}/contact-us.html" target="_blank" rel="noopener noreferrer" style="color:${theme.mutedText};text-decoration:none;">Support</a>
         </div>
@@ -447,15 +597,20 @@ function buildBrandedAdminEmailHtml(rawInput = {}) {
     '='.repeat(48),
     '',
     d.greeting,
-    '',
-    d.message,
     ''
   ];
+  if (d.calloutText) {
+    textLines.push(`[Highlight] ${d.calloutText}`, '');
+  }
+  textLines.push(d.message, '');
 
-  if (d.includeToolsShowcase) {
+  if (d.includeToolsShowcase && d.showcaseTools.length > 0) {
     textLines.push('Featured Tools:');
-    FEATURED_EMAIL_TOOLS.forEach(t => textLines.push(`- ${t.name}: ${t.url}`));
+    d.showcaseTools.forEach(t => textLines.push(`- ${t.name}: ${t.url}`));
     textLines.push('');
+  }
+  if (d.senderName) {
+    textLines.push(`— ${d.senderName}${d.senderRole ? ` (${d.senderRole})` : ''}`, '');
   }
   textLines.push(`${d.ctaLabel}: ${d.ctaUrl}`);
   textLines.push('', 'PixelCraft AI — https://pixelcraftaitools.com/');
@@ -473,12 +628,16 @@ function buildBrandedAdminEmailHtml(rawInput = {}) {
 module.exports = {
   CANONICAL_ORIGIN,
   EMAIL_THEMES,
+  EMAIL_TOOL_CATALOG,
+  EMAIL_TOOL_BUNDLES,
   FEATURED_EMAIL_TOOLS,
   escapeHtml,
   sanitizeSingleLine,
   isValidEmailAddress,
   sanitizeCtaUrl,
+  interpolateTokens,
   formatMessageToRichHtml,
+  resolveShowcaseTools,
   validateAdminEmailInput,
   buildBrandedAdminEmailHtml
 };

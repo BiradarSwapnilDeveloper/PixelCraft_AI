@@ -169,7 +169,15 @@
     });
   }
 
+  function closeMobileRail() {
+    const rail = document.getElementById('mc-rail');
+    const bd = document.getElementById('rail-backdrop');
+    if (rail) rail.classList.remove('mobile-open');
+    if (bd) bd.classList.remove('open');
+  }
+
   async function switchView(viewKey) {
+    closeMobileRail();
     state.activeView = viewKey;
     document.querySelectorAll('.rail-item[data-view]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.view === viewKey);
@@ -3231,19 +3239,25 @@
   }
 
   // --- Branded Email Studio Modal Controller ---
+  const ES_DRAFT_KEY = 'px_cr_email_studio_draft_v2';
   let esPreviewTimer = null;
   let esActiveTheme = 'obsidian-cyan';
   let esLastRenderedHtml = '';
+  let esLastRenderedText = '';
+  let esActiveUserContext = { lastTool: '', toolsUsed: 0 };
 
   function getEmailPresetContent(preset, firstName) {
-    const who = firstName ? `Hi ${firstName},` : 'Hello Creator,';
+    const tokenName = firstName ? '{{firstName}}' : 'Creator';
+    const who = `Hi ${tokenName},`;
     if (preset === 'spotlight') {
       return {
         theme: 'royal-violet',
         badgeText: 'FEATURE SPOTLIGHT',
         subject: 'Unlock Faster Image, PDF, QR & Security Workflows on PixelCraft AI',
         greeting: who,
-        message: `Thanks for staying connected with PixelCraft AI! Here are a few high-impact tools in our workspace you can launch anytime without sign-up friction:\n\nWorkflow highlights ready right now:\n- Compress exam & web photos precisely to 20KB–200KB targets\n- Verify suspicious links, SMS forwards & QR codes safely with Phishing Link Scanner\n- Generate clean multi-language SRT/VTT captions or combine scanned photos into PDFs\n\nEvery tool is built to prioritize speed and privacy across desktop and mobile.`,
+        calloutText: 'No sign-up barriers — launch all 16 browser & server tools anytime.',
+        toolBundle: 'ai-qr',
+        message: `Thanks for staying connected with PixelCraft AI! Here are high-impact utilities in our workspace built for rapid daily tasks:\n\nWorkflow highlights ready right now:\n- Compress exam & web photos precisely toward 20KB–200KB targets\n- Verify suspicious links, SMS forwards & QR codes safely with Phishing Link Scanner\n- Generate accurate SRT/VTT captions or merge scanned images into clean PDFs\n\nEvery tool focuses on clean execution across desktop and mobile.`,
         ctaLabel: 'Open PixelCraft AI Tools ->',
         ctaUrl: 'https://pixelcraftaitools.com/#tools',
         includeToolsShowcase: true
@@ -3255,7 +3269,9 @@
         badgeText: 'DIRECT ADMIN REPLY',
         subject: 'Re: Your Message to PixelCraft AI Support',
         greeting: who,
-        message: `Thank you for reaching out to PixelCraft AI! We reviewed your message and are here to help.\n\nHelpful next steps:\n- You can launch any of our 16 image, PDF, QR, or security tools directly without creating an account\n- Reply directly to this email if you need help with a specific file or feature\n\nWe appreciate having you in the PixelCraft AI community!`,
+        calloutText: '',
+        toolBundle: 'popular',
+        message: `Thank you for reaching out to PixelCraft AI! We reviewed your note and are happy to help.\n\nHelpful pointers:\n- You can launch any of our 16 image, PDF, QR, or security tools immediately with zero setup\n- Reply directly to this email if you need guidance on a file format or size limit\n\nWe appreciate having you in the PixelCraft AI community!`,
         ctaLabel: 'Explore All 16 Free Tools ->',
         ctaUrl: 'https://pixelcraftaitools.com/#tools',
         includeToolsShowcase: false
@@ -3267,6 +3283,8 @@
         badgeText: 'DIRECT MESSAGE',
         subject: 'A Quick Note from PixelCraft AI',
         greeting: who,
+        calloutText: '',
+        toolBundle: 'popular',
         message: '',
         ctaLabel: 'Explore All 16 Free Tools ->',
         ctaUrl: 'https://pixelcraftaitools.com/#tools',
@@ -3275,10 +3293,12 @@
     }
     return {
       theme: 'emerald-aurora',
-      badgeText: 'THANKS FOR JOINING',
+      badgeText: 'THANKS FOR CHOOSING US',
       subject: 'Thanks for Choosing PixelCraft AI — Explore Your Workspace',
       greeting: who,
-      message: `Thank you for logging in and choosing PixelCraft AI! We are excited to welcome you to a faster, privacy-first digital media & security workspace.\n\nWhat you can explore immediately:\n- Compress images accurately toward 20KB–200KB exam, visa & web targets\n- Resize passport and application photos cleanly across 25 smart presets\n- Inspect suspicious URLs and QR codes safely before ever clicking\n- Create custom QR studios, merge PDFs cleanly, and edit captions in minutes\n\nTap below anytime to launch the full workspace — no clutter, just precision tools built for real work.`,
+      calloutText: '16 specialized image, PDF, QR, AI & security utilities — fast and clutter-free.',
+      toolBundle: 'popular',
+      message: `Thank you for signing in and choosing PixelCraft AI! Your creative & security toolkit is ready whenever you need fast, reliable results.\n\nWhat you can explore immediately:\n- Compress photos toward exact 20KB–200KB exam, visa & web portal targets\n- Resize passport and application documents cleanly across 25 smart presets\n- Inspect suspicious URLs and QR codes safely before clicking\n- Convert formats, generate custom QR studios, or transcribe audio/video cleanly\n\nTap below anytime to launch the full workspace across desktop or mobile.`,
       ctaLabel: 'Explore PixelCraft AI Tools ->',
       ctaUrl: 'https://pixelcraftaitools.com/#tools',
       includeToolsShowcase: true
@@ -3299,6 +3319,19 @@
     dl.innerHTML = opts.join('');
   }
 
+  function lookupUserEmailMeta(email, userId) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const match = (state.users || []).find(u =>
+      (userId && String(u._id) === String(userId)) ||
+      (cleanEmail && String(u.email || '').trim().toLowerCase() === cleanEmail)
+    );
+    return {
+      name: match?.name || '',
+      lastTool: match?.lastToolUsed || '',
+      toolsUsed: match?.toolsUsedCount || 0
+    };
+  }
+
   function collectEmailStudioPayload() {
     return {
       to: document.getElementById('es-to').value.trim(),
@@ -3306,9 +3339,15 @@
       subject: document.getElementById('es-subject').value.trim(),
       badgeText: document.getElementById('es-badge').value.trim(),
       greeting: document.getElementById('es-greeting').value.trim(),
+      calloutText: document.getElementById('es-callout')?.value.trim() || '',
       message: document.getElementById('es-message').value,
       ctaLabel: document.getElementById('es-cta-label').value.trim(),
       ctaUrl: document.getElementById('es-cta-url').value.trim(),
+      toolBundle: document.getElementById('es-tool-pack')?.value || 'popular',
+      senderName: document.getElementById('es-sender-name')?.value.trim() || '',
+      senderRole: document.getElementById('es-sender-role')?.value.trim() || '',
+      lastTool: esActiveUserContext.lastTool || '',
+      toolsUsed: esActiveUserContext.toolsUsed || 0,
       templateTheme: esActiveTheme,
       includeToolsShowcase: document.getElementById('es-show-tools').checked
     };
@@ -3319,6 +3358,54 @@
     document.querySelectorAll('[data-es-theme]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.esTheme === esActiveTheme);
     });
+  }
+
+  function saveDraftToLocal(payload) {
+    try {
+      localStorage.setItem(ES_DRAFT_KEY, JSON.stringify({
+        subject: payload.subject,
+        badgeText: payload.badgeText,
+        greeting: payload.greeting,
+        calloutText: payload.calloutText,
+        message: payload.message,
+        ctaLabel: payload.ctaLabel,
+        ctaUrl: payload.ctaUrl,
+        toolBundle: payload.toolBundle,
+        senderName: payload.senderName,
+        senderRole: payload.senderRole,
+        templateTheme: payload.templateTheme,
+        includeToolsShowcase: payload.includeToolsShowcase
+      }));
+    } catch (_) {}
+  }
+
+  function switchEmailStudioTab(tabName) {
+    const modal = document.getElementById('email-studio-modal');
+    if (!modal) return;
+    modal.classList.remove('mob-tab-preview', 'mob-tab-history', 'show-history');
+    document.querySelectorAll('[data-es-mob-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.esMobTab === tabName);
+    });
+    if (tabName === 'preview') {
+      modal.classList.add('mob-tab-preview');
+      refreshEmailStudioPreviewNow();
+    } else if (tabName === 'history') {
+      modal.classList.add('mob-tab-history', 'show-history');
+      loadEmailStudioHistory();
+    }
+  }
+
+  function insertTextAtMessageCursor(snippet) {
+    const ta = document.getElementById('es-message');
+    if (!ta) return;
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    const nextVal = ta.value.slice(0, start) + snippet + ta.value.slice(end);
+    ta.value = nextVal;
+    const pos = start + snippet.length;
+    ta.focus();
+    ta.setSelectionRange(pos, pos);
+    scheduleEmailStudioPreview();
   }
 
   function applyEmailPreset(preset) {
@@ -3332,11 +3419,69 @@
     document.getElementById('es-badge').value = data.badgeText;
     document.getElementById('es-subject').value = data.subject;
     document.getElementById('es-greeting').value = data.greeting;
+    if (document.getElementById('es-callout')) document.getElementById('es-callout').value = data.calloutText || '';
+    if (document.getElementById('es-tool-pack')) document.getElementById('es-tool-pack').value = data.toolBundle || 'popular';
     document.getElementById('es-message').value = data.message;
     document.getElementById('es-cta-label').value = data.ctaLabel;
     document.getElementById('es-cta-url').value = data.ctaUrl;
     document.getElementById('es-show-tools').checked = data.includeToolsShowcase;
     scheduleEmailStudioPreview();
+  }
+
+  async function loadEmailStudioHistory() {
+    const listEl = document.getElementById('es-history-list');
+    if (!listEl) return;
+    listEl.innerHTML = `<div class="mono" style="font-size:12px; color:var(--accent);">Fetching sent email history...</div>`;
+    try {
+      const res = await apiJson('/api/admin/email/history?limit=25');
+      const items = res.history || [];
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="panel" style="color:var(--text-muted); font-size:12.5px;">No branded emails sent from Control Room yet. Once you send an email, it appears here for audit and 1-click reuse.</div>`;
+        return;
+      }
+      listEl.innerHTML = items.map((item, idx) => {
+        const d = item.details || {};
+        const ok = item.action === 'SEND_ADMIN_EMAIL' || d.delivered;
+        return `
+          <div class="es-history-card">
+            <div style="min-width:0; flex:1;">
+              <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; margin-bottom:4px;">
+                <span class="badge ${ok ? 'badge-green' : 'badge-red'}">${ok ? 'DELIVERED' : 'FAILED'}</span>
+                <span class="badge badge-cyan">${esc(d.theme || 'obsidian-cyan')}</span>
+                <span class="mono" style="font-size:11px; color:var(--text-dim);">${fmtDateIst(item.timestamp)}</span>
+              </div>
+              <div style="font-size:13px; font-weight:700; color:#fff;">${esc(d.subject || item.summary)}</div>
+              <div class="mono" style="font-size:11.5px; color:var(--accent); margin-top:2px;">To: ${esc(item.targetId)}${d.recipientName ? ` (${esc(d.recipientName)})` : ''} • ${esc(d.channel || 'webhook')}</div>
+            </div>
+            ${d.messageSnapshot ? `<button type="button" class="btn es-reuse-history-btn" data-hist-idx="${idx}">↺ Reuse Draft</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.es-reuse-history-btn').forEach(btn => {
+        btn.onclick = () => {
+          const item = items[Number(btn.dataset.histIdx)];
+          const d = (item && item.details) || {};
+          if (item && item.targetId) document.getElementById('es-to').value = item.targetId;
+          if (d.recipientName) document.getElementById('es-name').value = d.recipientName;
+          if (d.subject) document.getElementById('es-subject').value = d.subject;
+          if (d.theme) setActiveEmailTheme(d.theme);
+          if (document.getElementById('es-callout')) document.getElementById('es-callout').value = d.calloutText || '';
+          if (document.getElementById('es-tool-pack') && d.toolBundle) document.getElementById('es-tool-pack').value = d.toolBundle;
+          if (d.ctaLabel) document.getElementById('es-cta-label').value = d.ctaLabel;
+          if (d.ctaUrl) document.getElementById('es-cta-url').value = d.ctaUrl;
+          if (document.getElementById('es-sender-name') && d.senderName !== undefined) document.getElementById('es-sender-name').value = d.senderName;
+          if (document.getElementById('es-sender-role') && d.senderRole !== undefined) document.getElementById('es-sender-role').value = d.senderRole;
+          document.getElementById('es-show-tools').checked = d.includeToolsShowcase !== false;
+          document.getElementById('es-message').value = d.messageSnapshot || '';
+          switchEmailStudioTab('compose');
+          refreshEmailStudioPreviewNow();
+          toast('Loaded historical email into composer');
+        };
+      });
+    } catch (err) {
+      listEl.innerHTML = `<div style="color:var(--danger); font-size:12.5px;">${esc(err.message)}</div>`;
+    }
   }
 
   async function refreshEmailStudioPreviewNow() {
@@ -3349,11 +3494,14 @@
     const subjLabel = document.getElementById('es-preview-subject-line');
     if (subjLabel) subjLabel.textContent = `Subject: ${payload.subject || '(No Subject)'}`;
 
+    saveDraftToLocal(payload);
+
     const frame = document.getElementById('es-preview-frame');
     if (!payload.message.trim()) {
       esLastRenderedHtml = '';
+      esLastRenderedText = '';
       if (frame) {
-        frame.srcdoc = '<!DOCTYPE html><html><body style="margin:0;padding:36px 24px;background:#030712;color:#94a3b8;font-family:system-ui,sans-serif;text-align:center;">Type a message on the left to watch your branded PixelCraft UI/UX email render live here.</body></html>';
+        frame.srcdoc = '<!DOCTYPE html><html><body style="margin:0;padding:30px 18px;background:#030712;color:#94a3b8;font-family:system-ui,sans-serif;text-align:center;">Type a message to preview your branded mobile-ready UI/UX email live here.</body></html>';
       }
       return;
     }
@@ -3365,11 +3513,13 @@
         body: JSON.stringify(payload)
       });
       esLastRenderedHtml = res.html || '';
+      esLastRenderedText = res.text || '';
       if (frame) frame.srcdoc = esLastRenderedHtml;
+      if (subjLabel && res.subject) subjLabel.textContent = `Subject: ${res.subject}`;
       const statusEl = document.getElementById('es-status-note');
       if (statusEl) {
         statusEl.style.color = 'var(--text-muted)';
-        statusEl.textContent = `Live HTML UI/UX preview synchronized • Theme: ${res.theme}`;
+        statusEl.textContent = `Live HTML UI/UX preview ready • Theme: ${res.theme}`;
       }
     } catch (err) {
       const statusEl = document.getElementById('es-status-note');
@@ -3393,7 +3543,10 @@
   function openEmailComposer({ to = '', name = '', userId = '', preset = 'welcome', customSubject = '' } = {}) {
     populateKnownEmailsDatalist();
     const cleanTo = String(to || '').trim();
-    const cleanName = String(name || '').trim();
+    const meta = lookupUserEmailMeta(cleanTo, userId);
+    const cleanName = String(name || meta.name || '').trim();
+    esActiveUserContext = { lastTool: meta.lastTool || '', toolsUsed: meta.toolsUsed || 0 };
+
     document.getElementById('es-to').value = cleanTo;
     document.getElementById('es-name').value = cleanName;
 
@@ -3401,16 +3554,45 @@
     if (ctxBadge) {
       if (cleanTo) {
         ctxBadge.style.display = 'inline-flex';
-        ctxBadge.textContent = userId ? `SIGNED-IN USER` : `CUSTOM RECIPIENT`;
+        ctxBadge.textContent = userId
+          ? (meta.lastTool ? `USER • ${meta.lastTool.toUpperCase()}` : 'SIGNED-IN USER')
+          : 'RECIPIENT READY';
       } else {
         ctxBadge.style.display = 'none';
       }
     }
 
     applyEmailPreset(preset || 'welcome');
+
+    // Restore autosaved custom draft ONLY when opening standalone composer without a preset target
+    if (!cleanTo && !customSubject) {
+      try {
+        const rawSaved = localStorage.getItem(ES_DRAFT_KEY);
+        if (rawSaved) {
+          const saved = JSON.parse(rawSaved);
+          if (saved && typeof saved.message === 'string' && saved.message.trim()) {
+            if (saved.subject) document.getElementById('es-subject').value = saved.subject;
+            if (saved.badgeText) document.getElementById('es-badge').value = saved.badgeText;
+            if (saved.greeting) document.getElementById('es-greeting').value = saved.greeting;
+            if (document.getElementById('es-callout')) document.getElementById('es-callout').value = saved.calloutText || '';
+            if (document.getElementById('es-tool-pack') && saved.toolBundle) document.getElementById('es-tool-pack').value = saved.toolBundle;
+            if (document.getElementById('es-sender-name') && saved.senderName !== undefined) document.getElementById('es-sender-name').value = saved.senderName;
+            if (document.getElementById('es-sender-role') && saved.senderRole !== undefined) document.getElementById('es-sender-role').value = saved.senderRole;
+            if (saved.ctaLabel) document.getElementById('es-cta-label').value = saved.ctaLabel;
+            if (saved.ctaUrl) document.getElementById('es-cta-url').value = saved.ctaUrl;
+            document.getElementById('es-show-tools').checked = saved.includeToolsShowcase !== false;
+            if (saved.templateTheme) setActiveEmailTheme(saved.templateTheme);
+            document.getElementById('es-message').value = saved.message;
+          }
+        }
+      } catch (_) {}
+    }
+
     if (customSubject) {
       document.getElementById('es-subject').value = customSubject;
     }
+
+    switchEmailStudioTab('compose');
     refreshEmailStudioPreviewNow();
 
     document.getElementById('email-studio-overlay').classList.add('open');
@@ -3443,6 +3625,7 @@
         body: JSON.stringify(payload)
       });
       toast(`Email sent to ${res.to} (${res.channel || 'mail'})`);
+      try { localStorage.removeItem(ES_DRAFT_KEY); } catch (_) {}
       closeEmailComposer();
     } catch (err) {
       toast(err.message || 'Email send failed', false);
@@ -3536,8 +3719,18 @@
       };
 
       document.getElementById('toggle-rail-btn').onclick = () => {
-        document.getElementById('mc-shell').classList.toggle('rail-collapsed');
+        if (window.innerWidth <= 920) {
+          const rail = document.getElementById('mc-rail');
+          const bd = document.getElementById('rail-backdrop');
+          const willOpen = rail && !rail.classList.contains('mobile-open');
+          if (rail) rail.classList.toggle('mobile-open', willOpen);
+          if (bd) bd.classList.toggle('open', willOpen);
+        } else {
+          document.getElementById('mc-shell').classList.toggle('rail-collapsed');
+        }
       };
+      const railBackdrop = document.getElementById('rail-backdrop');
+      if (railBackdrop) railBackdrop.onclick = closeMobileRail;
       document.getElementById('rail-search-input').oninput = (e) => renderRail(e.target.value);
       document.getElementById('topbar-live-pill').onclick = () => switchView('live');
       const topEmailBtn = document.getElementById('topbar-email-btn');
@@ -3569,6 +3762,10 @@
       const esCancelBtn = document.getElementById('es-cancel-btn');
       const esSendBtn = document.getElementById('es-send-btn');
       const esCopyHtmlBtn = document.getElementById('es-copy-html-btn');
+      const esCopyTextBtn = document.getElementById('es-copy-text-btn');
+      const esClearDraftBtn = document.getElementById('es-clear-draft-btn');
+      const esHistToggle = document.getElementById('es-history-toggle-btn');
+      const esHistBack = document.getElementById('es-history-back-btn');
       if (esCloseBtn) esCloseBtn.onclick = closeEmailComposer;
       if (esCancelBtn) esCancelBtn.onclick = closeEmailComposer;
       if (esSendBtn) esSendBtn.onclick = submitEmailStudioSend;
@@ -3583,6 +3780,42 @@
           }
         };
       }
+      if (esCopyTextBtn) {
+        esCopyTextBtn.onclick = async () => {
+          const txt = esLastRenderedText || document.getElementById('es-message')?.value || '';
+          if (!txt.trim()) return toast('Write a message first to copy', false);
+          try {
+            await navigator.clipboard.writeText(txt);
+            toast('Plain text email copied to clipboard!');
+          } catch (_) {
+            toast('Clipboard permission unavailable', false);
+          }
+        };
+      }
+      if (esClearDraftBtn) {
+        esClearDraftBtn.onclick = () => {
+          try { localStorage.removeItem(ES_DRAFT_KEY); } catch (_) {}
+          applyEmailPreset('blank');
+          toast('Composer cleared');
+        };
+      }
+      if (esHistToggle) {
+        esHistToggle.onclick = () => {
+          const modal = document.getElementById('email-studio-modal');
+          if (modal && (modal.classList.contains('show-history') || modal.classList.contains('mob-tab-history'))) {
+            switchEmailStudioTab('compose');
+          } else {
+            switchEmailStudioTab('history');
+          }
+        };
+      }
+      if (esHistBack) esHistBack.onclick = () => switchEmailStudioTab('compose');
+      document.querySelectorAll('[data-es-mob-tab]').forEach(btn => {
+        btn.onclick = () => switchEmailStudioTab(btn.dataset.esMobTab);
+      });
+      document.querySelectorAll('[data-es-insert]').forEach(btn => {
+        btn.onclick = () => insertTextAtMessageCursor(btn.dataset.esInsert || '');
+      });
       document.querySelectorAll('[data-es-preset]').forEach(btn => {
         btn.onclick = () => applyEmailPreset(btn.dataset.esPreset);
       });
@@ -3592,17 +3825,26 @@
           refreshEmailStudioPreviewNow();
         };
       });
-      ['es-to', 'es-name', 'es-subject', 'es-badge', 'es-greeting', 'es-message', 'es-cta-label', 'es-cta-url', 'es-show-tools'].forEach(id => {
+      ['es-to', 'es-name', 'es-subject', 'es-badge', 'es-greeting', 'es-callout', 'es-tool-pack', 'es-sender-name', 'es-sender-role', 'es-message', 'es-cta-label', 'es-cta-url', 'es-show-tools'].forEach(id => {
         const el = document.getElementById(id);
         if (!el) return;
-        el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', scheduleEmailStudioPreview);
+        const ev = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
+        el.addEventListener(ev, scheduleEmailStudioPreview);
       });
       const vpDesk = document.getElementById('es-vp-desktop');
       const vpMob = document.getElementById('es-vp-mobile');
       const vpShell = document.getElementById('es-iframe-shell');
+      const inboxModeBtn = document.getElementById('es-inbox-mode-btn');
       if (vpDesk && vpMob && vpShell) {
         vpDesk.onclick = () => { vpShell.classList.remove('mobile'); vpDesk.classList.add('active'); vpMob.classList.remove('active'); };
         vpMob.onclick = () => { vpShell.classList.add('mobile'); vpMob.classList.add('active'); vpDesk.classList.remove('active'); };
+      }
+      if (inboxModeBtn && vpShell) {
+        inboxModeBtn.onclick = () => {
+          const isLight = vpShell.classList.toggle('inbox-light');
+          inboxModeBtn.textContent = isLight ? '🌙 Dark Inbox' : '☀️ Light Inbox';
+          inboxModeBtn.classList.toggle('active', isLight);
+        };
       }
       document.getElementById('cmd-k-btn').onclick = openCmdPalette;
       document.getElementById('cmd-palette-overlay').onclick = (e) => {
@@ -3614,6 +3856,7 @@
         if (e.key === 'Escape') {
           document.getElementById('cmd-palette-overlay').classList.remove('open');
           closeEmailComposer();
+          closeMobileRail();
           closeUserDossier();
         }
       });

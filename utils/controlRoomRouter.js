@@ -796,7 +796,17 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 17. Branded Control Room Email Composer (Live Preview & Send)
+  // 17. Branded Control Room Email Composer (Live Preview, Sent History & Send)
+  router.get('/email/history', async (req, res) => {
+    try {
+      const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 25));
+      const logs = await telemetryStore.getAuditLogs(limit, { targetType: 'email' });
+      return res.json({ success: true, history: logs || [] });
+    } catch (err) {
+      return res.status(500).json({ error: 'Failed to load email history' });
+    }
+  });
+
   router.post('/email/preview', (req, res) => {
     try {
       const body = req.body || {};
@@ -831,7 +841,7 @@ function createControlRoomRouter(deps) {
         return res.status(503).json({ error: 'Admin email dispatcher is not configured.' });
       }
 
-      const rendered = buildBrandedAdminEmailHtml(checked.data);
+      const rendered = buildBrandedAdminEmailHtml(Object.assign({}, req.body || {}, checked.data));
       const delivery = await dispatchAdminEmail({
         to: rendered.to,
         subject: rendered.subject,
@@ -853,7 +863,16 @@ function createControlRoomRouter(deps) {
           subject: rendered.subject,
           theme: rendered.theme,
           channel: (delivery && delivery.channel) || 'none',
-          delivered
+          delivered,
+          recipientName: rendered.data.recipientName || '',
+          toolBundle: rendered.data.toolBundle || 'popular',
+          includeToolsShowcase: rendered.data.includeToolsShowcase !== false,
+          calloutText: rendered.data.calloutText || '',
+          ctaLabel: rendered.data.ctaLabel || '',
+          ctaUrl: rendered.data.ctaUrl || '',
+          senderName: rendered.data.senderName || '',
+          senderRole: rendered.data.senderRole || '',
+          messageSnapshot: String(rendered.data.message || '').slice(0, 1200)
         },
         ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
       });
