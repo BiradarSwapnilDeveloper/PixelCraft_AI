@@ -109,6 +109,15 @@
     return "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2300f2fe'%3E%3Cpath d='M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z'/%3E%3C/svg%3E";
   }
 
+  function renderEmailPill(email, name = '', userId = '', preset = 'welcome', label = '') {
+    const cleanEmail = String(email || '').trim();
+    if (!cleanEmail || !cleanEmail.includes('@')) {
+      return `<span style="color:var(--text-muted);">${esc(cleanEmail || '-')}</span>`;
+    }
+    const text = label || cleanEmail;
+    return `<button type="button" class="mc-email-btn" data-compose-email="${esc(cleanEmail)}" data-compose-name="${esc(name || '')}" data-compose-uid="${esc(userId || '')}" data-compose-preset="${esc(preset)}" title="Click to compose a branded UI/UX email to ${esc(cleanEmail)}">✉️ ${esc(text)}</button>`;
+  }
+
   // --- Left Rail Rendering ---
   let lastRailHtml = '';
   function renderRail(filter = '') {
@@ -351,7 +360,8 @@
               <div class="clickable" data-open-user="${esc(r.userId)}" style="cursor:pointer; display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12.5px;">
                 <div>
                   <strong style="color:#fff;">${esc(r.userName)}</strong>
-                  <div class="mono" style="font-size:10.5px; color:var(--accent);">${esc(r.toolName)}${fmtLoc(r.location) ? ` • 📍 ${esc(fmtLoc(r.location))}` : ''}</div>
+                  ${r.userEmail ? `<div style="margin-top:2px;">${renderEmailPill(r.userEmail, r.userName, r.userId || '', 'welcome')}</div>` : ''}
+                  <div class="mono" style="font-size:10.5px; color:var(--accent); margin-top:2px;">${esc(r.toolName)}${fmtLoc(r.location) ? ` • 📍 ${esc(fmtLoc(r.location))}` : ''}</div>
                 </div>
                 <div class="mono" style="text-align:right; font-size:11px; color:var(--text-muted);">
                   <div style="color:#34d399;">${fmtDur(r.activeSeconds)}</div>
@@ -541,7 +551,7 @@
       <tr class="clickable" ${s.userId ? `data-live-user="${esc(s.userId)}"` : `data-live-guest-sid="${esc(s.sessionId)}" data-live-guest-ip="${esc(s.ipAddress || '')}"`}>
         <td>
           <strong style="color:${s.priorityTrace ? 'var(--warning)' : '#fff'}">${esc(s.userName)}</strong>
-          <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(s.userEmail)}${s.ipAddress ? ` • ${esc(s.ipAddress)}${s.ipMasked ? ' (Masked)' : ''}` : ''}</div>
+          <div style="margin-top:3px;">${renderEmailPill(s.userEmail, s.userName, s.userId || '', 'welcome')}${s.ipAddress ? ` <span class="mono" style="font-size:11px; color:var(--text-muted);">• ${esc(s.ipAddress)}${s.ipMasked ? ' (Masked)' : ''}</span>` : ''}</div>
           ${fmtLoc(s.location) ? `<div class="mono" style="font-size:10.5px; color:var(--accent);">📍 ${esc(fmtLoc(s.location))}</div>` : ''}
         </td>
         <td><strong>${icon} ${esc(s.toolName)}</strong>${typeBadge}</td>
@@ -606,9 +616,10 @@
       <div class="stage-header">
         <div class="stage-title-group">
           <h2>👥 Signed-In User Intelligence</h2>
-          <p class="stage-sub">Click any Google-authenticated user to open their 360° Watch-Time &amp; Feature Dossier</p>
+          <p class="stage-sub">Click a user row to open their 360° Dossier, or click any Gmail chip to open the Branded Email Studio</p>
         </div>
         <div class="stage-actions">
+          <button type="button" class="btn" id="users-compose-email-btn">✉️ Compose Email</button>
           <input type="text" id="users-search" class="input" placeholder="Search name, email, tag..." style="min-width:240px;">
           <select id="users-filter" class="select">
             <option value="all">All Users</option>
@@ -666,7 +677,7 @@
               <img src="${esc(u.avatar || defaultAvatarSvg())}" class="avatar-sm" onerror="this.src='${defaultAvatarSvg()}'">
               <div>
                 <strong style="color:#fff;">${esc(u.name)}</strong>
-                <div class="mono" style="font-size:11.5px; color:var(--text-muted);">${esc(u.email)}</div>
+                <div style="margin-top:3px;">${renderEmailPill(u.email, u.name, u._id, 'welcome')}</div>
               </div>
             </div>
           </td>
@@ -698,6 +709,8 @@
 
     document.getElementById('users-search').oninput = drawTable;
     document.getElementById('users-filter').onchange = drawTable;
+    const usersComposeBtn = document.getElementById('users-compose-email-btn');
+    if (usersComposeBtn) usersComposeBtn.onclick = () => openEmailComposer({ preset: 'welcome' });
     drawTable();
   }
 
@@ -828,7 +841,7 @@
                 <tbody>
                   ${(data.topUsers && data.topUsers.length) ? data.topUsers.map(u => `
                     <tr class="clickable" data-open-user="${esc(u.userId)}">
-                      <td><strong>${esc(u.name)}</strong><div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(u.email)}</div></td>
+                      <td><strong>${esc(u.name)}</strong><div style="margin-top:2px;">${renderEmailPill(u.email, u.name, u.userId || '', 'welcome')}</div></td>
                       <td class="mono" style="color:var(--accent); font-weight:700;">${fmtDur(u.activeSeconds)}</td>
                       <td class="mono">${u.runs} runs / ${u.downloads} DL</td>
                       <td><div class="chip-wrap">${(u.topFeatures || []).slice(0, 3).map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div></td>
@@ -1557,7 +1570,7 @@
             <img src="${esc(u.avatar || defaultAvatarSvg())}" class="avatar-sm" style="width:42px; height:42px;" onerror="this.src='${defaultAvatarSvg()}'">
             <div>
               <div style="font-size:14px; font-weight:700; color:#fff;">${esc(u.name || 'Signed-In User')} ${u.isBanned ? '<span class="badge badge-red">BANNED</span>' : '<span class="badge badge-green">VERIFIED ACCOUNT</span>'}</div>
-              <div class="mono" style="font-size:12px; color:var(--accent);">${esc(u.email)}</div>
+              <div style="margin-top:3px;">${renderEmailPill(u.email, u.name, u._id, 'welcome')}</div>
               <div class="mono" style="font-size:11px; color:var(--text-muted); margin-top:3px;">
                 Last Known IP: <strong style="color:#f8fafc;">${esc(u.lastIp || ev?.ipAddress || 'Not recorded')}</strong>
                 ${ev?.ipAddress ? ` • IP During Creation: <strong style="color:#34d399;">${esc(ev.ipAddress)}</strong>` : ''}
@@ -1592,7 +1605,7 @@
               <div class="mono" style="font-size:11px; color:var(--accent); margin-bottom:6px;">NETWORK IP CORRELATION: SIGNED-IN ACCOUNTS SEEN ON SAME IP (${esc(ev.ipAddress)})</div>
               ${sameIpUsers.map(su => `
                 <div style="display:flex; justify-content:space-between; align-items:center; padding:5px 0; font-size:12px;">
-                  <span><strong style="color:#fff;">${esc(su.name)}</strong> <span class="mono" style="color:var(--text-muted);">(${esc(su.email)})</span></span>
+                  <span><strong style="color:#fff;">${esc(su.name)}</strong> ${renderEmailPill(su.email, su.name, su._id, 'welcome')}</span>
                   <button type="button" class="btn btn-ghost open-attr-dossier-btn" data-uid="${esc(su._id)}" style="padding:4px 9px; font-size:11px;">Open Dossier</button>
                 </div>
               `).join('')}
@@ -1607,7 +1620,7 @@
           ${candidates.map(c => `
             <div style="display:flex; justify-content:space-between; align-items:center; padding:7px 0; border-top:1px solid rgba(148,163,184,0.1); font-size:12px;">
               <div>
-                <strong style="color:#fff;">${c.user ? esc(c.user.name + ' (' + c.user.email + ')') : 'Guest Visitor'}</strong>
+                <strong style="color:#fff;">${c.user ? `${esc(c.user.name)} ${renderEmailPill(c.user.email, c.user.name, c.user._id, 'welcome')}` : 'Guest Visitor'}</strong>
                 <div class="mono" style="font-size:11px; color:var(--text-muted);">${esc(c.toolName)} • IP: ${esc(c.ipAddress || c.user?.lastIp || '-')}${fmtLoc(c.location) ? ` • 📍 ${esc(fmtLoc(c.location))}` : ''} • ${fmtDateIst(c.endedAt || c.startedAt)}</div>
               </div>
               ${c.user ? `<button type="button" class="btn btn-ghost open-attr-dossier-btn" data-uid="${esc(c.user._id)}">Open Dossier</button>` : ''}
@@ -2130,9 +2143,9 @@
   }
 
   function auditBadgeClass(action) {
-    if (action === 'ADMIN_LOGIN_LOCKED' || action === 'ADMIN_LOGIN_BLOCKED' || action === 'BAN_USER' || action === 'DELETE_USER') return 'badge-red';
+    if (action === 'ADMIN_LOGIN_LOCKED' || action === 'ADMIN_LOGIN_BLOCKED' || action === 'BAN_USER' || action === 'DELETE_USER' || action === 'SEND_ADMIN_EMAIL_FAILED') return 'badge-red';
     if (action === 'ADMIN_LOGIN_FAILED' || action === 'WARN_USER') return 'badge-amber';
-    if (action === 'ADMIN_LOGIN_SUCCESS' || action === 'UNBAN_USER' || action === 'UNLOCK_ADMIN_IP') return 'badge-green';
+    if (action === 'ADMIN_LOGIN_SUCCESS' || action === 'UNBAN_USER' || action === 'UNLOCK_ADMIN_IP' || action === 'SEND_ADMIN_EMAIL') return 'badge-green';
     return 'badge-cyan';
   }
 
@@ -2330,6 +2343,7 @@
           <p class="stage-sub">Visitor messages, client telemetry &amp; direct reply workflow</p>
         </div>
         <div class="stage-actions">
+          <button type="button" class="btn" id="contact-compose-btn">✉️ Compose Email</button>
           <input id="contact-q" class="input" placeholder="Search sender, email, message...">
           <button class="btn btn-green" id="contact-ref">↻ Refresh</button>
         </div>
@@ -2351,12 +2365,12 @@
       tb.innerHTML = rows.length ? rows.map(m => `
         <tr>
           <td class="mono" style="font-size:11.5px;">${fmtDateIst(m.createdAt)}</td>
-          <td><strong>${esc(m.name)}</strong><div class="mono" style="font-size:11.5px; color:var(--accent);">${esc(m.email)}</div></td>
+          <td><strong>${esc(m.name)}</strong><div style="margin-top:3px;">${renderEmailPill(m.email, m.name, '', 'support')}</div></td>
           <td class="mono" style="font-size:11px;">${esc(m.clientIp)}<div style="color:var(--text-dim);">${esc((m.userAgent || '').slice(0, 36))}</div></td>
           <td style="max-width:360px; white-space:pre-wrap;">${esc(m.message)}</td>
           <td>${m.emailDelivered ? '<span class="badge badge-green">Delivered</span>' : '<span class="badge badge-cyan">Stored</span>'}</td>
           <td>
-            <a class="btn btn-green" href="mailto:${encodeURIComponent(m.email || '')}?subject=${encodeURIComponent('Re: PixelCraft AI Support')}" target="_blank" style="padding:4px 9px;">Reply</a>
+            <button type="button" class="btn btn-green contact-reply-studio" data-compose-email="${esc(m.email || '')}" data-compose-name="${esc(m.name || '')}" data-compose-preset="support" data-compose-reply-subject="${esc('Re: Your Message to PixelCraft AI Support')}" style="padding:4px 9px;">✉️ Reply</button>
             <button class="btn btn-danger del-contact" data-id="${esc(m._id)}" style="padding:4px 9px;">🗑️</button>
           </td>
         </tr>
@@ -2374,6 +2388,8 @@
 
     document.getElementById('contact-q').oninput = draw;
     document.getElementById('contact-ref').onclick = renderContactsView;
+    const contactComposeBtn = document.getElementById('contact-compose-btn');
+    if (contactComposeBtn) contactComposeBtn.onclick = () => openEmailComposer({ preset: 'support' });
     draw();
   }
 
@@ -2790,7 +2806,15 @@
     if (tabsEl) tabsEl.style.display = 'none';
     document.getElementById('dos-avatar').src = defaultAvatarSvg();
     document.getElementById('dos-name').textContent = 'Guest Session Trace';
-    document.getElementById('dos-email').textContent = `${sessionId || 'All Sessions'} • IP: ${ipAddress || 'Resolving...'}`;
+    const dosEmailBtn = document.getElementById('dos-email');
+    const dosEmailCta = document.getElementById('dos-email-cta');
+    dosEmailBtn.textContent = `${sessionId || 'All Sessions'} • IP: ${ipAddress || 'Resolving...'}`;
+    dosEmailBtn.classList.remove('clickable-email');
+    dosEmailBtn.onclick = null;
+    if (dosEmailCta) {
+      dosEmailCta.style.display = 'none';
+      dosEmailCta.onclick = null;
+    }
     const badge = document.getElementById('dos-status');
     badge.className = 'badge badge-amber';
     badge.textContent = 'ANONYMOUS VISITOR';
@@ -2922,7 +2946,22 @@
       const u = d.user;
       document.getElementById('dos-avatar').src = u.avatar || defaultAvatarSvg();
       document.getElementById('dos-name').textContent = u.name || 'User';
-      document.getElementById('dos-email').textContent = u.email || '';
+      const dosEmailEl = document.getElementById('dos-email');
+      const dosEmailCta = document.getElementById('dos-email-cta');
+      dosEmailEl.textContent = u.email || '';
+      if (u.email && u.email.includes('@')) {
+        dosEmailEl.classList.add('clickable-email');
+        const launchUserMailer = () => openEmailComposer({ to: u.email, name: u.name || '', userId: u._id || '', preset: 'welcome' });
+        dosEmailEl.onclick = launchUserMailer;
+        if (dosEmailCta) {
+          dosEmailCta.style.display = 'inline-flex';
+          dosEmailCta.onclick = launchUserMailer;
+        }
+      } else {
+        dosEmailEl.classList.remove('clickable-email');
+        dosEmailEl.onclick = null;
+        if (dosEmailCta) dosEmailCta.style.display = 'none';
+      }
       const badge = document.getElementById('dos-status');
       badge.className = `badge ${u.isBanned ? 'badge-red' : 'badge-green'}`;
       badge.textContent = `${u.isBanned ? 'BANNED' : 'ACTIVE'} • POWER ${d.powerScore}/100`;
@@ -3041,6 +3080,7 @@
         <div class="panel" style="margin-bottom:14px;">
           <div class="panel-head"><h3 class="panel-title">⚡ Enforcement Actions</h3></div>
           <div style="display:grid; gap:8px;">
+            <button class="btn" id="dos-email-btn" style="justify-content:center;">✉️ Send Branded Custom Email</button>
             <button class="btn btn-amber" id="dos-force-logout" style="justify-content:center;">🔌 Force Logout (Kill Active Sessions)</button>
             <button class="btn btn-amber" id="dos-warn-btn" style="justify-content:center;">⚠️ Send Official Warning Email</button>
             ${u.isBanned
@@ -3076,6 +3116,10 @@
       };
 
 
+      const dosEmailAction = document.getElementById('dos-email-btn');
+      if (dosEmailAction) {
+        dosEmailAction.onclick = () => openEmailComposer({ to: u.email || '', name: u.name || '', userId: u._id || '', preset: 'welcome' });
+      }
       document.getElementById('dos-force-logout').onclick = () => forceLogoutUser(u._id);
       document.getElementById('dos-warn-btn').onclick = () => document.getElementById('warn-prompt-overlay').classList.add('open');
       if (document.getElementById('dos-ban-btn')) {
@@ -3142,6 +3186,7 @@
     const query = q.trim().toLowerCase();
     const list = [];
     const navs = [
+      { label: '✉️ Open Branded Email Studio', action: () => openEmailComposer({ preset: 'welcome' }) },
       { label: '🌐 Overview & Heatmaps', action: () => switchView('overview') },
       { label: '🟢 Live Active Radar & SSE Stream', action: () => switchView('live') },
       { label: '👥 User Intelligence Directory', action: () => switchView('users') },
@@ -3163,6 +3208,9 @@
     (state.users || []).forEach(u => {
       if (query && ((u.name || '').toLowerCase().includes(query) || (u.email || '').toLowerCase().includes(query))) {
         list.push({ title: `👤 ${u.name} (${u.email})`, tag: 'USER', run: () => openUserDossier(u._id) });
+        if (u.email && u.email.includes('@')) {
+          list.push({ title: `✉️ Email ${u.name} <${u.email}>`, tag: 'EMAIL', run: () => openEmailComposer({ to: u.email, name: u.name, userId: u._id, preset: 'welcome' }) });
+        }
       }
     });
 
@@ -3180,6 +3228,232 @@
         list[Number(el.dataset.cmdIdx)].run();
       };
     });
+  }
+
+  // --- Branded Email Studio Modal Controller ---
+  let esPreviewTimer = null;
+  let esActiveTheme = 'obsidian-cyan';
+  let esLastRenderedHtml = '';
+
+  function getEmailPresetContent(preset, firstName) {
+    const who = firstName ? `Hi ${firstName},` : 'Hello Creator,';
+    if (preset === 'spotlight') {
+      return {
+        theme: 'royal-violet',
+        badgeText: 'FEATURE SPOTLIGHT',
+        subject: 'Unlock Faster Image, PDF, QR & Security Workflows on PixelCraft AI',
+        greeting: who,
+        message: `Thanks for staying connected with PixelCraft AI! Here are a few high-impact tools in our workspace you can launch anytime without sign-up friction:\n\nWorkflow highlights ready right now:\n- Compress exam & web photos precisely to 20KB–200KB targets\n- Verify suspicious links, SMS forwards & QR codes safely with Phishing Link Scanner\n- Generate clean multi-language SRT/VTT captions or combine scanned photos into PDFs\n\nEvery tool is built to prioritize speed and privacy across desktop and mobile.`,
+        ctaLabel: 'Open PixelCraft AI Tools ->',
+        ctaUrl: 'https://pixelcraftaitools.com/#tools',
+        includeToolsShowcase: true
+      };
+    }
+    if (preset === 'support') {
+      return {
+        theme: 'inverted-light',
+        badgeText: 'DIRECT ADMIN REPLY',
+        subject: 'Re: Your Message to PixelCraft AI Support',
+        greeting: who,
+        message: `Thank you for reaching out to PixelCraft AI! We reviewed your message and are here to help.\n\nHelpful next steps:\n- You can launch any of our 16 image, PDF, QR, or security tools directly without creating an account\n- Reply directly to this email if you need help with a specific file or feature\n\nWe appreciate having you in the PixelCraft AI community!`,
+        ctaLabel: 'Explore All 16 Free Tools ->',
+        ctaUrl: 'https://pixelcraftaitools.com/#tools',
+        includeToolsShowcase: false
+      };
+    }
+    if (preset === 'blank') {
+      return {
+        theme: 'obsidian-cyan',
+        badgeText: 'DIRECT MESSAGE',
+        subject: 'A Quick Note from PixelCraft AI',
+        greeting: who,
+        message: '',
+        ctaLabel: 'Explore All 16 Free Tools ->',
+        ctaUrl: 'https://pixelcraftaitools.com/#tools',
+        includeToolsShowcase: true
+      };
+    }
+    return {
+      theme: 'emerald-aurora',
+      badgeText: 'THANKS FOR JOINING',
+      subject: 'Thanks for Choosing PixelCraft AI — Explore Your Workspace',
+      greeting: who,
+      message: `Thank you for logging in and choosing PixelCraft AI! We are excited to welcome you to a faster, privacy-first digital media & security workspace.\n\nWhat you can explore immediately:\n- Compress images accurately toward 20KB–200KB exam, visa & web targets\n- Resize passport and application photos cleanly across 25 smart presets\n- Inspect suspicious URLs and QR codes safely before ever clicking\n- Create custom QR studios, merge PDFs cleanly, and edit captions in minutes\n\nTap below anytime to launch the full workspace — no clutter, just precision tools built for real work.`,
+      ctaLabel: 'Explore PixelCraft AI Tools ->',
+      ctaUrl: 'https://pixelcraftaitools.com/#tools',
+      includeToolsShowcase: true
+    };
+  }
+
+  function populateKnownEmailsDatalist() {
+    const dl = document.getElementById('es-known-emails');
+    if (!dl) return;
+    const seen = new Set();
+    const opts = [];
+    (state.users || []).forEach(u => {
+      if (u.email && !seen.has(u.email)) {
+        seen.add(u.email);
+        opts.push(`<option value="${esc(u.email)}">${esc(u.name || '')}</option>`);
+      }
+    });
+    dl.innerHTML = opts.join('');
+  }
+
+  function collectEmailStudioPayload() {
+    return {
+      to: document.getElementById('es-to').value.trim(),
+      recipientName: document.getElementById('es-name').value.trim(),
+      subject: document.getElementById('es-subject').value.trim(),
+      badgeText: document.getElementById('es-badge').value.trim(),
+      greeting: document.getElementById('es-greeting').value.trim(),
+      message: document.getElementById('es-message').value,
+      ctaLabel: document.getElementById('es-cta-label').value.trim(),
+      ctaUrl: document.getElementById('es-cta-url').value.trim(),
+      templateTheme: esActiveTheme,
+      includeToolsShowcase: document.getElementById('es-show-tools').checked
+    };
+  }
+
+  function setActiveEmailTheme(themeId) {
+    esActiveTheme = themeId || 'obsidian-cyan';
+    document.querySelectorAll('[data-es-theme]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.esTheme === esActiveTheme);
+    });
+  }
+
+  function applyEmailPreset(preset) {
+    const rawName = (document.getElementById('es-name').value || '').trim();
+    const firstName = rawName ? rawName.split(/\s+/)[0] : '';
+    const data = getEmailPresetContent(preset, firstName);
+    document.querySelectorAll('[data-es-preset]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.esPreset === preset);
+    });
+    setActiveEmailTheme(data.theme);
+    document.getElementById('es-badge').value = data.badgeText;
+    document.getElementById('es-subject').value = data.subject;
+    document.getElementById('es-greeting').value = data.greeting;
+    document.getElementById('es-message').value = data.message;
+    document.getElementById('es-cta-label').value = data.ctaLabel;
+    document.getElementById('es-cta-url').value = data.ctaUrl;
+    document.getElementById('es-show-tools').checked = data.includeToolsShowcase;
+    scheduleEmailStudioPreview();
+  }
+
+  async function refreshEmailStudioPreviewNow() {
+    const payload = collectEmailStudioPayload();
+    const msgLen = (payload.message || '').length;
+    const countEl = document.getElementById('es-char-count');
+    if (countEl) countEl.textContent = `${msgLen} / 4000`;
+    const toLabel = document.getElementById('es-preview-to-label');
+    if (toLabel) toLabel.textContent = `To: ${payload.to || 'recipient@gmail.com'}`;
+    const subjLabel = document.getElementById('es-preview-subject-line');
+    if (subjLabel) subjLabel.textContent = `Subject: ${payload.subject || '(No Subject)'}`;
+
+    const frame = document.getElementById('es-preview-frame');
+    if (!payload.message.trim()) {
+      esLastRenderedHtml = '';
+      if (frame) {
+        frame.srcdoc = '<!DOCTYPE html><html><body style="margin:0;padding:36px 24px;background:#030712;color:#94a3b8;font-family:system-ui,sans-serif;text-align:center;">Type a message on the left to watch your branded PixelCraft UI/UX email render live here.</body></html>';
+      }
+      return;
+    }
+
+    try {
+      const res = await apiJson('/api/admin/email/preview', {
+        method: 'POST',
+        headers: csrfHeaders(),
+        body: JSON.stringify(payload)
+      });
+      esLastRenderedHtml = res.html || '';
+      if (frame) frame.srcdoc = esLastRenderedHtml;
+      const statusEl = document.getElementById('es-status-note');
+      if (statusEl) {
+        statusEl.style.color = 'var(--text-muted)';
+        statusEl.textContent = `Live HTML UI/UX preview synchronized • Theme: ${res.theme}`;
+      }
+    } catch (err) {
+      const statusEl = document.getElementById('es-status-note');
+      if (statusEl) {
+        statusEl.style.color = 'var(--warning)';
+        statusEl.textContent = `Preview notice: ${err.message}`;
+      }
+    }
+  }
+
+  function scheduleEmailStudioPreview() {
+    if (esPreviewTimer) clearTimeout(esPreviewTimer);
+    esPreviewTimer = setTimeout(refreshEmailStudioPreviewNow, 140);
+  }
+
+  function closeEmailComposer() {
+    const overlay = document.getElementById('email-studio-overlay');
+    if (overlay) overlay.classList.remove('open');
+  }
+
+  function openEmailComposer({ to = '', name = '', userId = '', preset = 'welcome', customSubject = '' } = {}) {
+    populateKnownEmailsDatalist();
+    const cleanTo = String(to || '').trim();
+    const cleanName = String(name || '').trim();
+    document.getElementById('es-to').value = cleanTo;
+    document.getElementById('es-name').value = cleanName;
+
+    const ctxBadge = document.getElementById('es-context-badge');
+    if (ctxBadge) {
+      if (cleanTo) {
+        ctxBadge.style.display = 'inline-flex';
+        ctxBadge.textContent = userId ? `SIGNED-IN USER` : `CUSTOM RECIPIENT`;
+      } else {
+        ctxBadge.style.display = 'none';
+      }
+    }
+
+    applyEmailPreset(preset || 'welcome');
+    if (customSubject) {
+      document.getElementById('es-subject').value = customSubject;
+    }
+    refreshEmailStudioPreviewNow();
+
+    document.getElementById('email-studio-overlay').classList.add('open');
+    setTimeout(() => {
+      const focusTarget = cleanTo ? document.getElementById('es-message') : document.getElementById('es-to');
+      if (focusTarget) focusTarget.focus();
+    }, 40);
+  }
+
+  async function submitEmailStudioSend() {
+    const sendBtn = document.getElementById('es-send-btn');
+    const statusEl = document.getElementById('es-status-note');
+    const payload = collectEmailStudioPayload();
+    if (!payload.to) return toast('Enter recipient Gmail address', false);
+    if (!payload.subject) return toast('Enter an email subject', false);
+    if (!payload.message.trim()) return toast('Type a message before sending', false);
+
+    sendBtn.disabled = true;
+    const origText = sendBtn.textContent;
+    sendBtn.textContent = '⏳ Sending Branded UI/UX Email...';
+    if (statusEl) {
+      statusEl.style.color = 'var(--accent)';
+      statusEl.textContent = `Dispatching styled email to ${payload.to}...`;
+    }
+
+    try {
+      const res = await apiJson('/api/admin/email/send', {
+        method: 'POST',
+        headers: csrfHeaders(),
+        body: JSON.stringify(payload)
+      });
+      toast(`Email sent to ${res.to} (${res.channel || 'mail'})`);
+      closeEmailComposer();
+    } catch (err) {
+      toast(err.message || 'Email send failed', false);
+      if (statusEl) {
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = `Delivery failed: ${err.message}`;
+      }
+    } finally {
+      sendBtn.disabled = false;
+      sendBtn.textContent = origText;
+    }
   }
 
   // --- SSE & Polling ---
@@ -3266,6 +3540,70 @@
       };
       document.getElementById('rail-search-input').oninput = (e) => renderRail(e.target.value);
       document.getElementById('topbar-live-pill').onclick = () => switchView('live');
+      const topEmailBtn = document.getElementById('topbar-email-btn');
+      if (topEmailBtn) topEmailBtn.onclick = () => openEmailComposer({ preset: 'welcome' });
+
+      // Global delegated capturing click listener for every Gmail trigger in Control Room
+      // Capture phase ensures nested row-click dossier handlers never also trigger.
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-compose-email]');
+        if (!trigger) return;
+        e.preventDefault();
+        e.stopPropagation();
+        openEmailComposer({
+          to: trigger.dataset.composeEmail || '',
+          name: trigger.dataset.composeName || '',
+          userId: trigger.dataset.composeUid || '',
+          preset: trigger.dataset.composePreset || 'welcome',
+          customSubject: trigger.dataset.composeReplySubject || ''
+        });
+      }, true);
+
+      const esOverlay = document.getElementById('email-studio-overlay');
+      if (esOverlay) {
+        esOverlay.onclick = (e) => {
+          if (e.target.id === 'email-studio-overlay') closeEmailComposer();
+        };
+      }
+      const esCloseBtn = document.getElementById('es-close-btn');
+      const esCancelBtn = document.getElementById('es-cancel-btn');
+      const esSendBtn = document.getElementById('es-send-btn');
+      const esCopyHtmlBtn = document.getElementById('es-copy-html-btn');
+      if (esCloseBtn) esCloseBtn.onclick = closeEmailComposer;
+      if (esCancelBtn) esCancelBtn.onclick = closeEmailComposer;
+      if (esSendBtn) esSendBtn.onclick = submitEmailStudioSend;
+      if (esCopyHtmlBtn) {
+        esCopyHtmlBtn.onclick = async () => {
+          if (!esLastRenderedHtml) return toast('Write a message first to generate HTML', false);
+          try {
+            await navigator.clipboard.writeText(esLastRenderedHtml);
+            toast('Rendered HTML email copied to clipboard!');
+          } catch (_) {
+            toast('Clipboard permission unavailable', false);
+          }
+        };
+      }
+      document.querySelectorAll('[data-es-preset]').forEach(btn => {
+        btn.onclick = () => applyEmailPreset(btn.dataset.esPreset);
+      });
+      document.querySelectorAll('[data-es-theme]').forEach(btn => {
+        btn.onclick = () => {
+          setActiveEmailTheme(btn.dataset.esTheme);
+          refreshEmailStudioPreviewNow();
+        };
+      });
+      ['es-to', 'es-name', 'es-subject', 'es-badge', 'es-greeting', 'es-message', 'es-cta-label', 'es-cta-url', 'es-show-tools'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener(el.type === 'checkbox' ? 'change' : 'input', scheduleEmailStudioPreview);
+      });
+      const vpDesk = document.getElementById('es-vp-desktop');
+      const vpMob = document.getElementById('es-vp-mobile');
+      const vpShell = document.getElementById('es-iframe-shell');
+      if (vpDesk && vpMob && vpShell) {
+        vpDesk.onclick = () => { vpShell.classList.remove('mobile'); vpDesk.classList.add('active'); vpMob.classList.remove('active'); };
+        vpMob.onclick = () => { vpShell.classList.add('mobile'); vpMob.classList.add('active'); vpDesk.classList.remove('active'); };
+      }
       document.getElementById('cmd-k-btn').onclick = openCmdPalette;
       document.getElementById('cmd-palette-overlay').onclick = (e) => {
         if (e.target.id === 'cmd-palette-overlay') e.target.classList.remove('open');
@@ -3275,6 +3613,7 @@
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
         if (e.key === 'Escape') {
           document.getElementById('cmd-palette-overlay').classList.remove('open');
+          closeEmailComposer();
           closeUserDossier();
         }
       });

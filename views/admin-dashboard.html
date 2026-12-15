@@ -39,6 +39,7 @@
         <span class="live-pill-dot"></span>
         <span id="topbar-live-count">0 LIVE</span>
       </button>
+      <button type="button" class="btn" id="topbar-email-btn" style="padding:5px 11px; font-size:11px;" title="Open Branded Email Studio">✉️ Email Studio</button>
 
       <div class="range-group" role="group" aria-label="Analytics Time Range">
         <button type="button" class="range-btn" data-range="24h">24H</button>
@@ -128,7 +129,10 @@
       <img src="" id="dos-avatar" style="width:58px; height:58px; border-radius:14px; border:2px solid var(--accent); object-fit:cover;">
       <div>
         <h3 id="dos-name" style="margin:0; font-size:19px; color:#fff;">User</h3>
-        <div id="dos-email" class="mono" style="font-size:12px; color:var(--accent); margin-top:2px;">-</div>
+        <div class="dos-email-row">
+          <button type="button" id="dos-email" class="dos-email-trigger mono" title="Click to compose a branded email">-</button>
+          <button type="button" id="dos-email-cta" class="dos-email-pill" style="display:none;" title="Compose styled UI/UX email">✉️ Send Mail</button>
+        </div>
         <div style="margin-top:6px;"><span id="dos-status" class="badge badge-green">ACTIVE</span></div>
       </div>
     </div>
@@ -185,6 +189,135 @@
     <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
       <button type="button" class="btn btn-ghost" onclick="document.getElementById('warn-prompt-overlay').classList.remove('open')">Cancel</button>
       <button type="button" class="btn btn-amber" id="confirm-warn-btn">Send Warning</button>
+    </div>
+  </div>
+</div>
+
+<!-- BRANDED EMAIL STUDIO MODAL -->
+<div class="modal-overlay" id="email-studio-overlay" style="z-index:260;">
+  <div class="email-studio-modal" role="dialog" aria-modal="true" aria-labelledby="es-modal-title">
+    <div class="es-header">
+      <div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge badge-cyan">ULTRA UI/UX MAILER</span>
+          <span id="es-context-badge" class="badge badge-indigo" style="display:none;">USER</span>
+        </div>
+        <h3 id="es-modal-title" style="margin:6px 0 2px; font-size:18px; color:#fff;">✉️ PixelCraft Control Room Email Studio</h3>
+        <p style="margin:0; font-size:12px; color:var(--text-muted);">Type your message naturally — automatically rendered into a responsive, branded UI/UX HTML email.</p>
+      </div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" class="btn btn-ghost" id="es-copy-html-btn" title="Copy generated HTML template">📋 Copy HTML</button>
+        <button type="button" class="icon-btn" id="es-close-btn" style="font-size:18px; padding:4px 10px;" aria-label="Close Email Studio">&times;</button>
+      </div>
+    </div>
+
+    <div class="es-body">
+      <div class="es-editor-pane">
+        <div class="es-section">
+          <div class="es-field-grid">
+            <div>
+              <label class="es-label" for="es-to">Recipient Gmail / Email</label>
+              <input type="email" id="es-to" class="input" list="es-known-emails" style="width:100%;" placeholder="user@gmail.com" autocomplete="off">
+              <datalist id="es-known-emails"></datalist>
+            </div>
+            <div>
+              <label class="es-label" for="es-name">Recipient Name (Optional)</label>
+              <input type="text" id="es-name" class="input" style="width:100%;" placeholder="e.g. Yazeed">
+            </div>
+          </div>
+        </div>
+
+        <div class="es-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; gap:8px; flex-wrap:wrap;">
+            <span class="es-label" style="margin:0;">Quick Templates</span>
+            <span style="font-size:11px; color:var(--text-dim);">Click to prefill or clear</span>
+          </div>
+          <div class="es-pill-row" id="es-preset-row">
+            <button type="button" class="es-pill active" data-es-preset="welcome">✨ Welcome &amp; Explore</button>
+            <button type="button" class="es-pill" data-es-preset="spotlight">🛠️ Feature Spotlight</button>
+            <button type="button" class="es-pill" data-es-preset="support">💬 Direct Support</button>
+            <button type="button" class="es-pill" data-es-preset="blank">🧹 Custom Blank</button>
+          </div>
+        </div>
+
+        <div class="es-section">
+          <span class="es-label">Email UI/UX Visual Theme</span>
+          <div class="es-pill-row" id="es-theme-row">
+            <button type="button" class="es-theme-chip active" data-es-theme="obsidian-cyan"><span class="es-swatch" style="background:linear-gradient(135deg,#06b6d4,#6366f1);"></span>Obsidian Cyan</button>
+            <button type="button" class="es-theme-chip" data-es-theme="emerald-aurora"><span class="es-swatch" style="background:linear-gradient(135deg,#10b981,#059669);"></span>Emerald Aurora</button>
+            <button type="button" class="es-theme-chip" data-es-theme="royal-violet"><span class="es-swatch" style="background:linear-gradient(135deg,#8b5cf6,#ec4899);"></span>Royal Violet</button>
+            <button type="button" class="es-theme-chip" data-es-theme="inverted-light"><span class="es-swatch" style="background:linear-gradient(135deg,#f8fafc,#0284c7);"></span>Inverted Crisp Light</button>
+          </div>
+        </div>
+
+        <div class="es-section">
+          <label class="es-label" for="es-subject">Subject Line</label>
+          <input type="text" id="es-subject" class="input" maxlength="160" style="width:100%;" placeholder="Thanks for Choosing PixelCraft AI — Explore Your Workspace">
+        </div>
+
+        <div class="es-section">
+          <div class="es-field-grid">
+            <div>
+              <label class="es-label" for="es-badge">Header Pill Badge</label>
+              <input type="text" id="es-badge" class="input" maxlength="48" style="width:100%;" value="WELCOME TO PIXELCRAFT AI">
+            </div>
+            <div>
+              <label class="es-label" for="es-greeting">Greeting Line</label>
+              <input type="text" id="es-greeting" class="input" maxlength="90" style="width:100%;" placeholder="Hi Creator,">
+            </div>
+          </div>
+        </div>
+
+        <div class="es-section">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+            <label class="es-label" for="es-message" style="margin:0;">Your Message (Supports `- ` bullets &amp; paragraphs — formatted live into UI cards)</label>
+            <span id="es-char-count" class="mono" style="font-size:10.5px; color:var(--text-dim);">0 / 4000</span>
+          </div>
+          <textarea id="es-message" class="textarea" rows="7" maxlength="4000" style="width:100%; line-height:1.55;" placeholder="Type your message here...&#10;&#10;Lines starting with '- ' automatically turn into styled feature cards!"></textarea>
+        </div>
+
+        <div class="es-section">
+          <div class="es-field-grid">
+            <div>
+              <label class="es-label" for="es-cta-label">Primary CTA Button Text</label>
+              <input type="text" id="es-cta-label" class="input" maxlength="60" style="width:100%;" value="Explore All 16 Free Tools ->">
+            </div>
+            <div>
+              <label class="es-label" for="es-cta-url">Explore Tools Link URL</label>
+              <input type="url" id="es-cta-url" class="input" maxlength="500" style="width:100%;" value="https://pixelcraftaitools.com/#tools">
+            </div>
+          </div>
+          <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:12.5px; color:var(--text); cursor:pointer;">
+            <input type="checkbox" id="es-show-tools" checked>
+            Include Interactive 4-Tool Bento Showcase Grid inside the Email
+          </label>
+        </div>
+      </div>
+
+      <div class="es-preview-pane">
+        <div class="es-preview-toolbar">
+          <div class="es-inbox-meta">
+            <span class="badge badge-green">LIVE HTML PREVIEW</span>
+            <span class="mono" id="es-preview-to-label" style="font-size:11px; color:var(--text-muted);">To: -</span>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <button type="button" class="es-pill active" id="es-vp-desktop">Desktop</button>
+            <button type="button" class="es-pill" id="es-vp-mobile">Mobile 375px</button>
+          </div>
+        </div>
+        <div class="es-preview-subject" id="es-preview-subject-line">Subject: -</div>
+        <div class="es-iframe-shell" id="es-iframe-shell">
+          <iframe id="es-preview-frame" title="Live Branded Email Preview" sandbox="allow-popups"></iframe>
+        </div>
+      </div>
+    </div>
+
+    <div class="es-footer">
+      <div id="es-status-note" class="mono" style="font-size:11.5px; color:var(--text-muted);">Ready • Dispatched via PixelCraft Mail Webhook / SMTP fallback</div>
+      <div style="display:flex; align-items:center; gap:10px;">
+        <button type="button" class="btn btn-ghost" id="es-cancel-btn">Cancel</button>
+        <button type="button" class="btn es-send-primary" id="es-send-btn">🚀 Send Styled Email</button>
+      </div>
     </div>
   </div>
 </div>

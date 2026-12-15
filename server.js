@@ -35,6 +35,7 @@ const emailIntel = require('./public/js/email-intelligence');
 const phishingIntelEngine = require('./utils/phishingIntelEngine');
 const indexNow = require('./utils/indexNow');
 const indexNowSubmitter = indexNow.createIndexNowSubmitter();
+const nodemailer = require('nodemailer');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
@@ -1034,6 +1035,81 @@ app.get('/controlroom-assets/:asset', requireAdminSession, (req, res) => {
   res.sendFile(target.file);
 });
 
+async function dispatchAdminTransactionalEmail({ to, subject, html, text, replyTo = 'support.pixelcraft205@gmail.com', fromName = 'PixelCraft AI Studio' }) {
+  const webhookUrl = (process.env.APPS_SCRIPT_EMAIL_URL || '').trim() || 'https://script.google.com/macros/s/AKfycbzoAyBCCB3XS153lCTFmbuV83GrrjuxLJbaq4pMcgtEln7Db02lr2ayvKIB-Ejjbw5W/exec';
+  const webhookPass = (process.env.APPS_SCRIPT_EMAIL_PASS || '').trim() || 'PixelCraft_Secret_Key_9988';
+  let lastError = '';
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    try {
+      const resp = await fetch(webhookUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          pass: webhookPass,
+          to,
+          subject,
+          replyTo,
+          html
+        })
+      });
+      const result = await resp.json().catch(() => null);
+      if (result && result.success) {
+        return { delivered: true, channel: 'webhook', status: 'Delivered via PixelCraft Mail Webhook' };
+      }
+      lastError = (result && result.error) ? String(result.error) : `Webhook returned HTTP ${resp.status}`;
+    } finally {
+      clearTimeout(timer);
+    }
+  } catch (whErr) {
+    lastError = whErr && whErr.name === 'AbortError' ? 'Webhook timeout' : (whErr ? whErr.message : 'Webhook failed');
+  }
+
+  const emailUser = (process.env.EMAIL_USER || '').trim();
+  const emailPass = (process.env.EMAIL_PASS || '').replace(/\s+/g, '');
+  if (emailUser && emailPass) {
+    const mailOptions = {
+      from: `"${String(fromName || 'PixelCraft AI').replace(/["\r\n]/g, '')}" <${emailUser}>`,
+      to,
+      replyTo,
+      subject,
+      text: text || undefined,
+      html
+    };
+
+    for (const cfg of [
+      { port: 465, secure: true, label: 'smtp_465', status: 'Delivered via SMTP (465 SSL)' },
+      { port: 587, secure: false, label: 'smtp_587', status: 'Delivered via SMTP (587 STARTTLS)' }
+    ]) {
+      try {
+        const transporter = nodemailer.createTransport({
+          host: 'smtp.gmail.com',
+          port: cfg.port,
+          secure: cfg.secure,
+          auth: { user: emailUser, pass: emailPass },
+          connectionTimeout: 6000,
+          greetingTimeout: 6000,
+          socketTimeout: 8000
+        });
+        await transporter.sendMail(mailOptions);
+        return { delivered: true, channel: cfg.label, status: cfg.status };
+      } catch (smtpErr) {
+        lastError = smtpErr ? smtpErr.message : `SMTP ${cfg.port} failed`;
+      }
+    }
+  }
+
+  return {
+    delivered: false,
+    channel: 'none',
+    status: lastError || 'Email transport unavailable',
+    error: lastError || 'Email transport unavailable (configure webhook or EMAIL_USER/EMAIL_PASS).'
+  };
+}
+
 app.use('/api/admin', createControlRoomRouter({
   requireAdminSession,
   User,
@@ -1045,6 +1121,7 @@ app.use('/api/admin', createControlRoomRouter({
   isSafeDestinationUrl,
   getAdminLockouts: getActiveAdminLockouts,
   clearAdminLockout: clearFailedAdminLogin,
+  dispatchAdminEmail: dispatchAdminTransactionalEmail,
   rootDir: __dirname
 }));
 
@@ -2457,7 +2534,6 @@ app.post('/api/generate-comment', aiGenerationLimiterMiddleware, async (req, res
 });
 
 
-const nodemailer = require('nodemailer');
 const ContactMessage = require('./models/ContactMessage');
 
 // Contact Form Rate Limiter (Max 5 submissions per 15 minutes per IP)

@@ -7,6 +7,7 @@ const { exec } = require('child_process');
 const telemetryStore = require('./telemetryStore');
 const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
 const phishingIntelEngine = require('./phishingIntelEngine');
+const { buildBrandedAdminEmailHtml, validateAdminEmailInput } = require('./adminMailer');
 
 function runExecCheck(cmd, timeoutMs = 4000) {
   return new Promise(resolve => {
@@ -64,6 +65,7 @@ function createControlRoomRouter(deps) {
     isSafeDestinationUrl,
     getAdminLockouts,
     clearAdminLockout,
+    dispatchAdminEmail,
     rootDir
   } = deps;
 
@@ -791,6 +793,90 @@ function createControlRoomRouter(deps) {
       res.send(JSON.stringify(events, null, 2));
     } catch (err) {
       res.status(500).json({ error: 'Failed to export telemetry' });
+    }
+  });
+
+  // 17. Branded Control Room Email Composer (Live Preview & Send)
+  router.post('/email/preview', (req, res) => {
+    try {
+      const body = req.body || {};
+      const candidate = Object.assign({}, body, {
+        to: String(body.to || '').trim() || 'preview@pixelcraftaitools.com',
+        subject: String(body.subject || '').trim() || 'Thanks for Choosing PixelCraft AI',
+        message: String(body.message || '').trim()
+      });
+      if (!candidate.message) {
+        return res.status(400).json({ error: 'Message content cannot be empty.' });
+      }
+      const rendered = buildBrandedAdminEmailHtml(candidate);
+      return res.json({
+        success: true,
+        html: rendered.html,
+        text: rendered.text,
+        theme: rendered.theme,
+        subject: rendered.subject
+      });
+    } catch (err) {
+      return res.status(400).json({ error: err.message || 'Failed to render email preview' });
+    }
+  });
+
+  router.post('/email/send', async (req, res) => {
+    try {
+      const checked = validateAdminEmailInput(req.body || {});
+      if (!checked.valid) {
+        return res.status(400).json({ error: checked.error });
+      }
+      if (typeof dispatchAdminEmail !== 'function') {
+        return res.status(503).json({ error: 'Admin email dispatcher is not configured.' });
+      }
+
+      const rendered = buildBrandedAdminEmailHtml(checked.data);
+      const delivery = await dispatchAdminEmail({
+        to: rendered.to,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        replyTo: 'support.pixelcraft205@gmail.com',
+        fromName: 'PixelCraft AI Studio'
+      });
+
+      const delivered = Boolean(delivery && delivery.delivered);
+      await telemetryStore.logAdminAudit({
+        action: delivered ? 'SEND_ADMIN_EMAIL' : 'SEND_ADMIN_EMAIL_FAILED',
+        targetType: 'email',
+        targetId: rendered.to,
+        summary: delivered
+          ? `Sent branded Control Room email to ${rendered.to}: ${rendered.subject}`
+          : `Failed sending Control Room email to ${rendered.to}: ${(delivery && (delivery.error || delivery.status)) || 'Unknown error'}`,
+        details: {
+          subject: rendered.subject,
+          theme: rendered.theme,
+          channel: (delivery && delivery.channel) || 'none',
+          delivered
+        },
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
+      });
+
+      if (!delivered) {
+        return res.status(502).json({
+          success: false,
+          delivered: false,
+          error: (delivery && (delivery.error || delivery.status)) || 'Email delivery failed across configured transports.'
+        });
+      }
+
+      return res.json({
+        success: true,
+        delivered: true,
+        to: rendered.to,
+        subject: rendered.subject,
+        theme: rendered.theme,
+        channel: delivery.channel || 'webhook',
+        emailStatus: delivery.status || 'Email sent successfully'
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'Failed to send email: ' + err.message });
     }
   });
 
