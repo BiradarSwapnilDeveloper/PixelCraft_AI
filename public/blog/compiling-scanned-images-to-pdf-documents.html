@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-11-18",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/compiling-scanned-images-to-pdf-documents.html#webpage",
@@ -271,7 +271,7 @@
  <p>Because compilation occurs within your browser's local RAM rather than on a constrained server queue, you can compile dozens of pages without arbitrary paywalls, watermarks, or page-count limits.</p>
 
  <h3>Are my confidential receipts or bank statements uploaded to external servers?</h3>
- <p>No. The entire conversion from JPEG/PNG into a structured PDF document is executed locally in your browser sandbox using WebAssembly and JavaScript canvas routines. Zero bytes leave your device.</p>
+ <p>No. The entire conversion from JPEG/PNG into a structured PDF document executes locally in your browser using HTML5 Canvas and JavaScript <code>jsPDF</code> compilation routines—matching our <a href="browser-side-vs-server-side-file-processing.html" style="color: var(--primary); font-weight: 600;">Client-Side Processing Architecture</a>. If you also need to remove sensitive PDF document layers or metadata, review our <a href="securing-pdfs-redaction-metadata-stripping-and-encryption.html" style="color: var(--primary); font-weight: 600;">PDF Security &amp; Metadata Guide</a>, or check our <a href="passport-and-exam-photo-resizing-guide.html" style="color: var(--primary); font-weight: 600;">Official Exam Photo Resizing Guide</a> before combining application scans.</p>
 
  <div class="related-tools">
  <h3>Recommended Document &amp; File Utilities</h3>
@@ -288,8 +288,8 @@
  <a href="../tools/pdf-to-link.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="pdf-to-link.html" data-cta-location="blog_end" data-content-type="blog_article">
  <div>
  <div style="font-size: 1.5rem; margin-bottom: 6px;">🔗</div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Secure PDF to Link</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Generate ephemeral share links with encrypted temporary storage and 24-hr purge.</span>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">PDF to Temporary Web Link</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Generate ephemeral share URLs with isolated temporary disk storage and 24-hr auto-purge.</span>
  </div>
  <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
@@ -304,18 +304,42 @@
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-pdf-compile-title" style="margin: 24px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-pdf-compile-title">In-Browser Images to PDF Compilation Pipeline via Canvas &amp; jsPDF</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Local Scan-to-PDF Assembly (Zero Server</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Uploads)</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">1. Sort &amp; Resize Scans</text>
+          <text x="220" y="121" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Pre-scale 48MP photos cleanly</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">2. Canvas -&gt; jsPDF Page Fit</text>
+          <text x="220" y="193" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">A4 / Letter margins &amp; orientation</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">3. Local Binary Export</text>
+          <text x="220" y="265" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Image-only PDF (non-OCR)</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Canvas re-drawing strips embedded EXIF GPS &amp;</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">camera serial metadata automatically before PDF</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">page serialization.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Three-stage client-side scan-to-PDF workflow and EXIF normalization boundary.</figcaption>
+      </figure>
+
  <div style="margin-top: 28px; padding: 20px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px;">
-  <h3 style="color: #e2e8f0; font-size: 1.05rem; margin: 0 0 8px;">Prepare, Protect &amp; Share Document Scans End-to-End</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.6;">Stamp confidential notices onto sensitive scan pages locally with <a href="/tools/watermark-adder.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">Watermark Adder</a>, compile them in <a href="/tools/images-to-pdf.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">Images to PDF</a>, or share finished binders via 24-hour expiring URLs using <a href="/tools/pdf-to-link.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">PDF to Link</a>.</p>
+ <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Prepare, Protect &amp; Share Document Scans End-to-End</h3>
+ <p style="margin: 0; font-size: 0.92rem; color: var(--text-heading); line-height: 1.6;">Stamp confidential notices onto sensitive scan pages locally with <a href="../tools/watermark-adder.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Watermark Adder</a>, compile them in <a href="../tools/images-to-pdf.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Images to PDF</a>, or share finished binders via 24-hour expiring URLs using <a href="../tools/pdf-to-link.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PDF to Link</a> and offline <a href="../tools/qr-generator.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">QR Code Generator</a> matrices. Before accepting external scans from untrusted senders, review <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Polyglots &amp; Forensic Sanitization</a>.</p>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Citations</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
- <li style="margin-bottom: 8px;">International Organization for Standardization (ISO). (2020). <em>ISO 32000-2:2020: Document management - Portable document format - Part 2: PDF 2.0</em>.</li>
- <li style="margin-bottom: 8px;">International Organization for Standardization (ISO). (2007). <em>ISO 216: Writing paper and certain classes of printed matter - Trimmed sizes - A and B series</em>.</li>
- <li style="margin-bottom: 8px;">National Institute of Standards and Technology (NIST). (2014). <em>Special Publication 800-88 Revision 1: Guidelines for Media Sanitization</em>. U.S. Department of Commerce.</li>
- <li>Adobe Systems Incorporated. (2008). <em>PDF Reference: Adobe Portable Document Format Version 1.7 (6th ed.)</em>. Addison-Wesley.</li>
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Citations</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">International Organization for Standardization (ISO). (2020). <a href="https://www.iso.org/standard/75839.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>ISO 32000-2:2020: Document management — Portable document format (PDF 2.0)</em></a>.</li>
+ <li style="margin-bottom: 8px;">International Organization for Standardization (ISO). (2007). <a href="https://www.iso.org/standard/36631.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>ISO 216: Writing paper and certain classes of printed matter — A and B series</em></a>.</li>
+ <li style="margin-bottom: 8px;">National Institute of Standards and Technology (NIST). (2014). <a href="https://csrc.nist.gov/pubs/sp/800/88/r1/final" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>SP 800-88 Revision 1: Guidelines for Media Sanitization</em></a>.</li>
+ <li>Adobe Systems Incorporated. (2008). <em>PDF Reference: Adobe Portable Document Format Version 1.7</em>.</li>
  </ol>
  </div>
  </div>

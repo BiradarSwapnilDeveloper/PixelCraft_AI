@@ -9,7 +9,7 @@
  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
  <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
- <title>Phishing Link Scanner &amp; URL Forensics | PixelCraft AI</title>
+ <title>Phishing Link Checker: Suspicious URL Scan | PixelCraft AI</title>
  <meta name="description" content="Inspect suspicious URLs, SMS forwards, and QR codes for homograph spoofs, brand lookalikes, open redirects, DNS/TLS/RDAP signals, and redirect hops safely."/>
  <meta name="keywords" content="phishing link scanner online, check suspicious url free, cyber crime link forensics, malicious link checker, is this link safe to click, detect phishing scam website, idn homograph checker, quishing qr scanner, pixelcraft ai" />
  <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -26,7 +26,7 @@
  <meta property="og:type" content="website" />
  <meta property="og:site_name" content="PixelCraft AI" />
  <meta property="og:url" content="https://pixelcraftaitools.com/tools/phishing-scanner.html" />
- <meta property="og:title" content="Phishing Link Scanner &amp; URL Forensics | PixelCraft AI" />
+ <meta property="og:title" content="Phishing Link Checker: Suspicious URL Scan | PixelCraft AI" />
  <meta property="og:description" content="Inspect suspicious URLs, SMS forwards, and QR codes for homograph spoofs, brand lookalikes, open redirects, DNS/TLS/RDAP signals, and redirect hops safely." />
  <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
  <meta property="og:image:width" content="1200" />
@@ -37,7 +37,7 @@
 
  <!-- Twitter Card -->
  <meta name="twitter:card" content="summary_large_image" />
- <meta name="twitter:title" content="Phishing Link Scanner &amp; URL Forensics | PixelCraft AI" />
+ <meta name="twitter:title" content="Phishing Link Checker: Suspicious URL Scan | PixelCraft AI" />
  <meta name="twitter:description" content="Inspect suspicious URLs, SMS forwards, and QR codes for homograph spoofs, brand lookalikes, open redirects, DNS/TLS/RDAP signals, and redirect hops safely." />
  <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
@@ -83,7 +83,7 @@
  "@type": "WebPage",
  "@id": "https://pixelcraftaitools.com/tools/phishing-scanner.html#webpage",
  "url": "https://pixelcraftaitools.com/tools/phishing-scanner.html",
- "name": "Phishing Link Scanner & URL Forensics | PixelCraft AI",
+ "name": "Phishing Link Checker: Suspicious URL Scan | PixelCraft AI",
  "description": "Inspect suspicious URLs, SMS forwards, and QR codes for homograph spoofs, brand lookalikes, open redirects, DNS/TLS/RDAP signals, and redirect hops safely.",
  "isPartOf": {
  "@id": "https://pixelcraftaitools.com/#website"
@@ -576,9 +576,38 @@
  <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Core Inspection Signals Inside AEGIS-URL v4.0</strong>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
  <li><strong>Public Suffix (<code>eTLD+1</code>) &amp; 98-Brand Registry:</strong> Separates authentic multi-part registrable domains (<code>amazon.co.uk</code>, <code>onlinesbi.sbi</code>) from subdomain spoofing like <code>login.microsoft.com.session-check.xyz</code>, where the actual apex belongs to an unrelated domain.</li>
- <li><strong>Unicode Homograph &amp; Visual Skeleton X-Ray:</strong> Decodes RFC 3492 Punycode (<code>xn--</code>), catches mixed Latin/Cyrillic/Greek scripts, normalizes visual glyph substitutions (<code>rn</code> &rarr; <code>m</code>, <code>vv</code> &rarr; <code>w</code>, <code>0</code> &rarr; <code>o</code>, <code>1</code> &rarr; <code>l/i</code>), and measures Damerau-Levenshtein typo distances.</li>
- <li><strong>Live Infrastructure &amp; RDAP Domain Age:</strong> Queries public DNS (<code>8.8.8.8</code> / <code>8.8.4.4</code>), direct TLS socket handshakes, and RDAP creation dates so brand-new burner hosts (&lt;=14 days) or young domains (&lt;=45 days) with credential lures stand out from multi-year established hosts.</li>
+ <li><strong>Unicode Homograph &amp; Visual Skeleton X-Ray:</strong> Decodes <a href="https://datatracker.ietf.org/doc/html/rfc3492" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">IETF RFC 3492</a> Punycode (<code>xn--</code>), applies <a href="https://www.unicode.org/reports/tr36/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">Unicode TR36</a> mixed-script confusable checks, normalizes visual substitutions (<code>rn</code> &rarr; <code>m</code>, <code>vv</code> &rarr; <code>w</code>, <code>0</code> &rarr; <code>o</code>, <code>1</code> &rarr; <code>l/i</code>), and measures Damerau-Levenshtein typo distances.</li>
+ <li><strong>Live Infrastructure &amp; RDAP Domain Age:</strong> Queries public DNS (<code>8.8.8.8</code> / <code>8.8.4.4</code>), direct TLS socket handshakes, and <a href="https://datatracker.ietf.org/doc/html/rfc9083" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">IETF RFC 9083 RDAP</a> registration dates so newly registered domains (&lt;=14 days or &lt;=45 days) with credential lures stand out from multi-year hosts (while reminding users no automated tool guarantees 100% phishing detection).</li>
  </ul>
+ </div>
+
+ <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 24px;">
+ <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+ <th style="padding: 10px 12px;">Verified URL Forensics Behavior</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Inputs, Caps &amp; Rate Bounds</td>
+ <td style="padding: 10px 12px;">Single URL (<code>2,048 chars</code> max, default <code>20 req/min/IP</code> on <code>/api/scan-link</code>), SMS/WhatsApp batch dump (max <strong>15 URLs/batch</strong>, <code>5 batches/min/IP</code> on <code>/api/scan-link/batch</code>), plus local <code>jsQR</code> QR photo decoding.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Execution &amp; Privacy</td>
+ <td style="padding: 10px 12px;"><strong>Server Inspection</strong> (SSRF-pinned public DNS/TLS/RDAP + optional Gemini triage capped at <code>8/15 min/IP</code>); zero database URL logging; QR image pixels decode locally via <code>jsQR</code> (<a href="../data-practices.html" style="color: var(--primary); font-weight: 600;">Data Practices</a>).</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Key Non-Guarantees</td>
+ <td style="padding: 10px 12px;"><code>VERIFIED_SAFE</code> reflects no flagged heuristics during the 2.2s probe timeout—it is not a guarantee against zero-day lures, compromised legitimate sites, or CAPTCHA walls.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+ <td style="padding: 10px 12px;">Generate non-tracking static QRs in <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">QR Code Studio</a>, inspect shared URL safety before opening <a href="pdf-to-link.html" style="color: var(--primary); font-weight: 600;">PDF to Link</a> shares, or read <a href="../blog/qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600;">Quishing Guide</a> &amp; <a href="../blog/the-dangers-of-phishing-and-homograph-attacks.html" style="color: var(--primary); font-weight: 600;">Homograph Attacks</a>.</td>
+ </tr>
+ </tbody>
+ </table>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 34px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">

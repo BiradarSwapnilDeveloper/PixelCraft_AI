@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
   <!-- ===== ENTERPRISE SEO & SEARCH ENGINE META TAGS ===== -->
-  <title>AI Captions &amp; Video Subtitles (SRT/VTT) | PixelCraft AI</title>
+  <title>AI Subtitle &amp; Captions Generator (SRT/VTT) | PixelCraft AI</title>
   <meta name="description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas."/>
   <meta name="keywords" content="ai captions generator, video to transcript, audio to text free, srt generator online, vtt subtitle generator, burn subtitles into video, speaker diarization transcript, hindi urdu hinglish captions, pixelcraft ai" />
   <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
@@ -25,7 +25,7 @@
   <meta property="og:type" content="website" />
   <meta property="og:site_name" content="PixelCraft AI" />
   <meta property="og:url" content="https://pixelcraftaitools.com/tools/ai-captions.html" />
-  <meta property="og:title" content="AI Captions &amp; Video Subtitles (SRT/VTT) | PixelCraft AI" />
+  <meta property="og:title" content="AI Subtitle &amp; Captions Generator (SRT/VTT) | PixelCraft AI" />
   <meta property="og:description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas." />
   <meta property="og:image" content="https://pixelcraftaitools.com/og-image.jpg" />
   <meta property="og:image:width" content="1200" />
@@ -36,7 +36,7 @@
 
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="AI Captions &amp; Video Subtitles (SRT/VTT) | PixelCraft AI" />
+  <meta name="twitter:title" content="AI Subtitle &amp; Captions Generator (SRT/VTT) | PixelCraft AI" />
   <meta name="twitter:description" content="Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas." />
   <meta name="twitter:image" content="https://pixelcraftaitools.com/og-image.jpg" />
 
@@ -73,7 +73,7 @@
           {
             "@type": "ListItem",
             "position": 3,
-            "name": "AI Captions & Transcript Studio",
+            "name": "AI Subtitle & Captions Generator",
             "item": "https://pixelcraftaitools.com/tools/ai-captions.html"
           }
         ]
@@ -82,7 +82,7 @@
         "@type": "WebPage",
         "@id": "https://pixelcraftaitools.com/tools/ai-captions.html#webpage",
         "url": "https://pixelcraftaitools.com/tools/ai-captions.html",
-        "name": "AI Captions & Video Subtitles (SRT/VTT) | PixelCraft AI",
+        "name": "AI Subtitle & Captions Generator (SRT/VTT) | PixelCraft AI",
         "description": "Upload audio or video up to 100MB for timestamps, SRT/VTT captions, speaker labels, translated subtitles, and caption burn-in via Gemini API or Canvas.",
         "isPartOf": {
           "@id": "https://pixelcraftaitools.com/#website"
@@ -96,7 +96,7 @@
       },
       {
         "@type": "SoftwareApplication",
-        "name": "AI Captions & Transcript Studio",
+        "name": "AI Subtitle & Captions Generator",
         "url": "https://pixelcraftaitools.com/tools/ai-captions.html",
         "operatingSystem": "Browser, Web, Android, iOS, Windows, Mac",
         "applicationCategory": "MultimediaApplication",
@@ -1725,6 +1725,39 @@
       PixelCraft's <strong>AI Captions &amp; Transcript Studio</strong> converts spoken audio and video files (up to <strong>100MB</strong>) into time-synchronized captions, clean transcripts, speaker-labeled dialogues, and styled subtitle videos without requiring paid editing suites or account registration. Depending on file size and workflow options, media is analyzed ephemerally through the <strong>Google Gemini API</strong> (with <code>store: false</code> and explicit file deletion), paired with optional client-side Web Audio track preparation and either server FFmpeg rendering or local HTML5 Canvas subtitle burn-in.
     </p>
 
+    <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 16px 0 22px;">
+      <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+        <thead>
+          <tr style="background: var(--surface-subtle); text-align: left;">
+            <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+            <th style="padding: 10px 12px;">Verified Hybrid Captions Behavior</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="padding: 10px 12px; font-weight: 600;">Inputs &amp; Outputs</td>
+            <td style="padding: 10px 12px;">MP4, MOV, WebM, AVI, MKV, MPEG, 3GP, MP3, WAV, M4A, AAC, OGG, FLAC, OPUS; exports <strong>.SRT</strong>, <strong>.VTT</strong>, <strong>.TXT</strong>, <strong>.JSON</strong>, or burned-in video across <strong>13 language modes</strong>.</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 12px; font-weight: 600;">Upload &amp; Rate Bounds</td>
+            <td style="padding: 10px 12px;"><strong>100MB max</strong> media upload; <code>20 AI requests / 15 min</code> per IP across transcription &amp; burn-in routes.</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 12px; font-weight: 600;">Execution &amp; Privacy</td>
+            <td style="padding: 10px 12px;"><strong>Hybrid (Browser + Server + AI)</strong>: optional local <code>OfflineAudioContext</code> WAV reduction + local Canvas burn-in; server temp in <code>os.tmpdir()/pixelcraft_captions_tmp</code> unlinked in <code>finally</code> + Gemini API (<code>store: false</code>).</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 12px; font-weight: 600;">Key Non-Guarantees</td>
+            <td style="padding: 10px 12px;">Probabilistic ASR may mishear heavy noise, overlapping speakers, or rare proper nouns — use Custom Vocabulary &amp; inline editor before publishing.</td>
+          </tr>
+          <tr>
+            <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+            <td style="padding: 10px 12px;">Generate localized voice tracks in <a href="ai-dubbing.html" style="color: var(--primary); font-weight: 600;">AI Dubbing</a>, crop video covers in <a href="smart-resize.html" style="color: var(--primary); font-weight: 600;">Smart Resize</a>, or read our <a href="../blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html" style="color: var(--primary); font-weight: 600;">Subtitles &amp; Burn-In Guide</a>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
     <h3 style="color: var(--text-heading); font-size: 1.35rem; margin: 26px 0 12px;">1. Step-by-Step Transcription, Editing &amp; Subtitle Export Workflow</h3>
     <ol style="color: var(--text-body); padding-left: 22px; margin-bottom: 22px;">
       <li><strong>Select or Drop Audio/Video Media (Up to 100MB):</strong> Upload MP4, MOV, WebM, AVI, MKV, MPEG, 3GP, MP3, WAV, M4A, AAC, OGG, FLAC, or OPUS files. For long video files where only speech transcription is needed (without Visual Scene Context), the browser can pre-extract and compress a mono audio track in memory via <code>OfflineAudioContext</code> before sending it to <code>/api/tools/transcribe-media</code>, accelerating upload and processing speed over mobile connections.</li>
@@ -1790,7 +1823,7 @@
     </p>
     <ul style="color: var(--text-body); padding-left: 20px; margin-bottom: 22px;">
       <li><strong>SubRip (.SRT):</strong> Universal legacy and creator caption standard using comma-decimal millisecond timestamps (<code>00:00:04,250 --&gt; 00:00:07,100</code>). Accepted directly by YouTube Studio, LinkedIn Video, Adobe Premiere Pro, DaVinci Resolve, CapCut, and VLC.</li>
-      <li><strong>WebVTT (.VTT):</strong> Modern W3C web video standard starting with <code>WEBVTT</code> headers and period-decimal timestamps (<code>00:00:04.250 --&gt; 00:00:07.100</code>). Native format for HTML5 <code>&lt;track&gt;</code> captions on websites, learning management systems, and custom web players.</li>
+      <li><strong>WebVTT (.VTT):</strong> Modern <a href="https://www.w3.org/TR/webvtt1/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">W3C WebVTT</a> web video standard starting with <code>WEBVTT</code> headers and period-decimal timestamps (<code>00:00:04.250 --&gt; 00:00:07.100</code>), matching <a href="https://www.w3.org/WAI/media/av/captions/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">W3C WAI accessibility captions</a> guidance for HTML5 <code>&lt;track&gt;</code> players and learning portals.</li>
       <li><strong>Plain Text (.TXT) &amp; JSON (.JSON):</strong> Ideal for republishing interviews as blog posts, newsletter summaries, AI documentation indexing, or feeding structured cue arrays (<code>startMs</code>, <code>endMs</code>, <code>speaker</code>, <code>text</code>, <code>translatedText</code>) into video automation pipelines.</li>
       <li><strong>Burned-In Video (Open Captions):</strong> Best for Instagram Reels, TikTok, WhatsApp status clips, or embedded social ads where viewers watch muted on mobile without player caption toggles. Avoid uploading burned-in videos alongside separate closed-caption tracks unless you want viewers to toggle subtitles off cleanly.</li>
     </ul>

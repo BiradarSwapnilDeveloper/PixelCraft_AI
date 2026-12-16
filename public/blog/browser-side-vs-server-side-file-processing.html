@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-09-16",
-        "dateModified": "2026-10-11",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/browser-side-vs-server-side-file-processing.html#webpage",
@@ -281,7 +281,7 @@ reader.readAsDataURL(localFileInput.files[0]);
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
  </a>
  <a href="../tools/format-converter.html" class="tool-cta-secondary-link" data-tool-cta="true" data-dest-tool="format-converter.html" data-cta-location="blog_mid_secondary" data-content-type="blog_article">
- <span>Batch convert image formats locally? Format Converter &rarr;</span>
+ <span>Convert image formats locally? Format Converter &rarr;</span>
  </a>
  </div>
  </div>
@@ -290,8 +290,8 @@ reader.readAsDataURL(localFileInput.files[0]);
  <h3>Does client-side processing consume a lot of battery?</h3>
  <p>Modern mobile and desktop browsers optimize WebAssembly and Web Worker pipelines to utilize native vector instructions (SIMD) and GPU hardware acceleration. Because there is no cellular or Wi-Fi radio transmission required to transfer large payloads back and forth, client-side processing often consumes <em>less</em> total device energy than streaming multi-megabyte payloads.</p>
 
- <h3>Can client-side tools work completely offline?</h3>
- <p>Yes! Once the HTML, CSS, and JavaScript assets are cached by the browser (via standard HTTP caching or Service Workers), client-side tools like PixelCraft AI's Image Compressor, Steganography Encoders, and Color Extractors operate seamlessly even when your computer is disconnected from the internet. You can also <a href="../download-app.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Install PixelCraft AI as an offline PWA app</a> on your desktop or mobile device for instant offline access.</p>
+ <h3>Can client-side tools work offline?</h3>
+ <p>Once the PWA shell and a previously visited tool's static assets are cached by Chrome/Edge or Android PWA storage, core local operations (such as Canvas image resizing or compression) can run without transmitting file bytes. However, cold uncached visits, server-assisted utilities (PDF to Link, AI Dubbing, Phishing Scanner, Forensic Sanitizer), and tools relying on external CDN libraries or remote APIs still require network connectivity—review full Service Worker boundaries on our <a href="../download-app.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Install PixelCraft AI Web App</a> guide.</p>
 
  <div class="related-tools">
  <h3>Recommended Client-Side Media Tools</h3>
@@ -309,7 +309,7 @@ reader.readAsDataURL(localFileInput.files[0]);
  <div>
  <div style="font-size: 1.5rem; margin-bottom: 6px;">🔄</div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Format Converter</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Client-side batch format transcoding supporting WebP, AVIF, PNG, and JPEG.</span>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Client-side single-file image conversion across JPG, PNG, WebP, and AVIF.</span>
  </div>
  <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
@@ -324,14 +324,38 @@ reader.readAsDataURL(localFileInput.files[0]);
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-arch-tiers-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-arch-tiers-title">PixelCraft AI Active Execution Model: 11 Local Browser vs 4 Server-Assisted vs 1 Hybrid Tool</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">PixelCraft AI Active 16-Tool Processing</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Taxonomy</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">11 Client-Side Tools</text>
+          <text x="220" y="121" fill="#d1fae5" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Canvas / Web Crypto in RAM</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">4 Server-Assisted Tools</text>
+          <text x="220" y="193" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">PDF Link, Dub, Scanner, Sanitizer</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#3b0764" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#e9d5ff" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">1 Active Hybrid Tool</text>
+          <text x="220" y="265" fill="#f3e8ff" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">AI Captions (Gemini + Canvas)</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Zero permanent database media storage across all</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">tiers; server temp assets auto-unlink or purge on</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">24h cap.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Verified active runtime distribution across PixelCraft AI's 16 production utilities.</figcaption>
+      </figure>
+
  <div style="margin-top: 28px; padding: 20px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px;">
-  <h3 style="color: #e2e8f0; font-size: 1.05rem; margin: 0 0 8px;">Try Our Disclosed Hybrid &amp; Ephemeral Media Workflows</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.6;">While image utilities run inside local browser Canvas/RAM, speech tools require cloud inference and trailer inspection runs ephemerally: explore <a href="/tools/ai-captions.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">AI Captions &amp; Transcript Studio</a> (<a href="ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">read the Subtitles &amp; Burn-In Guide</a>), <a href="/tools/ai-dubbing.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">AI Audio &amp; Video Dubbing</a>, and <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">Image Polyglots &amp; Forensic Sanitization</a>, alongside client tools like <a href="/tools/watermark-adder.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">Watermark Adder</a> and <a href="/tools/color-palette.html" style="color: #34d399; font-weight: 600; text-decoration: underline;">Color Palette Extractor</a>.</p>
+ <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Try Our Disclosed Hybrid, Server-Assisted &amp; Client-Side Workflows</h3>
+ <p style="margin: 0; font-size: 0.92rem; color: var(--text-heading); line-height: 1.6;">While browser utilities such as <a href="../tools/qr-generator.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">QR Code Generator</a> (ISO/IEC 18004 matrices &amp; client hash links), <a href="../tools/images-to-pdf.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Images to PDF Converter</a>, <a href="../tools/watermark-adder.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Watermark Adder</a>, and <a href="../tools/color-palette.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Color Palette Extractor</a> run inside local browser Canvas/RAM, server-backed capabilities are explicitly disclosed: explore <a href="../tools/pdf-to-link.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PDF to Link</a> (24-hour ephemeral link hosting up to 50MB), <a href="../tools/ai-captions.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Captions &amp; Transcript Studio</a> (<a href="ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Subtitles &amp; Burn-In Guide</a>), and <a href="../tools/ai-dubbing.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Audio &amp; Video Dubbing</a>. Compare related safeguards in <a href="securing-pdfs-redaction-metadata-stripping-and-encryption.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Securing PDFs &amp; Metadata Stripping</a>, <a href="qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">QR Code Security &amp; Quishing</a>, <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Polyglots &amp; Forensic Sanitization</a>, and <a href="image-watermarking-and-copyright-protection.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Watermarking Guide</a>.</p>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications & Research Citations</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Research Citations</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
  <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). (2019). <em>WebAssembly Core Specification: W3C Recommendation</em>. <a href="https://www.w3.org/TR/wasm-core-1/" target="_blank" rel="noopener" style="color: #34d399;">W3C Standards</a>.</li>
  <li style="margin-bottom: 8px;">Haas, A., Rossberg, A., Schuff, D. L., et al. (2017). <em>Bringing the web up to speed with WebAssembly</em>. ACM SIGPLAN Notices, 52(6), 185-200.</li>
  <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). (2021). <em>HTML Canvas 2D Context Specification</em>. W3C Recommendation.</li>

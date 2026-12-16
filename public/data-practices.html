@@ -440,61 +440,34 @@
  </thead>
  <tbody>
  <tr>
- <td><strong>Image Steganography</strong></td>
+ <td><a href="tools/image-compressor.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Image Compressor</strong></a></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas / LSB Algorithm</td>
+ <td>HTML5 Canvas / Web Worker Binary Search</td>
  <td>None (0 bytes sent to server)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Audio Steganography (Active UI)</strong></td>
+ <td><a href="tools/smart-resize.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Smart Resize (Exam &amp; Social)</strong></a></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>Web Audio API / PCM Spread-Spectrum + Disclosed <code>PX-AUD-*</code> Integrity Tag (dormant <code>wctse</code> backend routes unused in UI)</td>
- <td>None in active UI (Audio bytes &amp; secrets stay in RAM; optional consented telemetry uses anonymized non-content session metrics; registry classifies A/V Stego as <code>hybrid</code> for backend-only <code>/api/tools/wctse/*</code> &amp; <code>/api/tools/avr-shield/*</code>)</td>
- <td>None in active UI</td>
- <td>No</td>
- <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
- </tr>
- <tr>
- <td><strong>Video Steganography (Active UI)</strong></td>
- <td><span class="tag tag-local">Local Browser</span></td>
- <td>Client ISO-BMFF UUID Box / Frame Analysis + Disclosed <code>PX-VID-*</code> Integrity Tag (dormant <code>avr-shield</code> backend routes unused in UI)</td>
- <td>None in active UI (Video containers &amp; secrets stay in RAM in the active frontend; backend WCTSE/AVR server routes remain dormant unless invoked directly)</td>
- <td>None in active UI</td>
- <td>No</td>
- <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
- </tr>
- <tr id="digital-fingerprint-wiper">
- <td><strong>Digital Fingerprint Wiper</strong></td>
- <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas &amp; piexif.js (Zero User-Tracing Watermark)</td>
- <td>None (Images scrubbed locally in RAM without hidden tracing tags; optional telemetry strictly uses consent-gated <code>/24</code> masked IP under 30d TTL)</td>
+ <td>HTML5 Canvas + Client JSZip Export</td>
+ <td>None (0 bytes sent to server)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Advanced Decoy Steganography</strong></td>
+ <td><a href="tools/format-converter.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Format Converter</strong></a></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas / Scale-Invariant Luminance Macro-Grid (2D Prime Stride S=521, Feathered Lattice) &amp; Spatial LSB Dual-Channel</td>
- <td>None (0 bytes sent to server). In-browser AES-256-CBC + Encrypt-then-MAC (HMAC-SHA256) authenticated encryption. Ephemeral memory allocated in browser heap, freed upon tab close.</td>
+ <td>HTML5 Canvas / <span class="code-chip">toBlob</span></td>
+ <td>None (Client-side single-file conversion)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Format Converter</strong></td>
- <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas / toDataURL</td>
- <td>None (Client-side rendering)</td>
- <td>None</td>
- <td>No</td>
- <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
- </tr>
- <tr>
- <td><strong>Next-Gen QR Code Studio</strong></td>
+ <td><a href="tools/qr-generator.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Next-Gen QR Code Studio</strong></a></td>
  <td><span class="tag tag-local">Local Browser</span></td>
  <td>qr-code-styling.js, jsQR, GIF89a/Canvas, Web Crypto AES-256-GCM &amp; <code>hub.html#</code> Static Gate</td>
  <td>None (0 bytes uploaded; optional <code>pc_qr_presets</code> in local <code>localStorage</code>; Scheduled Passes sync clock via header-only <code>HEAD /</code> without sending hash URLs; optional <code>navigator.geolocation</code> stays in RAM)</td>
@@ -503,16 +476,70 @@
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Password Generator</strong></td>
+ <td><a href="tools/images-to-pdf.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Images to PDF Converter</strong></a></td>
  <td><span class="tag tag-local">Local Browser</span></td>
- <td>Web Crypto API (CSPRN)</td>
- <td>None (Browser memory)</td>
+ <td>HTML5 Canvas + Client jsPDF Compilation</td>
+ <td>None (0 bytes sent to server)</td>
  <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
+ <tr>
+ <td><a href="tools/exif-viewer.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>EXIF Metadata Viewer &amp; Remover</strong></a></td>
+ <td><span class="tag tag-local">Local Browser</span></td>
+ <td>Client ExifReader &amp; Canvas Re-Encoding</td>
+ <td>None (Metadata parsed and stripped in RAM)</td>
+ <td>None</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
+ <tr>
+ <td><a href="tools/watermark-adder.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Watermark Adder</strong></a></td>
+ <td><span class="tag tag-local">Local Browser</span></td>
+ <td>HTML5 Canvas 2D Compositing &amp; StegoMark</td>
+ <td>None (0 bytes sent to server)</td>
+ <td>None</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
+ <tr>
+ <td><a href="tools/color-palette.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Color Palette Extractor</strong></a></td>
+ <td><span class="tag tag-local">Local Browser</span></td>
+ <td>HTML5 Canvas (100x100 RGB K-Means, 10 Iterations)</td>
+ <td>None (HEX/RGB copy &amp; PNG swatch strip stay local)</td>
+ <td>None</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
+ <tr id="digital-fingerprint-wiper">
+ <td><a href="tools/digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Digital Fingerprint Wiper</strong></a></td>
+ <td><span class="tag tag-local">Local Browser</span></td>
+ <td>HTML5 Canvas PRNU Mitigation &amp; piexif.js (Zero User-Tracing Watermark)</td>
+ <td>None (Images scrubbed locally in RAM without hidden tracing tags; optional telemetry strictly uses consent-gated <code>/24</code> masked IP under 30d TTL)</td>
+ <td>None</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
+ <tr>
+ <td><a href="tools/advanced-decoy.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Advanced Decoy Steganography</strong></a></td>
+ <td><span class="tag tag-local">Local Browser</span></td>
+ <td>HTML5 Canvas / Scale-Invariant Luminance Macro-Grid (2D Prime Stride S=521) &amp; Spatial LSB Dual-Channel</td>
+ <td>None (0 bytes sent to server). In-browser AES-256-CBC + Encrypt-then-MAC (HMAC-SHA256) authenticated encryption. Ephemeral memory freed upon tab close.</td>
+ <td>None</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
+ <tr>
+ <td><a href="tools/audio-steganography.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Audio Steganography (Active UI)</strong></a></td>
+ <td><span class="tag tag-local">Local Browser</span></td>
+ <td>Web Audio API / 5x Coprime QIM on 16-bit WAV + <code>PKZIP 2.0</code> Store (Video tab disabled "Coming Soon"; dormant <code>/api/tools/wctse/*</code> &amp; <code>/api/tools/avr-shield/*</code> unused by active UI)</td>
+ <td>None in active UI (Audio bytes &amp; secrets stay in RAM; backend registry maps legacy/dormant WCTSE/AVR server routes as <code>hybrid</code> when called directly)</td>
+ <td>None in active UI</td>
+ <td>No</td>
+ <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
+ </tr>
  <tr id="pdf-to-link">
- <td><strong>PDF-to-Link Sharing</strong></td>
+ <td><a href="tools/pdf-to-link.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>PDF-to-Link Sharing</strong></a></td>
  <td><span class="tag tag-server">Server-Side</span></td>
  <td><span class="code-chip">POST /api/upload-pdf</span></td>
  <td>Ephemeral Disk: <span class="code-chip">uploads/pdf/</span> (Zero MongoDB Storage). Auto-deleted after <strong>24 hours</strong> (hourly cron)</td>
@@ -521,17 +548,17 @@
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>AI Dubbing & Translation</strong></td>
+ <td><a href="tools/ai-dubbing.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>AI Dubbing &amp; Translation</strong></a></td>
  <td><span class="tag tag-server">Server + AI API</span></td>
  <td><span class="code-chip">POST /api/dub-media</span></td>
- <td>Ephemeral RAM (<span class="code-chip">os.tmpdir()</span>). Deleted <strong>immediately</strong> via unlinkSync</td>
+ <td>Ephemeral Scratch (<span class="code-chip">os.tmpdir()</span>). Deleted <strong>immediately</strong> via unlinkSync after processing</td>
  <td>Groq (Whisper STT), Google Cloud (TTS)</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr id="ai-captions">
- <td><strong>AI Captions &amp; Transcript Studio</strong></td>
- <td><span class="tag tag-server">Server + AI API + Canvas</span></td>
+ <td><a href="tools/ai-captions.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>AI Captions &amp; Transcript Studio</strong></a></td>
+ <td><span class="tag tag-server">Hybrid (Server + AI + Canvas)</span></td>
  <td><span class="code-chip">POST /api/tools/transcribe-media</span>, <span class="code-chip">POST /api/tools/burn-subtitles</span>, optional client <span class="code-chip">OfflineAudioContext</span> WAV</td>
  <td>Ephemeral scratch (<span class="code-chip">os.tmpdir()/pixelcraft_captions_tmp</span> via <span class="code-chip">multer.diskStorage</span> &amp; FFmpeg <span class="code-chip">os.tmpdir()</span>). Local scratch, parallel segment chunks, rendered MP4 &amp; Gemini Files API upload deleted <strong>immediately</strong> on completion/stream close + 30-min orphan sweep; Canvas fallback runs locally</td>
  <td>Google Gemini API (<span class="code-chip">gemini-3.5-flash-lite</span> / Flash models; optional <span class="code-chip">store: false</span>)</td>
@@ -539,7 +566,7 @@
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr id="forensic-sanitizer">
- <td><strong>Forensic Sanitizer &amp; Cryptographic Scanner</strong></td>
+ <td><a href="tools/forensic-sanitizer.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Forensic Sanitizer &amp; Cryptographic Scanner</strong></a></td>
  <td><span class="tag tag-server">Server In-Memory</span></td>
  <td><span class="code-chip">POST /api/tools/forensic-sanitize</span> &amp; <span class="code-chip">POST /api/tools/verify-seal</span> (Node.js Sharp &amp; ExifReader)</td>
  <td>0 bytes saved to disk (In-memory Buffer via multer.memoryStorage, 50MB limit). Volatile memory buffers released immediately upon HTTP response completion.</td>
@@ -548,29 +575,11 @@
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
  <tr>
- <td><strong>Phishing URL Scanner</strong></td>
+ <td><a href="tools/phishing-scanner.html" style="color: var(--primary); font-weight: 700; text-decoration: none;"><strong>Phishing URL Scanner</strong></a></td>
  <td><span class="tag tag-server">Server Inspection</span></td>
  <td><span class="code-chip">POST /api/scan-link</span> &amp; <span class="code-chip">POST /api/scan-link/batch</span> (15 URLs/batch, 2,048 chars/URL, IP rate limits) + local <span class="code-chip">jsQR</span></td>
  <td>URLs inspected in volatile Node.js runtime memory with SSRF guards. Zero database URL persistence.</td>
  <td>DNS/TLS/RDAP lookups + optional Gemini AI threat triage</td>
- <td>No</td>
- <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
- </tr>
- <tr>
- <td><strong>Canary Token Generator</strong></td>
- <td><span class="tag tag-local">Local Browser</span></td>
- <td>Client-side token generator</td>
- <td>None (Decoy tokens generated in browser)</td>
- <td>None</td>
- <td>No</td>
- <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
- </tr>
- <tr>
- <td><strong>PRNU Noise Analyzer</strong></td>
- <td><span class="tag tag-local">Local Browser</span></td>
- <td>HTML5 Canvas pixel analysis</td>
- <td>None (Local processing)</td>
- <td>None</td>
  <td>No</td>
  <td><span class="tag tag-tier">VERIFIED IN CODE</span></td>
  </tr>
@@ -594,7 +603,7 @@
  <ul style="color: var(--text-muted); font-size: 0.92rem; padding-left: 20px; line-height: 1.8;">
  <li>Original media never leaves your computer or phone.</li>
  <li>Steganographic secret messages and passwords are encrypted and processed locally.</li>
- <li>No tracking tokens or media bytes are transmitted over the network for local tools.</li>
+ <li>No tracking tokens or media bytes are transmitted over the network for local tools—read our technical comparison in <a href="blog/browser-side-vs-server-side-file-processing.html" style="color: var(--primary); font-weight: 600;">Client-Side vs. Server-Side Processing</a> or return to the <a href="index.html" style="color: var(--primary); font-weight: 600;">16-Tool Hub</a>.</li>
  </ul>
  </section>
 
@@ -776,7 +785,7 @@
  </div>
  <p style="color: var(--text-muted); font-size: 0.9rem; line-height: 1.6; margin: 0;">
  &copy; 2026 PixelCraft AI. All rights reserved.<br>
- A Decentralized Privacy, Cryptography &amp; Digital Security Toolset.
+ A Client-First Privacy, Cryptography &amp; Digital Security Platform.
  </p>
  </div>
 </footer>

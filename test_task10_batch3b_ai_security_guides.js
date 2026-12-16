@@ -110,7 +110,7 @@ function parseBlogMetadataAndSchema(html, expectedCanonUrl, label) {
   assert.strictEqual(post.description, desc, `${label}: BlogPosting description must match meta description`);
   assert.strictEqual(post.mainEntityOfPage && post.mainEntityOfPage.url, expectedCanonUrl, `${label}: mainEntityOfPage mismatch`);
   assert(post.headline && post.headline.length > 20, `${label}: missing BlogPosting headline`);
-  assert(post.datePublished === '2026-12-12' && post.dateModified === '2026-12-12', `${label}: unexpected dates`);
+  assert(post.datePublished === '2026-12-12' && post.dateModified >= '2026-12-12' && post.dateModified <= '2026-12-16', `${label}: unexpected dates`);
 
   const wordCount = stripTags(
     html.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '').replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '')

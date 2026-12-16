@@ -2437,11 +2437,81 @@ VIP Ticket, VIP-ACCESS-2026-001</textarea>
         <div class="callout-box" style="margin: 22px 0;">
           <strong style="display: block; font-size: 1.02rem; margin-bottom: 8px;">What Makes PixelCraft QR Code Maker Different</strong>
           <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.94rem;">
-            <li><strong>Permanent Static Payloads:</strong> Your website links, UTM parameters, Wi-Fi passwords, vCards, location coordinates, and event dates are written directly into ISO/IEC 18004 matrix modules—no middleman link shortener or expiration timer.</li>
-            <li><strong>100% Client-Side Privacy Model:</strong> Creating QR codes, uploading custom logos, extracting brand colors, compiling Batch ZIP exports, encrypting AES-256 vaults, and running <code>jsQR</code> camera/image scans execute locally in browser memory. In Location mode, granting permission for <em>Use Current GPS</em> is optional and processed locally without server logging.</li>
-            <li><strong>Real-Time Optical Verification:</strong> Every visual adjustment automatically re-runs client-side <code>jsQR</code> decoding and WCAG relative luminance checks so creative designs stay practically scannable before print.</li>
+            <li><strong>Permanent Static Payloads:</strong> Your website links, UTM parameters, Wi-Fi passwords, vCards, location coordinates, and event dates are written directly into <a href="https://www.iso.org/standard/62021.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">ISO/IEC 18004</a> matrix modules—no middleman link shortener or expiration timer.</li>
+            <li><strong>100% Client-Side Privacy Model:</strong> Creating QR codes, uploading custom logos, extracting brand colors, compiling Batch ZIP exports, encrypting <a href="https://www.w3.org/TR/WebCryptoAPI/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">W3C Web Crypto</a> AES-256 vaults, and running <code>jsQR</code> camera/image scans execute locally in browser memory. In Location mode, granting permission for <em>Use Current GPS</em> is optional and processed locally without server logging.</li>
+            <li><strong>Real-Time Optical Verification:</strong> Every visual adjustment automatically re-runs client-side <code>jsQR</code> decoding and relative luminance checks so creative designs stay practically scannable before print.</li>
           </ul>
         </div>
+
+        <h3 style="color: var(--text-heading); font-size: 1.28rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 24px; margin-bottom: 10px;">
+          Static Free QR Codes vs. Tracked Dynamic Redirect Services
+        </h3>
+        <p style="color: var(--text-body); font-size: 0.95rem; margin-bottom: 12px;">
+          Before printing posters, packaging, or storefront cards, choose static browser encoding when you want permanent links without recurring paywalls or third-party scan tracking. PixelCraft QR Studio intentionally generates static offline payloads across all 14 supported formats (with Multi-URL links resolved through client-side URL hash state without intermediary payment or redirect routing).
+        </p>
+        <div class="table-responsive" style="overflow-x: auto; margin-bottom: 22px;">
+          <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+              <tr style="background: var(--surface-subtle); text-align: left;">
+                <th style="padding: 10px 12px;">Capability</th>
+                <th style="padding: 10px 12px;">PixelCraft Static QR Studio</th>
+                <th style="padding: 10px 12px;">Tracked Dynamic SaaS Tools</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Link Expiration</td>
+                <td style="padding: 10px 12px;">None (destination lives inside the QR matrix itself)</td>
+                <td style="padding: 10px 12px;">Deactivates if subscription or trial ends</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Account &amp; Analytics</td>
+                <td style="padding: 10px 12px;">No account required; zero scan-tracking redirects</td>
+                <td style="padding: 10px 12px;">Requires login; routes scanners through tracking servers</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Exports &amp; Verification</td>
+                <td style="padding: 10px 12px;">Up to 4096px PNG, vector SVG, 100-code ZIP, GIF/video, live <code>jsQR</code> check</td>
+                <td style="padding: 10px 12px;">SVG and bulk packs often locked behind paid plans</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 22px;">
+          <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+            <thead>
+              <tr style="background: var(--surface-subtle); text-align: left;">
+                <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+                <th style="padding: 10px 12px;">Verified QR Studio Behavior &amp; Boundaries</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">What It Does &amp; Scope</td>
+                <td style="padding: 10px 12px;">Creates permanent static <a href="https://www.iso.org/standard/62021.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">ISO/IEC 18004</a> QR codes, styled logo frames, camera/image scans, Bulk ZIPs, and AES-256-GCM Secret Vault QRs across 14 payload types (no payment or banking QR modes).</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Limits &amp; Exports</td>
+                <td style="padding: 10px 12px;">Outputs up to 4096px PNG, vector SVG, 100-code Bulk ZIP archive, kinetic GIF/WebM video; custom center logo cap of 3MB; live <code>jsQR</code> verification.</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Execution &amp; Privacy</td>
+                <td style="padding: 10px 12px;"><strong>100% Local Browser RAM</strong> (0 bytes uploaded; optional <code>pc_qr_presets</code> stored in browser <code>localStorage</code>; Scheduled Passes sync time via header-only <code>HEAD /</code> without sending hash payloads).</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Key Limitation</td>
+                <td style="padding: 10px 12px;">Static QR matrices encode destinations directly and cannot be edited or tracked after printing without generating a replacement code.</td>
+              </tr>
+              <tr>
+                <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+                <td style="padding: 10px 12px;">Audit unfamiliar links in <a href="phishing-scanner.html" style="color: var(--primary); font-weight: 600;">Phishing Scanner</a>, extract brand colors in <a href="color-palette.html" style="color: var(--primary); font-weight: 600;">Color Palette</a>, embed corner provenance QRs in <a href="watermark-adder.html" style="color: var(--primary); font-weight: 600;">Watermark Adder</a>, or review <a href="../data-practices.html" style="color: var(--primary); font-weight: 600;">Data Practices</a>.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p style="color: var(--text-muted); font-size: 0.92rem; margin-bottom: 18px;">
+          Looking specifically for QR phishing threat analysis or matrix error-correction math? Read our <a href="../blog/qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600;">QR Code Security &amp; Quishing Defense Guide</a> or inspect live suspicious links inside our <a href="phishing-scanner.html" style="color: var(--primary); font-weight: 600;">Phishing Link Scanner</a>.
+        </p>
 
         <!-- FOUR WORKSPACE MODES -->
         <h2 style="color: var(--text-heading); font-size: 1.65rem; font-family: 'Outfit', sans-serif; font-weight: 800; margin-top: 34px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">

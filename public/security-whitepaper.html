@@ -80,11 +80,11 @@
       },
       {
         "@type": "TechArticle",
-        "headline": "Cryptographic Architecture & Security Whitepaper (v3.5 Enterprise)",
+        "headline": "Cryptographic Architecture & Security Whitepaper (v3.5 Production)",
         "description": "Technical specification of PixelCraft AI's 16 client-side and ephemeral server tools covering image/audio steganography, Encrypt-then-MAC, PRNU sensor noise scrubbing, SSRF defense, and server RAM pipelines.",
         "url": "https://pixelcraftaitools.com/security-whitepaper.html",
         "datePublished": "2026-11-06",
-        "dateModified": "2026-12-06",
+        "dateModified": "2026-12-15",
         "author": {
           "@type": "Organization",
           "name": "PixelCraft AI Security Research Team"
@@ -133,7 +133,7 @@
           },
           {
             "@type": "Thing",
-            "name": "Seam Carving"
+            "name": "Browser Canvas Media Processing"
           },
           {
             "@type": "Thing",
@@ -1180,7 +1180,7 @@
  <!-- Hero Section -->
  <header class="whitepaper-hero">
  <div class="badge-bar">
- <span class="cyber-pill pill-cyan">Enterprise Security Whitepaper</span>
+ <span class="cyber-pill pill-cyan">Cryptographic Architecture Whitepaper</span>
  <span class="cyber-pill pill-green">Version 3.5 Production</span>
  <span class="cyber-pill pill-purple">16 Tools Documented</span>
  <span class="cyber-pill pill-amber">Kerckhoffs Compliant</span>
@@ -1241,7 +1241,7 @@
  <span class="step-number">VULNERABILITY 01</span>
  <div class="step-title">Lossy Transcoding Wipe</div>
  <div class="step-desc">
- Social messaging gateways aggressively recompress media to lossy JPEG ($Q pprox 65	ext{--}75$) with $4:2:0$ chroma subsampling. Conventional LSB (Least Significant Bit) steganography is <strong>100% wiped</strong> in transit.
+ Social messaging gateways aggressively recompress media to lossy JPEG ($Q \\approx 65\\text{--}75$) with $4:2:0$ chroma subsampling. Conventional LSB (Least Significant Bit) steganography is <strong>100% wiped</strong> in transit.
  </div>
  </div>
  <div class="flow-step">
@@ -1271,9 +1271,9 @@
  <!-- Section 2: Evolutionary Matrix -->
  <section id="evolution" class="wp-section">
  <span class="section-tag">02 / ARCHITECTURAL EVOLUTION</span>
- <h2 class="wp-h2">2. Architectural Evolution: Phase 0 Naive Baselines vs. Phase 3.5 Enterprise Suite</h2>
+ <h2 class="wp-h2">2. Architectural Evolution: Naive Baselines vs. Phase 3.5 Client-First Architecture</h2>
  <p class="wp-lead">
- PixelCraft AI underwent an enterprise overhaul across all 16 tools to ensure resistance against modern digital forensics, lossy transcoding, and server-side compromise:
+ PixelCraft AI underwent an architectural security overhaul across all 16 tools to improve resistance against accidental metadata leaks, lossy transcoding, and server-side storage exposure:
  </p>
 
  <div class="table-container">
@@ -1291,19 +1291,19 @@
  <td><strong>Image Steganography</strong></td>
  <td><span class="badge-legacy">Naive LSB Bit Insertion</span></td>
  <td><span class="badge-prod">Scale-Invariant Luminance Macro-Grid (80x80)</span></td>
- <td>Survives aggressive lossy social media JPEG Q65 transcoding (>98.5% recovery).</td>
+ <td>Engineered for higher resilience against standard JPEG recompression while keeping payloads local.</td>
  </tr>
  <tr>
- <td><strong>Video & Audio Stego</strong></td>
- <td><span class="badge-legacy">Uncompressed Re-Encoding</span></td>
- <td><span class="badge-prod">ISO-BMFF UUID Multiplexing & WCTSE Wavelet Engine</span></td>
- <td>Zero visual quality loss on client; transcode-proof temporal DWT on server.</td>
+ <td><strong>Audio Stego (Active UI)</strong></td>
+ <td><span class="badge-legacy">Uncompressed LSB Only</span></td>
+ <td><span class="badge-prod">5x Coprime QIM WAV Modulation (Dormant Server WCTSE/AVR)</span></td>
+ <td>Zero cloud uploads in active Audio Mode UI; Video tab remains disabled ("Coming Soon").</td>
  </tr>
  <tr>
  <td><strong>Camera Fingerprinting</strong></td>
  <td><span class="badge-legacy">EXIF Tag Removal Only</span></td>
- <td><span class="badge-prod">Stochastic Micro-Dithering (PRNU FFT Decoupling)</span></td>
- <td>Reduces Peak-to-Correlation Energy (PCE) below forensic matching threshold (>99.8% drop).</td>
+ <td><span class="badge-prod">Stochastic Micro-Dithering (PRNU Noise Disruption)</span></td>
+ <td>Disrupts high-frequency sensor correlation patterns locally inside browser RAM.</td>
  </tr>
  <tr>
  <td><strong>Server Data Retention</strong></td>
@@ -1326,7 +1326,7 @@
  <tr>
  <td><strong>Document & Media Tools</strong></td>
  <td><span class="badge-legacy">Server-Side Cloud Uploads</span></td>
- <td><span class="badge-prod">100% In-Browser Web Workers & Canvas Processing</span></td>
+ <td><span class="badge-prod">100% In-Browser HTML5 Canvas &amp; Local JS Processing</span></td>
  <td>Zero bytes transmitted over the network for PDF, QR, resize, and compressor tools.</td>
  </tr>
  </tbody>
@@ -1393,7 +1393,7 @@
  </div>
  <div>
  <div class="tcard-name">Forensic Sanitizer & Dual-Anchor Seal Engine</div>
- <div class="tcard-tags"><span class="tcard-tag">Multer Memory Storage</span><span class="tcard-tag">Libvips C++</span><span class="tcard-tag">Hex EOF Malware Sweep</span></div>
+ <div class="tcard-tags"><span class="tcard-tag">Multer Memory Storage</span><span class="tcard-tag">Libvips / Sharp</span><span class="tcard-tag">Bounded EOF Byte Sweep</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1404,11 +1404,11 @@
  <div class="tool-card-btn " data-tool-id="tool-audio-steganography" data-cat="stego" role="button" tabindex="0">
  <div class="tcard-top">
  <span class="tcard-num">TOOL 03</span>
- <span class="tcard-env">Hybrid </span>
+ <span class="tcard-env">100% Client-Side UI (Dormant Backend)</span>
  </div>
  <div>
- <div class="tcard-name">Audio & Video Carrier Steganography</div>
- <div class="tcard-tags"><span class="tcard-tag">ISO-BMFF UUID Multiplexing</span><span class="tcard-tag">Matroska EBML</span><span class="tcard-tag">PBKDF2-SHA512</span></div>
+ <div class="tcard-name">Audio Steganography (16-Bit WAV QIM)</div>
+ <div class="tcard-tags"><span class="tcard-tag">5x Coprime QIM</span><span class="tcard-tag">CryptoJS AES</span><span class="tcard-tag">PKZIP 2.0 Armor</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1422,8 +1422,8 @@
  <span class="tcard-env">100% Client-Side In-Memory Execution</span>
  </div>
  <div>
- <div class="tcard-name">Digital Fingerprint Wiper & PRNU Defense</div>
- <div class="tcard-tags"><span class="tcard-tag">PRNU Sensor Defense</span><span class="tcard-tag">MakerNote Purge</span><span class="tcard-tag">FFT Decoupling</span></div>
+ <div class="tcard-name">Digital Fingerprint Wiper &amp; Noise Perturbation</div>
+ <div class="tcard-tags"><span class="tcard-tag">0.98× Spatial Resample</span><span class="tcard-tag">Box-Muller Gaussian</span><span class="tcard-tag">JPEG 0.98 / piexifjs</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1452,8 +1452,8 @@
  <span class="tcard-env">100% Client-Side In-Memory Execution</span>
  </div>
  <div>
- <div class="tcard-name">EXIF Deep Inspector & Forensic Telemetry Analyzer</div>
- <div class="tcard-tags"><span class="tcard-tag">TIFF Big/Little Endian</span><span class="tcard-tag">IFD Directory Parser</span><span class="tcard-tag">GPS Coordinate Decoder</span></div>
+ <div class="tcard-name">EXIF Deep Inspector &amp; Tab 7 Local Stripper</div>
+ <div class="tcard-tags"><span class="tcard-tag">TIFF / IFD Parser</span><span class="tcard-tag">GPS Coordinate Decoder</span><span class="tcard-tag">3-Mode Tab 7 Stripper</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1467,8 +1467,8 @@
  <span class="tcard-env">Server-Side Ephemeral Processing</span>
  </div>
  <div>
- <div class="tcard-name">AI Speech Translation &amp; Multilingual Dubbing Pipeline</div>
- <div class="tcard-tags"><span class="tcard-tag">Multer RAM Storage</span><span class="tcard-tag">FFmpeg C-Pipe</span><span class="tcard-tag">Groq Whisper Large v3</span></div>
+ <div class="tcard-name">AI Speech Translation &amp; Multilingual Dubbing (8 Languages)</div>
+ <div class="tcard-tags"><span class="tcard-tag">20MB RAM + os.tmpdir</span><span class="tcard-tag">FFmpeg Demux / Mux</span><span class="tcard-tag">Groq Whisper + GTTS</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1479,11 +1479,11 @@
  <div class="tool-card-btn " data-tool-id="tool-pdf-to-link" data-cat="docs" role="button" tabindex="0">
  <div class="tcard-top">
  <span class="tcard-num">TOOL 08</span>
- <span class="tcard-env">Server-Side Protected Ephemeral Storage</span>
+ <span class="tcard-env">Server-Side Ephemeral File Hosting</span>
  </div>
  <div>
- <div class="tcard-name">Ephemeral PDF to Link & Encrypted Document Host</div>
- <div class="tcard-tags"><span class="tcard-tag">24h Retention Cap</span><span class="tcard-tag">UUIDv4 Entropy</span><span class="tcard-tag">Anti-Cache Headers</span></div>
+ <div class="tcard-name">Ephemeral PDF to Link Sharing (24h Auto-Expiry)</div>
+ <div class="tcard-tags"><span class="tcard-tag">50MB Cap / %PDF-</span><span class="tcard-tag">6-Hex Share ID</span><span class="tcard-tag">Anti-Cache Headers</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1497,8 +1497,8 @@
  <span class="tcard-env">100% Client-Side In-Browser Execution</span>
  </div>
  <div>
- <div class="tcard-name">Secure Images-to-PDF Batch Compiler & Sanitizer</div>
- <div class="tcard-tags"><span class="tcard-tag">jsPDF Engine</span><span class="tcard-tag">FlateDecode Compression</span><span class="tcard-tag">DPI to Point Scaling</span></div>
+ <div class="tcard-name">Secure Images-to-PDF Compiler &amp; Stripper</div>
+ <div class="tcard-tags"><span class="tcard-tag">jsPDF Engine</span><span class="tcard-tag">Q94 JPEG / PNG Canvas</span><span class="tcard-tag">A4 / US Letter / Auto</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1512,8 +1512,8 @@
  <span class="tcard-env">100% Client-Side In-Browser Execution</span>
  </div>
  <div>
- <div class="tcard-name">Cryptographic Invisible & Visible Watermark Adder</div>
- <div class="tcard-tags"><span class="tcard-tag">Porter-Duff Compositing</span><span class="tcard-tag">DMCA §1202 CMI</span><span class="tcard-tag">High-Entropy Tiling</span></div>
+ <div class="tcard-name">Visible &amp; Invisible Watermark Adder</div>
+ <div class="tcard-tags"><span class="tcard-tag">Porter-Duff Compositing</span><span class="tcard-tag">EXIF / XMP dc:rights</span><span class="tcard-tag">PNG / JPEG / WebP</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1542,8 +1542,8 @@
  <span class="tcard-env">100% Client-Side Local Execution</span>
  </div>
  <div>
- <div class="tcard-name">Lossless WebP/MozJPEG Entropy Image Compressor</div>
- <div class="tcard-tags"><span class="tcard-tag">WebP/MozJPEG</span><span class="tcard-tag">Chroma Subsampling</span><span class="tcard-tag">PSNR > 40 dB</span></div>
+ <div class="tcard-name">Client-Side Target-KB &amp; Quality Image Compressor</div>
+ <div class="tcard-tags"><span class="tcard-tag">HTML5 Canvas</span><span class="tcard-tag">Target-KB Binary Search</span><span class="tcard-tag">Live PSNR Readout</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1557,8 +1557,8 @@
  <span class="tcard-env">100% Client-Side Local Execution</span>
  </div>
  <div>
- <div class="tcard-name">Zero-Leak Client-Side Media Format Transcoder</div>
- <div class="tcard-tags"><span class="tcard-tag">createImageBitmap</span><span class="tcard-tag">Alpha Matte Normalization</span><span class="tcard-tag">Polyglot Neutralization</span></div>
+ <div class="tcard-name">Single-File Client-Side Image Converter</div>
+ <div class="tcard-tags"><span class="tcard-tag">Canvas toDataURL</span><span class="tcard-tag">JPG Q92 White Matte</span><span class="tcard-tag">PNG / WebP / AVIF</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1572,8 +1572,8 @@
  <span class="tcard-env">100% Client-Side In-Browser Execution</span>
  </div>
  <div>
- <div class="tcard-name">Content-Aware AI Smart Resizer & Seam Carving Guard</div>
- <div class="tcard-tags"><span class="tcard-tag">Seam Carving</span><span class="tcard-tag">Dual-Gradient Energy</span><span class="tcard-tag">Dynamic Programming</span></div>
+ <div class="tcard-name">Geometric Aspect-Fit &amp; Center-Crop Smart Resizer</div>
+ <div class="tcard-tags"><span class="tcard-tag">25 Presets (7 Exam + 18 Social)</span><span class="tcard-tag">Cover Center-Crop</span><span class="tcard-tag">PNG / Batch ZIP</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1587,8 +1587,8 @@
  <span class="tcard-env">100% Client-Side In-Browser Execution</span>
  </div>
  <div>
- <div class="tcard-name">Perceptual K-Means Color Palette Extractor & Canvas Privacy Engine</div>
- <div class="tcard-tags"><span class="tcard-tag">K-Means Clustering</span><span class="tcard-tag">WCAG 2.1 Contrast</span><span class="tcard-tag">CIELAB Delta-E</span></div>
+ <div class="tcard-name">K-Means Color Palette Extractor</div>
+ <div class="tcard-tags"><span class="tcard-tag">100x100 RGB K-Means</span><span class="tcard-tag">HEX &amp; RGB Copy</span><span class="tcard-tag">PNG Swatch Card</span></div>
  </div>
  <div class="tcard-action">
  <span>Inspect Architecture</span>
@@ -1915,10 +1915,10 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <div class="tool-pane-header">
  <div class="tool-pane-title-group">
  <span class="section-tag">TOOL ARCHITECTURE SPECIFICATION / 03</span>
- <h2>Tool 03: Audio & Video Carrier Steganography</h2>
+ <h2>Tool 03: Audio Steganography (Active 16-Bit WAV Mode; Dormant WCTSE/AVR Backend)</h2>
  <div class="tool-pane-badges">
- <span class="cyber-pill pill-purple">Hybrid (Client-Side & Sandboxed WCTSE)</span>
- <span class="cyber-pill pill-purple">Steganography & Cryptography</span>
+ <span class="cyber-pill pill-purple">Client-Side Active UI (Dormant Backend WCTSE)</span>
+ <span class="cyber-pill pill-purple">Steganography &amp; Cryptography</span>
  </div>
  </div>
  <div class="tool-pane-actions">
@@ -1930,7 +1930,7 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  </div>
 
  <p class="wp-lead">
- Audio & Video Steganography conceals encrypted payloads inside multimedia carriers (MP4, WebM, MKV, MOV, WAV, FLAC). In client-side mode, it injects encrypted envelopes into <strong>ISO-BMFF custom UUID atoms</strong> and <strong>Matroska private EBML elements</strong> with zero transcoding loss. For transcode-resistant transport, the backend <strong>Wavelet Carrier Temporal Steganography Engine (WCTSE / AVR-SHIELD)</strong> modulates low-frequency DWT/DCT coefficients in keyframes.
+ In its active browser UI, Audio Steganography conceals encrypted secrets inside uncompressed 16-bit WAV audio using <strong>CryptoJS AES passphrase encryption</strong> and <strong>5x coprime Quantization Index Modulation (QIM, Q_STEP = 0.008)</strong>, optionally packaged inside a pure-JS uncompressed <code>PKZIP 2.0</code> Store archive for document transfers. Note that the UI Video tab currently displays a disabled <em>Coming Soon</em> badge, and backend <strong>WCTSE / AVR-SHIELD</strong> routes (<code>/api/tools/wctse/*</code>) remain dormant and uninvoked by active frontend controls.
  </p>
 
  <!-- Pipeline Map -->
@@ -1939,32 +1939,32 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">Container Tree Demuxing</div>
- <div class="step-desc">Binary stream parser walks ISO-BMFF box atoms (<code class="code-chip">ftyp</code>, <code class="code-chip">moov</code>, <code class="code-chip">mdat</code>) or Matroska EBML master elements without decoding video streams.</div>
+ <div class="step-title">Web Audio PCM Decoding</div>
+ <div class="step-desc">Reads user-selected audio (.wav, .mp3, .m4a, .flac, etc.) locally in browser RAM via Web Audio API without uploading carrier bytes.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">PBKDF2-SHA512 Key Derivation</div>
- <div class="step-desc">Stretches user passphrases using 100,000 rounds of PBKDF2 with SHA-512 and unique salt, thwarting GPU rainbow table attacks.</div>
+ <div class="step-title">CryptoJS AES Passphrase Encryption</div>
+ <div class="step-desc">Encrypts text secrets or files under mandatory primary passphrase (plus optional secondary decoy layer) using CryptoJS AES before bit serialization.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">AES-256-GCM Authentication</div>
- <div class="step-desc">Payloads are encrypted under AES-256-GCM with a 96-bit random IV and 128-bit GHASH authentication tag, guaranteeing confidentiality and integrity.</div>
+ <div class="step-title">Uncompressed PKZIP 2.0 Armor</div>
+ <div class="step-desc">For document payloads, bundles filenames and bytes inside a pure-JS uncompressed <code class="code-chip">PKZIP 2.0</code> Store container with CRC-32 validation.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Dual-Vault Plausible Deniability</div>
- <div class="step-desc">Supports primary and decoy vaults within separate atom descriptors. Unlocking decoy vault yields benign decoy files under duress.</div>
+ <div class="step-title">5x Coprime QIM Modulation</div>
+ <div class="step-desc">Selects deterministic coprime sample stride (<code class="code-chip">getCoprime(L, prng)</code>) and embeds quantized amplitude bits (<code class="code-chip">Q_STEP = 0.008</code>) into PCM samples.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Transcode-Resistant WCTSE Mode</div>
- <div class="step-desc">For hostile social channels, video carriers process through WCTSE (/api/tools/wctse/*), embedding into Haar wavelet temporal bands.</div>
+ <div class="step-title">Local 16-Bit WAV Export</div>
+ <div class="step-desc">Synthesizes an uncompressed 16-bit WAV download directly in browser RAM; video steganography UI remains badged <em>Coming Soon</em> and backend WCTSE routes are dormant.</div>
  </div>
  
  </div>
@@ -1973,23 +1973,23 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
  
  <div class="math-card">
- <div class="math-title">Formula 1: Lossless Audio LSB Bit-Plane Modulation</div>
- <div class="math-equation">$$S'[n] = (S[n] \ \& \ \sim 1) \mid b_k, \quad S[n] \in [-32768, 32767]$$</div>
+ <div class="math-title">Formula 1: Coprime Quantization Index Modulation (QIM)</div>
+ <div class="math-equation">$$q(v, b) = \operatorname{round}\!\left(\frac{v - b \cdot \frac{\Delta}{2}}{\Delta}\right)\Delta + b \cdot \frac{\Delta}{2}, \quad \Delta = 0.008$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: Haar Discrete Wavelet Transform (DWT) Decomposition</div>
- <div class="math-equation">$$c_A[n] = \frac{x[2n] + x[2n+1]}{\sqrt{2}}, \quad c_D[n] = \frac{x[2n] - x[2n+1]}{\sqrt{2}}$$</div>
+ <div class="math-title">Formula 2: Euclidean Quantization Decoding</div>
+ <div class="math-equation">$$b = \arg\min_{k \in \{0, 1\}} |v - v_k|, \quad v_0 = \operatorname{round}\!\left(\frac{v}{\Delta}\right)\Delta, \quad v_1 = \operatorname{round}\!\left(\frac{v - \Delta/2}{\Delta}\right)\Delta + \frac{\Delta}{2}$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 3: PBKDF2-SHA512 Key Derivation Function</div>
- <div class="math-equation">$$K = \text{PBKDF2}(\text{HMAC-SHA512}, \text{passphrase}, \text{salt}, 100000, 256)$$</div>
+ <div class="math-title">Formula 3: 5x Coprime Carrier Stride Dispersion</div>
+ <div class="math-equation">$$\gcd(\text{stride}, L) = 1 \implies \text{index}_t = (t \cdot \text{stride}) \bmod L$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 4: AES-256-GCM Galois Field Authentication Tag</div>
- <div class="math-equation">$$C = E_K(P), \quad T = \text{GHASH}_H(A, C) \oplus E_K(J_0)$$</div>
+ <div class="math-title">Formula 4: Passphrase Keyed Cipher Layer (CryptoJS AES)</div>
+ <div class="math-equation">$$C_{\text{real}} = \text{AES}_{K_{\text{real}}}(P_{\text{real}}), \quad C_{\text{decoy}} = \text{AES}_{K_{\text{decoy}}}(P_{\text{decoy}})$$</div>
  </div>
  
 
@@ -1999,22 +1999,22 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <table class="whitepaper-table">
  <thead>
  <tr>
- <th>Carrier Modality</th><th>Container / Codec</th><th>Steganographic Technique</th><th>Transcoding Survival</th>
+ <th>Layer / Mode</th><th>Container / Library</th><th>Active Implementation</th><th>Operational Boundary</th>
  </tr>
  </thead>
  <tbody>
- <tr><td>Video (Lossless Fast)</td><td>MP4, MOV (ISO-BMFF)</td><td>Custom UUID Atom Injection</td><td>Survives direct file sharing (AirDrop, Drive, Email, USB); zero pixel alteration.</td></tr><tr><td>Video (Open Standard)</td><td>WebM, MKV (Matroska)</td><td>EBML Private Void / Tag Insertion</td><td>Survives container repackaging without video re-compression.</td></tr><tr><td>Audio (Lossless PCM)</td><td>WAV, FLAC (16/24-bit)</td><td>Dynamic LSB Phase Modulation</td><td>Pristine audio playback (THD+N < 0.001%); survives FLAC compression.</td></tr><tr><td>Video (WCTSE Robust)</td><td>MP4 / H.264 Keyframes</td><td>Temporal DWT Low-Frequency Modulation</td><td>Survives recompression by social platforms (YouTube, WhatsApp, Telegram).</td></tr><tr><td>Cryptographic Engine</td><td>AES-256-GCM + PBKDF2</td><td>128-bit GHASH Tag + 96-bit IV</td><td>Pre-decryption authentication; 100% immune to ciphertext tampering.</td></tr>
+ <tr><td>Active Audio Carrier</td><td>Browser WAV/MP3/M4A/FLAC → 16-bit WAV</td><td>Web Audio API PCM decoding &amp; RIFF WAV synthesis</td><td>Output is an uncompressed WAV container; survival depends on recipient channel preserving PCM fidelity.</td></tr><tr><td>Channel Embedding</td><td>Float32 PCM Samples</td><td>5x redundant coprime QIM (<code class="code-chip">Q_STEP = 0.008</code>)</td><td>Survives exact WAV transfer, but heavy social lossy re-compression can erase subtle quantization steps.</td></tr><tr><td>Payload Encryption</td><td>CryptoJS AES + Plausible Deniability</td><td>Mandatory primary + optional decoy passphrase streams</td><td>Dual-slot extraction returns whichever payload matches the supplied passphrase.</td></tr><tr><td>Document Packaging</td><td>Pure-JS PKZIP 2.0 Store</td><td>CRC-32 integrity &amp; zero-dependency binary wrapper</td><td>Bundles files cleanly inside the audio stego stream for local extraction.</td></tr><tr><td>Backend WCTSE Routes</td><td><code class="code-chip">/api/tools/wctse/*</code> (Dormant)</td><td>Present in server routing; NOT wired to active Audio UI</td><td>Video steganography UI shows <em>Coming Soon</em>; active user sessions never transmit audio over network.</td></tr>
  </tbody>
  </table>
  </div>
 
  <!-- Backend Security & Execution Details -->
- <h3 class="wp-h3">D. Backend Security Architecture &amp; Memory Protections</h3>
+ <h3 class="wp-h3">D. Execution Scope &amp; Dormant Route Transparency</h3>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
- Server-side WCTSE execution runs isolated CLI subprocesses with a 60-second execution watchdog timer. Uploaded carrier files and output buffers are deleted immediately via <code class="code-chip">fs.unlink</code> upon stream completion.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">100% Client-Side Active UI vs. Dormant Server Routes</strong>
+ Active encoding and decoding in <code class="code-chip">tools/audio-steganography.html</code> run entirely locally in browser RAM via Web Audio API and CryptoJS. Legacy WCTSE/AVR server routes exist on the backend with rate-limit/timeout guards, but no active UI workflow submits files to them.
  </div>
  </div>
 
@@ -2024,16 +2024,16 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Container Remuxing vs Pixel Transcoding</strong>
- ISO-BMFF UUID injections are ideal for email, cloud drives, and enterprise file sharing because they introduce 0% video distortion. However, if a recipient sends the file over a platform that aggressively transcodes video to a lower bitrate, the UUID atom may be dropped. Use WCTSE mode when transmitting over re-encoding channels.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Channel Compatibility &amp; Re-Compression Risk</strong>
+ Embedded secrets survive lossless WAV transport (Drive, USB, document attachment). Voice-note channels that re-encode audio to low-bitrate Opus/AAC can distort QIM quantization bins; send the WAV output as a document/file attachment rather than an inline voice recording.
  </div>
  </div>
  
  <div class="callout callout-purple">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Galois Counter Mode (GCM) Nonce Uniqueness</strong>
- Every payload encryption generates a cryptographically secure 96-bit initialization vector using window.crypto.getRandomValues(). Nonce reuse in GCM is mathematically impossible under our entropy constraints.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Carrier Length Constraint &amp; Plausible Deniability</strong>
+ Longer text or larger ZIP payloads require proportionally larger WAV carrier durations for 5x coprime dispersion. Always test both primary and decoy passphrases locally before sharing sensitive dual-vault carriers.
  </div>
  </div>
  
@@ -2083,58 +2083,58 @@ $$\text{Envelope} = \texttt{0x4554 ('ET')} \parallel IV_{(16\text{B})} \parallel
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">MakerNote Hardware Strip</div>
- <div class="step-desc">Decodes raw pixel buffers into Canvas, permanently discarding proprietary MakerNote tags containing camera body serials and lens IDs.</div>
+ <div class="step-title">Canvas Raster Load</div>
+ <div class="step-desc">Decodes the image onto an HTML5 Canvas element, stripping original EXIF, GPS, IPTC, XMP, and proprietary MakerNote container structures.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">High-Frequency Residual Extraction</div>
- <div class="step-desc">Applies spatial discrete convolution to isolate microscopic high-frequency sensor noise residuals from underlying image textures.</div>
+ <div class="step-title">0.98× Spatial Resampling</div>
+ <div class="step-desc">Downscales the image to <code class="code-chip">floor(W * 0.98) × floor(H * 0.98)</code> and upscales back using bilinear resampling to shift pixel sampling grids.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Stochastic Micro-Dithering</div>
- <div class="step-desc">Injects imperceptible random noise ($\pm 1$ to $\pm 2$ discrete luminance steps out of 255) across randomized 64x64 sub-blocks.</div>
+ <div class="step-title">Smoothing &amp; Luminance Blur</div>
+ <div class="step-desc">Draws pixels through an imperceptible <code class="code-chip">blur(0.4px) contrast(99%)</code> Canvas filter pass to attenuate high-frequency camera sensor grain.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">FFT Cross-Correlation Decoupling</div>
- <div class="step-desc">Alters the spatial noise residual matrix, nullifying Circular Cross-Correlation and Peak-to-Correlation Energy (PCE).</div>
+ <div class="step-title">Box-Muller Gaussian &amp; Chroma Shift</div>
+ <div class="step-desc">Adds Box-Muller normal noise (luminance std dev &sigma; &approx; 5 across RGB channels) plus a 1px horizontal red/blue micro-chromatic shift.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Verified Quality Gate</div>
- <div class="step-desc">Verifies that the Structural Similarity Index Measure (SSIM) exceeds 0.994 before generating the pristine sanitized download blob.</div>
+ <div class="step-title">JPEG 0.98 &amp; Synthetic EXIF Export</div>
+ <div class="step-desc">Exports JPEG (<code class="code-chip">0.98</code> quality) and optionally injects randomized software-edited tags via <code class="code-chip">piexifjs</code> cleanly in browser RAM.</div>
  </div>
  
  </div>
 
  <!-- Mathematical Foundations -->
- <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
+ <h3 class="wp-h3">B. Mathematical Formulations &amp; Pixel Perturbation Specifications</h3>
  
  <div class="math-card">
- <div class="math-title">Formula 1: Physical Sensor Noise Model</div>
+ <div class="math-title">Formula 1: Physical Sensor PRNU Model (Threat Context)</div>
  <div class="math-equation">$$I(x, y) = I_0(x, y) \cdot [1 + K(x, y)] + \Theta(x, y)$$
-$$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-uniformity.}$$</div>
+$$\text{where } K(x, y) \text{ represents physical silicon photo-diode non-uniformity.}$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: Circular Cross-Correlation via FFT</div>
- <div class="math-equation">$$\rho(X, Y) = \mathcal{F}^{-1}\left( \frac{\mathcal{F}(X) \cdot \mathcal{F}^*(Y)}{\|\mathcal{F}(X)\| \cdot \|\mathcal{F}(Y)\|} \right)$$</div>
+ <div class="math-title">Formula 2: Spatial Grid Resampling Factor</div>
+ <div class="math-equation">$$W_{\text{tmp}} = \lfloor 0.98 \cdot W \rfloor, \quad H_{\text{tmp}} = \lfloor 0.98 \cdot H \rfloor \xrightarrow{\text{resample}} W \times H$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 3: Stochastic Micro-Perturbation Mask</div>
- <div class="math-equation">$$I_{\text{clean}}(x, y) = I(x, y) + \mathcal{U}(-1, 1) \cdot \lambda(x, y), \quad |I_{\text{clean}} - I| \le 2$$</div>
+ <div class="math-title">Formula 3: Box-Muller Gaussian Luminance Perturbation</div>
+ <div class="math-equation">$$z = \sqrt{-2\ln U_1}\cos(2\pi U_2), \quad I_{\text{clean}}(x, y) = \operatorname{clamp}_{[0,255]}\!\big(I_{\text{shift}}(x, y) + \sigma \cdot z\big), \quad \sigma \approx 5$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 4: Structural Similarity Index Measure (SSIM)</div>
- <div class="math-equation">$$\text{SSIM}(I, I_{\text{clean}}) = \frac{(2\mu_I\mu_{\text{clean}} + C_1)(2\sigma_{I,\text{clean}} + C_2)}{(\mu_I^2 + \mu_{\text{clean}}^2 + C_1)(\sigma_I^2 + \sigma_{\text{clean}}^2 + C_2)} \ge 0.994$$</div>
+ <div class="math-title">Formula 4: JPEG 0.98 Export &amp; Metadata Replacement</div>
+ <div class="math-equation">$$\text{Output} = \text{piexif.insert}\!\big(\text{SyntheticEXIF},\ \text{Canvas.toDataURL}(\texttt{image/jpeg}, 0.98)\big)$$</div>
  </div>
  
 
@@ -2144,22 +2144,22 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  <table class="whitepaper-table">
  <thead>
  <tr>
- <th>Forensic Vector</th><th>Standard Threat Profile</th><th>Wiper Countermeasure</th><th>Audit Outcome</th>
+ <th>Forensic Vector</th><th>Threat Profile</th><th>Wiper Implementation</th><th>Verified Behavior &amp; Boundary</th>
  </tr>
  </thead>
  <tbody>
- <tr><td>PRNU Silicon Noise</td><td>Matches photo to specific physical camera body.</td><td>High-frequency stochastic spatial micro-dithering.</td><td>Peak-to-Correlation Energy (PCE) reduced by > 99.8% below detection threshold.</td></tr><tr><td>Camera Body Serial</td><td>Stored in proprietary MakerNote binary tags.</td><td>Pure Canvas raw raster re-serialization.</td><td>100% stripped; no proprietary container structures preserved.</td></tr><tr><td>Visual Quality Degradation</td><td>Aggressive blurring degrades image sharpness.</td><td>Bounded discrete perturbation (±1-2 / 255).</td><td>SSIM > 0.994; indistinguishable to human eyes and commercial displays.</td></tr><tr><td>Multi-Camera Fusion (Smart HDR)</td><td>Blends multiple sensors creating composite noise.</td><td>Global composite raster normalization.</td><td>Neutralizes multi-sensor hybrid noise artifacts.</td></tr><tr><td>Network Footprint</td><td>Cloud cleaners log IP and device telemetry.</td><td>100% In-Browser JavaScript Execution.</td><td>0 bytes sent over the network; zero server telemetry.</td></tr>
+ <tr><td>Metadata / MakerNotes</td><td>Camera serials, lens IDs, GPS, timestamps.</td><td>Canvas rasterization + <code class="code-chip">piexifjs</code> replacement.</td><td>Original EXIF is stripped; randomized benign Make/Model/Software tags replace JPEG EXIF.</td></tr><tr><td>Micro-Sensor Noise</td><td>Fine high-frequency grain correlations across shots.</td><td><code class="code-chip">0.98×</code> resampling + <code class="code-chip">blur(0.4px) contrast(99%)</code>.</td><td>Attenuates spatial fixed-pattern grain heuristically without heavy blurring.</td></tr><tr><td>Direct Pixel Alignment</td><td>Grid-aligned pixel noise matching.</td><td>Box-Muller Gaussian noise + 1px red/blue horizontal shift.</td><td>Offsets pixel alignment; browser does not compute local SSIM or lab PCE scores.</td></tr><tr><td>Output Format &amp; Alpha</td><td>RGBA PNG transparency inputs.</td><td>Exports flattened JPEG (<code class="code-chip">0.98</code> quality).</td><td>Flattens transparent PNG layers onto the JPEG canvas; slight lossy re-encode occurs.</td></tr><tr><td>Network Footprint</td><td>Cloud cleaners log IP and upload copies.</td><td>HTML5 Canvas 2D API on main browser thread.</td><td>0 bytes uploaded; zero server telemetry or remote image persistence.</td></tr>
  </tbody>
  </table>
  </div>
 
  <!-- Backend Security & Execution Details -->
- <h3 class="wp-h3">D. Backend Security Architecture &amp; Memory Protections</h3>
+ <h3 class="wp-h3">D. Browser Execution Scope &amp; Technical Honesties</h3>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
- 100% Client-Side In-Memory Execution. Uses HTML5 Canvas 2D API, Web Workers, and typed Uint8ClampedArray buffers in browser volatile memory. Zero telemetry or server communication.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Main-Thread Execution &amp; Scope</strong>
+ Runs 100% locally in browser volatile memory via HTML5 Canvas 2D <code class="code-chip">ImageData</code> manipulation and <code class="code-chip">piexifjs</code> (single main-thread pass; no server APIs or Web Workers).
  </div>
  </div>
 
@@ -2169,16 +2169,16 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">PCE Forensic Threshold Suppression</strong>
- Forensic investigators consider a PCE score greater than 50--60 as conclusive evidence of camera matching. Following PixelCraft AI's stochastic micro-dithering pass, PCE scores drop consistently below 5.0, mathematically categorized as uncorrelated white noise.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Heuristic Perturbation vs. Verified PCE Claims</strong>
+ PixelCraft AI applies geometric resampling, gentle Gaussian noise, and micro-chromatic shifts to disrupt casual sensor matching, rather than claiming a measured PCE percentage or SSIM score in the browser. For legal-grade document header removal, pair with <a href="tools/forensic-sanitizer.html" style="color: var(--cyan-accent); text-decoration: underline;">Forensic Sanitizer</a> or <a href="tools/exif-viewer.html" style="color: var(--cyan-accent); text-decoration: underline;">EXIF Viewer Tab 7</a>.
  </div>
  </div>
  
  <div class="callout callout-amber">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Cropping & Downsampling Considerations</strong>
- While cropping reduces the active PRNU area, high-grade forensic tools can still identify sensors from cropped 512x512 patches if the noise is intact. The Digital Fingerprint Wiper neutralizes the noise matrix itself across the entire surface.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Synthetic EXIF vs. Zero-Metadata Exports</strong>
+ The Wiper injects plausible randomized JPEG EXIF headers so sanitized photos look naturally edited; verify resulting tags locally using <a href="tools/exif-viewer.html" style="color: var(--cyan-accent); text-decoration: underline;">EXIF Viewer</a> if your workflow requires completely empty headers instead.
  </div>
  </div>
  
@@ -2358,7 +2358,7 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  </div>
 
  <p class="wp-lead">
- EXIF Deep Inspector performs deep binary byte-level inspection of image metadata structures. It parses TIFF header structures, SubIFD directories, GPS coordinates, MakerNote vendor extensions, and color space profiles directly in the browser's JavaScript runtime via <code class="code-chip">DataView</code>. It categorizes over 300 metadata attributes into <strong>4 distinct privacy threat levels</strong>.
+ EXIF Viewer &amp; Privacy Stripper combines byte-level binary metadata inspection with three local client-side privacy cleaning modes. It parses TIFF headers, SubIFD directories, GPS coordinates, XMP/IPTC blocks, and MakerNote extensions directly in the browser via <code class="code-chip">DataView</code> (zero bytes uploaded), and offers <strong>Tab 7</strong> local stripping: <em>Surgical Strip</em>, <em>Lossless Full Strip</em>, and <em>Canvas Clean Re-Encode</em> with batch ZIP export via <code class="code-chip">JSZip</code>.
  </p>
 
  <!-- Pipeline Map -->
@@ -2380,19 +2380,19 @@ $$\text{where } K(x, y) \text{ represents physical PRNU silicon photo-diode non-
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
  <div class="step-title">Tag Directory Traversal</div>
- <div class="step-desc">Recursively parses IFD0 (Primary), SubIFD (EXIF), GPS IFD, Interoperability IFD, and MakerNote vendor chunks.</div>
+ <div class="step-desc">Recursively parses IFD0 (Primary), SubIFD (EXIF), GPS IFD, Interoperability IFD, XMP/IPTC chunks, and MakerNote segments.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Geodetic WGS84 Rational Math</div>
- <div class="step-desc">Converts degrees/minutes/seconds fractional rational byte arrays into precise decimal latitude, longitude, and altitude.</div>
+ <div class="step-title">Geodetic WGS84 &amp; Risk Attribution</div>
+ <div class="step-desc">Converts DMS rational arrays into decimal latitude/longitude and flags privacy risks (location, camera IDs, timestamps).</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">4-Tier Privacy Risk Attribution</div>
- <div class="step-desc">Audits metadata and generates an interactive privacy scorecard highlighting critical geolocation and device tracking risks.</div>
+ <div class="step-title">Tab 7 Local Metadata Stripper</div>
+ <div class="step-desc">Provides three local cleanup modes—<em>Surgical Strip</em>, <em>Lossless Full Strip</em>, and <em>Canvas Clean Re-Encode</em>—plus batch before/after verification and ZIP download.</div>
  </div>
  
  </div>
@@ -2498,7 +2498,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </div>
 
  <p class="wp-lead">
- AI Dubbing translates and re-voices multimedia across 8+ international languages. Operating via <code class="code-chip">/api/dub-media</code>, it extracts audio via isolated FFmpeg commands using temporary scratch files, calls Groq Whisper Large v3 for transcription and Groq LLM for translation, synthesizes speech via Google TTS, and unlinks temporary scratch files in <code class="code-chip">finally</code> blocks without persistent database storage.
+ AI Dubbing translates and re-voices spoken multimedia across <strong>8 supported target languages</strong> (English, Hindi, Spanish, French, German, Japanese, Korean, and Arabic). Operating via <code class="code-chip">/api/dub-media</code>, it ingests uploads up to 20MB in <code class="code-chip">multer.memoryStorage()</code>, extracts audio to isolated <code class="code-chip">os.tmpdir()</code> scratch paths via FFmpeg, calls Groq Whisper Large v3 for transcription and Groq LLM for translation, synthesizes speech via Google TTS, and cleans temporary files in <code class="code-chip">finally</code> blocks without database persistence.
  </p>
 
  <!-- Pipeline Map -->
@@ -2507,32 +2507,32 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">RAM Buffer Ingestion</div>
- <div class="step-desc">Ingests media into memory via <code class="code-chip">multer.memoryStorage()</code> with a 20MB limit. Zero storage on disk.</div>
+ <div class="step-title">RAM Buffer Ingestion (20MB Cap)</div>
+ <div class="step-desc">Receives the request payload in memory via <code class="code-chip">multer.memoryStorage()</code> before writing an isolated temp file to <code class="code-chip">os.tmpdir()</code> for FFmpeg processing.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
  <div class="step-title">Isolated FFmpeg Audio Demux</div>
- <div class="step-desc">Demuxes audio into high-fidelity MP3 (<code class="code-chip">-vn -acodec libmp3lame -q:a 2</code>) using randomized temp file IDs.</div>
+ <div class="step-desc">Extracts mono/stereo speech MP3 (<code class="code-chip">-vn -acodec libmp3lame</code>) using randomized temporary file identifiers in <code class="code-chip">os.tmpdir()</code>.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Whisper Large v3 Neural ASR</div>
- <div class="step-desc">Transcribes audio via Groq Whisper Large v3 endpoint, delivering sub-second speech-to-text accuracy.</div>
+ <div class="step-title">Whisper Large v3 ASR</div>
+ <div class="step-desc">Sends the extracted audio stream over HTTPS to Groq's Whisper Large v3 API to generate speech transcription.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Contextual LLM Translation</div>
- <div class="step-desc">Translates transcribed dialog into target language with idioms preserved and formatting tokens stripped.</div>
+ <div class="step-title">Groq LLM Translation</div>
+ <div class="step-desc">Translates the transcribed text into the selected language among the 8 supported target options while keeping dialogue natural.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Segmented TTS Synthesis & Mux</div>
- <div class="step-desc">Synthesizes multilingual audio chunks and muxes back with pristine video (<code class="code-chip">-c:v copy -shortest</code>).</div>
+ <div class="step-title">Google TTS Synthesis &amp; Mux</div>
+ <div class="step-desc">Synthesizes translated speech via Google TTS endpoints in &le;200-char chunks, muxes with source video via FFmpeg (<code class="code-chip">-c:v copy -shortest</code>), or returns standalone MP3 for audio uploads.</div>
  </div>
  
  </div>
@@ -2546,8 +2546,8 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: Audio-Video Temporal Lip Sync Clamping</div>
- <div class="math-equation">$$\Delta t = |t_{\text{video}} - t_{\text{audio}}| \le 120\text{ms}, \quad \text{MuxStrategy} = \text{FFmpeg}(-shortest)$$</div>
+ <div class="math-title">Formula 2: Container-Matched Audio Muxing</div>
+ <div class="math-equation">$$\text{MuxStrategy} = \begin{cases} \text{FFmpeg}(-c:v\ \text{copy}\ -shortest) & \text{video upload} \\ \text{Direct MP3 Stream} & \text{audio-only upload} \end{cases}$$</div>
  </div>
  
 
@@ -2561,7 +2561,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </tr>
  </thead>
  <tbody>
- <tr><td>Media Ingestion</td><td>multer.memoryStorage()</td><td>20MB buffer ceiling; non-blocking memory allocation.</td><td>Prevents disk writes; rejects denial-of-service file bombs.</td></tr><tr><td>Audio Isolation</td><td>FFmpeg CLI Sandbox</td><td>Cryptographically random filenames (<code class="code-chip">crypto.randomBytes(8)</code>).</td><td>Temporary files are unlinked in strict <code class="code-chip">finally</code> blocks.</td></tr><tr><td>ASR Transcription</td><td>Groq Whisper Large v3</td><td>TLS 1.3 encrypted API transport; no data retained for training.</td><td>Sub-second word boundary transcription.</td></tr><tr><td>Neural Translation</td><td>Groq Qwen/Llama LLM</td><td>System instructions strip prompt injection tokens.</td><td>High idiomatic accuracy across 8+ languages.</td></tr><tr><td>Video Audio Muxing</td><td>FFmpeg Copy Codec</td><td>Stream-copy video (<code class="code-chip">-c:v copy</code>) avoids visual re-encoding.</td><td>Preserves pristine source video quality with zero generational loss.</td></tr>
+ <tr><td>Media Ingestion</td><td>multer.memoryStorage() + os.tmpdir()</td><td>20MB file-size cap; server-side FFmpeg scratch isolation.</td><td>Rejects oversized payloads before expensive transcoding.</td></tr><tr><td>Audio Isolation</td><td>FFmpeg CLI Sandbox</td><td>Randomized filenames in <code class="code-chip">os.tmpdir()</code>.</td><td>Temporary scratch files unlinked in <code class="code-chip">try/finally</code> cleanup blocks.</td></tr><tr><td>ASR Transcription</td><td>Groq Whisper Large v3</td><td>TLS-encrypted API transport; upstream governed by Groq privacy terms.</td><td>Automated speech recognition before translation; depends on network availability.</td></tr><tr><td>Neural Translation</td><td>Groq LLM Translation</td><td>Strict JSON/text output framing for the 8 supported target languages.</td><td>English, Hindi, Spanish, French, German, Japanese, Korean, and Arabic.</td></tr><tr><td>Video Audio Muxing</td><td>FFmpeg Copy Codec / MP3</td><td>Stream-copy video (<code class="code-chip">-c:v copy -shortest</code>) avoids video re-encoding.</td><td>Preserves original video frames or exports MP3 directly for audio clips.</td></tr>
  </tbody>
  </table>
  </div>
@@ -2572,7 +2572,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Temporary Scratch Cleanup Scope</strong>
- All temporary files created during audio extraction or video muxing are wrapped in try-finally cleanup blocks (<code class="code-chip">fs.unlinkSync</code>) across both success and exception paths, while upstream inference follows Groq and Google TTS API policies.
+ All temporary files created in <code class="code-chip">os.tmpdir()</code> during audio extraction or video muxing are wrapped in <code class="code-chip">try/finally</code> cleanup blocks (<code class="code-chip">fs.unlinkSync</code> / cleanup helpers) across both success and exception paths. Upstream speech/translation inference follows Groq and Google TTS service policies.
  </div>
  </div>
 
@@ -2582,8 +2582,8 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Strict Cleanup SLA</strong>
- Disk lingering is strictly prevented. Any temporary file created during processing is unlinked within 100 milliseconds of response generation. Periodic server audit routines sweep temp storage on boot.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Ephemeral Scratch Handling &amp; Runtime Dependencies</strong>
+ PixelCraft AI stores no dubbed audio or video uploads in MongoDB or public static buckets. Output quality and availability depend on host <code class="code-chip">ffmpeg</code> binary availability, <code class="code-chip">GROQ_API_KEY</code> configuration, and Google TTS synthesis responses.
  </div>
  </div>
  
@@ -2591,7 +2591,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Voice Biometric Impersonation Boundaries</strong>
- PixelCraft AI uses neutral standard neural TTS voices for dubbed content rather than unauthorized voice cloning, preventing deepfake fraud and biometric spoofing risks.
+ PixelCraft AI uses standard Google TTS voices (plus optional pitch presets in the backend request) rather than biometric voice cloning, preventing unauthorized speaker impersonation.
  </div>
  </div>
  
@@ -2766,7 +2766,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </div>
 
  <p class="wp-lead">
- Images to PDF compiles high-resolution image batches into a standardized, encrypted PDF document. Running entirely in the client's browser through <code class="code-chip">jsPDF</code> and HTML5 Canvas, it normalizes image dimensions, strips all source EXIF/GPS telemetry, compresses rasters via Deflate (<code class="code-chip">/Filter /FlateDecode</code>), and generates pristine PDF objects with <strong>zero server interaction</strong>.
+ Images to PDF compiles multiple browser-readable images into a multi-page PDF document with optional user-supplied password protection. Running locally via <code class="code-chip">jsPDF</code>, <code class="code-chip">SortableJS</code>, and HTML5 Canvas, it normalizes orientations onto <strong>A4, US Letter, or Auto</strong> page layouts, strips source EXIF/GPS metadata by rasterizing pixels to Canvas (<code class="code-chip">JPEG 0.94</code> or <code class="code-chip">PNG</code>), and exports a downloadable blob without uploading image files.
  </p>
 
  <!-- Pipeline Map -->
@@ -2776,31 +2776,31 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
  <div class="step-title">In-Memory Image Loading</div>
- <div class="step-desc">Files load directly into browser ArrayBuffer memory. Multiple JPEG, PNG, or WebP files are buffered locally.</div>
+ <div class="step-desc">Files load locally into browser memory via <code class="code-chip">FileReader</code>. Multiple JPG, PNG, WebP, BMP, or GIF images are ordered in RAM.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">Dimension & DPI Normalization</div>
- <div class="step-desc">Calculates page geometry (A4, Letter, Custom) and converts image pixel dimensions to PostScript points (72 pt/inch).</div>
+ <div class="step-title">Page Layout &amp; Margin Calculation</div>
+ <div class="step-desc">Applies user-selected geometry (<strong>A4</strong>, <strong>US Letter</strong>, or <strong>Auto</strong> fit-to-image) and converts page proportions to PostScript points (72 pt/inch).</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Source Metadata Discarding</div>
- <div class="step-desc">Extracts raw pixel raster buffers into canvas contexts, stripping all original EXIF, GPS, camera serials, and timestamps.</div>
+ <div class="step-title">Canvas Raster Metadata Strip</div>
+ <div class="step-desc">Draws decoded images onto HTML5 Canvas elements, discarding source EXIF, GPS coordinates, camera serials, and timestamps.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Deflate Stream Compression</div>
- <div class="step-desc">Packs image rasters into FlateDecode compressed PDF streams, optimizing file size without generational transcoding loss.</div>
+ <div class="step-title">Canvas JPEG Q94 / PNG Assembly</div>
+ <div class="step-desc">Re-encodes opaque photos as Q94 JPEG (or PNG when preserving transparency) and packs page streams via <code class="code-chip">jsPDF</code> with optional password encryption.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Instant Client-Side Blob Export</div>
- <div class="step-desc">Generates the finalized PDF binary blob in local RAM and triggers browser download directly via <code class="code-chip">URL.createObjectURL()</code>.</div>
+ <div class="step-title">Direct Browser Blob Download</div>
+ <div class="step-desc">Generates the finalized PDF binary blob in local memory and triggers download cleanly without uploading document contents.</div>
  </div>
  
  </div>
@@ -2829,18 +2829,18 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </tr>
  </thead>
  <tbody>
- <tr><td>Execution Environment</td><td>100% Client-Side RAM</td><td>jsPDF + HTML5 Canvas</td><td>0 bytes uploaded to any cloud infrastructure; immune to interception.</td></tr><tr><td>Metadata Neutralization</td><td>Complete Header Strip</td><td>Canvas 2D Rasterization</td><td>Source camera serials, GPS, and author tags are permanently discarded.</td></tr><tr><td>PDF Syntax Generation</td><td>PDF 1.4 / 1.7 Standard</td><td>FlateDecode Compressed Streams</td><td>Generates clean, standardized PDF dictionaries without malicious JS macros.</td></tr><tr><td>Page Geometry</td><td>A4 / Letter / Fit-to-Image</td><td>72 DPI PostScript Point Vector Math</td><td>Uniform page scaling with customizable margin offsets.</td></tr><tr><td>Data Persistence</td><td>0 Seconds Persistence</td><td>Browser Window Scoped Blob</td><td>Memory released immediately upon page refresh or window close.</td></tr>
+ <tr><td>Execution Environment</td><td>Client-Side Browser RAM</td><td>jsPDF + SortableJS + HTML5 Canvas</td><td>0 image bytes uploaded to backend servers; scripts load via CDN/cache.</td></tr><tr><td>Metadata Neutralization</td><td>EXIF / GPS Strip</td><td>Canvas 2D Rasterization</td><td>Source camera serials, GPS tags, and timestamps are discarded during re-encoding.</td></tr><tr><td>Image Compression</td><td>Q94 JPEG or PNG</td><td>Canvas <code class="code-chip">toDataURL</code></td><td>Single controlled raster export balances sharp legibility with bounded PDF weight.</td></tr><tr><td>Page Geometry</td><td>A4 / US Letter / Auto</td><td>72 pt/inch Point Math</td><td>Uniform page fitting across standard print sizes or source image dimensions.</td></tr><tr><td>Document Protection</td><td>Optional Password Encryption</td><td>jsPDF Encryption Options</td><td>Applies user-chosen password protection locally when entered prior to export.</td></tr>
  </tbody>
  </table>
  </div>
 
  <!-- Backend Security & Execution Details -->
- <h3 class="wp-h3">D. Backend Security Architecture &amp; Memory Protections</h3>
+ <h3 class="wp-h3">D. Backend Security Architecture &amp; Dependency Scope</h3>
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
- 100% Client-Side. No server endpoints are invoked. Completely functional offline in air-gapped environments.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Image Processing &amp; CDN Script Note</strong>
+ 100% of image decoding and PDF assembly runs locally in browser RAM with zero file upload endpoints invoked. Because the page loads <code class="code-chip">jsPDF</code> and <code class="code-chip">SortableJS</code> from <code class="code-chip">cdnjs.cloudflare.com</code>, initial page load requires network access (or cached assets) before disconnecting.
  </div>
  </div>
 
@@ -2851,15 +2851,15 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Neutralizing Embedded PDF Exploits</strong>
- Traditional PDF creation tools sometimes allow embedding dynamic JavaScript actions (/JS) or launch actions (/Launch) which malware authors exploit. PixelCraft AI's client compiler produces pure static raster object streams, completely immune to PDF scripting vulnerabilities.
+ By rasterizing input photos onto a clean HTML5 Canvas and assembling static raster pages via jsPDF, interactive annotations or source image header injections are excluded from the compiled PDF.
  </div>
  </div>
  
  <div class="callout callout-purple">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Air-Gapped Whistleblower Utility</strong>
- Users handling classified documents can disconnect network interfaces, compile photos into a sanitized PDF, and inspect the output with zero risk of telemetry leakage.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Browser Memory Boundaries for Large Batches</strong>
+ Because image canvases and the resulting PDF are held inside client JavaScript memory before download, very large multi-hundred-image batches depend on available device RAM rather than streaming disk writes.
  </div>
  </div>
  
@@ -2900,7 +2900,7 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  </div>
 
  <p class="wp-lead">
- Watermark Adder safeguards intellectual property through dual-action defense: <strong>high-entropy perceptual visible overlays</strong> that resist automated AI inpainting removal, combined with <strong>DMCA Section 1202 Copyright Management Information (CMI)</strong> EXIF metadata synchronization, executed entirely within the client's browser canvas.
+ Watermark Adder protects creative assets through <strong>visible text/logo tiling overlays</strong>, <strong>invisible watermark &amp; canary signing modes</strong>, and <strong>DMCA Section 1202 Copyright Management Information (CMI)</strong> EXIF &amp; XMP <code class="code-chip">dc:rights</code> metadata synchronization (on JPEG exports), executed locally in the browser canvas up to a 5000px native longest-edge cap.
  </p>
 
  <!-- Pipeline Map -->
@@ -2909,32 +2909,32 @@ $$\text{where Sign} = -1 \text{ if Reference} \in \{'S', 'W'\}, \quad +1 \text{ 
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">Native Canvas Buffer Load</div>
- <div class="step-desc">Loads image into full native resolution master canvas buffer without destructive downsampling.</div>
+ <div class="step-title">Capped Canvas Buffer Load (≤5000px)</div>
+ <div class="step-desc">Loads PNG, JPG, or WebP inputs into an HTML5 Canvas capped at a 5000px longest-edge native limit (<code class="code-chip">hardCap = 5000</code>, or user-chosen presets).</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">High-Entropy Salience Mapping</div>
- <div class="step-desc">Calculates high-variance texture regions to ensure watermark placement cannot be removed by simple edge fill.</div>
+ <div class="step-title">Layout &amp; Pattern Placement</div>
+ <div class="step-desc">Applies full diagonal grid tiling, subtle corner badges, or steganographic/canary invisible signing modes locally in memory.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
  <div class="step-title">Porter-Duff Alpha Compositing</div>
- <div class="step-desc">Applies text or vector branding using Porter-Duff 'Source-Over' blending with adjustable opacity (1-100%) and rotation.</div>
+ <div class="step-desc">Draws text or image logos via Porter-Duff <code class="code-chip">source-over</code> blending with configurable opacity and rotation.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">DMCA §1202 CMI Synchronization</div>
- <div class="step-desc">Synchronizes copyright ownership, author name, and legal terms into EXIF Artist and Copyright metadata tags.</div>
+ <div class="step-title">JPEG EXIF &amp; XMP CMI Injection</div>
+ <div class="step-desc">Synchronizes copyright ownership tags via EXIF Copyright (<code class="code-chip">0x8298</code>) and XMP <code class="code-chip">dc:rights</code> metadata on exported JPEG files.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Lossless Master Re-Serialization</div>
- <div class="step-desc">Exports watermarked media directly to PNG or WebP with preserved color profiles and zero server transmission.</div>
+ <div class="step-title">PNG / JPEG (60–100%) / WebP Export</div>
+ <div class="step-desc">Exports watermarked assets as PNG (sharpest), JPEG (60%–100% quality slider, default 92%), or WebP, or bundles batches via local <code class="code-chip">JSZip</code>.</div>
  </div>
  
  </div>
@@ -3156,13 +3156,13 @@ $$\text{CR} = \frac{\max(L_{\text{fg}}, L_{\text{bg}}) + 0.05}{\min(L_{\text{fg}
  </article>
 
  <!-- ========================================================
- TOOL 12: LOSSLESS WEBP/MOZJPEG ENTROPY IMAGE COMPRESSOR
+ TOOL 12: CLIENT-SIDE TARGET-KB & QUALITY IMAGE COMPRESSOR
  ======================================================== -->
  <article id="tool-image-compressor" class="wp-section tool-detail-pane " data-tool-id="tool-image-compressor">
  <div class="tool-pane-header">
  <div class="tool-pane-title-group">
  <span class="section-tag">TOOL ARCHITECTURE SPECIFICATION / 12</span>
- <h2>Tool 12: Lossless WebP/MozJPEG Entropy Image Compressor</h2>
+ <h2>Tool 12: Client-Side Target-KB &amp; Quality Image Compressor</h2>
  <div class="tool-pane-badges">
  <span class="cyber-pill pill-cyan">100% Client-Side Local Execution</span>
  <span class="cyber-pill pill-purple">Document & Media Pipelines</span>
@@ -3177,7 +3177,7 @@ $$\text{CR} = \frac{\max(L_{\text{fg}}, L_{\text{bg}}) + 0.05}{\min(L_{\text{fg}
  </div>
 
  <p class="wp-lead">
- Image Compressor optimizes raster images (JPEG, PNG, WebP) utilizing <strong>perceptual chroma subsampling (4:2:0)</strong>, DCT quantization matrix optimization, and entropy arithmetic coding. Operating via HTML5 Canvas, OffscreenCanvas, and Web Workers, it sheds up to 85% bandwidth while maintaining <strong>PSNR > 40 dB and SSIM > 0.98</strong> with zero server uploads.
+ Image Compressor shrinks raster photos (JPG, PNG, WebP) entirely inside browser RAM using native HTML5 Canvas <code class="code-chip">toBlob()</code> and <code class="code-chip">toDataURL()</code> encoders (<code class="code-chip">maxDim = 4096px</code>) with an iterative binary search toward target file sizes (e.g., 20KB, 50KB, 100KB, 200KB). It reports live byte savings and computed <strong>PSNR</strong> fidelity readouts cleanly without uploading images to backend storage.
  </p>
 
  <!-- Pipeline Map -->
@@ -3186,43 +3186,43 @@ $$\text{CR} = \frac{\max(L_{\text{fg}}, L_{\text{bg}}) + 0.05}{\min(L_{\text{fg}
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">Drag-and-Drop Ingestion</div>
- <div class="step-desc">Local files are read into OffscreenCanvas via Web Workers, preventing main UI thread freezing on large images.</div>
+ <div class="step-title">Browser Canvas Ingestion (≤4096px)</div>
+ <div class="step-desc">Reads selected photos locally on the main HTML5 Canvas thread and scales dimensions exceeding <code class="code-chip">maxDim = 4096px</code> if needed.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">Metadata & Bloat Shedding</div>
- <div class="step-desc">Raw 32-bit RGBA extraction discards ICC profiles, EXIF telemetry, Photoshop IRB records, and thumbnail headers.</div>
+ <div class="step-title">Metadata &amp; Header Shedding</div>
+ <div class="step-desc">Decoding pixels into HTML5 Canvas inherently discards embedded EXIF, GPS tags, and thumbnail headers from the compressed output.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Chroma Subsampling (4:2:0)</div>
- <div class="step-desc">Leverages human visual biology's low chroma sensitivity, preserving full luminance resolution while compressing color planes.</div>
+ <div class="step-title">Native Browser Encoder Invocations</div>
+ <div class="step-desc">Re-encodes via browser <code class="code-chip">canvas.toBlob()</code> / <code class="code-chip">toDataURL()</code> into JPG, WebP, or PNG cleanly without external WebAssembly binaries.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">DCT Quantization Tuning</div>
- <div class="step-desc">Applies calibrated quantization tables that minimize high-frequency truncation artifacts and mosquito noise.</div>
+ <div class="step-title">Target-KB Binary Search Convergence</div>
+ <div class="step-desc">Evaluates encoding quality bounds iteratively until compressed JPG or WebP byte size falls below the chosen KB ceiling (or reports minimum floor for PNG/huge rasters).</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">PSNR Quality Gate Verification</div>
- <div class="step-desc">Calculates real-time Peak Signal-to-Noise Ratio (PSNR) ensuring output exceeds commercial broadcast standards.</div>
+ <div class="step-title">Live PSNR Quality &amp; Savings Readout</div>
+ <div class="step-desc">Measures pixel-difference Peak Signal-to-Noise Ratio (PSNR) alongside exact byte reduction so users verify readability before downloading.</div>
  </div>
  
  </div>
 
  <!-- Mathematical Foundations -->
- <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
+ <h3 class="wp-h3">B. Mathematical Formulations &amp; Compression Metrics</h3>
  
  <div class="math-card">
  <div class="math-title">Formula 1: Peak Signal-to-Noise Ratio (PSNR)</div>
  <div class="math-equation">$$\text{PSNR} = 10 \cdot \log_{10}\left( \frac{255^2}{\text{MSE}} \right), \quad \text{MSE} = \frac{1}{M \cdot N} \sum_{i=0}^{M-1}\sum_{j=0}^{N-1} [I(i,j) - K(i,j)]^2$$
-$$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossless reproduction.}$$</div>
+$$\text{PSNR } > 35\text{ dB generally preserves crisp facial &amp; document legibility (browser does not compute SSIM).}$$</div>
  </div>
  
  <div class="math-card">
@@ -3237,11 +3237,11 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <table class="whitepaper-table">
  <thead>
  <tr>
- <th>Optimization Metric</th><th>Standard Online Compactor</th><th>PixelCraft AI Engine</th><th>Enterprise Performance Advantage</th>
+ <th>Optimization Metric</th><th>Standard Online Compactor</th><th>PixelCraft AI Engine</th><th>Client Performance Advantage</th>
  </tr>
  </thead>
  <tbody>
- <tr><td>Storage Location</td><td>Third-party AWS S3 / Cloud Disk</td><td>100% In-Browser Memory</td><td>Zero risk of data breach, server scraping, or unauthorized training sets.</td></tr><tr><td>Bandwidth Savings</td><td>40 - 60% average</td><td>Up to 85% reduction</td><td>Optimized WebP encoding tables achieve extreme compression with high fidelity.</td></tr><tr><td>Quality Benchmark</td><td>Unmonitored lossy drops</td><td>Guaranteed PSNR > 40 dB</td><td>Real-time mathematical quality audit maintains professional design standards.</td></tr><tr><td>Metadata Privacy</td><td>Often leaves partial headers intact</td><td>100% Metadata Discarded</td><td>All EXIF, camera serials, and device fingerprints are completely eliminated.</td></tr><tr><td>Threading Architecture</td><td>Blocking single-thread JS</td><td>Web Workers + OffscreenCanvas</td><td>Non-blocking background compression maintains buttery 60 FPS UI responsiveness.</td></tr>
+ <tr><td>Storage Location</td><td>Third-party cloud bucket uploads</td><td>100% In-Browser Memory</td><td>Zero server upload or remote file retention during compression.</td></tr><tr><td>Size Targeting</td><td>Manual quality guesswork</td><td>Iterative byte-target binary search</td><td>Converges toward portal limits such as 20KB, 50KB, or 100KB on compatible JPG/WebP inputs.</td></tr><tr><td>Quality Telemetry</td><td>Blind export</td><td>Live byte readout + PSNR calculation</td><td>Transparent visual and numerical pixel verification (no fabricated SSIM claims).</td></tr><tr><td>Processing Model</td><td>Remote queue dependent</td><td>HTML5 Canvas in Browser RAM (Main Thread)</td><td>Runs locally via standard browser Canvas codecs up to 4096px longest edge.</td></tr>
  </tbody>
  </table>
  </div>
@@ -3252,7 +3252,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
- 100% Client-Side. No images are uploaded to any server. Processes run strictly in local browser worker threads.
+ 100% Client-Side. No images are uploaded to any server. Processes execute cleanly on the browser HTML5 Canvas main thread using native codecs (no OffscreenCanvas or external cloud APIs).
  </div>
  </div>
 
@@ -3262,16 +3262,16 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Eliminating Generational Loss</strong>
- Repeated lossy compression can cause color banding and ringing artifacts. PixelCraft AI applies perceptual quantization thresholds that preserve smooth gradients and clean text edges.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Target-KB Convergence Floor &amp; Resize Handoff</strong>
+ Lossless PNG exports ignore lossy quality sliders, and ultra-high-resolution captures may hit a floor above 20KB or 50KB even at minimum JPG quality. Resize dimensions first in <a href="tools/smart-resize.html" style="color: var(--cyan-accent); text-decoration: underline;">Smart Resize</a> before compressing to tight government portal limits.
  </div>
  </div>
  
  <div class="callout callout-purple">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Bandwidth & Carbon Footprint Optimization</strong>
- By compressing images locally before publishing, web applications reduce bandwidth consumption, accelerating page load speeds and decreasing global CDN transit overhead.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Bandwidth Optimization &amp; Privacy Preservation</strong>
+ By compressing images locally before publishing, users minimize transfer sizes and automatically shed embedded camera EXIF/GPS metadata with zero remote image retention.
  </div>
  </div>
  
@@ -3312,7 +3312,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  </div>
 
  <p class="wp-lead">
- Format Converter transcode images across modern formats (PNG, JPEG, WebP, AVIF, SVG, BMP) entirely within local device RAM via <code class="code-chip">createImageBitmap</code> and <code class="code-chip">HTMLCanvasElement.toBlob()</code>. It neutralizes polyglot files, null bytes, and malicious trailer payloads while circumventing cloud converters that retain user files on persistent storage.
+ Format Converter transcodes single images entirely within local device RAM via HTML5 <code class="code-chip">&lt;canvas&gt;.toDataURL()</code>, converting browser-decoded inputs (PNG, JPG, WebP, AVIF, SVG, BMP, or Safari HEIC) into <strong>PNG (lossless)</strong>, <strong>JPG (0.92 quality + #FFFFFF white matte)</strong>, <strong>WebP (0.92 quality)</strong>, or <strong>browser-supported AVIF (0.92 quality)</strong>. Drawing pixels cleanly strips trailing EOF overlays and source EXIF headers with zero server uploads.
  </p>
 
  <!-- Pipeline Map -->
@@ -3321,32 +3321,32 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">Local Blob Ingestion</div>
- <div class="step-desc">Ingests files locally via HTML5 File API. No bytes cross external network boundaries.</div>
+ <div class="step-title">Single-File Local Ingestion</div>
+ <div class="step-desc">Reads one user-selected image file locally via HTML5 FileReader. No bytes cross external network boundaries.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">Hardware Accelerated ImageBitmap</div>
- <div class="step-desc">Decodes media via GPU-accelerated <code class="code-chip">createImageBitmap</code>, isolating pixel surfaces from malicious headers.</div>
+ <div class="step-title">Browser Native Image Decode</div>
+ <div class="step-desc">Decodes raster or browser-rendered SVG/HEIC images into a clean HTML5 <code class="code-chip">&lt;img&gt;</code> &amp; Canvas 2D surface, isolating pixels from source containers.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Alpha Channel Normalization</div>
- <div class="step-desc">Manages transparency when moving between formats (preserving 8-bit alpha for WebP/PNG, or applying matte for JPEG).</div>
+ <div class="step-title">White-Matte JPEG Alpha Normalization</div>
+ <div class="step-desc">Preserves alpha channels on PNG/WebP/AVIF targets, or composites transparent pixels onto a crisp <code class="code-chip">#FFFFFF</code> white matte for JPG output.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Clean Container Re-Serialization</div>
- <div class="step-desc">Encodes pixels into target container format with freshly generated header chunks, stripping hidden payload injections.</div>
+ <div class="step-title">Q92 / Lossless Canvas Re-Encoding</div>
+ <div class="step-desc">Calls <code class="code-chip">canvas.toDataURL(mime, 0.92)</code> (or lossless PNG) to build a fresh clean container without trailing payload chunks.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Direct Memory Blob Download</div>
- <div class="step-desc">Synthesizes final download blob in RAM with verified MIME types, releasing memory on completion.</div>
+ <div class="step-title">Instant Memory Data URL Download</div>
+ <div class="step-desc">Presents immediate file-size comparison and triggers local download directly in the browser without ZIP packaging or server retention.</div>
  </div>
  
  </div>
@@ -3355,13 +3355,13 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
  
  <div class="math-card">
- <div class="math-title">Formula 1: Alpha Matte Compositing during Lossy Transcoding</div>
- <div class="math-equation">$$C_{\text{final}} = \alpha \cdot C_{\text{source}} + (1 - \alpha) \cdot C_{\text{matte}}, \quad C_{\text{matte}} = 255 \text{ (Default White Matte for JPEG)}$$</div>
+ <div class="math-title">Formula 1: Fixed #FFFFFF White-Matte Alpha Compositing (JPG Output)</div>
+ <div class="math-equation">$$C_{\text{final}} = \alpha \cdot C_{\text{source}} + (1 - \alpha) \cdot C_{\text{matte}}, \quad C_{\text{matte}} = 255\ (\texttt{#FFFFFF})$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: Linearized sRGB Color Space Transformation</div>
- <div class="math-equation">$$C_{\text{linear}} = \begin{cases} \frac{C_{\text{sRGB}}}{12.92} & C_{\text{sRGB}} \le 0.04045 \\ \left( \frac{C_{\text{sRGB}} + 0.055}{1.055} \right)^{2.4} & C_{\text{sRGB}} > 0.04045 \end{cases}$$</div>
+ <div class="math-title">Formula 2: Supported Output Codec Matrix</div>
+ <div class="math-equation">$$\text{Target} \in \{ \texttt{image/png}\ (\text{lossless}),\ \texttt{image/jpeg}\ (q=0.92),\ \texttt{image/webp}\ (q=0.92),\ \texttt{image/avif}\ (q=0.92) \}$$</div>
  </div>
  
 
@@ -3371,11 +3371,11 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <table class="whitepaper-table">
  <thead>
  <tr>
- <th>Source Container</th><th>Target Output</th><th>Alpha Handling</th><th>Security Sanitization Performed</th>
+ <th>Source Container</th><th>Supported Target Output</th><th>Alpha &amp; Quality Handling</th><th>Security Sanitization Performed</th>
  </tr>
  </thead>
  <tbody>
- <tr><td>PNG / WebP</td><td>JPEG</td><td>Blends 8-bit alpha over configurable matte.</td><td>Strips private ancillary PNG chunks (tEXt, zTXt, iTXt) and ICC profiles.</td></tr><tr><td>JPEG / BMP</td><td>WebP / AVIF</td><td>Lossless / lossy modern compression.</td><td>Replaces legacy headers with high-efficiency modern container syntax.</td></tr><tr><td>SVG (Vector)</td><td>PNG / JPEG / WebP</td><td>Rasterized onto canvas grid at custom scale.</td><td>Executes in sanitized image context, neutralizing SVG XSS script injections.</td></tr><tr><td>Polyglot / Embedded</td><td>Any Target Format</td><td>Decodes only valid visual raster data.</td><td>Truncates and discards appended ZIP/PHP malware payloads past EOF.</td></tr>
+ <tr><td>PNG / WebP</td><td>JPG (0.92)</td><td>Composites 8-bit alpha over fixed <code class="code-chip">#FFFFFF</code> white matte.</td><td>Strips ancillary PNG chunks (tEXt, zTXt, iTXt), EXIF, and ICC profiles via Canvas.</td></tr><tr><td>JPG / BMP / Safari HEIC</td><td>PNG / WebP / AVIF</td><td>Lossless PNG or Q92 lossy WebP/AVIF encoding.</td><td>Replaces legacy headers cleanly in browser RAM (AVIF support follows host browser).</td></tr><tr><td>SVG (Browser-Decoded)</td><td>PNG / JPG / WebP / AVIF</td><td>Rasterized onto HTML5 Canvas grid at decoded dimensions.</td><td>Draws through inert <code class="code-chip">&lt;img&gt;</code> decode context, stripping SVG script payloads cleanly.</td></tr><tr><td>Polyglot / Trailing Payload</td><td>PNG / JPG / WebP / AVIF</td><td>Decodes only visible raster pixel buffers.</td><td>Discards appended ZIP/script bytes past source EOF upon clean Canvas export.</td></tr>
  </tbody>
  </table>
  </div>
@@ -3386,7 +3386,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
- 100% Client-Side. Executes entirely within the browser's native decoding context. No external APIs or servers invoked.
+ 100% Client-Side. Executes entirely within the browser's HTML5 Canvas decoding context. No external APIs, cloud buckets, or server conversion queues are invoked.
  </div>
  </div>
 
@@ -3396,16 +3396,16 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Neutralizing SVG XSS & Polyglot Exploits</strong>
- SVG files can conceal malicious &lt;script&gt; tags or external entity references (XXE). By rasterizing SVG through an isolated &lt;img&gt; element into an OffscreenCanvas, all executable scripts are inert and neutralized.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Neutralizing SVG Scripts &amp; Polyglot Trailers</strong>
+ Because HTML5 Canvas draws decoded pixel buffers from an isolated <code class="code-chip">&lt;img&gt;</code> source into raster memory, embedded SVG script elements and appended post-EOF file payloads cannot survive conversion into PNG, JPG, WebP, or AVIF.
  </div>
  </div>
  
  <div class="callout callout-amber">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Cloud Converter Privacy Traps</strong>
- Typical online file converters upload files to cloud buckets, retaining documents for days where they are indexed or mined. PixelCraft AI guarantees 0 bytes leave your local browser.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Browser Codec Support &amp; Single-File Scope</strong>
+ AVIF export succeeds only where the visitor's browser natively implements Canvas AVIF encoding (otherwise browsers fall back per Canvas spec), and each run processes one selected image cleanly in memory.
  </div>
  </div>
  
@@ -3425,13 +3425,13 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  </article>
 
  <!-- ========================================================
- TOOL 14: CONTENT-AWARE AI SMART RESIZER & SEAM CARVING GUARD
+ TOOL 14: GEOMETRIC ASPECT-FIT & CENTER-CROP SMART RESIZER
  ======================================================== -->
  <article id="tool-smart-resize" class="wp-section tool-detail-pane " data-tool-id="tool-smart-resize">
  <div class="tool-pane-header">
  <div class="tool-pane-title-group">
  <span class="section-tag">TOOL ARCHITECTURE SPECIFICATION / 14</span>
- <h2>Tool 14: Content-Aware AI Smart Resizer & Seam Carving Guard</h2>
+ <h2>Tool 14: Geometric Aspect-Fit &amp; Center-Crop Smart Resizer (25 Presets)</h2>
  <div class="tool-pane-badges">
  <span class="cyber-pill pill-cyan">100% Client-Side In-Browser Execution</span>
  <span class="cyber-pill pill-purple">Document & Media Pipelines</span>
@@ -3446,7 +3446,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  </div>
 
  <p class="wp-lead">
- Smart Resize retargets images to arbitrary aspect ratios (Instagram 1:1/4:5, Twitter 16:9, YouTube Banner) without distorting prominent subjects, human faces, or logos. It implements the <strong>Avidan-Shamir dynamic programming seam carving algorithm</strong> directly on canvas typed arrays in client memory.
+ Smart Resize crops and scales images symmetrically across <strong>25 exact presets (7 Government/Exam/Passport sizes + 18 Social Media dimensions)</strong> or custom width/height targets directly inside browser HTML5 Canvas memory. Using proportional center-crop (<code class="code-chip">cover</code>) geometry rather than warping, it strips source EXIF metadata and exports crisp <strong>lossless PNG</strong> files singly or as a batch <strong>JSZip</strong> archive—zero bytes uploaded.
  </p>
 
  <!-- Pipeline Map -->
@@ -3455,52 +3455,52 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">Luminance Gradient Energy Map</div>
- <div class="step-desc">Calculates pixel energy using dual-gradient operator, highlighting high-frequency edges and subject contours.</div>
+ <div class="step-title">Local Image Ingestion</div>
+ <div class="step-desc">Loads one source photo into browser Canvas memory cleanly, isolating pixels from original metadata containers.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">Dynamic Programming Cumulative Matrix</div>
- <div class="step-desc">Builds cumulative minimum energy matrix $M(i, j)$ using dynamic programming recurrence relations.</div>
+ <div class="step-title">Proportional Cover Geometry</div>
+ <div class="step-desc">Computes source-to-target aspect ratios so subjects are symmetrically center-cropped (<code class="code-chip">cover</code> scale) rather than stretched or squashed.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Least-Energy Seam Backtracking</div>
- <div class="step-desc">Traces optimal 8-connected vertical or horizontal paths through regions of lowest visual importance (sky, water, flat walls).</div>
+ <div class="step-title">Multi-Preset Canvas Rendering</div>
+ <div class="step-desc">Renders all filtered dimensions simultaneously on 2D HTML5 Canvas contexts (7 Exam/ID presets + 18 Social sizes, plus custom mode).</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">Seam Removal or Duplication</div>
- <div class="step-desc">Removes low-energy seams to shrink dimensions, or interpolates seams to expand dimensions without stretching subjects.</div>
+ <div class="step-title">Lossless PNG Encoding &amp; EXIF Strip</div>
+ <div class="step-desc">Exports clean pixel buffers as PNG files with original camera GPS and MakerNote tags stripped by Canvas re-serialization.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Target Dimension Convergence</div>
- <div class="step-desc">Repeats seam operations iteratively until target canvas dimensions are met with zero subject distortion.</div>
+ <div class="step-title">Individual or Batch ZIP Download</div>
+ <div class="step-desc">Downloads individual resized PNG cards or packages all active presets into a single client-side <code class="code-chip">JSZip</code> archive.</div>
  </div>
  
  </div>
 
  <!-- Mathematical Foundations -->
- <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
+ <h3 class="wp-h3">B. Mathematical Formulations &amp; Aspect-Crop Specifications</h3>
  
  <div class="math-card">
- <div class="math-title">Formula 1: Dual-Gradient Energy Function e(I)</div>
- <div class="math-equation">$$e(I) = \left| \frac{\partial I}{\partial x} \right| + \left| \frac{\partial I}{\partial y} \right| = |I(x+1, y) - I(x-1, y)| + |I(x, y+1) - I(x, y-1)|$$</div>
+ <div class="math-title">Formula 1: Proportional Cover Scale &amp; Center Crop</div>
+ <div class="math-equation">$$s = \max\left(\frac{W_{\text{target}}}{W_{\text{src}}},\ \frac{H_{\text{target}}}{H_{\text{src}}}\right), \quad x_0 = \frac{W_{\text{src}} - W_{\text{target}}/s}{2}, \quad y_0 = \frac{H_{\text{src}} - H_{\text{target}}/s}{2}$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: Cumulative Minimum Energy Dynamic Programming Matrix</div>
- <div class="math-equation">$$M(i, j) = e(i, j) + \min\big( M(i-1, j-1), M(i-1, j), M(i-1, j+1) \big)$$</div>
+ <div class="math-title">Formula 2: Physical Print / Exam Portal Pixel Conversion</div>
+ <div class="math-equation">$$\text{Pixels} = \frac{\text{Millimeters}}{25.4} \times \text{DPI}, \quad \text{Pixels} = \frac{\text{Centimeters}}{2.54} \times \text{DPI}$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 3: Optimal Seam Backtracking Operator</div>
- <div class="math-equation">$$s_i^* = \arg\min_{k \in \{s_{i+1}^*-1, s_{i+1}^*, s_{i+1}^*+1\}} M(i, k), \quad i = H-1, H-2, \dots, 0$$</div>
+ <div class="math-title">Formula 3: 25 Built-In Preset Partition</div>
+ <div class="math-equation">$$N_{\text{presets}} = 7\ (\text{Passport / Exam / Signature}) + 18\ (\text{Social &amp; Display}) = 25\text{ presets}$$</div>
  </div>
  
 
@@ -3510,11 +3510,11 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <table class="whitepaper-table">
  <thead>
  <tr>
- <th>Dimension Transformation</th><th>Standard Geometric Scaling</th><th>Seam Carving Content-Aware</th><th>Visual Subject Impact</th>
+ <th>Processing Aspect</th><th>Naive Image Stretcher</th><th>PixelCraft Smart Resize</th><th>Output &amp; Privacy Result</th>
  </tr>
  </thead>
  <tbody>
- <tr><td>Horizontal Retargeting (e.g. 16:9 → 1:1)</td><td>Squeezes faces; creates unnatural distortions.</td><td>Removes background empty space seams.</td><td>Human faces, bodies, and central logos maintain 100% natural proportions.</td></tr><tr><td>Vertical Retargeting (e.g. Banner → Post)</td><td>Flattens subjects vertically.</td><td>Deletes untextured vertical bands.</td><td>Key subjects stay vertically intact without squashing.</td></tr><tr><td>Execution Architecture</td><td>Server GPU rendering clusters</td><td>Local JavaScript Web Workers</td><td>0 bytes sent to external GPU clusters; 100% private in-browser computation.</td></tr><tr><td>Energy Map Bias</td><td>Uniform pixel weighting</td><td>Facial & Saliency Protection Mask</td><td>Protects high-entropy facial and text regions from accidental seam cuts.</td></tr>
+ <tr><td>Aspect Retargeting</td><td>Uneven X/Y stretch distorts faces</td><td>Symmetric <code class="code-chip">cover</code> scale + centered crop</td><td>Maintains natural facial and signature geometry without warping.</td></tr><tr><td>Preset Coverage</td><td>Manual single pixel entry</td><td>25 presets (7 Govt/ID + 18 Social) + Custom</td><td>Exports exact pixel dimensions required across portals and social feeds.</td></tr><tr><td>Export Format &amp; Batch</td><td>Repeated single uploads</td><td>Lossless PNG + local <code class="code-chip">JSZip</code> Batch ZIP</td><td>Zero server uploads; all batch ZIP generation executes in local RAM.</td></tr><tr><td>Exam JPG/KB Handoff</td><td>Forces unverified re-uploads</td><td>Paired with Format Converter &amp; Compressor</td><td>Seamless local handoff when portals require JPG format and strict 20–100KB limits.</td></tr>
  </tbody>
  </table>
  </div>
@@ -3525,7 +3525,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#06b6d4" stroke-width="2" style="flex-shrink: 0;"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
  <div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client-Side Memory Isolation &amp; Processing Scope</strong>
- 100% Client-Side. Calculations execute in background Web Worker threads utilizing typed Float32Array energy buffers to avoid blocking the user interface.
+ 100% Client-Side. Resizing and batch ZIP packaging execute cleanly on the browser HTML5 Canvas 2D thread with <code class="code-chip">JSZip</code> in local RAM (no server GPU rendering, no seam carving, zero remote uploads).
  </div>
  </div>
 
@@ -3535,16 +3535,16 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="callout callout-cyan">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Preventing Facial Warping</strong>
- Basic seam carving can occasionally cut through complex organic structures if not properly weighted. PixelCraft AI applies saliency edge boosting over detected face boundaries to guarantee seams detour around human subjects.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">PNG Export &amp; Government Exam Portal Handoff</strong>
+ Smart Resize outputs lossless PNG images to keep cropped text and photo edges clean. When a government application (e.g., UPSC, SSC, IBPS, or Passport) requires <code>.jpg/.jpeg</code> under 20KB–100KB, run the PNG output through <a href="tools/format-converter.html" style="color: var(--cyan-accent); text-decoration: underline;">Format Converter</a> and <a href="tools/image-compressor.html" style="color: var(--cyan-accent); text-decoration: underline;">Image Compressor</a> locally.
  </div>
  </div>
  
  <div class="callout callout-purple">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Zero GPU Scraping Footprint</strong>
- Cloud-based content-aware retargeters process images on remote servers where private personal photos are accessible to backend operators. Our engine runs 100% on local hardware.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Zero Third-Party ID Photo Storage</strong>
+ Sensitive ID photos, Aadhaar scans, and handwritten signatures never leave browser RAM during preset cropping—eliminating third-party document storage exposure.
  </div>
  </div>
  
@@ -3570,10 +3570,10 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <div class="tool-pane-header">
  <div class="tool-pane-title-group">
  <span class="section-tag">TOOL ARCHITECTURE SPECIFICATION / 15</span>
- <h2>Tool 15: Perceptual K-Means Color Palette Extractor & Canvas Privacy Engine</h2>
+ <h2>Tool 15: K-Means Color Palette Extractor (Client Canvas)</h2>
  <div class="tool-pane-badges">
  <span class="cyber-pill pill-cyan">100% Client-Side In-Browser Execution</span>
- <span class="cyber-pill pill-purple">Document & Media Pipelines</span>
+ <span class="cyber-pill pill-purple">Design &amp; Media Utilities</span>
  </div>
  </div>
  <div class="tool-pane-actions">
@@ -3585,7 +3585,7 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  </div>
 
  <p class="wp-lead">
- Color Palette Extractor groups image color distributions into harmonic palettes ($K \in [3, 10]$) using <strong>iterative K-Means clustering</strong>. It computes WCAG 2.1 accessibility contrast compliance ratios, samples downscaled pixel matrices to prevent <strong>canvas timing side-channel fingerprinting</strong>, and exports ready-to-use CSS/Hex palettes with zero server communication.
+ Color Palette Extractor groups sampled pixel distributions into selectable <strong>5, 8 (default), 12, or 16 dominant swatches</strong> using <strong>10 iterations of Euclidean RGB k-means clustering</strong> on a downscaled <strong>100×100 HTML5 Canvas</strong> buffer. Results can be copied as HEX or RGB codes or exported as a high-resolution <code class="code-chip">color-palette.png</code> swatch strip with zero server communication.
  </p>
 
  <!-- Pipeline Map -->
@@ -3594,32 +3594,32 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  
  <div class="flow-step">
  <span class="step-number">STAGE 01</span>
- <div class="step-title">Anti-Fingerprint Spatial Sampling</div>
- <div class="step-desc">Samples image down to a normalized 100x100 matrix, eliminating sub-pixel GPU timing variations exploited in canvas fingerprinting.</div>
+ <div class="step-title">Normalized 100x100 Sampling</div>
+ <div class="step-desc">Draws the loaded image onto a local 100x100 HTML5 Canvas to sample up to 10,000 RGBA pixels rapidly in browser memory.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 02</span>
- <div class="step-title">K-Means++ Centroid Seeding</div>
- <div class="step-desc">Initializes cluster centroids with spatial distance probability weighting to ensure fast mathematical convergence.</div>
+ <div class="step-title">Centroid Seeding (K ∈ {5, 8, 12, 16})</div>
+ <div class="step-desc">Initializes 5, 8 (default), 12, or 16 color cluster centroids across non-transparent RGB pixel arrays.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 03</span>
- <div class="step-title">Iterative Euclidean Convergence</div>
- <div class="step-desc">Assigns pixels to closest centroids and recalculates means until cluster drift $\epsilon < 0.001$ or max 20 iterations.</div>
+ <div class="step-title">10-Iteration Euclidean Clustering</div>
+ <div class="step-desc">Assigns opaque pixels by Euclidean distance in sRGB space and recomputes centroids for 10 fixed iterations.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 04</span>
- <div class="step-title">WCAG 2.1 Contrast Ratio Audit</div>
- <div class="step-desc">Computes relative luminance for each dominant tone, calculating AA (4.5:1) and AAA (7:1) contrast compliance against light/dark text.</div>
+ <div class="step-title">Palette Sorting &amp; Rendering</div>
+ <div class="step-desc">Ranks the K extracted clusters and builds interactive HEX/RGB swatches inside the browser DOM.</div>
  </div>
  
  <div class="flow-step">
  <span class="step-number">STAGE 05</span>
- <div class="step-title">Local Palette Formulation</div>
- <div class="step-desc">Generates Hex, RGB, HSL, and CSS variable tokens directly in client RAM with zero server communication.</div>
+ <div class="step-title">HEX/RGB Copy &amp; PNG Strip Export</div>
+ <div class="step-desc">Copies individual HEX or RGB strings to clipboard or renders a local <code class="code-chip">color-palette.png</code> strip (no CSS token export).</div>
  </div>
  
  </div>
@@ -3628,19 +3628,18 @@ $$\text{PSNR } > 40\text{ dB indicates mathematically superior, visually lossles
  <h3 class="wp-h3">B. Mathematical Formulations &amp; Cryptographic Specifications</h3>
  
  <div class="math-card">
- <div class="math-title">Formula 1: K-Means Minimization Objective Function</div>
- <div class="math-equation">$$J = \sum_{j=1}^K \sum_{x_i \in S_j} \|x_i - \mu_j\|^2, \quad \mu_j = \frac{1}{|S_j|} \sum_{x_i \in S_j} x_i$$</div>
+ <div class="math-title">Formula 1: RGB K-Means Minimization Objective Function</div>
+ <div class="math-equation">$$J = \sum_{j=1}^{K} \sum_{x_i \in S_j} \|x_i - \mu_j\|_2^2, \quad \mu_j = \frac{1}{|S_j|} \sum_{x_i \in S_j} x_i, \quad K \in \{5, 8, 12, 16\}$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 2: WCAG 2.1 Relative Luminance Formulation</div>
- <div class="math-equation">$$L = 0.2126 \cdot R' + 0.7152 \cdot G' + 0.0722 \cdot B'$$
-$$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{1.055} \right)^{2.4} & C > 0.03928 \end{cases}, \quad C \in \{R, G, B\}$$</div>
+ <div class="math-title">Formula 2: Swatch Strip Canvas Packing Scope</div>
+ <div class="math-equation">$$\text{PNG Strip Export: } K\text{ swatches } (K \in \{5, 8, 12, 16\}) \to \text{HEX, RGB copy + local } \texttt{color-palette.png}$$</div>
  </div>
  
  <div class="math-card">
- <div class="math-title">Formula 3: Accessibility Contrast Ratio</div>
- <div class="math-equation">$$\text{Contrast Ratio} = \frac{L_{\text{lighter}} + 0.05}{L_{\text{darker}} + 0.05} \ge 4.5:1 \text{ (WCAG AA)} \ / \ 7.0:1 \text{ (WCAG AAA)}$$</div>
+ <div class="math-title">Formula 3: Euclidean RGB Distance</div>
+ <div class="math-equation">$$d(x, \mu_j) = \sqrt{(R_x - R_{\mu_j})^2 + (G_x - G_{\mu_j})^2 + (B_x - B_{\mu_j})^2}$$</div>
  </div>
  
 
@@ -3650,11 +3649,11 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <table class="whitepaper-table">
  <thead>
  <tr>
- <th>Clustering Metric</th><th>Algorithmic Implementation</th><th>Operational Threshold</th><th>Accessibility / OPSEC Value</th>
+ <th>Clustering Metric</th><th>Algorithmic Implementation</th><th>Operational Scope</th><th>Practical Output</th>
  </tr>
  </thead>
  <tbody>
- <tr><td>Cluster Count (K)</td><td>K-Means++ Centroid Seeding</td><td>Selectable K = 3 to 10 clusters</td><td>Extracts primary, secondary, and accent tonal schemes.</td></tr><tr><td>Convergence Tolerance</td><td>Euclidean drift minimization</td><td>ε < 0.001 (Max 20 Iterations)</td><td>High mathematical convergence speed (< 50ms in browser RAM).</td></tr><tr><td>WCAG 2.1 Compliance</td><td>Relative luminance formula</td><td>AA (4.5:1) & AAA (7.0:1) validation</td><td>Guarantees extracted colors meet international digital accessibility laws.</td></tr><tr><td>Canvas Fingerprint Defense</td><td>Downsampled normalized raster</td><td>Uniform 100x100 spatial grid</td><td>Neutralizes GPU micro-rasterization timing attacks used by ad trackers.</td></tr><tr><td>Network Footprint</td><td>100% Client-Side Execution</td><td>Zero API endpoints</td><td>No image data, color preferences, or telemetry leave the device.</td></tr>
+ <tr><td>Swatch Count (K)</td><td>Configurable RGB K-Means</td><td><i>K</i> &isin; {5, 8 (default), 12, 16} swatches</td><td>Extracts primary and supporting visual colors tuned to image complexity.</td></tr><tr><td>Iteration Bound</td><td>Euclidean RGB clustering</td><td>10 fixed iterations over 100x100 raster</td><td>Predictable sub-second in-browser execution on desktop and mobile.</td></tr><tr><td>Export Formats</td><td>Clipboard + Canvas PNG</td><td>HEX, RGB strings &amp; <code class="code-chip">color-palette.png</code></td><td>Manual HEX/RGB transfer into CSS or graphic design editors.</td></tr><tr><td>Network Footprint</td><td>100% Client-Side Execution</td><td>Zero API endpoints</td><td>No uploaded pixels or extracted palettes leave the browser.</td></tr>
  </tbody>
  </table>
  </div>
@@ -3683,8 +3682,8 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <div class="callout callout-purple">
  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink: 0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
  <div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">WCAG Legal Accessibility Assurance</strong>
- Under the European Accessibility Act and ADA Title III, commercial digital interfaces must maintain verified text contrast ratios. The engine directly calculates compliance metrics, ensuring UI designs avoid costly legal liabilities.
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Contrast &amp; Export Boundaries</strong>
+ Color Palette Extractor computes visual swatch averages rather than WCAG text-contrast scores. Verify light/dark foreground legibility separately in your design system or accessibility tester, and copy exported HEX/RGB values manually rather than expecting automated <code>.css</code> or Figma token downloads.
  </div>
  </div>
  
@@ -3919,9 +3918,9 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <div class="param-desc">Galois Counter Mode with 96-bit unique IV and PBKDF2 100,000 rounds.</div>
  </div>
  <div class="param-box">
- <div class="param-name">PRNU PCE REDUCTION</div>
- <div class="param-val">&gt; 99.8% Drop</div>
- <div class="param-desc">PCE scores drop below 5.0, mathematically categorized as uncorrelated white noise.</div>
+ <div class="param-name">PRNU DISRUPTION</div>
+ <div class="param-val">Stochastic Dither</div>
+ <div class="param-desc">Perturbs high-frequency spatial residuals without altering perceptual image layout.</div>
  </div>
  <div class="param-box">
  <div class="param-name">SERVER STORAGE POLICY</div>
@@ -3952,6 +3951,18 @@ $$C' = \begin{cases} \frac{C}{12.92} & C \le 0.03928 \\ \left( \frac{C + 0.055}{
  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
  <span>Submit Security Finding</span>
  </a>
+ <div class="callout callout-info" style="margin-top: 24px; text-align: left;">
+ <div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 8px;">Authoritative Standards &amp; Technical References</strong>
+ <ul style="margin: 0; padding-left: 18px; color: var(--text-muted); font-size: 0.9rem; line-height: 1.7;">
+ <li><a href="https://csrc.nist.gov/pubs/fips/197/final" target="_blank" rel="noopener noreferrer">NIST FIPS 197: Advanced Encryption Standard (AES)</a></li>
+ <li><a href="https://www.w3.org/TR/WebCryptoAPI/" target="_blank" rel="noopener noreferrer">W3C Web Cryptography API Specification</a></li>
+ <li><a href="https://www.rfc-editor.org/rfc/rfc9083" target="_blank" rel="noopener noreferrer">IETF RFC 9083: JSON Responses for Registration Data Access Protocol (RDAP)</a></li>
+ <li><a href="https://www.rfc-editor.org/rfc/rfc3492" target="_blank" rel="noopener noreferrer">IETF RFC 3492: Punycode Internationalized Domain Name Encoding</a></li>
+ <li><a href="https://www.iso.org/standard/75839.html" target="_blank" rel="noopener noreferrer">ISO 32000-2: Document Management — Portable Document Format (PDF 2.0)</a></li>
+ </ul>
+ </div>
+ </div>
  </section>
 
  </main>

@@ -973,10 +973,39 @@
  <div class="callout-box" style="margin: 28px 0;">
  <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Key Takeaways: Metadata vs Hardware Fingerprints</strong>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
- <li><strong>Metadata Stripping is Insufficient:</strong> Deleting EXIF tags removes obvious text strings, but leaves the physical sensor noise pattern intact. Law enforcement forensics can still match an anonymous photo back to your specific smartphone camera with over 99.8% statistical confidence.</li>
- <li><strong>PRNU Noise Neutralization:</strong> By applying high-frequency spatial filtering and controlled micro-dithering across the pixel luminance plane, PixelCraft breaks cross-correlation algorithms without visible degradation of image sharpness.</li>
+ <li><strong>Why Stripping Text Tags Alone Has Limits:</strong> Deleting EXIF headers clears visible text tags like GPS coordinates and camera model names, whereas optical sensor pattern noise (<a href="https://doi.org/10.1109/TIFS.2006.873602" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">PRNU research, IEEE TIFS 2006</a>) sits across the pixel array itself.</li>
+ <li><strong>Frequency Noise Disruption (Practical Privacy Layer):</strong> Applying controlled spatial perturbation and re-rasterization reduces PRNU correlation alongside EXIF removal, though no browser tool can guarantee 100% anonymity or untraceability against specialized forensic attacks.</li>
  <li><strong>Pure In-Memory Re-Rasterization:</strong> The image is drawn to an isolated HTML5 Canvas buffer and re-encoded from scratch, stripping all proprietary TIFF, MakerNote, and ICC metadata segments.</li>
  </ul>
+ </div>
+
+ <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 24px;">
+ <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+ <th style="padding: 10px 12px;">Verified Local Sensor Anonymizer Behavior</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Processing &amp; Export Format</td>
+ <td style="padding: 10px 12px;">Reads browser-decoded images, applies Canvas spatial resampling + noise perturbation and randomized neutral <code>cameraProfiles</code> EXIF via <code>piexifjs</code>, and exports <strong>JPEG (0.98)</strong>.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Execution &amp; Privacy</td>
+ <td style="padding: 10px 12px;"><strong>100% Local Browser RAM</strong> (0 bytes uploaded; zero hidden user-tracing watermarks; loads <code>piexifjs</code> from cdnjs CDN).</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Key Non-Guarantees</td>
+ <td style="padding: 10px 12px;">Reduces PRNU spatial correlation for practical privacy hygiene — does not guarantee untraceability against adversarial laboratory forensics or remove visible watermarks.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+ <td style="padding: 10px 12px;">Audit camera headers first in <a href="exif-viewer.html" style="color: var(--primary); font-weight: 600;">EXIF Viewer</a>, scrub polyglots via <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a>, or compare voluntary copyright tags in <a href="../blog/image-watermarking-and-copyright-protection.html" style="color: var(--primary); font-weight: 600;">Image Watermarking Guide</a> &amp; <a href="../blog/what-is-prnu-sensor-fingerprinting.html" style="color: var(--primary); font-weight: 600;">PRNU Fingerprinting</a>.</td>
+ </tr>
+ </tbody>
+ </table>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
@@ -1025,26 +1054,59 @@
  </p>
  <ul>
  <li><strong>Judicial Attribution Precedents:</strong> Federal prosecutors and law enforcement agencies (such as the FBI and Interpol) regularly submit PRNU matching reports to prove that a photograph was captured by a suspect's smartphone, even when the suspect claims the image was downloaded from the internet.</li>
- <li><strong>Peak-to-Correlation Energy (PCE) Thresholds:</strong> Courts accept PCE scores exceeding 60 as conclusive evidence of device provenance. By neutralizing the high-frequency sensor noise matrix, PixelCraft collapses the PCE score to under 15 (statistical noise floor), ensuring plausible deniability.</li>
- <li><strong>Exculpatory Evidence Protection:</strong> Activists, whistleblowers, and photojournalists working under authoritarian regimes utilize sensor wiping to prevent hostile intelligence agencies from tracing published leak imagery back to their physical smartphones upon border crossing inspections.</li>
+ <li><strong>Correlation &amp; Practical Boundaries:</strong> While higher Peak-to-Correlation Energy (PCE) ratios are used in forensic lab studies, re-encoding and PRNU perturbation serve only as practical privacy-hardening layers rather than legal immunity or mathematical proof of untraceability.</li>
+ <li><strong>Source Verification &amp; Complementary Tools:</strong> Pair local PRNU wiping with tag inspection and multi-mode EXIF stripping in <a href="exif-viewer.html" style="color: var(--primary); font-weight: 600;">EXIF Viewer</a>, or use <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a> when inspecting third-party uploads for trailing EOF payloads.</li>
  </ul>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 4. Enterprise &amp; Human Rights Operational Scenarios
+ 4. Practical Privacy Workflows &amp; Choosing the Right Tool
  </h3>
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border-color);">
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Investigative Journalism &amp; Whistleblower Protection</h4>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Investigative Journalism &amp; Source Protection</h4>
  <p style="margin-bottom: 12px; font-size: 0.95rem;">
- When confidential sources photograph internal corporate documents, leaked evidence, or human rights violations, adversaries seize smartphones and match PRNU sensor noise to identify the leaker. Running images through PixelCraft's Digital Fingerprint Wiper eliminates camera-device linkage.
+ Removing camera EXIF headers and perturbing spatial pixel signatures locally in browser RAM reduces casual device correlation risks before sharing sensitive images, while still requiring safe account and transport OPSEC.
  </p>
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Online Marketplace Privacy (eBay, Craigslist, Real Estate)</h4>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Online Marketplace Privacy (Classifieds &amp; Real Estate)</h4>
  <p style="margin-bottom: 12px; font-size: 0.95rem;">
- Posting photos of high-value personal assets, vehicles, or home interiors often leaks GPS coordinates and device serial numbers to cybercriminals scanning listings. Sanitizing media before upload ensures complete operational privacy.
+ Posting photos of household items, vehicles, or interiors without scrubbing metadata can expose GPS coordinates. Cleaning files locally in the browser strips EXIF tags before upload without sending originals to a third-party server.
  </p>
- <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Corporate Executive Protection &amp; Social Media Hygiene</h4>
+ <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 16px; margin-bottom: 8px;">Distinguishing Local Wiping from Server Sanitization</h4>
  <p style="margin-bottom: 0; font-size: 0.95rem;">
- High-profile executives vacationing with family inadvertently leak vacation home layouts, children's school locations, and private tail numbers when sharing photos. Wiping all digital telemetry protects executive security teams from OSINT stalkers.
+ Remember that Digital Fingerprint Wiper strips metadata and applies client-side pixel perturbation, whereas inspecting an untrusted file for hidden trailing polyglot payloads uses Sharp server re-encoding in <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a>.
  </p>
+ </div>
+
+ <div class="table-responsive" style="margin-bottom: 24px;">
+ <table class="data-table">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 12px;">Tool</th>
+ <th style="padding: 12px;">Where It Runs</th>
+ <th style="padding: 12px;">Primary Purpose</th>
+ <th style="padding: 12px;">Scope &amp; Boundaries</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;"><a href="exif-viewer.html" style="color: var(--primary); font-weight: 600;">EXIF Viewer</a></td>
+ <td style="padding: 10px 12px;">Browser Memory (Client-Side)</td>
+ <td style="padding: 10px 12px;">Inspect EXIF, GPS, IPTC, XMP tags &amp; strip via Surgical, Lossless Full, or Canvas Re-Encode (Tab 7)</td>
+ <td style="padding: 10px 12px;">Browser metadata viewer &amp; stripper; does not disrupt PRNU sensor noise or sanitize post-EOF trailers</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Digital Fingerprint Wiper (This Tool)</td>
+ <td style="padding: 10px 12px;">Browser Canvas (Client-Side)</td>
+ <td style="padding: 10px 12px;">Disrupt camera PRNU sensor noise + strip local image metadata</td>
+ <td style="padding: 10px 12px;">Zero upload; reduces correlation without guaranteeing total anonymity</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;"><a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a></td>
+ <td style="padding: 10px 12px;">Server Volatile RAM (50MB max)</td>
+ <td style="padding: 10px 12px;">Inspect EOF trailing bytes, re-encode via Sharp &amp; embed HMAC seal</td>
+ <td style="padding: 10px 12px;">Returns Found/Clean/Inconclusive status; not a general antivirus</td>
+ </tr>
+ </tbody>
+ </table>
  </div>
 
  
@@ -1064,7 +1126,7 @@
  <tbody>
  <tr>
  <td style="padding: 12px; font-weight: 600;">GPS &amp; EXIF Removal</td>
- <td style="padding: 12px; color: var(--success); font-weight: 600;">Complete / Deterministic</td>
+ <td style="padding: 12px; color: var(--success); font-weight: 600;">Canvas Re-Encoded Strip</td>
  <td style="padding: 12px; color: var(--success);">Complete</td>
  <td style="padding: 12px; color: var(--warning);">Partial (often retained on backend)</td>
  </tr>

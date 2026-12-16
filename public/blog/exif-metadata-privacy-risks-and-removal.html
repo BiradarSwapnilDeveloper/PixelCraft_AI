@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-09-02",
-        "dateModified": "2026-10-11",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/exif-metadata-privacy-risks-and-removal.html#webpage",
@@ -329,19 +329,44 @@ exiftool photo.jpg
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-exif-flow-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 381" width="440" height="381" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-exif-flow-title">Three-Tool PixelCraft Image Privacy Workflow: EXIF Viewer vs Fingerprint Wiper vs Forensic Sanitizer</title>
+          <rect width="440" height="381" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Choosing the Right PixelCraft Privacy</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Utility (Inspection vs. PRNU vs.</text>
+          <text x="16" y="72" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Container)</text>
+          <rect x="16" y="100" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="123" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">EXIF Viewer (Local)</text>
+          <text x="220" y="143" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Inspect &amp; strip GPS/EXIF in RAM</text>
+          <path d="M220 160 L220 168 M216 165 L220 169 L224 165" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="172" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="195" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Fingerprint Wiper (Local)</text>
+          <text x="220" y="215" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Strips EXIF + dithers sensor noise</text>
+          <path d="M220 232 L220 240 M216 237 L220 241 L224 237" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="244" width="408" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="267" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Forensic Sanitizer (RAM)</text>
+          <text x="220" y="287" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Flags EOF + Sharp re-encode</text>
+          <text x="16" y="316" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Need copyright retention instead? Add</text>
+          <text x="16" y="335" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">visible/StegoMark attribution using Watermark</text>
+          <text x="16" y="354" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Adder before publication.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Functional separation across EXIF stripping, PRNU noise perturbation, and server container normalization.</figcaption>
+      </figure>
+
  <div style="margin-top: 28px; padding: 20px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px;">
-  <h3 style="color: #e2e8f0; font-size: 1.05rem; margin: 0 0 8px;">Beyond EXIF Headers: Polyglots &amp; Trailing EOF Payloads</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.6;">Stripping EXIF tags alone cannot detect files carrying hidden data appended after an image's End-of-File marker. Read our engineering deep dive on <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">Image Polyglots, EOF Payloads &amp; Forensic Sanitization</a> to learn when pixel re-encoding with <a href="../tools/forensic-sanitizer.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">Forensic Sanitizer</a> adds extra protection.</p>
+ <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Beyond EXIF Headers: PRNU Sensor Noise, Watermarks &amp; PDF Containers</h3>
+ <p style="margin: 0; font-size: 0.92rem; color: var(--text-heading); line-height: 1.6;">Stripping EXIF tags alone cannot detect files carrying trailing post-EOF data, PDF author dictionaries, or camera sensor residuals. Read <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Polyglots, EOF Payloads &amp; Forensic Sanitization</a>, <a href="what-is-prnu-sensor-fingerprinting.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PRNU Camera Sensor Fingerprinting</a>, <a href="securing-pdfs-redaction-metadata-stripping-and-encryption.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Securing PDFs &amp; Metadata Stripping</a>, and <a href="image-watermarking-and-copyright-protection.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Watermarking &amp; Copyright Defense</a>.</p>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications & Research Citations</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
- <li style="margin-bottom: 8px;">Japan Electronics and Information Technology Industries Association (JEITA). (2019). <em>Exchangeable Image File Format for Digital Still Cameras: Exif Version 2.32 (CP-3451D)</em>. JEITA Standard.</li>
- <li style="margin-bottom: 8px;">International Organization for Standardization (ISO). (2019). <em>ISO 16684-1:2019 - Graphic technology - Extensible metadata platform (XMP) specification - Part 1: Data model, serialization and core properties</em>. ISO Standard.</li>
- <li style="margin-bottom: 8px;">Harvey, P. (2024). <em>ExifTool: Comprehensive Open-Source Metadata Reference Architecture</em>. SourceForge Repository.</li>
- <li style="margin-bottom: 8px;">National Institute of Standards and Technology (NIST). (2018). <em>NIST SP 800-188: De-Identifying Government Datasets</em>. U.S. Department of Commerce.</li>
- <li>Federal Trade Commission (FTC). (2020). <em>Location Data and Consumer Privacy: An In-Depth Regulatory Examination</em>. FTC Bureau of Consumer Protection.</li>
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Research Citations</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">CIPA / JEITA. <a href="https://www.cipa.jp/std/documents/download_e.html?DC-008-Translation-2023-E" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>Exchangeable Image File Format for Digital Still Cameras: Exif (CIPA DC-008)</em></a>.</li>
+ <li style="margin-bottom: 8px;">IPTC &amp; ISO 16684-1. <a href="https://iptc.org/standards/photo-metadata/iptc-standard/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>IPTC Photo Metadata &amp; XMP Interoperability Standard</em></a>.</li>
+ <li style="margin-bottom: 8px;">Harvey, P. (2024). <em>ExifTool: Open-Source Metadata Reference Architecture</em>.</li>
+ <li style="margin-bottom: 8px;">National Institute of Standards and Technology (NIST). (2018). <a href="https://csrc.nist.gov/pubs/sp/800/188/final" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>NIST SP 800-188: De-Identifying Government Datasets</em></a>.</li>
+ <li>Federal Trade Commission (FTC). (2020). <em>Location Data and Consumer Privacy</em>.</li>
  </ol>
  </div>
  </div>

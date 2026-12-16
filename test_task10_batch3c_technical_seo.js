@@ -7,7 +7,7 @@ const assert = require('assert');
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const DOMAIN = 'https://pixelcraftaitools.com';
-const MAX_ALLOWED_DATE = '2026-12-14';
+const MAX_ALLOWED_DATE = '2026-12-16';
 
 let passed = 0;
 let failed = 0;

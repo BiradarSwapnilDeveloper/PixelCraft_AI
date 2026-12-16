@@ -240,7 +240,7 @@ function run() {
     checkMetaAndCanonical(guideHtml, 'https://pixelcraftaitools.com/blog/passport-and-exam-photo-resizing-guide.html', 'passport-and-exam-photo-resizing-guide.html');
     checkHeadingHierarchy(guideHtml, 'passport-and-exam-photo-resizing-guide.html');
     checkInternalLinksResolve(guideHtml, 'blog/passport-and-exam-photo-resizing-guide.html');
-    assert(guideHtml.includes('"dateModified": "2026-12-12"'), 'BlogPosting dateModified should be updated');
+    assert(/"dateModified": "2026-12-1[2-6]"/.test(guideHtml), 'BlogPosting dateModified should be 2026-12-12 or later');
   });
 
   // 4. Anti-doorway, sitemap, and UPI guards

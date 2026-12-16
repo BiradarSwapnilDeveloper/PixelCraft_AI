@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-12-12",
-        "dateModified": "2026-12-12",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/image-polyglots-eof-payloads-and-forensic-sanitization.html#webpage",
@@ -268,10 +268,40 @@
  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
  </a>
  <a href="../tools/exif-viewer.html" class="tool-cta-secondary-link" data-tool-cta="true" data-dest-tool="exif-viewer.html" data-cta-location="blog_mid_secondary" data-content-type="blog_article">
- <span>Read-only local inspection? Open EXIF Viewer &rarr;</span>
+ <span>Local metadata inspection &amp; EXIF strip? Open EXIF Viewer &rarr;</span>
  </a>
  </div>
  </div>
+
+ <figure role="img" aria-labelledby="svg-polyglot-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 472" width="440" height="472" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-polyglot-title">Image Polyglot EOF Trailer Anatomy vs. Sharp Re-Encoding &amp; Dual-Anchor Seal</title>
+          <rect width="440" height="472" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Container Trailer Strip: Magic Signature</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">-&gt; Image Stream -&gt; EOF Boundary (Dropped</text>
+          <text x="16" y="72" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Trailing Data)</text>
+          <rect x="16" y="100" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="123" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">1. Magic Header</text>
+          <text x="220" y="143" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">FF D8 / PNG / RIFF WEBP</text>
+          <path d="M220 160 L220 168 M216 165 L220 169 L224 165" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="172" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="195" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">2. EOF Trailer Scan</text>
+          <text x="220" y="215" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Flags bytes past FF D9 / IEND</text>
+          <path d="M220 232 L220 240 M216 237 L220 241 L224 237" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="244" width="408" height="58" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="267" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">3. Sharp Re-Encode</text>
+          <text x="220" y="287" fill="#d1fae5" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Clean RGBA PNG in RAM</text>
+          <path d="M220 304 L220 312 M216 309 L220 313 L224 309" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="316" width="408" height="58" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="220" y="339" fill="#fbbf24" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">4. HMAC Seal</text>
+          <text x="220" y="359" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">EXIF + 40x40 pixel grid</text>
+          <text x="16" y="388" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">PixelCraft privacy selection: EXIF Viewer (inspect</text>
+          <text x="16" y="407" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">locally) | Digital Fingerprint Wiper (PRNU</text>
+          <text x="16" y="426" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">locally) | Forensic Sanitizer (EOF/Sharp in server</text>
+          <text x="16" y="445" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">RAM).</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: How container inspection and fresh pixel re-encoding discard metadata and post-EOF trailing payloads.</figcaption>
+      </figure>
 
  <h2>6. What Forensic Sanitizer Does NOT Guarantee</h2>
  <p>Responsible security engineering requires clear boundaries alongside defensive controls:</p>
@@ -291,7 +321,7 @@
 
  <div class="related-tools">
  <h3>Related Privacy &amp; Image Forensics Tools</h3>
- <p>Combine container sanitization with read-only metadata checks and sensor privacy:</p>
+ <p>Combine container sanitization with local metadata inspection/stripping and sensor privacy:</p>
  <div class="blog-related-grid">
  <a href="../tools/forensic-sanitizer.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="forensic-sanitizer.html" data-cta-location="blog_end" data-content-type="blog_article">
  <div>
@@ -328,8 +358,8 @@
  <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
  <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards &amp; Verified Implementation References</h3>
  <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
- <li style="margin-bottom: 8px;">ISO/IEC 15948 / W3C. <em>Portable Network Graphics (PNG) Functional Specification (Signature &amp; IEND Chunk Integrity)</em>.</li>
- <li style="margin-bottom: 8px;">ITU-T Recommendation T.81 (JPEG) &amp; Google Developers. <em>RIFF / WebP Container Specification</em>.</li>
+ <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C) &amp; ISO/IEC 15948. <a href="https://www.w3.org/TR/png/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>Portable Network Graphics (PNG) Specification (Signature &amp; IEND Chunk Integrity)</em></a>.</li>
+ <li style="margin-bottom: 8px;">OWASP Foundation. <a href="https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>File Upload Security Cheat Sheet</em></a> &middot; Google Developers <a href="https://developers.google.com/speed/webp/docs/riff_container" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>RIFF / WebP Container Specification</em></a>.</li>
  <li>PixelCraft AI Security Team. <em>Forensic Sanitizer Implementation (`server.js` `inspectTrailingPayloadAfterEof`, `Sharp` 4096px re-encode &amp; Dual-Anchor `HMAC-SHA256`)</em>. Verified December 2026.</li>
  </ol>
  </div>

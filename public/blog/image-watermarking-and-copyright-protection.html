@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-11-18",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/image-watermarking-and-copyright-protection.html#webpage",
@@ -279,7 +279,7 @@
  <p>No. When applied using PixelCraft AI, watermarks are composited directly onto the original pixel matrix at native dimensions. The canvas preserves original width and height without downscaling.</p>
 
  <h3>Is a visible watermark mandatory to claim copyright?</h3>
- <p>No. In jurisdictions party to the Berne Convention, creative works enjoy automatic copyright protection upon creation. However, a visible watermark eliminates the defendant's ability to claim "innocent infringement" in legal disputes, significantly increasing legal leverage.</p>
+ <p>No. In jurisdictions party to the Berne Convention, creative works enjoy automatic copyright protection upon creation. However, a visible attribution notice can discourage casual reuse and document ownership alongside embedded metadata—especially when paired with techniques explained in our <a href="complete-guide-to-image-steganography.html" style="color: var(--primary); font-weight: 600;">Image Steganography Guide</a>, <a href="color-palette-extraction-and-design-systems.html" style="color: var(--primary); font-weight: 600;">Brand Color Extraction Guide</a>, and <a href="exif-metadata-privacy-risks-and-removal.html" style="color: var(--primary); font-weight: 600;">EXIF Metadata Privacy &amp; Security Guide</a>.</p>
 
  <div class="related-tools">
  <h3>Recommended Protection &amp; Forensics Utilities</h3>
@@ -312,17 +312,42 @@
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-watermark-layers" style="margin: 24px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-watermark-layers">Visible Text/Logo/QR Watermark Layering vs Hidden StegoMark HMAC Seal</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">PixelCraft Watermark Adder: Visible</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Compositing + Local StegoMark Architecture</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Visible Layer Modes</text>
+          <text x="220" y="121" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Text / Logo / Tiled / QR Stamp</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">StegoMark Payload</text>
+          <text x="220" y="193" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">SHA-256 Seed + Spread-Spectrum</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Practical Limits</text>
+          <text x="220" y="265" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Deters scraping; not unerasable</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Note: Canvas export rasterizes at selected</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">PNG/JPG/WebP dimensions locally; extreme cropping</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">still reduces recovery.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Visible compositing layers vs. subtle pixel-domain StegoMark stamping inside HTML5 Canvas.</figcaption>
+      </figure>
+
  <div style="margin-top: 28px; padding: 20px; background: rgba(139, 92, 246, 0.08); border: 1px solid rgba(139, 92, 246, 0.25); border-radius: 12px;">
-  <h3 style="color: #e2e8f0; font-size: 1.05rem; margin: 0 0 8px;">Design Matching Brand Watermarks Locally</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.6;">Before adding copyright text or transparent overlays in the <a href="/tools/watermark-adder.html" style="color: #a78bfa; font-weight: 600; text-decoration: underline;">Watermark Adder</a>, sample contrasting brand HEX colors from your photograph using our client-side <a href="/tools/color-palette.html" style="color: #a78bfa; font-weight: 600; text-decoration: underline;">Color Palette Extractor</a>.</p>
+ <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Design Matching Brand Watermarks Locally</h3>
+ <p style="margin: 0; font-size: 0.92rem; color: var(--text-main); line-height: 1.6;">Before adding copyright text, QR badges, or transparent overlays in the <a href="/tools/watermark-adder.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Watermark Adder</a>, sample contrasting brand HEX colors from your photograph using our client-side <a href="/tools/color-palette.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Color Palette Extractor</a>.</p>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Legal Frameworks &amp; References</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
- <li style="margin-bottom: 8px;">World Intellectual Property Organization (WIPO). (1996). <em>WIPO Copyright Treaty (WCT) - Article 12: Obligations concerning Rights Management Information</em>.</li>
- <li style="margin-bottom: 8px;">United States Copyright Office. (1998). <em>The Digital Millennium Copyright Act of 1998 (DMCA): 17 U.S. Code &sect; 1202 - Integrity of copyright management information</em>.</li>
- <li style="margin-bottom: 8px;">Ministry of Law and Justice (India). (1957). <em>The Copyright Act, 1957 (Act No. 14 of 1957, as amended by Act 27 of 2012)</em>.</li>
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Legal Frameworks &amp; References</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">World Intellectual Property Organization (WIPO). (1996). <a href="https://www.wipo.int/treaties/en/ip/wct/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>WIPO Copyright Treaty (WCT) — Article 12: Rights Management Information</em></a>.</li>
+ <li style="margin-bottom: 8px;">United States Copyright Office. <a href="https://www.copyright.gov/title17/92chap12.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>17 U.S. Code &sect; 1202: Integrity of Copyright Management Information</em></a>.</li>
+ <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). <a href="https://www.w3.org/TR/compositing-1/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>Compositing and Blending Level 1 Specification</em></a>.</li>
+ <li style="margin-bottom: 8px;">IPTC Photo Metadata Standard. <a href="https://iptc.org/standards/photo-metadata/iptc-standard/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>IPTC Standard for Rights &amp; Creator Fields</em></a>.</li>
  <li>Cox, I. J., Miller, M. L., Bloom, J. A., Fridrich, J., &amp; Kalker, T. (2007). <em>Digital Watermarking and Steganography (2nd ed.)</em>. Morgan Kaufmann Publishers.</li>
  </ol>
  </div>

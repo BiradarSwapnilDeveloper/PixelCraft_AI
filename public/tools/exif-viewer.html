@@ -1919,6 +1919,35 @@ window.addEventListener('beforeunload', () => {
  </ul>
  </div>
 
+ <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 24px;">
+ <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+ <th style="padding: 10px 12px;">Verified Local EXIF Studio Behavior</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Inputs &amp; Workspace Tabs</td>
+ <td style="padding: 10px 12px;">Inspects JPG, PNG, WebP, TIFF, HEIC/HEIF, AVIF, DNG/CR2/NEF/ARW across 7 tabs, including multi-photo correlation and local JPEG/PNG <strong>Strip &amp; Batch</strong> cleaning.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Execution &amp; Network Scope</td>
+ <td style="padding: 10px 12px;"><strong>Local Browser RAM</strong> (0 image bytes sent to PixelCraft servers); loads vendored <code>ExifReader</code> plus client CDNs (<code>piexifjs</code>, <code>exifr</code>, <code>Leaflet</code>) and requests OpenStreetMap tiles only when rendering embedded GPS maps.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Key Limitation</td>
+ <td style="padding: 10px 12px;">Clearing text metadata removes header tags, not optical camera PRNU sensor noise or hidden trailing post-EOF data.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+ <td style="padding: 10px 12px;">Mitigate hardware sensor signatures in <a href="digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a> (<a href="../blog/what-is-prnu-sensor-fingerprinting.html" style="color: var(--primary); font-weight: 600;">PRNU Guide</a>), inspect EOF trailers in <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a>, or embed ownership XMP rights in <a href="watermark-adder.html" style="color: var(--primary); font-weight: 600;">Watermark Adder</a> (<a href="../blog/image-watermarking-and-copyright-protection.html" style="color: var(--primary); font-weight: 600;">Copyright Guide</a>).</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
  1. Technical Structure of EXIF, TIFF, XMP &amp; MakerNote Segments
  </h3>
@@ -1936,14 +1965,14 @@ window.addEventListener('beforeunload', () => {
  <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid var(--primary);">
  <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">TIFF Header Byte Ordering: Big-Endian vs Little-Endian</h4>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- Under the official <strong>EXIF 2.32 / CIPA DC-008-2019</strong> specification, image metadata is encapsulated within an embedded TIFF (Tagged Image File Format) structure inside application markers (such as <code>APP1 (0xFFE1)</code> in JPEG files). The first 8 bytes of the TIFF header determine how every integer, tag ID, and byte offset throughout the file must be decoded:
+ Under the official <strong>EXIF 2.32 / CIPA DC-008-2019</strong> and <a href="https://iptc.org/standards/photo-metadata/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">IPTC Photo Metadata</a> specifications, image metadata is encapsulated inside structured containers (such as <code>APP1 (0xFFE1)</code> in JPEG files or <a href="https://www.w3.org/TR/png-3/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">W3C PNG</a> text chunks). The first 8 bytes of a TIFF header determine how every integer, tag ID, and byte offset must be decoded:
  </p>
  <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 12px;">
  <li style="margin-bottom: 6px;"><strong>Little-Endian (Intel format 'II'):</strong> Bytes <code>0x49 0x49 0x2A 0x00</code> indicate that the least significant byte is stored first. Typical in cameras manufactured by Sony, Nikon, and modern Android/iOS devices.</li>
  <li style="margin-bottom: 6px;"><strong>Big-Endian (Motorola format 'MM'):</strong> Bytes <code>0x4D 0x4D 0x00 0x2A</code> indicate that the most significant byte is stored first. Common in legacy DSLRs, Canon firmware, and high-end medium-format Hasselblad bodies.</li>
  </ul>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- Immediately following the alignment identifier is the 4-byte offset to the primary <strong>IFD0 (Image File Directory 0)</strong>. Each IFD record consists of a 2-byte entry count $N$, followed by $N$ 12-byte directory fields structured as:
+ Immediately following the alignment identifier is the 4-byte offset to the primary <strong>IFD0 (Image File Directory 0)</strong>. Each IFD record consists of a 2-byte entry count <code>N</code>, followed by <code>N</code> 12-byte directory fields structured as:
  </p>
  <div style="font-family: monospace; font-size: 0.88rem; background: var(--surface-card); padding: 12px; border-radius: 6px; color: var(--text-main); margin-bottom: 10px;">
  [Tag ID: 2 Bytes] [Type Code: 2 Bytes] [Count: 4 Bytes] [Value / Offset: 4 Bytes]
@@ -1974,7 +2003,7 @@ window.addEventListener('beforeunload', () => {
  When standard EXIF viewers parse GPS coordinates, many silently query public third-party reverse geocoding APIs (such as Google Maps, OpenStreetMap Nominatim, or Mapbox) to display the street address and city name to the user. This creates a severe privacy leak: the third-party geocoding API receives your exact coordinates, IP address, and inspection timestamp, correlating private metadata with external advertising profiles.
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- PixelCraft AI inspects GPS telemetry strictly locally. Coordinates are converted from sexagesimal degrees, minutes, and seconds into decimal floating-point degrees ($DD = D + M/60 + S/3600$) entirely within browser memory. No outbound network requests are initiated, keeping sensitive investigation coordinates confined to your local browser session.
+ Coordinates are converted from sexagesimal degrees, minutes, and seconds into decimal floating-point degrees (<code>DD = D + M/60 + S/3600</code>) entirely within browser memory (note map tile display if opened connects externally only when loaded). Keeping metadata inspection separate from removal means EXIF Viewer lets you inspect tags read-only first, while scrubbing requires dedicated cleaners below.
  </p>
  </div>
 
@@ -1986,8 +2015,42 @@ window.addEventListener('beforeunload', () => {
  <li><strong>File Drag &amp; Drop:</strong> Select any JPEG, TIFF, PNG, or HEIC image. PixelCraft decodes the raw binary array locally using the WebAssembly-accelerated Exifr engine.</li>
  <li><strong>Automated Telemetry Extraction:</strong> The tool scans all IFD directories, extracting over 120 standard metadata tags in under 10 milliseconds.</li>
  <li><strong>GPS Geolocation Mapping:</strong> If GPS tags are present, the viewer automatically calculates decimal degree coordinates and displays an interactive map link showing the exact real-world capture location down to street-level accuracy.</li>
- <li><strong>Forensic Audit &amp; Risk Remediation:</strong> Evaluate whether the file poses an operational security leak before publishing. If sensitive GPS or serial numbers are present, strip metadata locally with <a href="digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a> or scrub EXIF and trailing binary chunks via our server-assisted <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Image Sanitizer</a>.</li>
+ <li><strong>Inspect vs. Clean Selection Guide:</strong> EXIF Viewer pairs multi-tab binary metadata inspection with three client-side cleaning modes in Tab 7 (<code>Surgical Strip</code>, <code>Lossless Full Strip</code>, and <code>Canvas Clean Re-Encode</code>); use the matrix below to compare metadata stripping, PRNU disruption, and server polyglot sanitization.</li>
  </ol>
+
+ <h4 style="color: var(--text-heading); font-size: 1.2rem; margin: 22px 0 12px;">Choosing the Right PixelCraft Privacy &amp; Forensics Tool</h4>
+ <div class="table-responsive" style="margin-bottom: 24px;">
+ <table class="data-table">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 12px;">Tool</th>
+ <th style="padding: 12px;">Where It Runs</th>
+ <th style="padding: 12px;">Primary Purpose</th>
+ <th style="padding: 12px;">Scope &amp; Boundaries</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">EXIF Viewer (This Tool)</td>
+ <td style="padding: 10px 12px;">Browser Memory (Client-Side)</td>
+ <td style="padding: 10px 12px;">Inspect EXIF, GPS, IPTC, XMP tags &amp; binary headers; clean via Surgical, Lossless Full Strip, or Canvas Re-Encode (Tab 7)</td>
+ <td style="padding: 10px 12px;">Browser metadata viewer &amp; stripper; does not disrupt PRNU sensor noise or sanitize post-EOF trailers</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;"><a href="digital-fingerprint-wiper.html" style="color: var(--primary); font-weight: 600;">Digital Fingerprint Wiper</a></td>
+ <td style="padding: 10px 12px;">Browser Canvas (Client-Side)</td>
+ <td style="padding: 10px 12px;">Disrupt camera PRNU sensor noise + strip local image metadata</td>
+ <td style="padding: 10px 12px;">Zero upload; reduces correlation without guaranteeing total anonymity</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;"><a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a></td>
+ <td style="padding: 10px 12px;">Server Volatile RAM (50MB max)</td>
+ <td style="padding: 10px 12px;">Inspect EOF trailing bytes, re-encode via Sharp &amp; embed HMAC seal</td>
+ <td style="padding: 10px 12px;">Returns Found/Clean/Inconclusive status; not a general antivirus</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
  3. Real-World Privacy Hazards &amp; OSINT Case Studies
@@ -2105,7 +2168,7 @@ window.addEventListener('beforeunload', () => {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q3: What is the difference between EXIF, XMP, and IPTC metadata?</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- EXIF (Exchangeable Image File Format)is generated by physical camera hardware (exposure, shutter speed, ISO, GPS, lens model).IPTC (International Press Telecommunications Council)was developed for news photojournalism to store human-authored editorial data (byline, copyright, caption, publication date).XMP (Extensible Metadata Platform)was created by Adobe to encapsulate metadata in standardized XML, allowing arbitrary custom schema definitions, revision histories, and color grading presets. PixelCraft AI extracts and categorizes all three standards simultaneously.
+ EXIF (Exchangeable Image File Format) is generated by physical camera hardware (exposure, shutter speed, ISO, GPS, lens model). IPTC (International Press Telecommunications Council) was developed for news photojournalism to store human-authored editorial data (byline, copyright, caption, publication date). XMP (Extensible Metadata Platform) was created by Adobe to encapsulate metadata in standardized XML, allowing arbitrary custom schema definitions, revision histories, and color grading presets. PixelCraft AI extracts and categorizes all three standards simultaneously.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">

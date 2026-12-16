@@ -923,20 +923,49 @@
  </div>
 
  <h2 style="color: var(--text-heading); font-size: 2.1rem; font-family: 'Outfit', sans-serif; font-weight: 800; line-height: 1.3; margin-bottom: 20px; letter-spacing: -0.02em;">
- The Architecture of Ephemeral Document Sharing: Zero-Persistence Hosting, TTL Destruction &amp; QR Distribution
+ How Temporary PDF to Link Sharing Works: 24-Hour Expiry, QR Generation &amp; Privacy Boundaries
  </h2>
 
  <p style="font-size: 1.1rem; color: var(--text-body); margin-bottom: 24px; font-weight: 400;">
- Emailing heavy PDF attachments is notoriously inefficient. Major email providers enforce rigid 20MB to 25MB attachment thresholds, triggering bounced messages, mail server rejections, and corporate spam filter flags. Conversely, uploading documents to permanent cloud drives (Google Drive, Dropbox, OneDrive) leaves sensitive files lingering indefinitely on shared servers with open sharing permissions. PixelCraft AI's <strong>PDF to Link Generator</strong> solves this friction with <strong>ephemeral, zero-persistence document sharing</strong>: generating instant short links and scannable QR codes backed by automated 24-hour cryptographic time-to-live (TTL) file purge daemons.
+ To share a resume, lecture packet, portfolio, or event menu without hitting email attachment caps or managing permanent cloud drive folders, PixelCraft AI's <strong>PDF to Link Converter</strong> accepts PDF files up to <strong>50MB</strong> via <code>POST /api/upload-pdf</code>, validates the PDF signature and MIME type, assigns a temporary <code>/p/:shortId</code> URL with a client-generated QR code, and leaves the document accessible publicly for up to <strong>24 hours</strong> before automated hourly cleanup deletes expired files from temporary storage.
  </p>
 
  <div class="callout-box" style="margin: 28px 0;">
- <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">Key Principles of Ephemeral Document Distribution</strong>
+ <strong style="display: block; font-size: 1.05rem; margin-bottom: 8px;">At-a-Glance Limits &amp; Privacy Scope (<a href="https://www.iso.org/standard/75839.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">ISO 32000 PDF</a> + <a href="https://datatracker.ietf.org/doc/html/rfc9111" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">RFC 9111 No-Store Delivery</a>)</strong>
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
- <li><strong>Automated 24-Hour Auto-Purge:</strong> Uploaded files are assigned a 24-hour Time-To-Live (TTL) timestamp. Once the retention window elapses, the hourly cleanup sweep removes expired PDF binaries from server storage.</li>
- <li><strong>Dual Distribution Modes:</strong> Generates both an HTTPS short link and a scannable vector QR code for immediate cross-device mobile scanning.</li>
- <li><strong>Zero Account Overhead:</strong> Recipients access the document instantly in any browser without mandatory user account registrations or software downloads.</li>
+ <li><strong>Up to 50MB Per PDF Upload &amp; Automatic 24-Hour Expiration:</strong> Files are stored in temporary server disk space—not permanent hosting—and deleted after 24 hours by the hourly cleanup sweep (not instant deletion upon viewing, and no manual delete button).</li>
+ <li><strong>Public Unencrypted Temporary URL (Not End-to-End Encrypted):</strong> Anyone holding the <code>/p/:shortId</code> link or QR code can open the PDF while active. For sensitive files, bundle locally with password protection using <a href="images-to-pdf.html" style="color: var(--primary); font-weight: 600;">Images to PDF Converter</a> instead.</li>
+ <li><strong>Crawler &amp; Cache Suppression:</strong> Every <code>/p/:id</code> response sends <code>X-Robots-Tag: noindex, nofollow, noarchive</code> and <code>Cache-Control: private, no-cache, no-store</code> headers.</li>
  </ul>
+ </div>
+
+ <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 24px;">
+ <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+ <th style="padding: 10px 12px;">Verified Server-Assisted Behavior</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Accepted Input &amp; Output</td>
+ <td style="padding: 10px 12px;">Validates <code>%PDF-</code> signature and MIME type; generates public <code>https://pixelcraftaitools.com/p/&lt;id&gt;</code> URL + client-rendered QR code.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Upload, Rate &amp; Retention</td>
+ <td style="padding: 10px 12px;"><strong>50MB max</strong> per file; <code>15 uploads / 10 min</code> per IP; temporary disk storage auto-deleted after <strong>24 hours</strong> via hourly sweep (zero MongoDB file storage).</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Limitations &amp; Privacy</td>
+ <td style="padding: 10px 12px;">Unencrypted public bearer link with no instant delete-on-read — do not upload confidential, medical, financial, or legal secrets.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Companion Tools &amp; Audits</td>
+ <td style="padding: 10px 12px;">Build PDFs offline in <a href="images-to-pdf.html" style="color: var(--primary); font-weight: 600;">Images to PDF</a>, design custom QRs in <a href="qr-generator.html" style="color: var(--primary); font-weight: 600;">QR Code Studio</a>, inspect unfamiliar shared URLs in <a href="phishing-scanner.html" style="color: var(--primary); font-weight: 600;">Phishing Scanner</a>, or read <a href="../data-practices.html#pdf-to-link" style="color: var(--primary); font-weight: 600;">Data Practices</a>.</td>
+ </tr>
+ </tbody>
+ </table>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
@@ -947,7 +976,7 @@
  </p>
  <ul>
  <li><strong>HTTPS Upload &amp; Randomized Short ID:</strong> Uploaded PDFs stream via multipart POST requests to <code>/api/upload-pdf</code>. Each file is saved under a randomized hexadecimal short ID (e.g., <code>/p/a1b2c3</code>) without requiring user login.</li>
- <li><strong>PDF File Verification:</strong> The server validates the uploaded file extension and MIME type before writing to temporary PDF storage.</li>
+ <li><strong>PDF Signature &amp; MIME Validation:</strong> The server validates the uploaded file extension, MIME type, and leading PDF header bytes (<code>%PDF-</code>) before writing to temporary PDF storage.</li>
  <li><strong>Automated Hourly Expiration Sweep:</strong> An automated server cleanup task checks stored PDF timestamps every hour and deletes files that exceed the 24-hour retention threshold.</li>
  </ul>
 
@@ -1189,7 +1218,7 @@
  </div>
 
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 32px; font-size: 0.95rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
- <span>Read our technical security paper: <a href="../blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Securing PDFs: Redaction, Metadata Stripping &amp; Encryption</a>.</span>
+ <span>Further reading: <a href="../blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Securing PDFs: Redaction, Metadata Stripping &amp; Encryption</a> &bull; <a href="../blog/compiling-scanned-images-to-pdf-documents.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Compiling Scanned Images to PDF</a> &bull; <a href="../blog/browser-side-vs-server-side-file-processing.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Browser vs. Server Processing</a></span>
  <span style="font-size: 0.85rem; color: var(--text-light);">PixelCraft Document Distribution • 2026 Edition</span>
  </div>
 

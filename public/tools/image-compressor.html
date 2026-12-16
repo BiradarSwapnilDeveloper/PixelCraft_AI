@@ -158,7 +158,7 @@
             "name": "Why did my image not reach exactly 20KB or 50KB? (Troubleshooting Target Sizes)",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "Lossy JPEG compression modifies color quantization matrices while preserving original pixel dimensions ($W \\times H$). If a high-resolution 12MP smartphone photo (4000×3000px) is uploaded, even at 5% quality the minimum container overhead might be 60KB. In such cases, downsampling pixel dimensions is required to reach strict 20KB targets."
+              "text": "Lossy JPEG compression modifies color quantization matrices while preserving original pixel dimensions (W × H). If a high-resolution 12MP smartphone photo (4000×3000px) is uploaded, even at 5% quality the minimum container overhead might be 60KB. In such cases, downsampling pixel dimensions is required to reach strict 20KB targets."
             }
           },
           {
@@ -307,7 +307,7 @@
  </div>
  <div style="background: var(--surface-card); border: 1px solid var(--border-color); border-radius: 10px; padding: 14px 16px;">
  <div style="font-size: 0.8rem; font-weight: 700; color: var(--primary); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 4px;">Step 3 • Compare & Save</div>
- <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Inspect real-time before/after preview, SSIM rating, and download your optimized image.</div>
+ <div style="font-size: 0.88rem; color: var(--text-body); line-height: 1.5;">Inspect real-time before/after preview, PSNR fidelity readout, and download your optimized image.</div>
  </div>
  </div>
  </div>
@@ -821,7 +821,7 @@ window.addEventListener('beforeunload', () => {
  </h2>
 
  <p style="font-size: 1.1rem; color: var(--text-body); margin-bottom: 24px; font-weight: 400;">
- In high-traffic web architectures, every uncompressed kilobyte compounds into slower page response times, increased mobile bounce rates, and inflated cloud egress billing. However, aggressive or naive compression results in pixelation, color banding, and ringing artifacts that degrade brand prestige. Modern image engineering strikes a precise mathematical balance between <strong>perceptual similarity</strong> (SSIM/PSNR) and <strong>bitrate reduction</strong>. PixelCraft AI's <strong>Smart Image Compressor</strong> processes high-resolution imagery entirely in client-side memory using WebAssembly and HTML5 Canvas, achieving up to 85% file size reductions with zero server upload.
+ In high-traffic web architectures, every uncompressed kilobyte compounds into slower page response times, increased mobile bounce rates, and inflated cloud egress billing. However, aggressive or naive compression results in pixelation, color banding, and ringing artifacts that degrade brand prestige. Modern image engineering strikes a precise mathematical balance between <strong>pixel fidelity</strong> (PSNR) and <strong>bitrate reduction</strong>. PixelCraft AI's <strong>Smart Image Compressor</strong> processes high-resolution imagery entirely in client-side memory using HTML5 Canvas, achieving strong JPG and WebP file size reductions with zero server upload.
  </p>
 
  <div class="callout-box" style="margin: 28px 0;">
@@ -829,8 +829,37 @@ window.addEventListener('beforeunload', () => {
  <ul style="margin: 0; padding-left: 20px; color: var(--text-body); font-size: 0.95rem;">
  <li><strong>Lossy vs Lossless Thresholds:</strong> Lossy compression discards psycho-visually imperceptible high-frequency chroma and luminance details. Lossless compression replaces redundant bit sequences using Huffman/DEFLATE dictionary models without altering a single pixel value.</li>
  <li><strong>Chroma Subsampling (4:2:0):</strong> The human eye has significantly higher spatial resolution for luminance (brightness) than for chrominance (color). Downsampling color data reduces raw byte size by 50% before compression algorithms even begin.</li>
- <li><strong>Zero Data Leakage:</strong> Sensitive enterprise product photography, legal scans, and personal photos never touch remote cloud servers. All compression calculations execute in your device's browser memory.</li>
+ <li><strong>Zero Server Uploads:</strong> Product photos, application documents, and personal scans never touch remote cloud servers. All compression calculations execute inside your device's browser memory.</li>
  </ul>
+ </div>
+
+ <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 24px;">
+ <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+ <th style="padding: 10px 12px;">Verified Browser Compressor Behavior</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">What It Does &amp; Outputs</td>
+ <td style="padding: 10px 12px;">Reduces single-image file weight to manual quality sliders or exact KB targets (<strong>20KB, 50KB, 100KB, 200KB</strong>) across <strong>JPG</strong>, <strong>WebP</strong>, and <strong>PNG</strong> with PSNR quality readout.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Execution, Limits &amp; Privacy</td>
+ <td style="padding: 10px 12px;"><strong>100% Client-Side Browser RAM</strong> (0 bytes uploaded; zero CDN scripts); auto-constrains edges to <code>4096px</code> max during Canvas encoding.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Key Non-Guarantees</td>
+ <td style="padding: 10px 12px;">Lossless PNG ignores lossy quality scaling—convert bulky PNGs to JPG/WebP or shrink pixel dimensions first to hit strict 20KB/50KB portal caps.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+ <td style="padding: 10px 12px;">Crop exam dimensions in <a href="smart-resize.html" style="color: var(--primary); font-weight: 600;">Smart Resize</a>, convert PNGs in <a href="format-converter.html" style="color: var(--primary); font-weight: 600;">Format Converter</a>, combine scans in <a href="images-to-pdf.html" style="color: var(--primary); font-weight: 600;">Images to PDF</a>, or read our <a href="../blog/passport-and-exam-photo-resizing-guide.html" style="color: var(--primary); font-weight: 600;">Passport &amp; Exam Guide</a>.</td>
+ </tr>
+ </tbody>
+ </table>
  </div>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
@@ -843,35 +872,29 @@ window.addEventListener('beforeunload', () => {
  <li><strong>Quantization Table Division:</strong> Each frequency coefficient is divided by a corresponding value in a quantization matrix and rounded to the nearest integer: <code>F_quant(u,v) = round(F(u,v) / Q(u,v))</code>. Because human vision is insensitive to high-frequency diagonal patterns, those divisors are large, causing dozens of high-frequency coefficients to collapse into zeros.</li>
  <li><strong>Zig-Zag Ordering &amp; Run-Length Encoding:</strong> Coefficients are read in a zig-zag sequence from low frequency (DC coefficient) to high frequency. Long runs of trailing zeros are compressed into compact (count, value) pairs.</li>
  <li><strong>Huffman Entropy Coding:</strong> Frequent symbols are assigned shorter variable-length bit codes, while rare symbols receive longer codes, maximizing information density.</li>
- <li><strong>Structural Similarity Index (SSIM):</strong> PixelCraft evaluates output quality not merely by mean-squared error (MSE), but by luminance, contrast, and structural comparison, ensuring that compression stops well before human perception detects degradation.</li>
+ <li><strong>Perceptual Verification &amp; Core Web Vitals:</strong> Always visually inspect previews alongside final byte counts. Cutting oversized banners directly supports Google Core Web Vitals <a href="https://web.dev/articles/optimize-lcp" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">Largest Contentful Paint (LCP)</a> alongside <a href="https://www.w3.org/TR/png-3/" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">W3C PNG</a> and <a href="https://developers.google.com/speed/webp" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">Google WebP</a> delivery best practices.</li>
  </ul>
 
  
  <div style="margin-top: 24px; padding: 22px; background: var(--surface-subtle); border-radius: 12px; border-left: 4px solid var(--primary);">
- <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Structural Similarity Index Measure (SSIM) &amp; PSNR Metrics</h4>
+ <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 10px;">Peak Signal-to-Noise Ratio (PSNR) &amp; Visual Quality Evaluation</h4>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- In professional web engineering, evaluating compressed images using simple file size reduction is insufficient; engineers must mathematically quantify perceptual fidelity loss. The two primary industry benchmarks are:
+ In web image compression, evaluating files strictly by compressed byte count is insufficient; engineers also inspect objective distortion and visual artifacts side by side:
  </p>
- <p style="margin-bottom: 6px; color: var(--text-heading); font-weight: 600; font-size: 1.05rem;">1. Peak Signal-to-Noise Ratio (PSNR):</p>
+ <p style="margin-bottom: 6px; color: var(--text-heading); font-weight: 600; font-size: 1.05rem;">1. Peak Signal-to-Noise Ratio (PSNR — Computed in Workspace):</p>
  <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.95rem;">
- Based on Mean Squared Error (MSE) between original raster $I$ and compressed raster $K$ of dimensions $M 	imes N$:
+ Based on Mean Squared Error (MSE) between original raster <code>I</code> and compressed raster <code>K</code> of dimensions <code>M &times; N</code>:
  </p>
  <div style="font-family: monospace; font-size: 0.88rem; background: var(--surface-card); padding: 10px; border-radius: 6px; color: var(--primary); margin-bottom: 10px;">
  MSE = (1 / (M &middot; N)) &sum; &sum; [I(x,y) - K(x,y)]^2<br>
  PSNR = 10 &middot; log_10 (MAX_I^2 / MSE)
  </div>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- Where $MAX_I = 255$ for 8-bit channels. A PSNR score above $35	ext{ dB}$ is generally recognized as visually lossless to the naked eye.
+ Where <code>MAX_I = 255</code> for 8-bit channels. A PSNR score above <code>35 dB</code> is generally regarded as subtle distortion to the naked eye on photographs. Need exact pixel resizing before targeting 20KB or 50KB? Start with <a href="smart-resize.html" style="color: var(--primary); font-weight: 600;">Smart Resize</a> or switch formats via <a href="format-converter.html" style="color: var(--primary); font-weight: 600;">Format Converter</a>.
  </p>
- <p style="margin-bottom: 6px; color: var(--text-heading); font-weight: 600; font-size: 1.05rem;">2. Structural Similarity Index Measure (SSIM):</p>
+ <p style="margin-bottom: 6px; color: var(--text-heading); font-weight: 600; font-size: 1.05rem;">2. Human Visual Perception vs. Pixel Error (Reference Concept):</p>
  <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.95rem;">
- Because PSNR measures numerical pixel errors rather than human visual system (HVS) perception, Wang et al. developed the SSIM metric, which models luminance comparison $l(x,y)$, contrast comparison $c(x,y)$, and structural correlation $s(x,y)$:
- </p>
- <div style="font-family: monospace; font-size: 0.88rem; background: var(--surface-card); padding: 10px; border-radius: 6px; color: var(--primary); margin-bottom: 10px;">
- SSIM(x,y) = [ (2&mu;_x &mu;_y + C_1)(2&sigma;_xy + C_2) ] / [ (&mu;_x^2 + &mu;_y^2 + C_1)(&sigma;_x^2 + &sigma;_y^2 + C_2) ]
- </div>
- <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- SSIM scores range from 0 to 1.0. A score between 0.95 and 0.99 represents the "sweet spot" for commercial web imagery: massive byte reductions (60% to 85% savings) with zero human-perceptible degradation on Retina and 4K displays.
+ Because mathematical PSNR measures raw numerical pixel differences rather than structural perception, combine PSNR readouts with direct visual inspection of edges, text, and skin gradients in our side-by-side preview canvas — the live workspace reports file byte savings and computed <strong>PSNR</strong> fidelity cleanly in browser memory.
  </p>
  </div>
 
@@ -881,7 +904,7 @@ window.addEventListener('beforeunload', () => {
  Because human retinas possess roughly 120 million luminance-sensitive rod cells and only 6 million color-sensitive cone cells, human vision is far more sensitive to brightness sharpness than color detail. Compression algorithms exploit this biology via <strong>Chroma Subsampling</strong>:
  </p>
  <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.92rem; margin-bottom: 0;">
- <li style="margin-bottom: 6px;"><strong>4:4:4 (No Subsampling):</strong> Every pixel retains individual luminance ($Y$) and chrominance ($Cb, Cr$) samples. Essential for sharp typography, high-contrast UI graphics, and technical screenshots.</li>
+ <li style="margin-bottom: 6px;"><strong>4:4:4 (No Subsampling):</strong> Every pixel retains individual luminance (<code>Y</code>) and chrominance (<code>Cb, Cr</code>) samples. Essential for sharp typography, high-contrast UI graphics, and technical screenshots.</li>
  <li style="margin-bottom: 6px;"><strong>4:2:2 (Horizontal Subsampling):</strong> Chrominance horizontal resolution is halved. Used in broadcast video and high-end archival photography.</li>
  <li style="margin-bottom: 6px;"><strong>4:2:0 (2D Quarter Subsampling):</strong> Chrominance resolution is halved both horizontally and vertically, discarding 75% of raw color data. Standard in consumer JPEGs and streaming video, yielding an instantaneous 50% byte reduction before DCT quantization even begins!</li>
  </ul>
@@ -905,19 +928,19 @@ window.addEventListener('beforeunload', () => {
  Modern web codecs achieve unprecedented compression efficiency by discarding legacy JPEG discrete cosine transforms in favor of sophisticated <strong>spatial intra-frame prediction</strong>:
  </p>
  <p style="margin-bottom: 8px; color: var(--text-body); font-size: 0.95rem;">
- In WebP (VP8 architecture), the encoder tests 4 distinct directional prediction modes for $16 	imes 16$ luma macroblocks (H-Pred horizontal, V-Pred vertical, DC-Pred average, and TM-Pred TrueMotion). The encoder synthesizes predicted pixel blocks from already-decoded neighboring border pixels and computes the mathematical <em>residual error</em>. Only this tiny residual error is transformed using a 16-bit integer discrete cosine transform and serialized with arithmetic boolean entropy coding.
+ In WebP (VP8 architecture), the encoder tests 4 distinct directional prediction modes for <code>16 &times; 16</code> luma macroblocks (H-Pred horizontal, V-Pred vertical, DC-Pred average, and TM-Pred TrueMotion). The encoder synthesizes predicted pixel blocks from already-decoded neighboring border pixels and computes the mathematical <em>residual error</em>. Only this tiny residual error is transformed using a 16-bit integer discrete cosine transform and serialized with arithmetic boolean entropy coding.
  </p>
  <p style="margin-bottom: 10px; color: var(--text-body); font-size: 0.95rem;">
- In AVIF (AV1 format), the pipeline advances to 56 directional angular intra-prediction modes paired with non-separable secondary transforms (NSST). AVIF can dynamically partition image macroblocks from massive $128 	imes 128$ superblocks down to micro $4 	imes 4$ blocks, applying high compression to flat background gradients (like skies and solid surfaces) while preserving surgical micro-detail on human irises, hair strands, and text outlines.
+ In AVIF (AV1 format), the pipeline advances to 56 directional angular intra-prediction modes paired with non-separable secondary transforms (NSST). AVIF can dynamically partition image macroblocks from massive <code>128 &times; 128</code> superblocks down to micro <code>4 &times; 4</code> blocks, applying high compression to flat background gradients (like skies and solid surfaces) while preserving surgical micro-detail on human irises, hair strands, and text outlines.
  </p>
  <p style="margin-bottom: 0; color: var(--text-muted); font-size: 0.88rem;">
- PixelCraft AI enables instant client-side testing across these advanced encoding parameters. By rendering comparisons directly within browser canvas buffers, developers can evaluate SSIM fidelity curves in real time before freezing asset production pipelines.
+ PixelCraft AI enables instant client-side testing across JPG, WebP, and PNG outputs. By rendering comparisons directly within browser canvas buffers, developers can inspect compressed byte savings, visual edges, and live PSNR readouts before deploying web assets.
  </p>
  </div>
 
 
 <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
- 3. Enterprise Web Performance &amp; Bandwidth Economics
+ 3. Production Web Performance &amp; Bandwidth Economics
  </h3>
  <div style="background: var(--surface-subtle); border-radius: 12px; padding: 24px; margin-bottom: 24px; border: 1px solid var(--border-color);">
  <h4 style="color: var(--primary); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">E-Commerce Conversion Rate Optimization (CRO)</h4>
@@ -1079,7 +1102,7 @@ window.addEventListener('beforeunload', () => {
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
  <h4 style="color: var(--text-heading); font-size: 1.15rem; margin-top: 0; margin-bottom: 8px;">Q4: Why did my image not reach exactly 20KB or 50KB? (Troubleshooting Target Sizes)</h4>
  <p style="margin: 0; font-size: 0.95rem; color: var(--text-body); line-height: 1.6;">
- Lossy JPEG compression modifies color quantization matrices while preserving original pixel dimensions ($W \times H$). If a high-resolution 12MP smartphone photo (4000×3000px) is uploaded, even at 5% quality the minimum container overhead might be 60KB. In such cases, downsampling pixel dimensions is required to reach strict 20KB targets.
+ Lossy JPEG compression modifies color quantization matrices while preserving original pixel dimensions (<code>W &times; H</code>). If a high-resolution 12MP smartphone photo (4000×3000px) is uploaded, even at 5% quality the minimum container overhead might be 60KB. In such cases, downsampling pixel dimensions is required to reach strict 20KB targets.
  </p>
  </div>
  <div style="background: var(--surface-subtle); padding: 20px; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 16px;">
@@ -1110,10 +1133,10 @@ window.addEventListener('beforeunload', () => {
 
  <h4 style="color: var(--text-heading); font-size: 1.2rem; margin-bottom: 12px;">Operational Production Verification Checklist</h4>
  <ul style="padding-left: 20px; color: var(--text-body); font-size: 0.95rem; line-height: 1.8;">
- <li><strong>Target SSIM Verification:</strong> Confirm that compressed imagery maintains an SSIM score between 0.96 and 0.98 for photographic content, avoiding compression banding in smooth sky gradients.</li>
+ <li><strong>Target PSNR &amp; Visual Verification:</strong> Confirm that compressed imagery preserves sharp text/edges side by side with healthy PSNR (generally above 35 dB on photos), avoiding compression banding in smooth sky gradients.</li>
  <li><strong>Core Web Vitals Thresholds:</strong> Verify that mobile Largest Contentful Paint (LCP) hero banners do not exceed 250KB total payload weight over 4G throttling tests.</li>
  <li><strong>Metadata Scrubbing:</strong> Ensure that camera GPS telemetry, device serial numbers, and private creator bylines are purged from exported blobs prior to public CDN deployment.</li>
- <li><strong>Aspect Ratio Constraints:</strong> Verify that downsampling preserves original aspect ratios ($	ext{AR} = W/H$) without rounding distortion on non-standard display viewports.</li>
+ <li><strong>Aspect Ratio Constraints:</strong> Verify that downsampling preserves original aspect ratios (<code>AR = W/H</code>) without rounding distortion on non-standard display viewports.</li>
  <li><strong>Client Memory Release:</strong> Ensure that large multi-megabyte canvas allocations are disposed via garbage collection to prevent browser memory bloat on mobile hardware.</li>
  </ul>
  </div>

@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-11-18",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html#webpage",
@@ -173,7 +173,7 @@
 
  <div class="post-meta">
  <span>✍️ By PixelCraft AI Design Engineering Team</span>
- <span>📅 Nov 18, 2026</span>
+ <span>📅 Nov 18, 2026 (Updated Dec 16, 2026)</span>
  <span>⏱️ 9 Min Read</span>
  <span>🎨 Computational Color Science</span>
  </div>
@@ -187,6 +187,31 @@
  <div class="callout-box">
  <strong>The Math of Color Quantization:</strong> A typical 12-megapixel smartphone photo contains over 12 million pixels, often spanning several hundred thousand distinct RGB values. Color quantization algorithms (such as Median-Cut and K-Means clustering) group these points in 3D color space, identifying the centroids that represent the image's true chromatic essence.
  </div>
+
+ <figure role="img" aria-labelledby="svg-palette-title" style="margin: 24px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 381" width="440" height="381" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-palette-title">PixelCraft Color Palette Extractor 100x100 RGB K-Means Clustering &amp; Output Scope</title>
+          <rect width="440" height="381" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">PixelCraft Color Extractor Workflow:</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Sampling -&gt; K-Means (5/8/12/16) -&gt; HEX /</text>
+          <text x="16" y="72" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">RGB / PNG</text>
+          <rect x="16" y="100" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="123" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">100x100 Canvas Grid</text>
+          <text x="220" y="143" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Skips transparent pixels</text>
+          <path d="M220 160 L220 168 M216 165 L220 169 L224 165" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="172" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="195" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">RGB K-Means (5/8/12/16)</text>
+          <text x="220" y="215" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Default 8 clusters, 10x</text>
+          <path d="M220 232 L220 240 M216 237 L220 241 L224 237" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="244" width="408" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="267" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Direct Browser Outputs</text>
+          <text x="220" y="287" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Copy HEX/RGB + Export PNG Strip</text>
+          <text x="16" y="316" fill="#cbd5e1" font-size="14" font-family="system-ui, sans-serif">Tool Boundary: Automated WCAG contrast calculation</text>
+          <text x="16" y="335" fill="#cbd5e1" font-size="14" font-family="system-ui, sans-serif">&amp; .css variable download are design-system</text>
+          <text x="16" y="354" fill="#cbd5e1" font-size="14" font-family="system-ui, sans-serif">concepts applied after copying HEX/RGB.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Actual in-browser 100x100 RGB K-means pipeline and manual CSS token mapping workflow.</figcaption>
+      </figure>
 
  <h2>1. How Color Quantization Algorithms Work</h2>
  <p>To reduce hundreds of thousands of discrete colors down to a cohesive 6-swatch palette without losing visual balance, computers rely on dimensional spatial partitioning:</p>
@@ -244,13 +269,12 @@
  <li><strong>The Luminance Contrast Formula:</strong> Contrast is calculated as $\frac{L_1 + 0.05}{L_2 + 0.05}$, where $L_1$ is the relative luminance of the lighter color and $L_2$ is the relative luminance of the darker color. When extracting colors from an image, always pair extracted primary tones with validated high-contrast neutrals.</li>
  </ul>
 
- <h2>4. Step-by-Step: Extracting Palettes and Generating CSS Tokens</h2>
- <p>Follow these steps to extract color codes client-side using the <a href="../tools/color-palette.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PixelCraft AI Color Palette Extractor</a>:</p>
+ <h2>4. Step-by-Step: Extracting Swatches and Mapping Design Tokens Manually</h2>
+ <p>Follow these steps to sample color swatches locally using the <a href="../tools/color-palette.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PixelCraft AI Color Palette Extractor</a> (using selectable 5, 8 (default), 12, or 16-cluster RGB k-means over a 100x100 offscreen canvas):</p>
  <ol>
- <li><strong>Upload Inspiration Artwork:</strong> Drop any photography, brand asset, UI screenshot, or moodboard graphic. The file is analyzed strictly in your local device memory using an offscreen canvas.</li>
- <li><strong>Sample Dominant Swatches:</strong> The quantization engine instantly displays the dominant color hierarchy, sorting swatches by frequency and chromatic saturation.</li>
- <li><strong>Copy HEX, RGB, or HSL:</strong> Click any swatch to immediately copy its exact CSS code to your clipboard.</li>
- <li><strong>Map to CSS Design Tokens:</strong> Structure the extracted colors into standardized CSS Custom Properties for immediate frontend development:</li>
+ <li><strong>Load Inspiration Artwork:</strong> Drop any photo, branding mockup, or screenshot. Pixels are analyzed strictly inside local browser memory.</li>
+ <li><strong>Choose Swatch Count &amp; Inspect Clusters:</strong> Pick 5, 8 (default), 12, or 16 clusters; the loop computes representative color centroids from non-transparent pixels.</li>
+ <li><strong>Copy HEX or RGB Values (or Export PNG):</strong> Click any extracted swatch to copy its <strong>HEX</strong> or <strong>RGB</strong> string, or export a downloadable <code>color-palette.png</code> swatch strip. Note that PixelCraft AI does not export <code>.css</code> files directly or score WCAG contrast automatically—paste copied values into CSS custom properties and verify contrast separately:</li>
  </ol>
 
  <div class="code-snippet">
@@ -273,7 +297,7 @@
  <h3 class="blog-tool-cta-title">Extract Dominant Palettes from Any Image Now</h3>
  </div>
  <p class="blog-tool-cta-desc">
- Upload any photograph, branding mockup, or UI screenshot to compute median-cut palettes, copy HEX/RGB CSS tokens, and test WCAG contrast client-side.
+ Upload any photo or branding mockup to extract 5, 8 (default), 12, or 16 dominant color swatches locally using RGB k-means clustering, copy HEX or RGB codes, and export a PNG swatch strip.
  </p>
  <div class="blog-tool-cta-actions">
  <a href="../tools/color-palette.html" class="tool-cta-btn" data-tool-cta="true" data-dest-tool="color-palette.html" data-cta-location="blog_mid" data-content-type="blog_article">
@@ -294,7 +318,7 @@
  <p>Yes. Uploading a PNG logo with an alpha channel allows the extractor to isolate the brand's primary trademark colors while automatically filtering out the transparent background canvas.</p>
 
  <h3>Are uploaded images stored on PixelCraft AI servers?</h3>
- <p>No. Color quantization and pixel parsing run 100% client-side via hardware-accelerated HTML5 Canvas contexts. Zero image data is ever uploaded, stored, or processed on remote cloud infrastructure.</p>
+ <p>No. Color quantization and pixel parsing run 100% client-side via HTML5 Canvas contexts. Once you finalize your brand HEX values, explore our guides on <a href="mastering-lossless-image-compression-for-web.html" style="color: var(--primary); font-weight: 600;">PNG, WebP &amp; AVIF Image Compression</a> and <a href="image-watermarking-and-copyright-protection.html" style="color: var(--primary); font-weight: 600;">Image Watermarking &amp; Copyright Defense</a>.</p>
 
  <div class="related-tools">
  <h3>Recommended Creative &amp; Design Utilities</h3>
@@ -304,7 +328,7 @@
  <div>
  <div style="font-size: 1.5rem; margin-bottom: 6px;">🎨</div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Color Palette Extractor</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Extract harmonious HEX/RGB palettes &amp; CSS tokens with median-cut quantization.</span>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Extract 5, 8 (default), 12, or 16 HEX/RGB swatches via RGB K-Means and export a PNG strip locally.</span>
  </div>
  <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
@@ -312,7 +336,7 @@
  <div>
  <div style="font-size: 1.5rem; margin-bottom: 6px;">🔄</div>
  <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Format Converter</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Batch transcode design assets across PNG, SVG, WebP, and AVIF formats.</span>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Convert single images between JPG, PNG, WebP, and AVIF formats locally in browser RAM.</span>
  </div>
  <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
@@ -327,11 +351,11 @@
  </div>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Color Specifications &amp; Citations</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Color Specifications &amp; Citations</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
  <li style="margin-bottom: 8px;">Heckbert, P. (1982). <em>Color image quantization for frame buffer display</em>. ACM SIGGRAPH Computer Graphics, 16(3), 297-307. <a href="https://doi.org/10.1145/965145.801294" target="_blank" rel="noopener">ACM Digital Library</a>.</li>
- <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). (2018). <em>Web Content Accessibility Guidelines (WCAG) 2.1: Contrast (Minimum) - Success Criterion 1.4.3</em>.</li>
+ <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). (2018 / 2024). <a href="https://www.w3.org/TR/WCAG21/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>Web Content Accessibility Guidelines (WCAG) 2.1</em></a> &amp; <a href="https://www.w3.org/TR/css-color-4/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>CSS Color Module Level 4</em></a>.</li>
  <li style="margin-bottom: 8px;">International Commission on Illumination (CIE). (2004). <em>CIE 15: Technical Report: Colorimetry (3rd ed.)</em>. Vienna: CIE Central Bureau.</li>
  <li>MacEvoy, B. (2015). <em>Color Vision and Modern Colorimetry: The Development of CIE Colorimetry</em>. Handprint Technical Notes.</li>
  </ol>

@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-09-10",
-        "dateModified": "2026-10-11",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/how-honeypots-and-canary-tokens-detect-breaches.html#webpage",
@@ -295,12 +295,36 @@ aws s3 ls --profile decoy
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-honeypot-flow-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-honeypot-flow-title">Canary Token &amp; Honeypot Intrusion Detection Flow: Decoy -> Access Trigger -> Triage</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Cyber Deception Sequence: Decoy Placement</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">to High-Confidence Breach Signal</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">1. Zero-Permission Decoy</text>
+          <text x="220" y="121" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Canary URL / Key / Fake Route</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#fecaca" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">2. Unauthorized Probe</text>
+          <text x="220" y="193" fill="#fee2e2" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">No legitimate user touches decoy</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">3. Security Alert</text>
+          <text x="220" y="265" fill="#d1fae5" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Log telemetry &amp; isolate host</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Air-gapped access delays remote callback until a</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">file or token reaches an internet-connected</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">resolver.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Why honeytoken telemetry provides high-signal breach detection compared with noisy firewall logs.</figcaption>
+      </figure>
+
 <h2>5. Frequently Asked Questions</h2>
  <h3>Can canary documents trigger if opened without internet access?</h3>
  <p>If an attacker opens a canary document in an air-gapped environment without external network connectivity, the HTTP or DNS callback cannot reach the alerting server immediately. However, if the document or extracted text is subsequently opened on an internet-connected workstation, the callback will fire immediately.</p>
 
  <h3>How does PixelCraft AI protect its own infrastructure using traps?</h3>
- <p>PixelCraft AI employs an automated <code>HoneytokenTrap</code> middleware across its API gateways. Any attempt to interact with simulated administrative endpoints or falsified canary keys triggers immediate rate limiting, IP logging, and real-time security alerting-ensuring our public utilities remain resilient against automated exploitation.</p>
+ <p>PixelCraft AI employs automated <code>HoneytokenTrap</code> monitoring across sensitive API routes to detect probing and unauthorized automation without disrupting normal client-side tool usage. Compare these deception models with our guides on <a href="understanding-ai-prompt-injection-attacks.html" style="color: var(--primary); font-weight: 600;">AI Prompt Injection Defense</a>, <a href="the-dangers-of-phishing-and-homograph-attacks.html" style="color: var(--primary); font-weight: 600;">Phishing &amp; Homograph Attacks</a>, <a href="qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600;">QR Code Security &amp; Quishing Defense</a>, and <a href="dual-password-steganography-plausible-deniability-guide.html" style="color: var(--primary); font-weight: 600;">Dual-Password Steganography &amp; Decoy Workflows</a>.</p>
 
  <div class="related-tools">
  <h3>Recommended Security & Defensive Utilities</h3>
@@ -333,13 +357,13 @@ aws s3 ls --profile decoy
  </div>
  </div>
 
- <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid rgba(255, 255, 255, 0.1);">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications & Research Citations</h3>
- <ol style="padding-left: 20px; font-size: 0.9rem; color: #94a3b8; line-height: 1.7;">
- <li style="margin-bottom: 8px;">MITRE Corporation. (2024). <em>MITRE ATT&CK Matrix for Enterprise: Deception and Honeytoken Detection (Technique T1078, T1087)</em>. MITRE ATT&CK Knowledge Base.</li>
+ <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Research Citations</h3>
+ <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
+ <li style="margin-bottom: 8px;">MITRE Corporation. (2024). <a href="https://attack.mitre.org/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>MITRE ATT&amp;CK Matrix for Enterprise: Deception and Discovery Techniques</em></a>.</li>
  <li style="margin-bottom: 8px;">Spitzner, L. (2003). <em>Honeypots: Tracking Hackers</em>. Addison-Wesley Professional, ISBN: 978-0321108951.</li>
- <li style="margin-bottom: 8px;">Indian Computer Emergency Response Team (CERT-In). (2022). <em>Directions under sub-section (6) of section 70B of the Information Technology Act, 2000 relating to cybersecurity incident response</em>. Ministry of Electronics and Information Technology.</li>
- <li style="margin-bottom: 8px;">National Institute of Standards and Technology (NIST). (2012). <em>SP 800-61 Rev. 2: Computer Security Incident Handling Guide</em>. U.S. Department of Commerce.</li>
+ <li style="margin-bottom: 8px;">Indian Computer Emergency Response Team (CERT-In). (2022). <a href="https://www.cert-in.org.in/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>Directions under Section 70B of the IT Act, 2000 relating to cybersecurity incident response</em></a>.</li>
+ <li style="margin-bottom: 8px;">National Institute of Standards and Technology (NIST). (2012). <a href="https://csrc.nist.gov/pubs/sp/800/61/r2/final" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>SP 800-61 Rev. 2: Computer Security Incident Handling Guide</em></a>.</li>
  <li>SANS Institute. (2021). <em>Active Defense, Cyber Deception, and Countermeasures Methodologies</em>. SANS Information Security Research Paper.</li>
  </ol>
  </div>

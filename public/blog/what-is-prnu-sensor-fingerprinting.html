@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-08-28",
-        "dateModified": "2026-10-11",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/what-is-prnu-sensor-fingerprinting.html#webpage",
@@ -336,13 +336,37 @@ K = The zero-mean multiplicative PRNU sensor fingerprint matrix
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-prnu-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-prnu-title">PRNU Camera Sensor Pattern Noise vs. Client-Side Stochastic Dithering</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Sensor Privacy Layers: EXIF Tag Removal</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">vs. Spatial PRNU Noise Perturbation</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Camera Sensor Output</text>
+          <text x="220" y="121" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Contains EXIF + PRNU residual</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Canvas Redraw + Dither</text>
+          <text x="220" y="193" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Strips tags + Perturbs high-freq</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Sanitized Export</text>
+          <text x="220" y="265" fill="#d1fae5" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Zero watermark or server upload</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Honest Limit: Dithering disrupts correlation</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">scores in standard checks; extreme laboratory</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">forensics remain an evolving field.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Why stripping EXIF tags leaves optical PRNU residuals intact until spatial pixels are perturbed.</figcaption>
+      </figure>
+
  <div style="margin-top: 28px; padding: 20px; background: rgba(59, 130, 246, 0.08); border: 1px solid rgba(59, 130, 246, 0.25); border-radius: 12px;">
-  <h3 style="color: #e2e8f0; font-size: 1.05rem; margin: 0 0 8px;">Combine Sensor Anonymization With Container Sanitization</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: #cbd5e1; line-height: 1.6;">Disrupting PRNU camera noise addresses sensor attribution, while re-encoding strips hidden metadata and trailing bytes. Explore our guide on <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">Image Polyglots, EOF Payloads &amp; Forensic Sanitization</a> alongside <a href="../tools/forensic-sanitizer.html" style="color: #60a5fa; font-weight: 600; text-decoration: underline;">Forensic Sanitizer</a>.</p>
+ <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Combine Sensor Anonymization With Metadata &amp; Container Audits</h3>
+ <p style="margin: 0; font-size: 0.92rem; color: var(--text-main); line-height: 1.6;">Disrupting PRNU camera noise addresses sensor attribution, while metadata inspection and server-RAM re-encoding strip EXIF tags and appended bytes. Explore <a href="exif-metadata-privacy-risks-and-removal.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">EXIF Metadata Privacy &amp; GPS Removal</a>, <a href="image-polyglots-eof-payloads-and-forensic-sanitization.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Polyglots, EOF Payloads &amp; Forensic Sanitization</a>, and <a href="../tools/forensic-sanitizer.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Forensic Sanitizer</a>.</p>
  </div>
 
  <div class="references-section">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications & Research Citations</h3>
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Research Citations</h3>
  <ol>
  <li>Lukáš, J., Fridrich, J., & Goljan, M. (2006). <em>Digital camera identification from sensor pattern noise</em>. IEEE Transactions on Information Forensics and Security, 1(2), 205-214. <a href="https://doi.org/10.1109/TIFS.2006.873602" target="_blank" rel="noopener">IEEE Xplore</a>.</li>
  <li>Chen, M., Fridrich, J., Goljan, M., & Lukáš, J. (2008). <em>Determining image origin and integrity using sensor noise</em>. IEEE Transactions on Information Forensics and Security, 3(1), 74-90.</li>

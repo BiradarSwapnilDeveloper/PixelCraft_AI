@@ -36,7 +36,7 @@ function getFreePort() {
 function httpRequest(baseUrl, method, reqPath, headers = {}, body = null, timeoutMs = 40000) {
   return new Promise((resolve, reject) => {
     const u = new URL(reqPath, baseUrl);
-    const reqHeaders = Object.assign({}, headers);
+    const reqHeaders = Object.assign({ Connection: 'close' }, headers);
     let payload = body;
     if (payload && !Buffer.isBuffer(payload) && typeof payload !== 'string') {
       payload = JSON.stringify(payload);
@@ -50,6 +50,7 @@ function httpRequest(baseUrl, method, reqPath, headers = {}, body = null, timeou
       port: u.port,
       path: u.pathname + (u.search || ''),
       method,
+      agent: false,
       headers: reqHeaders,
       timeout: timeoutMs
     }, (res) => {

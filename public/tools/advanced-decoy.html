@@ -1949,6 +1949,35 @@
  </ul>
  </div>
 
+ <div class="table-responsive" data-geo-fact-sheet="true" style="overflow-x: auto; margin: 18px 0 24px;">
+ <table class="data-table" style="width: 100%; border-collapse: collapse; font-size: 0.9rem;">
+ <thead>
+ <tr style="background: var(--surface-subtle); text-align: left;">
+ <th style="padding: 10px 12px;">Fact Sheet Dimension</th>
+ <th style="padding: 10px 12px;">Verified Browser Steganography Behavior</th>
+ </tr>
+ </thead>
+ <tbody>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Inputs, Modes &amp; Output</td>
+ <td style="padding: 10px 12px;">Reads browser-decoded carrier images; embeds real + decoy secrets in <em>Social Safe Mode</em> (AES-256-CTR + RS ECC) or <em>Ultra-HD Mode</em> (AES-256-CBC + HMAC-SHA256); exports lossless <strong>PNG</strong>.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Execution &amp; Privacy</td>
+ <td style="padding: 10px 12px;"><strong>100% Client-Side Browser RAM</strong> (0 bytes uploaded; zero server password knowledge; loads <code>crypto-js</code> via cdnjs CDN).</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Key Non-Guarantees</td>
+ <td style="padding: 10px 12px;">Fast SHA-256 key derivation requires high-entropy passphrases; heavy social-app JPEG re-compression degrades payloads compared with raw PNG transfer.</td>
+ </tr>
+ <tr>
+ <td style="padding: 10px 12px; font-weight: 600;">Companion Workflows</td>
+ <td style="padding: 10px 12px;">Try waveform concealment in <a href="audio-steganography.html" style="color: var(--primary); font-weight: 600;">Audio Steganography</a>, check image trailers in <a href="forensic-sanitizer.html" style="color: var(--primary); font-weight: 600;">Forensic Sanitizer</a>, or read <a href="../blog/dual-password-steganography-plausible-deniability-guide.html" style="color: var(--primary); font-weight: 600;">Dual-Password Steganography Guide</a>.</td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
  1. Under the Hood: Cryptographic &amp; Embedding Design
  </h3>
@@ -1958,7 +1987,7 @@
  <ul>
  <li><strong>Independent Passphrase Derivation:</strong> Domain-separated SHA-256 hashing (CryptoJS.SHA256 on your passphrase for encryption and CryptoJS.SHA256(pwd + '::PixelCraft_Auth_MAC') for authentication) derives distinct keys for the Real and Decoy slots, preventing a caller with only the Decoy passphrase from validating or decrypting the Real slot.</li>
  <li><strong>Encrypt-then-MAC Integrity:</strong> Every cipher payload carries an HMAC-SHA256 authentication tag so wrong passphrases fail verification immediately rather than returning garbled plaintext.</li>
- <li><strong>Pseudo-Random Pixel Scattering:</strong> Encrypted byte streams are dispersed across pixel regions rather than written sequentially at the top corner of the image.</li>
+ <li><strong>Encryption &amp; Format Standards (<a href="https://csrc.nist.gov/pubs/fips/197/final" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">NIST FIPS 197 AES</a> &amp; <a href="https://html.spec.whatwg.org/multipage/canvas.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary); font-weight: 600;">WHATWG Canvas</a>):</strong> Both modes run encrypted byte transformations locally before embedding across Canvas pixels.</li>
  </ul>
 
  <h3 style="color: var(--text-heading); font-size: 1.45rem; font-family: 'Outfit', sans-serif; font-weight: 700; margin-top: 36px; margin-bottom: 14px; border-bottom: 2px solid var(--primary-border); padding-bottom: 8px;">
@@ -2182,7 +2211,7 @@
  </div>
 
  <div style="background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px; padding: 20px; margin-top: 32px; font-size: 0.95rem; color: var(--text-muted); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
- <span>Read our steganography guide: <a href="../blog/complete-guide-to-image-steganography.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Complete Guide to Image Steganography</a>.</span>
+ <span>Read our research guides: <a href="../blog/dual-password-steganography-plausible-deniability-guide.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Dual-Password Steganography &amp; Plausible Deniability</a> &bull; <a href="../blog/complete-guide-to-image-steganography.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Complete Guide to Image Steganography</a>.</span>
  <span style="font-size: 0.85rem; color: var(--text-light);">PixelCraft Security Lab • Client-Side Steganography</span>
  </div>
 

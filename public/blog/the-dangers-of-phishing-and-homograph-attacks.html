@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-08-18",
-        "dateModified": "2026-10-11",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/the-dangers-of-phishing-and-homograph-attacks.html#webpage",
@@ -295,12 +295,36 @@ DNS Query: xn--pple-43d.com
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-homograph-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-homograph-title">Unicode Homograph Spoofing (Visual Illusion vs xn-- Punycode Wire Domain)</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">IDN Homograph Spoofing &amp; Phishing Scanner</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Inspection Sequence</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#fbbf24" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Mixed Unicode Visual</text>
+          <text x="220" y="121" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Cyrillic/Latin lookalike glyphs</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#7f1d1d" stroke="#f87171" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#fecaca" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Punycode Resolution</text>
+          <text x="220" y="193" fill="#fee2e2" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">DNS translates to xn-- prefix</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#064e3b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">Scanner Forensics</text>
+          <text x="220" y="265" fill="#d1fae5" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Checks DNS, TLS, RDAP &amp; hops</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Valid HTTPS locks can still be issued for</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">deceptive Punycode domains; inspect host scripts</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">and redirects first.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Confusable Unicode characters resolve to xn-- Punycode hostnames during DNS lookup.</figcaption>
+      </figure>
+
 <h2>5. Frequently Asked Questions</h2>
  <h3>Can an attacker obtain a valid HTTPS padlock for a homograph domain?</h3>
  <p>Yes. Certificate Authorities (CAs) like Let's Encrypt, DigiCert, and Sectigo issue certificates to whoever controls the DNS records of a domain. Because the attacker legitimately registered the Punycode domain <code>xn--pple-43d.com</code>, the automated ACME challenge succeeds, granting an authentic SSL/TLS certificate with a valid padlock icon.</p>
 
  <h3>How can I detect if a link is using Punycode before clicking?</h3>
- <p>You can inspect the URL by pasting it into a raw text editor or passing it through an automated threat analyzer. If the domain contains non-ASCII codepoints or transforms into an <code>xn--</code> string, it is utilizing IDNA encoding.</p>
+ <p>You can inspect the URL—or check unfamiliar <a href="../tools/pdf-to-link.html" style="color: var(--primary); font-weight: 600;">temporary shared document links</a>—by pasting the destination into a plain-text inspector before opening it. Because attackers also combine homograph links with printed barcodes and AI-crafted lures, review our companion guides on <a href="qr-code-security-quishing-and-malicious-redirects.html" style="color: var(--primary); font-weight: 600;">QR Code Security &amp; Quishing Defense</a>, <a href="how-honeypots-and-canary-tokens-detect-breaches.html" style="color: var(--primary); font-weight: 600;">Honeypots &amp; Canary Token Deception</a>, and <a href="understanding-ai-prompt-injection-attacks.html" style="color: var(--primary); font-weight: 600;">Understanding AI Prompt Injection Attacks</a>.</p>
 
  <div class="related-tools">
  <h3>Recommended Security & Verification Tools</h3>
@@ -334,7 +358,7 @@ DNS Query: xn--pple-43d.com
  </div>
 
  <div class="references-section">
- <h3 style="color: #e2e8f0; font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications & Research Citations</h3>
+ <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Standards, Specifications &amp; Research Citations</h3>
  <ol>
  <li>Costello, A. (2003). <em>RFC 3492 - Punycode: A Bootstring encoding of Unicode for Internationalized Domain Names in Applications (IDNA)</em>. IETF Network Working Group. <a href="https://datatracker.ietf.org/doc/html/rfc3492" target="_blank" rel="noopener">RFC 3492</a>.</li>
  <li>Klensin, J. (2010). <em>RFC 5890 - Internationalized Domain Names for Applications (IDNA): Definitions and Document Framework</em>. IETF. <a href="https://datatracker.ietf.org/doc/html/rfc5890" target="_blank" rel="noopener">RFC 5890</a>.</li>

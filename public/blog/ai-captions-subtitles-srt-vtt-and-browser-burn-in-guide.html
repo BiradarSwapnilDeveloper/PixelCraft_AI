@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-12-12",
-        "dateModified": "2026-12-12",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/ai-captions-subtitles-srt-vtt-and-browser-burn-in-guide.html#webpage",
@@ -289,6 +289,31 @@
  </div>
  </div>
 
+ <figure role="img" aria-labelledby="svg-captions-flow-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 381" width="440" height="381" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-captions-flow-title">AI Captions Hybrid Processing Pipeline: Upload, Transcription, Offset &amp; Burn-In</title>
+          <rect width="440" height="381" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">AI Captions &amp; Subtitles Architecture</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">(Ephemeral Gemini ASR + FFmpeg / Canvas</text>
+          <text x="16" y="72" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">Burn-In)</text>
+          <rect x="16" y="100" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="123" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">1. Audio / Video (≤100MB)</text>
+          <text x="220" y="143" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">13 lang modes + VAD chunks</text>
+          <path d="M220 160 L220 168 M216 165 L220 169 L224 165" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="172" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="195" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">2. Timed Cues &amp; Tracks</text>
+          <text x="220" y="215" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">SRT / WebVTT / TXT / JSON</text>
+          <path d="M220 232 L220 240 M216 237 L220 241 L224 237" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="244" width="408" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="267" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">3. Burn-In Fallback</text>
+          <text x="220" y="287" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">FFmpeg ASS or Local Canvas</text>
+          <text x="16" y="316" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Temporary server files &amp; Gemini Files API objects</text>
+          <text x="16" y="335" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">unlink in finally blocks; review timing &amp;</text>
+          <text x="16" y="354" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">foreign-script output before publishing.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Hybrid caption generation path and browser Canvas fallback for burned-in subtitles.</figcaption>
+      </figure>
+
  <h2>6. Common Limitations &amp; Privacy Architecture (Verified Only)</h2>
  <ul>
  <li><strong>Transcription &amp; Speaker ID Limits:</strong> No speech-to-text system achieves 100% word accuracy on noisy street recordings, heavy music beds, overlapping speakers, or unfamiliar regional idioms. Speaker diarization may merge similar-timbre voices or split one voice across turns; translated wording is also automated draft text that requires review before formal publication.</li>
@@ -323,23 +348,24 @@
  </div>
  <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
- <a href="../blog/browser-side-vs-server-side-file-processing.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="browser-side-vs-server-side-file-processing.html" data-cta-location="blog_end" data-content-type="blog_article">
+ <a href="../tools/smart-resize.html" class="blog-related-card" data-tool-cta="true" data-dest-tool="smart-resize.html" data-cta-location="blog_end" data-content-type="blog_article">
  <div>
- <div style="font-size: 1.5rem; margin-bottom: 6px;">🏗️</div>
- <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Client vs. Server Architecture</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Understand which PixelCraft tools stay local vs. use temporary server APIs.</span>
+ <div style="font-size: 1.5rem; margin-bottom: 6px;">📐</div>
+ <strong style="color: var(--text-heading); display: block; margin-bottom: 4px;">Smart Resize &amp; Thumbnails</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Prepare 16:9 YouTube covers and 9:16 Reels frames locally before captioning.</span>
  </div>
- <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Read Guide &rarr;</span>
+ <span style="font-size: 0.85rem; font-weight: 600; color: var(--primary); margin-top: 10px; display: inline-flex; align-items: center; gap: 4px;">Launch Tool &rarr;</span>
  </a>
  </div>
+ <p style="margin-top: 14px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.6;">Related architecture reading: <a href="browser-side-vs-server-side-file-processing.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Browser-Side vs. Server-Side File Processing</a>, <a href="ai-voice-dubbing-and-speech-translation.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">AI Voice Dubbing &amp; Speech Translation</a>, and <a href="understanding-ai-prompt-injection-attacks.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Prompt Boundary Isolation for Multimodal AI</a>.</p>
  </div>
 
  <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
  <h3 style="color: var(--text-heading); font-size: 1.1rem; margin-bottom: 12px;">Technical Standards &amp; Verified Implementation References</h3>
  <ol style="padding-left: 20px; font-size: 0.9rem; color: var(--text-muted); line-height: 1.7;">
- <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). <em>WebVTT: The Web Video Text Tracks Format</em>. W3C Technical Specification.</li>
+ <li style="margin-bottom: 8px;">World Wide Web Consortium (W3C). <a href="https://www.w3.org/TR/webvtt1/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>WebVTT: The Web Video Text Tracks Format</em></a> &middot; <a href="https://www.w3.org/WAI/media/av/captions/" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>W3C WAI Captions &amp; Subtitles Guidance</em></a>.</li>
  <li style="margin-bottom: 8px;">PixelCraft AI Engineering. <em>AI Captions Backend (`utils/captionEngine.js`, `server.js` `/api/tools/transcribe-media` &amp; `/api/tools/burn-subtitles`) and Canvas/MediaRecorder Fallback</em>. Verified December 2026.</li>
- <li>FFmpeg Project &amp; Libass Documentation. <em>SubStation Alpha (ASS v4.00+) Text Filter Rendering &amp; libx264 Faststart Muxing</em>.</li>
+ <li>FFmpeg Project &amp; Libass Documentation. <a href="https://ffmpeg.org/ffmpeg-filters.html" target="_blank" rel="noopener noreferrer" style="color: var(--primary);"><em>SubStation Alpha (ASS v4.00+) Text Filter Rendering &amp; libx264 Faststart Muxing</em></a>.</li>
  </ol>
  </div>
  </div>

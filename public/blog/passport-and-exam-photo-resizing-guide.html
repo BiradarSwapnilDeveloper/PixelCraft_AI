@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-12-12",
+        "dateModified": "2026-12-16",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/passport-and-exam-photo-resizing-guide.html#webpage",
@@ -359,7 +359,30 @@
 
  <h2>5. Frequently Asked Questions</h2>
  <h3>Why do I need Format Converter and Image Compressor after using Smart Resize?</h3>
- <p><a href="../tools/smart-resize.html">Smart Photo Resizer</a> exports lossless <code>.png</code> images so pixel dimensions and aspect crops remain crisp. Because Indian recruitment portals (IBPS, UPSC, SSC) normally reject <code>.png</code> uploads and impose strict byte ceilings (10–20 KB, 20–50 KB, or 20–200 KB), converting the PNG to JPG in <a href="../tools/format-converter.html">Format Converter</a> and tuning target file size in <a href="../tools/image-compressor.html">Image Compressor</a> ensures both dimension and byte validation succeed.</p>
+ <p><a href="../tools/smart-resize.html">Smart Photo Resizer</a> exports lossless <code>.png</code> images so pixel dimensions and aspect crops remain crisp. Because Indian recruitment portals (IBPS, UPSC, SSC) normally reject <code>.png</code> uploads and impose strict byte ceilings (10–20 KB, 20–50 KB, or 20–200 KB), converting the PNG to JPG in <a href="../tools/format-converter.html">Format Converter</a> and tuning target file size in <a href="../tools/image-compressor.html">Image Compressor</a> ensures both dimension and byte validation succeed. For deeper context on PNG vs. JPG payloads and multi-page form PDFs, read our <a href="mastering-lossless-image-compression-for-web.html" style="color: var(--primary); font-weight: 600;">PNG, WebP &amp; AVIF Image Compression Guide</a> and <a href="compiling-scanned-images-to-pdf-documents.html" style="color: var(--primary); font-weight: 600;">Compiling Scanned Images to PDF Guide</a>.</p>
+ <figure role="img" aria-labelledby="svg-exam-flow-title" style="margin: 22px 0; padding: 12px; background: var(--surface-subtle); border: 1px solid var(--border-color); border-radius: 12px;">
+        <svg viewBox="0 0 440 359" width="440" height="359" xmlns="http://www.w3.org/2000/svg" style="width: 100%; max-width: 560px; height: auto; display: block; margin: 0 auto;">
+          <title id="svg-exam-flow-title">Three-Stage India Exam &amp; Passport Photo Resizing Pipeline</title>
+          <rect width="440" height="359" rx="10" fill="#0f172a"/>
+          <text x="16" y="28" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">3-Step Exam Portal Submission Pipeline</text>
+          <text x="16" y="50" fill="#e2e8f0" font-size="16" font-weight="700" font-family="system-ui, sans-serif">(UPSC, SSC, IBPS &amp; Passport)</text>
+          <rect x="16" y="78" width="408" height="58" rx="8" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+          <text x="220" y="101" fill="#38bdf8" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">1. Smart Resize (.PNG)</text>
+          <text x="220" y="121" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Lock width x height &amp; ratio</text>
+          <path d="M220 138 L220 146 M216 143 L220 147 L224 143" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="150" width="408" height="58" rx="8" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+          <text x="220" y="173" fill="#c084fc" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">2. Format Converter (.JPG)</text>
+          <text x="220" y="193" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Switch PNG to portal JPG</text>
+          <path d="M220 210 L220 218 M216 215 L220 219 L224 215" stroke="#64748b" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="16" y="222" width="408" height="58" rx="8" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+          <text x="220" y="245" fill="#34d399" font-size="16" font-weight="700" text-anchor="middle" font-family="system-ui, sans-serif">3. Image Compressor</text>
+          <text x="220" y="265" fill="#cbd5e1" font-size="14.5" text-anchor="middle" font-family="system-ui, sans-serif">Target 10-20KB or 20-50KB</text>
+          <text x="16" y="294" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">Always verify final JPG pixel dimensions and KB</text>
+          <text x="16" y="313" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">size against the active recruitment notification</text>
+          <text x="16" y="332" fill="#94a3b8" font-size="14" font-family="system-ui, sans-serif">before upload.</text>
+        </svg>
+        <figcaption style="font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; text-align: center;">Figure 1: Recommended resize-to-JPG-to-KB workflow using PixelCraft AI browser tools.</figcaption>
+      </figure>
  <h3>Does resizing a portrait reduce visual clarity?</h3>
  <p>Downscaling a high-resolution camera photograph (such as 12 megapixels) to passport dimensions (413&times;531 px) using high-quality bicubic interpolation preserves crisp visual edges while discarding redundant pixels. However, attempting to upscale a blurry 100-pixel thumbnail into a 600-pixel portrait will result in softness and pixelation.</p>
 
@@ -401,8 +424,8 @@
  </div>
 
  <div style="margin-top: 28px; padding: 20px; background: rgba(16, 185, 129, 0.08); border: 1px solid rgba(16, 185, 129, 0.25); border-radius: 12px;">
-  <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Exam Photos vs. Annotated KYC Document Scans</h3>
-  <p style="margin: 0; font-size: 0.92rem; color: var(--text-body); line-height: 1.6;">Keep passport and entrance exam photographs cleanly unwatermarked after sizing in <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Photo &amp; Exam Resizer</a>, converting to JPG in <a href="../tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a>, and optimizing file weight in <a href="../tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>. For separate ID photocopy submissions that benefit from purpose labels (such as <em>"For KYC Verification Only"</em>), apply an angled label locally with <a href="../tools/watermark-adder.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Watermark Adder</a>.</p>
+  <h3 style="color: var(--text-heading); font-size: 1.05rem; margin: 0 0 8px;">Exam Photos vs. Annotated KYC &amp; Certificate PDF Bundles</h3>
+  <p style="margin: 0; font-size: 0.92rem; color: var(--text-body); line-height: 1.6;">Keep passport and entrance exam photographs cleanly unwatermarked after sizing in <a href="../tools/smart-resize.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Photo &amp; Exam Resizer</a>, converting to JPG in <a href="../tools/format-converter.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Format Converter</a>, and optimizing file weight in <a href="../tools/image-compressor.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Image Compressor</a>. For separate ID photocopy submissions that benefit from purpose labels (such as <em>"For KYC Verification Only"</em>), apply an angled label locally with <a href="../tools/watermark-adder.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Watermark Adder</a>, merge multi-page scanned marksheets or certificates locally in <a href="../tools/images-to-pdf.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">Images to PDF Converter</a>, or share non-confidential portfolio packets temporarily via <a href="../tools/pdf-to-link.html" style="color: var(--primary); font-weight: 600; text-decoration: underline;">PDF to Link</a>.</p>
  </div>
 
  <div style="margin-top: 40px; padding-top: 25px; border-top: 1px solid var(--border-color);">
