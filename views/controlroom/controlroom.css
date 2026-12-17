@@ -1232,3 +1232,146 @@ body {
     width: 100%;
   }
 }
+
+/* Biometric Vault, Sudo Modal & Frosted Desk Lock Curtain */
+.btn-lock-desk {
+  background: rgba(0, 242, 254, 0.1);
+  border: 1px solid rgba(0, 242, 254, 0.42);
+  color: var(--accent);
+  padding: 7px 12px;
+  border-radius: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: 0.2s;
+  white-space: nowrap;
+}
+.btn-lock-desk:hover { background: var(--accent); color: #04101d; }
+
+.sudo-pill {
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  color: #6ee7b7;
+  padding: 5px 10px;
+  border-radius: 99px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: 0.2s;
+}
+.sudo-pill.armed {
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fcd34d;
+}
+
+.bio-mini-ring {
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 8px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 242, 254, 0.45);
+  background: radial-gradient(circle, rgba(0, 242, 254, 0.16), rgba(9, 17, 34, 0.95));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 0 24px rgba(0, 242, 254, 0.22);
+}
+
+.desk-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(4, 8, 18, 0.84);
+  backdrop-filter: blur(26px) saturate(140%);
+  -webkit-backdrop-filter: blur(26px) saturate(140%);
+}
+.desk-lock-overlay.open { display: flex; }
+
+.desk-lock-card {
+  width: 100%;
+  max-width: 420px;
+  text-align: center;
+  background: rgba(11, 20, 38, 0.9);
+  border: 1px solid rgba(0, 242, 254, 0.35);
+  border-radius: 22px;
+  padding: 28px 24px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72), inset 0 0 28px rgba(0, 242, 254, 0.08);
+}
+
+.desk-lock-ring {
+  width: 96px;
+  height: 96px;
+  margin: 0 auto;
+  border-radius: 50%;
+  border: 1.5px solid rgba(0, 242, 254, 0.55);
+  background: radial-gradient(circle, rgba(0, 242, 254, 0.16), rgba(6, 12, 26, 0.95));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 0 30px rgba(0, 242, 254, 0.22);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+.desk-lock-ring:hover {
+  transform: scale(1.04);
+  box-shadow: 0 0 42px rgba(0, 242, 254, 0.4);
+}
+
+.passkey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 12px;
+}
+.passkey-card {
+  background: rgba(8, 15, 31, 0.82);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.2s;
+}
+.passkey-card:hover { border-color: var(--border-strong); }
+.passkey-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.passkey-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: rgba(0, 242, 254, 0.12);
+  border: 1px solid rgba(0, 242, 254, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  flex-shrink: 0;
+}
+.vault-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(9, 17, 34, 0.7);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+}
+.panic-zone {
+  background: rgba(127, 29, 29, 0.2);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  border-radius: 14px;
+  padding: 14px;
+}

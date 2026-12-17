@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
-const { sendTelegramAlert } = require('./telegramAlert');
+const { sendTelegramRuleAlert } = require('./telegramAlert');
 
 async function runDailyBackup() {
   try {
@@ -19,7 +19,7 @@ async function runDailyBackup() {
     const backupFile = path.join(backupDir, `backup-${timestamp}.json`);
 
     const db = mongoose.connection.db;
-    const collectionsToBackup = ['users', 'contactmessages', 'traplogs', 'forensiclogs', 'toolsuggestions', 'tooltelemetryevents', 'controlroomconfigs', 'adminauditlogs', 'honeytokens'];
+    const collectionsToBackup = ['users', 'contactmessages', 'traplogs', 'forensiclogs', 'toolsuggestions', 'tooltelemetryevents', 'controlroomconfigs', 'adminauditlogs', 'honeytokens', 'adminpasskeys'];
     const backupData = {
       createdAt: new Date().toISOString(),
       collections: {}
@@ -28,7 +28,16 @@ async function runDailyBackup() {
     for (const colName of collectionsToBackup) {
       try {
         const docs = await db.collection(colName).find({}).limit(1000).toArray();
-        backupData.collections[colName] = docs;
+        backupData.collections[colName] = colName === 'controlroomconfigs'
+          ? docs.map(d => {
+              if (d && d.adminSecurity && d.adminSecurity.telegramBotToken) {
+                return Object.assign({}, d, {
+                  adminSecurity: Object.assign({}, d.adminSecurity, { telegramBotToken: '[REDACTED]' })
+                });
+              }
+              return d;
+            })
+          : docs;
       } catch (colErr) {
         backupData.collections[colName] = [];
       }
@@ -51,7 +60,7 @@ async function runDailyBackup() {
       }
     }
 
-    sendTelegramAlert(`💾 <b>Daily Database Backup Completed!</b>\n\n📅 <b>Date:</b> ${timestamp}\n📦 <b>Size:</b> ${sizeKb} KB\n📂 <b>Snapshot:</b> users, contactmessages, traplogs\n🛡️ <b>Retention:</b> 30 Days Rolling Window`);
+    sendTelegramRuleAlert('dailyBackup', `💾 <b>Daily Database Backup Completed!</b>\n\n📅 <b>Date:</b> ${timestamp}\n📦 <b>Size:</b> ${sizeKb} KB\n📂 <b>Snapshot:</b> users, contactmessages, traplogs, adminpasskeys\n🛡️ <b>Retention:</b> 30 Days Rolling Window`);
   } catch (err) {
     console.error('❌ Daily database backup error:', err.message);
   }

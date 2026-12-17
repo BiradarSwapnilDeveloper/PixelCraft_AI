@@ -22,6 +22,7 @@
   "homepage": "https://github.com/BiradarSwapnilDeveloper/PixelCraft_AI#readme",
   "dependencies": {
     "@google/genai": "^2.24.0",
+    "@simplewebauthn/server": "^13.3.3",
     "axios": "^1.20.0",
     "body-parser": "^2.4.0",
     "canvas": "^3.2.3",

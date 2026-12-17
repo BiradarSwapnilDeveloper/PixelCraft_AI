@@ -22,7 +22,18 @@
     codeMirror: null,
     activeDeployFile: null,
     deployFilesLoaded: false,
-    charts: {}
+    charts: {},
+    adminStatus: {
+      deskLocked: false,
+      sudoValid: true,
+      idleLockMinutes: 15,
+      panicFrozen: false,
+      passkeyAvailableForUnlock: false,
+      authMethod: 'password',
+      passkeyLabel: ''
+    },
+    lastActivityAt: Date.now(),
+    sudoPromptPromise: null
   };
 
   // --- Utilities ---
@@ -67,6 +78,289 @@
     }, extra);
   }
 
+  // --- WebAuthn & Client Accuracy Helpers ---
+  function b64uToBuf(b64u) {
+    const pad = (4 - (b64u.length % 4)) % 4;
+    const b64 = (b64u + '='.repeat(pad)).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(b64);
+    const arr = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr.buffer;
+  }
+
+  function bufToB64u(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeCreationOptions(opts) {
+    const out = Object.assign({}, opts, {
+      challenge: b64uToBuf(opts.challenge),
+      user: Object.assign({}, opts.user, { id: b64uToBuf(opts.user.id) })
+    });
+    if (Array.isArray(opts.excludeCredentials)) {
+      out.excludeCredentials = opts.excludeCredentials.map(c => Object.assign({}, c, { id: b64uToBuf(c.id) }));
+    }
+    return out;
+  }
+
+  function decodeRequestOptions(opts) {
+    const out = Object.assign({}, opts, { challenge: b64uToBuf(opts.challenge) });
+    if (Array.isArray(opts.allowCredentials)) {
+      out.allowCredentials = opts.allowCredentials.map(c => Object.assign({}, c, { id: b64uToBuf(c.id) }));
+    }
+    return out;
+  }
+
+  function encodeAttestation(cred) {
+    return {
+      id: cred.id,
+      rawId: bufToB64u(cred.rawId),
+      type: cred.type,
+      authenticatorAttachment: cred.authenticatorAttachment || undefined,
+      clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+      response: {
+        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+        attestationObject: bufToB64u(cred.response.attestationObject),
+        transports: typeof cred.response.getTransports === 'function' ? cred.response.getTransports() : []
+      }
+    };
+  }
+
+  function encodeAssertion(cred) {
+    return {
+      id: cred.id,
+      rawId: bufToB64u(cred.rawId),
+      type: cred.type,
+      authenticatorAttachment: cred.authenticatorAttachment || undefined,
+      clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+      response: {
+        clientDataJSON: bufToB64u(cred.response.clientDataJSON),
+        authenticatorData: bufToB64u(cred.response.authenticatorData),
+        signature: bufToB64u(cred.response.signature),
+        userHandle: cred.response.userHandle ? bufToB64u(cred.response.userHandle) : undefined
+      }
+    };
+  }
+
+  async function collectClientHints() {
+    const hints = {
+      timezone: (Intl && Intl.DateTimeFormat) ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
+      screen: `${window.screen.width}x${window.screen.height}`
+    };
+    if (navigator.userAgentData) {
+      hints.mobile = Boolean(navigator.userAgentData.mobile);
+      hints.brands = navigator.userAgentData.brands || [];
+      hints.platform = navigator.userAgentData.platform || '';
+      if (typeof navigator.userAgentData.getHighEntropyValues === 'function') {
+        try {
+          const hev = await navigator.userAgentData.getHighEntropyValues([
+            'platform', 'platformVersion', 'model', 'architecture', 'fullVersionList'
+          ]);
+          Object.assign(hints, {
+            platform: hev.platform || hints.platform,
+            platformVersion: hev.platformVersion || '',
+            model: hev.model || '',
+            architecture: hev.architecture || '',
+            brands: (Array.isArray(hev.fullVersionList) && hev.fullVersionList.length) ? hev.fullVersionList : hints.brands
+          });
+        } catch (e) { }
+      }
+    }
+    return hints;
+  }
+
+  async function getDeviceCoords(interactive = false) {
+    if (!('geolocation' in navigator)) return null;
+    if (!interactive && navigator.permissions && typeof navigator.permissions.query === 'function') {
+      try {
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        if (perm.state !== 'granted') return null;
+      } catch (e) { return null; }
+    } else if (!interactive) {
+      return null;
+    }
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => resolve({
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          accuracy: Math.round(pos.coords.accuracy || 0)
+        }),
+        () => resolve(null),
+        { enableHighAccuracy: false, timeout: 4500, maximumAge: 180000 }
+      );
+    });
+  }
+
+  function syncTopbarSecurityIndicators() {
+    const pill = document.getElementById('topbar-sudo-pill');
+    const badge = document.getElementById('rail-vault-badge');
+    if (pill) {
+      if (state.adminStatus.sudoValid) {
+        pill.textContent = '🛡️ Sudo Active';
+        pill.classList.remove('armed');
+      } else {
+        pill.textContent = '🛡️ Sudo Armed';
+        pill.classList.add('armed');
+      }
+    }
+    if (badge) {
+      if (state.adminStatus.panicFrozen) {
+        badge.textContent = 'FROZEN';
+        badge.className = 'rail-badge maint';
+      } else if (state.adminStatus.passkeyAvailableForUnlock) {
+        badge.textContent = 'PASSKEY';
+        badge.className = 'rail-badge live';
+      } else {
+        badge.textContent = 'FIDO2';
+        badge.className = 'rail-badge';
+      }
+    }
+  }
+
+  async function refreshAdminStatus() {
+    try {
+      const s = await fetch('/api/admin/status', { cache: 'no-store' }).then(r => r.json());
+      if (s && s.authenticated) {
+        Object.assign(state.adminStatus, s);
+        syncTopbarSecurityIndicators();
+      }
+      return s;
+    } catch (e) { return null; }
+  }
+
+  function openDeskLockCurtain(reasonText = '') {
+    const overlay = document.getElementById('desk-lock-overlay');
+    if (!overlay) return;
+    state.adminStatus.deskLocked = true;
+    const reasonEl = document.getElementById('desk-lock-reason');
+    if (reasonEl && reasonText) reasonEl.textContent = reasonText;
+    const bioWrap = document.getElementById('desk-unlock-bio-wrap');
+    const bioRing = document.getElementById('desk-unlock-bio-btn');
+    const showBio = Boolean(state.adminStatus.passkeyAvailableForUnlock && !state.adminStatus.panicFrozen);
+    if (bioWrap) bioWrap.style.display = showBio ? 'block' : 'none';
+    if (bioRing) bioRing.style.display = showBio ? 'flex' : 'none';
+    const errEl = document.getElementById('desk-unlock-error');
+    if (errEl) errEl.style.display = 'none';
+    const passEl = document.getElementById('desk-unlock-pass');
+    if (passEl) passEl.value = '';
+    overlay.classList.add('open');
+    overlay.setAttribute('aria-hidden', 'false');
+    if (!showBio && passEl) setTimeout(() => passEl.focus(), 60);
+  }
+
+  function closeDeskLockCurtain() {
+    const overlay = document.getElementById('desk-lock-overlay');
+    if (!overlay) return;
+    state.adminStatus.deskLocked = false;
+    state.lastActivityAt = Date.now();
+    overlay.classList.remove('open');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  async function lockDeskNow(reason = 'manual') {
+    try {
+      await fetch('/api/admin/lock', {
+        method: 'POST',
+        headers: csrfHeaders(),
+        body: JSON.stringify({ reason })
+      });
+    } catch (e) { }
+    openDeskLockCurtain(reason === 'idle'
+      ? 'Control Room auto-locked due to inactivity. Touch fingerprint or enter Access Key to resume.'
+      : 'Control Room desk locked. Your open tab and unsaved edits are preserved underneath.');
+  }
+
+  function promptSudoConfirmation() {
+    if (state.sudoPromptPromise) return state.sudoPromptPromise;
+    state.sudoPromptPromise = new Promise((resolve) => {
+      const overlay = document.getElementById('sudo-confirm-overlay');
+      const bioBtn = document.getElementById('sudo-bio-btn');
+      const passInput = document.getElementById('sudo-pass-input');
+      const passBtn = document.getElementById('sudo-pass-btn');
+      const cancelBtn = document.getElementById('sudo-cancel-btn');
+      const errEl = document.getElementById('sudo-error');
+
+      const showBio = Boolean(state.adminStatus.passkeyAvailableForUnlock && !state.adminStatus.panicFrozen);
+      bioBtn.style.display = showBio ? 'inline-flex' : 'none';
+      errEl.style.display = 'none';
+      passInput.value = '';
+      overlay.classList.add('open');
+      if (!showBio) setTimeout(() => passInput.focus(), 40);
+
+      const finish = (ok) => {
+        overlay.classList.remove('open');
+        state.sudoPromptPromise = null;
+        if (ok) {
+          state.adminStatus.sudoValid = true;
+          syncTopbarSecurityIndicators();
+        }
+        resolve(ok);
+      };
+
+      const showSudoErr = (msg) => {
+        errEl.textContent = msg;
+        errEl.style.display = 'block';
+      };
+
+      cancelBtn.onclick = () => finish(false);
+      bioBtn.onclick = async () => {
+        bioBtn.disabled = true;
+        bioBtn.textContent = '🖐️ Touch Sensor...';
+        errEl.style.display = 'none';
+        try {
+          const optRes = await fetch('/api/admin/sudo/passkey/options', {
+            method: 'POST', headers: csrfHeaders(), body: JSON.stringify({})
+          });
+          const optData = await optRes.json().catch(() => ({}));
+          if (!optRes.ok || !optData.options) throw new Error(optData.error || 'Failed to initiate biometric check');
+          const cred = await navigator.credentials.get({ publicKey: decodeRequestOptions(optData.options) });
+          const verRes = await fetch('/api/admin/sudo/passkey/verify', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ assertion: encodeAssertion(cred) })
+          });
+          const verData = await verRes.json().catch(() => ({}));
+          if (!verRes.ok) throw new Error(verData.error || 'Biometric verification failed');
+          toast('Biometric identity confirmed (5m Sudo active)');
+          finish(true);
+        } catch (err) {
+          showSudoErr(err.message || 'Biometric check failed');
+        } finally {
+          bioBtn.disabled = false;
+          bioBtn.textContent = '🖐️ Confirm with Fingerprint';
+        }
+      };
+
+      const submitPass = async () => {
+        const pw = passInput.value;
+        if (!pw) return;
+        passBtn.disabled = true;
+        errEl.style.display = 'none';
+        try {
+          const r = await fetch('/api/admin/sudo/password', {
+            method: 'POST', headers: csrfHeaders(), body: JSON.stringify({ password: pw })
+          });
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) throw new Error(d.error || 'Invalid Access Key');
+          toast('Identity confirmed (5m Sudo active)');
+          finish(true);
+        } catch (err) {
+          showSudoErr(err.message || 'Verification failed');
+        } finally {
+          passBtn.disabled = false;
+        }
+      };
+
+      passBtn.onclick = submitPass;
+      passInput.onkeypress = (e) => { if (e.key === 'Enter') submitPass(); };
+    });
+    return state.sudoPromptPromise;
+  }
+
   async function apiJson(url, opts = {}) {
     const res = await fetch(url, opts);
     if (res.status === 401) {
@@ -74,6 +368,15 @@
       throw new Error('Admin session expired');
     }
     const data = await res.json().catch(() => ({}));
+    if (res.status === 423 && data.code === 'DESK_LOCKED') {
+      openDeskLockCurtain(data.error);
+      throw new Error(data.error || 'Control Room desk-locked');
+    }
+    if (res.status === 403 && data.code === 'SUDO_REQUIRED' && !opts._sudoRetried) {
+      const confirmed = await promptSudoConfirmation();
+      if (!confirmed) throw new Error('Step-up confirmation cancelled.');
+      return apiJson(url, Object.assign({}, opts, { _sudoRetried: true }));
+    }
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
     return data;
   }
@@ -190,6 +493,7 @@
     if (viewKey === 'users') return renderUsersView();
     if (viewKey === 'guests') return renderGuestsView();
     if (viewKey.startsWith('tool:')) return renderToolView(viewKey.slice(5));
+    if (viewKey === 'security') return renderSecurityVaultView();
     if (viewKey === 'access') return renderAccessAndBroadcastView();
     if (viewKey === 'honeytokens') return renderHoneytokensAndRetentionView();
     if (viewKey === 'contacts') return renderContactsView();
@@ -2160,10 +2464,488 @@
   function formatAuditOrigin(a) {
     const d = (a && a.details) || {};
     const ip = a?.ipAddress || d.ipAddress || '-';
-    const loc = fmtLoc(d.location) || '';
-    const isp = d.location && d.location.isp ? d.location.isp : '';
-    const dev = d.device ? `${d.device.deviceType || ''} • ${d.device.browser || ''} / ${d.device.os || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, '') : '';
+    const verifiedLoc = d.verifiedLocation && d.verifiedLocation.label ? d.verifiedLocation.label : '';
+    const netLoc = fmtLoc(d.location) || '';
+    const loc = verifiedLoc ? `📍 ${verifiedLoc}${netLoc ? ` (IP: ${netLoc})` : ''}` : netLoc;
+    const isp = d.location && d.location.isp ? `${d.location.isp}${d.location.asn ? ` (${d.location.asn})` : ''}` : '';
+    const dev = d.device
+      ? (d.device.summary || `${d.device.deviceType || ''} • ${d.device.browser || ''} / ${d.device.os || ''}`.replace(/^\s*•\s*|\s*•\s*$/g, ''))
+      : '';
     return { ip, loc, isp, dev, ua: d.device && d.device.userAgent ? d.device.userAgent : '' };
+  }
+
+  // --- 5B. BIOMETRIC VAULT, SESSION GUARD, ACCURACY & TELEGRAM DIAGNOSTICS ---
+  async function renderSecurityVaultView() {
+    const stage = document.getElementById('mc-stage');
+    stage.innerHTML = `<div class="panel"><div class="mono" style="color:var(--accent)">Loading Biometric Vault &amp; Security Diagnostics...</div></div>`;
+    try {
+      const vault = await apiJson('/api/admin/security/vault');
+      if (state.activeView !== 'security') return;
+
+      const passkeys = vault.passkeys || [];
+      const sessions = vault.sessions || [];
+      const prefs = vault.preferences || {};
+      const tgRules = vault.telegramRules || {};
+      const tg = vault.telegram || {};
+      const sudo = vault.sudo || {};
+      const ctx = vault.currentContext || {};
+      const netGeo = ctx.networkGeo || {};
+      const dev = ctx.device || {};
+      const hints = await collectClientHints();
+
+      const suggestedOs = hints.platform === 'Windows' && parseInt(hints.platformVersion || '0', 10) >= 13
+        ? 'Windows 11'
+        : (hints.platform || dev.os || 'Laptop');
+      const defaultPasskeyName = `${suggestedOs} (${dev.browser || 'Browser'})`;
+
+      const tgBadge = tg.configured
+        ? (tg.lastResult && tg.lastResult.ok === false
+          ? `<span class="badge badge-red">ERROR: ${esc(tg.lastResult.error || 'Failed')}</span>`
+          : `<span class="badge badge-green">CONFIGURED (${esc((tg.source || '').toUpperCase())})</span>`)
+        : `<span class="badge badge-amber">NOT CONFIGURED</span>`;
+
+      stage.innerHTML = `
+        <div class="stage-header">
+          <div class="stage-title-group">
+            <h2>🔐 Biometric Passkey Vault &amp; Security Guard</h2>
+            <p class="stage-sub">Hardware-bound Laptop/Phone Fingerprints (WebAuthn), Step-Up Sudo Mode, Active Sessions, Exact City Verification &amp; Telegram Diagnostics</p>
+          </div>
+          <div class="stage-actions">
+            <button type="button" class="btn" id="vault-lock-now-btn">🔒 Lock Desk Now</button>
+            <button type="button" class="btn btn-green" id="vault-refresh-btn">↻ Refresh Vault</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card emerald">
+            <div class="kpi-label">Registered Passkeys</div>
+            <div class="kpi-val">${passkeys.length}</div>
+            <div class="kpi-sub">Active RP: ${esc(ctx.rpId || window.location.hostname)}</div>
+          </div>
+          <div class="kpi-card ${sudo.valid ? 'emerald' : 'amber'}">
+            <div class="kpi-label">Step-Up Sudo Mode</div>
+            <div class="kpi-val">${sudo.enabled ? (sudo.valid ? 'ACTIVE' : 'ARMED') : 'OFF'}</div>
+            <div class="kpi-sub">${sudo.enabled ? (sudo.valid ? `${Math.ceil((sudo.remainingSeconds || 0) / 60)}m window remaining` : 'Prompts on critical edits') : 'Disabled in policy'}</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Active Admin Sessions</div>
+            <div class="kpi-val">${sessions.length}</div>
+            <div class="kpi-sub">Auth: ${esc((ctx.authMethod || 'password').toUpperCase())}${ctx.passkeyLabel ? ` (${esc(ctx.passkeyLabel)})` : ''}</div>
+          </div>
+          <div class="kpi-card ${tg.configured ? 'emerald' : 'danger'}">
+            <div class="kpi-label">Telegram Alert Engine</div>
+            <div class="kpi-val">${tg.configured ? 'READY' : 'UNSET'}</div>
+            <div class="kpi-sub">${tg.lastResult && tg.lastResult.botUsername ? esc(tg.lastResult.botUsername) : (tg.configured ? esc(tg.chatIdMasked) : 'Configure below')}</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">🖐️ Register Fingerprint / Passkey</h3>
+              <span class="badge ${ctx.rpSupported ? 'badge-green' : 'badge-amber'}">${ctx.rpSupported ? `RP: ${esc(ctx.rpId)}` : 'Switch to localhost / HTTPS'}</span>
+            </div>
+            ${ctx.isLoopbackIpLiteral ? `
+              <div style="margin-bottom:12px; padding:10px 12px; border-radius:10px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.35); font-size:12px; color:#fde68a;">
+                ⚠️ Windows Hello Fingerprint does not work on <code>127.0.0.1</code>. Open <a href="${esc(window.location.href.replace('127.0.0.1', 'localhost'))}" style="color:var(--accent); font-weight:700;">http://localhost${window.location.port ? ':' + window.location.port : ''}/controlroommanage</a> instead.
+              </div>
+            ` : ''}
+            <div style="display:grid; gap:10px;">
+              <div>
+                <label class="mono" style="font-size:11px; color:var(--accent); display:block; margin-bottom:4px;">Device Name / Label</label>
+                <input id="pk-label-input" class="input" value="${esc(defaultPasskeyName)}" placeholder="e.g. Swapnil Dell Laptop Fingerprint" style="width:100%;">
+              </div>
+              <div>
+                <label class="mono" style="font-size:11px; color:var(--accent); display:block; margin-bottom:4px;">Authenticator Type</label>
+                <select id="pk-attach-select" class="select" style="width:100%;">
+                  <option value="platform">Laptop / Phone Built-in Sensor (Windows Hello / Touch ID)</option>
+                  <option value="">Any Device (Phone QR Cross-Device / USB Security Key)</option>
+                </select>
+              </div>
+              <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-green" id="pk-register-btn" ${ctx.rpSupported ? '' : 'disabled'}>+ Register This Device Fingerprint</button>
+                <button type="button" class="btn btn-ghost" id="pk-test-btn" ${passkeys.length ? '' : 'disabled'}>🧪 Test Biometric Prompt</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">📍 Live IP, Exact City &amp; Device Accuracy</h3>
+              <button type="button" class="btn btn-ghost" id="ctx-refresh-geo-btn" style="padding:4px 9px; font-size:11px;">↻ Refresh IP Consensus</button>
+            </div>
+            <div style="display:grid; gap:9px; font-size:13px;">
+              <div class="vault-switch-row">
+                <span style="color:var(--text-muted);">Detected Public IP</span>
+                <span class="mono" style="color:var(--accent);">${esc(ctx.ip || 'unknown')}</span>
+              </div>
+              <div class="vault-switch-row">
+                <div>
+                  <div style="color:var(--text-muted);">Network IP Consensus</div>
+                  <div style="font-size:11px; color:var(--text-dim);">${esc(netGeo.isp || 'Unknown ISP')}${netGeo.asn ? ` (${esc(netGeo.asn)})` : ''} • ${esc(netGeo.confidence || 'Local/N/A')}</div>
+                  ${netGeo.alternateCities && netGeo.alternateCities.length ? `<div style="font-size:10.5px; color:#fcd34d;">Alternate ISP hubs seen: ${esc(netGeo.alternateCities.join(', '))}</div>` : ''}
+                </div>
+                <span class="mono" id="ctx-net-geo-label" style="text-align:right;">${esc(netGeo.label || 'Unknown')}</span>
+              </div>
+              <div class="vault-switch-row">
+                <div>
+                  <div style="color:var(--text-muted);">Verified Device City (GPS/Wi-Fi)</div>
+                  <div style="font-size:11px; color:var(--text-dim);">Prevents ISP routing mismatches (e.g. Mumbai vs Pune)</div>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="mono" id="ctx-verified-geo-label" style="color:#6ee7b7;">${esc(ctx.verifiedLocationLabel || 'Not verified yet')}</span>
+                  <button type="button" class="btn" id="ctx-verify-city-btn" style="padding:4px 9px; font-size:11px;">📍 Verify City</button>
+                </div>
+              </div>
+              <div class="vault-switch-row">
+                <span style="color:var(--text-muted);">Device &amp; OS (Client Hints)</span>
+                <span class="mono" id="ctx-device-label" style="font-size:11.5px; text-align:right;">${esc(dev.summary || `${suggestedOs} • ${dev.browser || ''}`)}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">🗝️ Authorized Biometric Devices (${passkeys.length})</h3>
+            <span class="mono" style="font-size:11px; color:var(--text-muted);">Sign counter replay/cloning protection active</span>
+          </div>
+          ${passkeys.length ? `
+            <div class="passkey-grid">
+              ${passkeys.map(pk => {
+                const ico = pk.deviceKind === 'mobile' ? '📱' : (pk.deviceKind === 'security-key' ? '🔑' : (pk.deviceKind === 'tablet' ? '📲' : '💻'));
+                return `
+                  <div class="passkey-card">
+                    <div class="passkey-card-head">
+                      <div style="display:flex; gap:10px; align-items:center; min-width:0;">
+                        <div class="passkey-icon">${ico}</div>
+                        <div style="min-width:0;">
+                          <div style="font-weight:700; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${esc(pk.label)}</div>
+                          <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(pk.os || 'Device')} • ${esc(pk.browser || 'WebAuthn')}</div>
+                        </div>
+                      </div>
+                      <span class="badge ${pk.rpId === ctx.rpId ? 'badge-green' : 'badge-amber'}">${esc(pk.rpId)}</span>
+                    </div>
+                    <div class="mono" style="font-size:11px; color:var(--text-muted);">
+                      ID: ${esc(pk.credentialIdMasked)} • Counter: #${pk.counter} • ${pk.backedUp ? 'Synced Passkey' : 'Hardware-Bound'}
+                    </div>
+                    <div style="font-size:11.5px; color:var(--text-muted);">
+                      Last used: <span class="mono" style="color:#cbd5e1;">${pk.lastUsedAt ? fmtDateIst(pk.lastUsedAt) : 'Never'}</span>
+                      ${pk.lastUsedLocation ? ` • ${esc(pk.lastUsedLocation)}` : ''}
+                    </div>
+                    <div style="display:flex; gap:8px; margin-top:4px;">
+                      <button type="button" class="btn btn-ghost pk-rename-btn" data-id="${esc(pk.id)}" data-label="${esc(pk.label)}" style="padding:4px 10px; font-size:11px;">✏️ Rename</button>
+                      <button type="button" class="btn btn-danger pk-revoke-btn" data-id="${esc(pk.id)}" data-label="${esc(pk.label)}" style="padding:4px 10px; font-size:11px; margin-left:auto;">Revoke</button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `<div style="padding:18px; text-align:center; color:var(--text-muted);">No fingerprint passkeys registered yet. Click <strong>+ Register This Device Fingerprint</strong> above to link your laptop or phone!</div>`}
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head"><h3 class="panel-title">🛡️ Security Guard &amp; Panic Freeze</h3></div>
+            <div style="display:grid; gap:10px; font-size:13px;">
+              <label class="vault-switch-row">
+                <span><strong>Step-Up Biometric Sudo Mode</strong><br><small style="color:var(--text-muted);">Confirm fingerprint/key for critical actions (Deploy, Ban, Passkeys)</small></span>
+                <input type="checkbox" id="sec-sudo-enabled" ${prefs.sudoModeEnabled !== false ? 'checked' : ''}>
+              </label>
+              <div class="vault-switch-row">
+                <span>Sudo Grace Window (minutes)</span>
+                <select id="sec-sudo-grace" class="select">
+                  ${[1, 5, 10, 15, 30].map(m => `<option value="${m}" ${Number(prefs.sudoGraceMinutes || 5) === m ? 'selected' : ''}>${m} min</option>`).join('')}
+                </select>
+              </div>
+              <div class="vault-switch-row">
+                <span>Idle Auto-Lock Curtain</span>
+                <select id="sec-idle-lock" class="select">
+                  <option value="0" ${Number(prefs.idleLockMinutes) === 0 ? 'selected' : ''}>Disabled</option>
+                  ${[5, 10, 15, 30, 60].map(m => `<option value="${m}" ${Number(prefs.idleLockMinutes ?? 15) === m ? 'selected' : ''}>${m} min</option>`).join('')}
+                </select>
+              </div>
+              <label class="vault-switch-row">
+                <span>Auto-Prompt Fingerprint on Gate Load</span>
+                <input type="checkbox" id="sec-auto-prompt" ${prefs.autoPromptPasskey ? 'checked' : ''}>
+              </label>
+              <button type="button" class="btn btn-green" id="sec-save-prefs-btn">💾 Save Guard Policies</button>
+
+              <div class="panic-zone" style="margin-top:6px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                  <div>
+                    <strong style="color:${prefs.panicFrozen ? '#fca5a5' : '#fff'};">${prefs.panicFrozen ? '🚨 PANIC FREEZE ACTIVE' : '🆘 Emergency Panic Freeze'}</strong>
+                    <div style="font-size:11.5px; color:var(--text-muted);">Instantly disables all passkeys (Access Key-only) and kicks other sessions if a device is lost.</div>
+                  </div>
+                  <button type="button" class="btn ${prefs.panicFrozen ? 'btn-green' : 'btn-danger'}" id="sec-panic-btn">
+                    ${prefs.panicFrozen ? '✅ Lift Panic Freeze' : '🚨 Freeze All Passkeys'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h3 class="panel-title">🤖 Telegram Diagnostics &amp; Alert Rules</h3>
+              ${tgBadge}
+            </div>
+            <div style="font-size:11.5px; color:var(--text-muted); margin-bottom:10px;">
+              Source: <span class="mono" style="color:var(--accent);">${esc((tg.source || 'none').toUpperCase())}</span>
+              ${tg.lastResult && tg.lastResult.hint ? ` • ${esc(tg.lastResult.hint)}` : ''}
+            </div>
+            <div style="display:grid; gap:8px; margin-bottom:12px;">
+              <input type="password" id="tg-bot-token-input" class="input" placeholder="${tg.hasToken ? `Token active (${tg.tokenMasked}) — leave blank to keep` : 'Paste Telegram Bot Token (from @BotFather)'}" autocomplete="off">
+              <input type="text" id="tg-chat-id-input" class="input" value="${esc(prefs.telegramChatId || '')}" placeholder="${tg.hasChatId ? `Chat ID active (${tg.chatIdMasked})` : 'Enter numeric Telegram Chat ID (from @userinfobot)'}">
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-green" id="tg-vault-save-btn">✅ Verify &amp; Save Telegram</button>
+                <button type="button" class="btn" id="tg-vault-test-btn">🛰️ Send Test Ping</button>
+                ${tg.hasVaultToken || tg.hasVaultChatId ? `<button type="button" class="btn btn-ghost" id="tg-vault-clear-btn">↺ Revert to .env</button>` : ''}
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px;">
+              <label><input type="checkbox" id="tgr-unlock" ${tgRules.adminLoginSuccess !== false ? 'checked' : ''}> Control Room Unlock</label>
+              <label><input type="checkbox" id="tgr-passkey" ${tgRules.passkeyEvent !== false ? 'checked' : ''}> Passkey Add/Revoke</label>
+              <label><input type="checkbox" id="tgr-signup" ${tgRules.newSignup !== false ? 'checked' : ''}> New Signups</label>
+              <label><input type="checkbox" id="tgr-trap" ${tgRules.honeytokenTrigger !== false ? 'checked' : ''}> Honeytoken Traps</label>
+              <label><input type="checkbox" id="tgr-err" ${tgRules.highErrorSpike !== false ? 'checked' : ''}> Error Spikes</label>
+              <label><input type="checkbox" id="tgr-mem" ${tgRules.highMemory !== false ? 'checked' : ''}> High Memory</label>
+              <label><input type="checkbox" id="tgr-bak" ${tgRules.dailyBackup !== false ? 'checked' : ''}> Daily Backups</label>
+              <label><input type="checkbox" id="tgr-adm" ${tgRules.adminAction ? 'checked' : ''}> Admin Actions</label>
+            </div>
+            <button type="button" class="btn btn-ghost" id="tg-rules-save-btn" style="margin-top:10px; width:100%; justify-content:center;">Save Telegram Alert Rules</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <h3 class="panel-title">🖥️ Active Control Room Sessions (${sessions.length})</h3>
+            <button type="button" class="btn btn-danger" id="sess-kick-others-btn" ${sessions.length > 1 ? '' : 'disabled'}>🛑 Terminate Other Sessions</button>
+          </div>
+          <div class="table-wrap">
+            <table class="mc-table">
+              <thead><tr><th>Session</th><th>Method</th><th>IP Address</th><th>Verified / Network Location</th><th>Device &amp; OS</th><th>Last Activity</th><th>Action</th></tr></thead>
+              <tbody>
+                ${sessions.map(s => `
+                  <tr>
+                    <td class="mono" style="font-size:11.5px;">${s.isCurrent ? '<span class="badge badge-green">CURRENT</span>' : esc(s.shortId)} ${s.deskLocked ? '<span class="badge badge-amber">LOCKED</span>' : ''}</td>
+                    <td>${s.authMethod === 'passkey' ? `🔑 Passkey${s.passkeyLabel ? ` (${esc(s.passkeyLabel)})` : ''}` : '🔐 Access Key'}</td>
+                    <td class="mono" style="color:var(--accent); font-size:11.5px;">${esc(s.ipAddress)}</td>
+                    <td style="font-size:12px;">${s.verifiedLocationLabel ? `📍 <strong>${esc(s.verifiedLocationLabel)}</strong>` : esc(s.locationLabel || 'Unknown')}</td>
+                    <td style="font-size:12px;">${esc(s.deviceSummary || s.deviceType)}</td>
+                    <td class="mono" style="font-size:11px;">${fmtDateIst(s.lastSeenAt)}</td>
+                    <td>${s.isCurrent ? '<span style="color:var(--text-muted); font-size:11px;">This Browser</span>' : `<button type="button" class="btn btn-danger sess-kick-one-btn" data-hash="${esc(s.sessionHash)}" style="padding:3px 9px; font-size:11px;">Kick</button>`}</td>
+                  </tr>
+                `).join('') || '<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:16px;">No active sessions tracked.</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      document.getElementById('vault-lock-now-btn').onclick = () => lockDeskNow('manual');
+      document.getElementById('vault-refresh-btn').onclick = renderSecurityVaultView;
+
+      document.getElementById('ctx-refresh-geo-btn').onclick = async () => {
+        const res = await apiJson('/api/admin/security/live-context?refresh=1');
+        document.getElementById('ctx-net-geo-label').textContent = (res.networkGeo && res.networkGeo.label) || 'Unknown';
+        toast('IP Geolocation consensus refreshed!');
+      };
+
+      document.getElementById('ctx-verify-city-btn').onclick = async () => {
+        const coords = await getDeviceCoords(true);
+        if (!coords) return toast('Location permission denied or unavailable.', false);
+        const res = await apiJson('/api/admin/location/verify', {
+          method: 'POST',
+          headers: csrfHeaders(),
+          body: JSON.stringify(Object.assign({}, coords, { clientHints: await collectClientHints() }))
+        });
+        if (res.verifiedGeo && res.verifiedGeo.label) {
+          document.getElementById('ctx-verified-geo-label').textContent = `${res.verifiedGeo.label} (±${res.verifiedGeo.accuracyMeters || '?'}m)`;
+          toast(`Exact City Verified: ${res.verifiedGeo.label}`);
+        } else {
+          toast('Could not reverse-geocode coordinates', false);
+        }
+      };
+
+      document.getElementById('pk-register-btn').onclick = async () => {
+        const btn = document.getElementById('pk-register-btn');
+        const label = document.getElementById('pk-label-input').value.trim();
+        const authenticatorAttachment = document.getElementById('pk-attach-select').value;
+        btn.disabled = true;
+        btn.textContent = '🖐️ Touch Laptop / Phone Sensor...';
+        try {
+          const optRes = await apiJson('/api/admin/security/passkeys/register/options', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ authenticatorAttachment })
+          });
+          const cred = await navigator.credentials.create({ publicKey: decodeCreationOptions(optRes.options) });
+          const [clientHints, clientGeo] = await Promise.all([collectClientHints(), getDeviceCoords(false)]);
+          const verRes = await apiJson('/api/admin/security/passkeys/register/verify', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ attestation: encodeAttestation(cred), label, clientHints, clientGeo })
+          });
+          toast(verRes.message || 'Passkey registered!');
+          await refreshAdminStatus();
+          renderSecurityVaultView();
+        } catch (err) {
+          toast(err.message || 'Passkey registration cancelled or failed', false);
+          btn.disabled = false;
+          btn.textContent = '+ Register This Device Fingerprint';
+        }
+      };
+
+      document.getElementById('pk-test-btn').onclick = async () => {
+        const ok = await promptSudoConfirmation();
+        if (ok) toast('Biometric test passed!');
+      };
+
+      document.querySelectorAll('.pk-rename-btn').forEach(btn => {
+        btn.onclick = async () => {
+          const next = window.prompt('Enter new label for this device:', btn.dataset.label || '');
+          if (!next || next.trim().length < 2) return;
+          try {
+            await apiJson(`/api/admin/security/passkeys/${encodeURIComponent(btn.dataset.id)}`, {
+              method: 'PATCH', headers: csrfHeaders(), body: JSON.stringify({ label: next.trim() })
+            });
+            toast('Passkey renamed');
+            renderSecurityVaultView();
+          } catch (err) { toast(err.message, false); }
+        };
+      });
+
+      document.querySelectorAll('.pk-revoke-btn').forEach(btn => {
+        btn.onclick = async () => {
+          if (!window.confirm(`Revoke passkey "${btn.dataset.label}"? That device will no longer unlock Control Room via fingerprint.`)) return;
+          try {
+            const r = await apiJson(`/api/admin/security/passkeys/${encodeURIComponent(btn.dataset.id)}`, {
+              method: 'DELETE', headers: csrfHeaders()
+            });
+            toast(r.message || 'Passkey revoked');
+            await refreshAdminStatus();
+            renderSecurityVaultView();
+          } catch (err) { toast(err.message, false); }
+        };
+      });
+
+      document.getElementById('sec-save-prefs-btn').onclick = async () => {
+        try {
+          await apiJson('/api/admin/security/preferences', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({
+              adminSecurity: {
+                sudoModeEnabled: document.getElementById('sec-sudo-enabled').checked,
+                sudoGraceMinutes: Number(document.getElementById('sec-sudo-grace').value || 5),
+                idleLockMinutes: Number(document.getElementById('sec-idle-lock').value || 0),
+                autoPromptPasskey: document.getElementById('sec-auto-prompt').checked
+              }
+            })
+          });
+          await refreshAdminStatus();
+          toast('Guard policies updated!');
+          renderSecurityVaultView();
+        } catch (err) { toast(err.message, false); }
+      };
+
+      document.getElementById('sec-panic-btn').onclick = async () => {
+        const nextFreeze = !prefs.panicFrozen;
+        if (nextFreeze && !window.confirm('Activate EMERGENCY PANIC FREEZE? All fingerprint passkeys will be disabled immediately (Access Key-only) and other sessions will be kicked.')) return;
+        try {
+          const r = await apiJson('/api/admin/security/panic-freeze', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ freeze: nextFreeze, kickOtherSessions: true })
+          });
+          toast(r.message, !nextFreeze);
+          await refreshAdminStatus();
+          renderSecurityVaultView();
+        } catch (err) { toast(err.message, false); }
+      };
+
+      document.getElementById('tg-vault-save-btn').onclick = async () => {
+        const botToken = document.getElementById('tg-bot-token-input').value.trim();
+        const chatId = document.getElementById('tg-chat-id-input').value.trim();
+        try {
+          const r = await apiJson('/api/admin/security/telegram/config', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ botToken, chatId, testBeforeSave: true })
+          });
+          toast(r.message || 'Telegram verified & saved!');
+          renderSecurityVaultView();
+        } catch (err) { toast(err.message, false); }
+      };
+
+      document.getElementById('tg-vault-test-btn').onclick = async () => {
+        try {
+          const r = await apiJson('/api/admin/telegram/test', { method: 'POST', headers: csrfHeaders(), body: JSON.stringify({}) });
+          toast(r.message, r.success);
+          renderSecurityVaultView();
+        } catch (err) { toast(err.message, false); }
+      };
+
+      const clearBtn = document.getElementById('tg-vault-clear-btn');
+      if (clearBtn) {
+        clearBtn.onclick = async () => {
+          try {
+            const r = await apiJson('/api/admin/security/telegram/config', {
+              method: 'POST', headers: csrfHeaders(), body: JSON.stringify({ clearOverride: true })
+            });
+            toast(r.message);
+            renderSecurityVaultView();
+          } catch (err) { toast(err.message, false); }
+        };
+      }
+
+      document.getElementById('tg-rules-save-btn').onclick = async () => {
+        try {
+          await apiJson('/api/admin/security/preferences', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({
+              telegramRules: {
+                adminLoginSuccess: document.getElementById('tgr-unlock').checked,
+                passkeyEvent: document.getElementById('tgr-passkey').checked,
+                newSignup: document.getElementById('tgr-signup').checked,
+                honeytokenTrigger: document.getElementById('tgr-trap').checked,
+                highErrorSpike: document.getElementById('tgr-err').checked,
+                highMemory: document.getElementById('tgr-mem').checked,
+                dailyBackup: document.getElementById('tgr-bak').checked,
+                adminAction: document.getElementById('tgr-adm').checked
+              }
+            })
+          });
+          toast('Telegram alert rules saved!');
+        } catch (err) { toast(err.message, false); }
+      };
+
+      document.getElementById('sess-kick-others-btn').onclick = async () => {
+        try {
+          const r = await apiJson('/api/admin/security/sessions/revoke-others', {
+            method: 'POST', headers: csrfHeaders(), body: JSON.stringify({})
+          });
+          toast(r.message);
+          renderSecurityVaultView();
+        } catch (err) { toast(err.message, false); }
+      };
+
+      document.querySelectorAll('.sess-kick-one-btn').forEach(btn => {
+        btn.onclick = async () => {
+          try {
+            await apiJson('/api/admin/security/sessions/revoke', {
+              method: 'POST', headers: csrfHeaders(), body: JSON.stringify({ sessionHash: btn.dataset.hash })
+            });
+            toast('Session terminated');
+            renderSecurityVaultView();
+          } catch (err) { toast(err.message, false); }
+        };
+      });
+    } catch (err) {
+      stage.innerHTML = `<div class="panel"><div class="mono" style="color:var(--danger)">Failed to load Biometric Vault: ${esc(err.message)}</div></div>`;
+    }
   }
 
   // --- 6. ACTIVE DEFENSE, HONEYTOKENS & RETENTION ---
@@ -3194,6 +3976,8 @@
     const query = q.trim().toLowerCase();
     const list = [];
     const navs = [
+      { label: '🔐 Biometric Vault, Passkeys & Telegram', action: () => switchView('security') },
+      { label: '🔒 Lock Control Room Desk Now', action: () => lockDeskNow('manual') },
       { label: '✉️ Open Branded Email Studio', action: () => openEmailComposer({ preset: 'welcome' }) },
       { label: '🌐 Overview & Heatmaps', action: () => switchView('overview') },
       { label: '🟢 Live Active Radar & SSE Stream', action: () => switchView('live') },
@@ -3696,6 +4480,87 @@
       }
       const csrfData = await csrfRes.json();
       state.csrfToken = csrfData.csrfToken || '';
+      await refreshAdminStatus();
+
+      const bindLockCurtainControls = () => {
+        const unlockBio = async () => {
+          const errEl = document.getElementById('desk-unlock-error');
+          errEl.style.display = 'none';
+          try {
+            const optRes = await fetch('/api/admin/unlock/passkey/options', {
+              method: 'POST', headers: csrfHeaders(), body: JSON.stringify({})
+            });
+            const optData = await optRes.json().catch(() => ({}));
+            if (!optRes.ok || !optData.options) throw new Error(optData.error || 'Biometric unlock unavailable');
+            const cred = await navigator.credentials.get({ publicKey: decodeRequestOptions(optData.options) });
+            const verRes = await fetch('/api/admin/unlock/passkey/verify', {
+              method: 'POST',
+              headers: csrfHeaders(),
+              body: JSON.stringify({ assertion: encodeAssertion(cred) })
+            });
+            const verData = await verRes.json().catch(() => ({}));
+            if (!verRes.ok) throw new Error(verData.error || 'Biometric unlock failed');
+            closeDeskLockCurtain();
+            await refreshAdminStatus();
+            toast(`Desk unlocked (${verData.passkeyLabel || 'Fingerprint'})`);
+            if (!state.config) window.location.reload();
+          } catch (err) {
+            errEl.textContent = err.message || 'Biometric unlock failed';
+            errEl.style.display = 'block';
+          }
+        };
+        const unlockPass = async () => {
+          const passEl = document.getElementById('desk-unlock-pass');
+          const errEl = document.getElementById('desk-unlock-error');
+          const pw = passEl.value;
+          if (!pw) return;
+          errEl.style.display = 'none';
+          try {
+            const r = await fetch('/api/admin/unlock/password', {
+              method: 'POST', headers: csrfHeaders(), body: JSON.stringify({ password: pw })
+            });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(d.error || 'Invalid Access Key');
+            closeDeskLockCurtain();
+            await refreshAdminStatus();
+            toast('Desk unlocked!');
+            if (!state.config) window.location.reload();
+          } catch (err) {
+            errEl.textContent = err.message || 'Unlock failed';
+            errEl.style.display = 'block';
+            passEl.value = '';
+            passEl.focus();
+          }
+        };
+        document.getElementById('desk-unlock-bio-btn').onclick = unlockBio;
+        document.getElementById('desk-unlock-bio-cta').onclick = unlockBio;
+        document.getElementById('desk-unlock-pass-btn').onclick = unlockPass;
+        document.getElementById('desk-unlock-pass').onkeypress = (e) => { if (e.key === 'Enter') unlockPass(); };
+        document.getElementById('desk-lock-logout-btn').onclick = async () => {
+          try { await fetch('/api/admin/logout', { method: 'POST', headers: { 'X-Admin-CSRF-Token': state.csrfToken } }); } catch (e) {}
+          window.location.reload();
+        };
+      };
+      bindLockCurtainControls();
+
+      if (state.adminStatus.deskLocked) {
+        openDeskLockCurtain('Control Room is currently desk-locked. Verify fingerprint or access key to continue.');
+      }
+
+      const deskLockBtn = document.getElementById('desk-lock-btn');
+      if (deskLockBtn) deskLockBtn.onclick = () => lockDeskNow('manual');
+      const sudoPill = document.getElementById('topbar-sudo-pill');
+      if (sudoPill) sudoPill.onclick = () => promptSudoConfirmation();
+
+      ['mousemove', 'keydown', 'mousedown', 'touchstart', 'scroll'].forEach(ev => {
+        document.addEventListener(ev, () => { state.lastActivityAt = Date.now(); }, { passive: true });
+      });
+      setInterval(() => {
+        const mins = Number(state.adminStatus.idleLockMinutes || 0);
+        if (mins > 0 && !state.adminStatus.deskLocked && (Date.now() - state.lastActivityAt > mins * 60 * 1000)) {
+          lockDeskNow('idle');
+        }
+      }, 15000);
 
       const [settingsRes, cfgRes] = await Promise.all([
         apiJson('/api/admin/settings'),
@@ -3853,6 +4718,7 @@
       document.getElementById('cmd-palette-input').oninput = (e) => renderCmdResults(e.target.value);
       document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); lockDeskNow('manual'); }
         if (e.key === 'Escape') {
           document.getElementById('cmd-palette-overlay').classList.remove('open');
           closeEmailComposer();
@@ -3888,6 +4754,17 @@
       await refreshLiveRadar();
       setInterval(refreshLiveRadar, 6000);
       await switchView('overview');
+
+      // Silently enrich current session with verified client hints & city if permission already granted
+      Promise.all([collectClientHints(), getDeviceCoords(false)]).then(([hints, coords]) => {
+        if (coords || (hints && hints.platform)) {
+          fetch('/api/admin/location/verify', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify(Object.assign({ clientHints: hints }, coords || {}))
+          }).catch(() => {});
+        }
+      }).catch(() => {});
     } catch (e) {
       console.error('Control Room init failed:', e);
     }

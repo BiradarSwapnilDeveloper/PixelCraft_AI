@@ -1,7 +1,7 @@
-const axios = require('axios');
 const Honeytoken = require('../models/Honeytoken');
 const TrapLog = require('../models/TrapLog');
-const { sendTelegramAlert } = require('../utils/telegramAlert');
+const telemetryStore = require('../utils/telemetryStore');
+const { sendTelegramRuleAlert } = require('../utils/telegramAlert');
 
 // Extract potential API keys from headers or query
 function extractToken(req) {
@@ -66,25 +66,10 @@ async function honeytokenTrap(req, res, next) {
         // --- TRAP TRIGGERED ---
         console.log(`\n🚨 [SECURITY ALERT] Honeytoken triggered by IP! Key: ${honeytoken.description}`);
         
-        const ip = getClientIp(req);
-        let location = 'Unknown';
-        let isp = 'Unknown';
-
-        // HTTPS OSINT IP Lookup using ipwho.is (encrypted TLS only)
-        if (ip !== '127.0.0.1' && ip !== '::1') {
-            try {
-                const geoRes = await axios.get(`https://ipwho.is/${encodeURIComponent(ip)}`, { timeout: 2500 });
-                if (geoRes.data && geoRes.data.success !== false && (geoRes.data.country || geoRes.data.city)) {
-                    location = [geoRes.data.city, geoRes.data.country].filter(Boolean).join(', ') || 'Unknown';
-                    isp = (geoRes.data.connection && (geoRes.data.connection.isp || geoRes.data.connection.org)) || 'Unknown';
-                }
-            } catch (err) {
-                console.error("OSINT Lookup Failed:", err.message);
-            }
-        } else {
-            location = 'Local Environment';
-            isp = 'Localhost';
-        }
+        const ip = telemetryStore.extractClientIp(req) || '127.0.0.1';
+        const geo = await telemetryStore.resolveIpGeo(ip).catch(() => null);
+        const location = (geo && geo.label) || 'Unknown';
+        const isp = (geo && geo.isp) || 'Unknown';
 
         const userAgent = req.headers['user-agent'] || 'Unknown';
         const method = req.method;
@@ -120,7 +105,7 @@ async function honeytokenTrap(req, res, next) {
                          `<b>User-Agent:</b> <code>${userAgent}</code>\n\n` +
                          `<i>Action Taken: Blocked & Tarpitted</i>`;
         
-        await sendTelegramAlert(alertMsg);
+        await sendTelegramRuleAlert('honeytokenTrigger', alertMsg);
 
         // Send a fake response to confuse the attacker
         res.status(200).json({

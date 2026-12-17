@@ -5,6 +5,9 @@ const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { exec } = require('child_process');
 const telemetryStore = require('./telemetryStore');
+const adminSecurityStore = require('./adminSecurityStore');
+const telegramAlert = require('./telegramAlert');
+const { generateRegistrationOptions, verifyRegistrationResponse } = require('@simplewebauthn/server');
 const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
 const phishingIntelEngine = require('./phishingIntelEngine');
 const { buildBrandedAdminEmailHtml, validateAdminEmailInput } = require('./adminMailer');
@@ -56,6 +59,7 @@ function parseCsvRows(csvText) {
 function createControlRoomRouter(deps) {
   const {
     requireAdminSession,
+    requireAdminSudo,
     User,
     Honeytoken,
     TrapLog,
@@ -71,6 +75,7 @@ function createControlRoomRouter(deps) {
 
   const router = express.Router();
   router.use(requireAdminSession);
+  const sudoCheck = typeof requireAdminSudo === 'function' ? requireAdminSudo : ((req, res, next) => next());
 
   // 1. Real-Time SSE Telemetry Stream
   router.get('/live-stream', (req, res) => {
@@ -132,12 +137,13 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 3b. On-demand IP Geolocation Lookup (City / Region / Country / ISP)
+  // 3b. On-demand IP Geolocation Lookup (Multi-Provider Consensus)
   router.get('/geo-lookup', async (req, res) => {
     try {
       const ip = String(req.query.ip || '').trim();
       if (!ip) return res.status(400).json({ error: 'ip query parameter required' });
-      const location = await telemetryStore.resolveIpGeo(ip);
+      const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const location = await telemetryStore.resolveIpGeo(ip, { forceRefresh });
       res.json({ success: true, location });
     } catch (err) {
       res.status(500).json({ error: 'Geo lookup failed' });
@@ -583,7 +589,7 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  router.get('/backups/download/:filename', (req, res) => {
+  router.get('/backups/download/:filename', sudoCheck, (req, res) => {
     try {
       const fn = String(req.params.filename || '').trim();
       if (!/^[a-zA-Z0-9._-]+\.json$/.test(fn)) {
@@ -671,13 +677,30 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // 13. Telegram Test Ping
+  // 13. Telegram Test Ping & Diagnostics
   router.post('/telegram/test', async (req, res) => {
     try {
-      const ok = await sendTelegramAlert(`🛰️ <b>Control Room Test Ping</b>\n\nTriggered by Control Room Admin at ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST.`);
-      res.json({ success: ok, message: ok ? 'Test alert delivered to Telegram!' : 'Telegram bot token or chat ID missing/invalid.' });
+      const { botToken, chatId } = req.body || {};
+      const result = await telegramAlert.testTelegramConnection({
+        botToken: botToken || '',
+        chatId: chatId || '',
+        sendTestMessage: true
+      });
+      const status = await telegramAlert.getTelegramStatus();
+      res.json({
+        success: Boolean(result && result.ok),
+        ok: Boolean(result && result.ok),
+        botUsername: (result && result.botUsername) || '',
+        source: (result && result.source) || status.source,
+        error: (result && result.error) || '',
+        hint: (result && result.hint) || '',
+        message: result && result.ok
+          ? `Test alert delivered to Telegram${result.botUsername ? ` via ${result.botUsername}` : ''}!`
+          : ((result && (result.hint || result.error)) || 'Telegram bot token or chat ID missing/invalid.'),
+        status
+      });
     } catch (err) {
-      res.status(500).json({ error: 'Telegram test failed' });
+      res.status(500).json({ error: 'Telegram test failed: ' + err.message });
     }
   });
 
@@ -722,6 +745,460 @@ function createControlRoomRouter(deps) {
       res.json({ success: true, cleared, message: `Lockout cleared for ${ip}` });
     } catch (err) {
       res.status(500).json({ error: 'Failed to clear IP lockout' });
+    }
+  });
+
+  // 14c. Biometric Passkey Vault, Active Admin Sessions, Sudo, Panic Freeze & Precision Context
+  router.get('/security/live-context', async (req, res) => {
+    try {
+      const ip = telemetryStore.extractClientIp(req) || 'unknown';
+      const forceRefresh = req.query.refresh === '1' || req.query.refresh === 'true';
+      const [networkGeo, rpCtx] = await Promise.all([
+        telemetryStore.resolveIpGeo(ip, { forceRefresh }).catch(() => null),
+        Promise.resolve(adminSecurityStore.resolveWebAuthnContext(req))
+      ]);
+      const device = telemetryStore.parseClientDevice(req);
+      res.json({
+        success: true,
+        ip,
+        networkGeo,
+        verifiedLocationLabel: (req.session && req.session.adminVerifiedLocationLabel) || '',
+        device,
+        rpId: rpCtx.valid ? rpCtx.rpID : '',
+        rpSupported: Boolean(rpCtx.valid && !rpCtx.isLoopbackIpLiteral),
+        isLoopbackIpLiteral: Boolean(rpCtx.isLoopbackIpLiteral)
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to inspect live network & device context' });
+    }
+  });
+
+  router.post('/location/verify', async (req, res) => {
+    try {
+      const { lat, lon, accuracy, clientHints } = req.body || {};
+      const verifiedGeo = await telemetryStore.reverseGeocodeCoords(lat, lon, accuracy);
+      const device = telemetryStore.parseClientDevice(req, clientHints);
+      if (verifiedGeo && verifiedGeo.label && req.session) {
+        req.session.adminVerifiedLocationLabel = verifiedGeo.label;
+      }
+      if (device && device.summary && req.session) {
+        req.session.adminDeviceSummary = device.summary;
+        req.session.adminDeviceType = device.deviceType;
+      }
+      adminSecurityStore.touchAdminSession(req, {
+        verifiedLocationLabel: verifiedGeo ? verifiedGeo.label : undefined,
+        deviceSummary: device ? device.summary : undefined,
+        deviceType: device ? device.deviceType : undefined
+      });
+      res.json({ success: true, verifiedGeo, device });
+    } catch (err) {
+      res.status(400).json({ error: 'Failed to verify device coordinates' });
+    }
+  });
+
+  router.get('/security/vault', async (req, res) => {
+    try {
+      const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+      const ip = telemetryStore.extractClientIp(req) || 'unknown';
+      const [cfg, allPasskeys, tgStatus, networkGeo] = await Promise.all([
+        telemetryStore.getConfig(),
+        adminSecurityStore.listPasskeys({ includeRevoked: false }),
+        telegramAlert.getTelegramStatus(),
+        telemetryStore.resolveIpGeo(ip).catch(() => null)
+      ]);
+      const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+      const graceMs = Math.max(1, Math.min(60, Number(secCfg.sudoGraceMinutes || 5))) * 60 * 1000;
+      const sudoAge = req.session && req.session.adminSudoVerifiedAt ? (Date.now() - req.session.adminSudoVerifiedAt) : Infinity;
+      const sudoValid = adminSecurityStore.isSudoVerified(req, secCfg);
+
+      res.json({
+        success: true,
+        passkeys: allPasskeys.map(adminSecurityStore.sanitizePasskeyForUi),
+        sessions: adminSecurityStore.listActiveAdminSessions(req.sessionID),
+        preferences: secCfg,
+        telegramRules: (cfg && cfg.telegramRules) || {},
+        telegram: tgStatus,
+        sudo: {
+          enabled: secCfg.sudoModeEnabled !== false,
+          valid: sudoValid,
+          remainingSeconds: sudoValid && secCfg.sudoModeEnabled !== false ? Math.max(0, Math.round((graceMs - sudoAge) / 1000)) : 0
+        },
+        currentContext: {
+          ip,
+          networkGeo,
+          verifiedLocationLabel: (req.session && req.session.adminVerifiedLocationLabel) || '',
+          device: telemetryStore.parseClientDevice(req),
+          rpId: rpCtx.valid ? rpCtx.rpID : '',
+          rpSupported: Boolean(rpCtx.valid && !rpCtx.isLoopbackIpLiteral),
+          isLoopbackIpLiteral: Boolean(rpCtx.isLoopbackIpLiteral),
+          authMethod: (req.session && req.session.adminAuthMethod) || 'password',
+          passkeyLabel: (req.session && req.session.adminPasskeyLabel) || ''
+        }
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to load Biometric Vault: ' + err.message });
+    }
+  });
+
+  router.post('/security/passkeys/register/options', sudoCheck, async (req, res) => {
+    try {
+      const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+      if (!rpCtx.valid) return res.status(400).json({ error: rpCtx.error });
+      if (rpCtx.isLoopbackIpLiteral && process.env.NODE_ENV !== 'test') {
+        return res.status(400).json({ error: 'Open Control Room via http://localhost instead of 127.0.0.1 to register Laptop Fingerprint.' });
+      }
+
+      const existing = await adminSecurityStore.listPasskeys({ rpId: rpCtx.rpID });
+      const { authenticatorAttachment } = req.body || {};
+      const authenticatorSelection = {
+        residentKey: 'preferred',
+        userVerification: 'required'
+      };
+      if (authenticatorAttachment === 'platform' || authenticatorAttachment === 'cross-platform') {
+        authenticatorSelection.authenticatorAttachment = authenticatorAttachment;
+      }
+
+      const options = await generateRegistrationOptions({
+        rpName: rpCtx.rpName,
+        rpID: rpCtx.rpID,
+        userName: 'controlroom@pixelcraftaitools.com',
+        userDisplayName: 'PixelCraft Control Room Admin',
+        timeout: 60000,
+        attestationType: 'none',
+        excludeCredentials: existing.map(p => ({
+          id: p.credentialId,
+          transports: Array.isArray(p.transports) ? p.transports : undefined
+        })),
+        authenticatorSelection
+      });
+
+      req.session.adminRegisterChallenge = {
+        challenge: options.challenge,
+        rpID: rpCtx.rpID,
+        expectedOrigins: rpCtx.expectedOrigins,
+        expiresAt: Date.now() + 90000
+      };
+      req.session.save(() => res.json({ success: true, options, rpID: rpCtx.rpID }));
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to generate WebAuthn registration options: ' + err.message });
+    }
+  });
+
+  router.post('/security/passkeys/register/verify', async (req, res) => {
+    try {
+      const challengeRec = req.session ? req.session.adminRegisterChallenge : null;
+      if (req.session) delete req.session.adminRegisterChallenge;
+      if (!challengeRec || !challengeRec.challenge || Date.now() > challengeRec.expiresAt) {
+        return res.status(400).json({ error: 'Passkey registration challenge expired. Please try again.' });
+      }
+
+      const { attestation, label, clientHints, clientGeo } = req.body || {};
+      if (!attestation || !attestation.id) {
+        return res.status(400).json({ error: 'Invalid attestation payload.' });
+      }
+
+      const verification = await verifyRegistrationResponse({
+        response: attestation,
+        expectedChallenge: challengeRec.challenge,
+        expectedOrigin: challengeRec.expectedOrigins,
+        expectedRPID: challengeRec.rpID,
+        requireUserVerification: true
+      });
+
+      if (!verification || !verification.verified || !verification.registrationInfo) {
+        return res.status(400).json({ error: 'Biometric passkey verification failed.' });
+      }
+
+      const regInfo = verification.registrationInfo;
+      const cred = regInfo.credential;
+      const ip = telemetryStore.extractClientIp(req) || 'unknown';
+      const device = telemetryStore.parseClientDevice(req, clientHints);
+      const netGeo = await telemetryStore.resolveIpGeo(ip).catch(() => null);
+      let verifiedGeo = null;
+      if (clientGeo && Number.isFinite(Number(clientGeo.lat)) && Number.isFinite(Number(clientGeo.lon))) {
+        verifiedGeo = await telemetryStore.reverseGeocodeCoords(clientGeo.lat, clientGeo.lon, clientGeo.accuracy).catch(() => null);
+      }
+
+      const locationLabel = (verifiedGeo && verifiedGeo.label) || (netGeo && netGeo.label) || '';
+      const defaultLabel = `${device.os || 'Device'} (${device.browser || 'Browser'})`;
+      const transports = (attestation.response && Array.isArray(attestation.response.transports))
+        ? attestation.response.transports
+        : (Array.isArray(cred.transports) ? cred.transports : []);
+
+      const saved = await adminSecurityStore.saveNewPasskey({
+        credentialId: cred.id,
+        publicKeyB64: Buffer.from(cred.publicKey).toString('base64url'),
+        counter: Number(cred.counter || 0),
+        transports,
+        deviceType: regInfo.credentialDeviceType || 'singleDevice',
+        backedUp: Boolean(regInfo.credentialBackedUp),
+        aaguid: regInfo.aaguid || '',
+        fmt: regInfo.fmt || 'none',
+        rpId: challengeRec.rpID,
+        label: adminSecurityStore.cleanLabel(label || defaultLabel, 80) || defaultLabel,
+        deviceKind: adminSecurityStore.inferDeviceKind(device, transports),
+        os: device.os,
+        browser: device.browserVersion ? `${device.browser} ${device.browserVersion}` : device.browser,
+        registeredIp: ip,
+        registeredLocation: locationLabel
+      });
+
+      req.session.adminSudoVerifiedAt = Date.now();
+      adminSecurityStore.touchAdminSession(req, { sudoVerifiedAt: req.session.adminSudoVerifiedAt });
+
+      await telemetryStore.logAdminAudit({
+        action: 'ADD_ADMIN_PASSKEY',
+        targetType: 'admin_auth',
+        targetId: saved.label,
+        summary: `Registered biometric passkey "${saved.label}" for ${saved.rpId} from ${ip}`,
+        details: { rpId: saved.rpId, os: saved.os, browser: saved.browser, location: locationLabel },
+        ipAddress: ip
+      });
+
+      telegramAlert.sendTelegramRuleAlert(
+        'passkeyEvent',
+        `🔑 <b>New Biometric Passkey Registered</b>\n\n` +
+        `📱 <b>Device Label:</b> ${saved.label}\n` +
+        `🌐 <b>Domain (rpID):</b> <code>${saved.rpId}</code>\n` +
+        `📍 <b>Location:</b> ${locationLabel || 'Unknown'}\n` +
+        `💻 <b>Device:</b> ${device.summary}\n` +
+        `🧾 <b>IP:</b> <code>${ip}</code>`
+      );
+
+      res.json({
+        success: true,
+        passkey: adminSecurityStore.sanitizePasskeyForUi(saved),
+        message: `Biometric passkey "${saved.label}" registered!`
+      });
+    } catch (err) {
+      res.status(400).json({ error: 'Passkey registration error: ' + err.message });
+    }
+  });
+
+  router.patch('/security/passkeys/:id', async (req, res) => {
+    try {
+      const label = adminSecurityStore.cleanLabel(req.body && req.body.label, 80);
+      if (label.length < 2) return res.status(400).json({ error: 'Device label must be at least 2 characters.' });
+      const updated = await adminSecurityStore.renamePasskey(req.params.id, label);
+      if (!updated) return res.status(404).json({ error: 'Passkey not found' });
+      await telemetryStore.logAdminAudit({
+        action: 'RENAME_ADMIN_PASSKEY',
+        targetType: 'admin_auth',
+        targetId: updated.credentialId,
+        summary: `Renamed passkey to "${updated.label}"`,
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
+      });
+      res.json({ success: true, passkey: adminSecurityStore.sanitizePasskeyForUi(updated) });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to rename passkey' });
+    }
+  });
+
+  router.delete('/security/passkeys/:id', sudoCheck, async (req, res) => {
+    try {
+      const revoked = await adminSecurityStore.revokePasskey(req.params.id);
+      if (!revoked) return res.status(404).json({ error: 'Passkey not found' });
+      const ip = telemetryStore.extractClientIp(req) || 'unknown';
+      await telemetryStore.logAdminAudit({
+        action: 'REVOKE_ADMIN_PASSKEY',
+        targetType: 'admin_auth',
+        targetId: revoked.label || revoked.credentialId,
+        summary: `Revoked biometric passkey "${revoked.label}" (${revoked.rpId})`,
+        ipAddress: ip
+      });
+      telegramAlert.sendTelegramRuleAlert(
+        'passkeyEvent',
+        `🗑️ <b>Biometric Passkey Revoked</b>\n\n📱 <b>Device:</b> ${revoked.label}\n🌐 <b>Domain:</b> <code>${revoked.rpId}</code>\n🧾 <b>By IP:</b> <code>${ip}</code>`
+      );
+      res.json({ success: true, message: `Revoked passkey "${revoked.label}"` });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to revoke passkey' });
+    }
+  });
+
+  router.post('/security/preferences', sudoCheck, async (req, res) => {
+    try {
+      const body = req.body || {};
+      const patch = {};
+      if (body.adminSecurity && typeof body.adminSecurity === 'object') {
+        const safeSec = {};
+        ['sudoModeEnabled', 'sudoGraceMinutes', 'idleLockMinutes', 'autoPromptPasskey', 'requirePrecisionCity'].forEach(k => {
+          if (body.adminSecurity[k] !== undefined) safeSec[k] = body.adminSecurity[k];
+        });
+        patch.adminSecurity = safeSec;
+      }
+      if (body.telegramRules && typeof body.telegramRules === 'object') {
+        patch.telegramRules = body.telegramRules;
+      }
+      const updated = await telemetryStore.updateConfig(patch);
+      await telemetryStore.logAdminAudit({
+        action: 'UPDATE_SECURITY_POLICY',
+        targetType: 'admin_auth',
+        targetId: 'security_vault',
+        summary: 'Updated Biometric Sudo / Idle Lock / Telegram Security Preferences',
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
+      });
+      res.json({
+        success: true,
+        preferences: updated.adminSecurity,
+        telegramRules: updated.telegramRules
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to update security preferences' });
+    }
+  });
+
+  router.post('/security/panic-freeze', sudoCheck, async (req, res) => {
+    try {
+      const { freeze, reason = '', kickOtherSessions = true } = req.body || {};
+      const nextFrozen = Boolean(freeze);
+      const updated = await telemetryStore.updateConfig({
+        adminSecurity: {
+          panicFrozen: nextFrozen,
+          panicFrozenAt: nextFrozen ? new Date().toISOString() : null,
+          panicFrozenReason: nextFrozen ? adminSecurityStore.cleanLabel(reason || 'Manual Emergency Freeze', 200) : ''
+        }
+      });
+
+      let kickedCount = 0;
+      if (nextFrozen && kickOtherSessions) {
+        kickedCount = adminSecurityStore.revokeOtherAdminSessions(req.sessionID);
+      }
+
+      const ip = telemetryStore.extractClientIp(req) || 'unknown';
+      await telemetryStore.logAdminAudit({
+        action: nextFrozen ? 'PANIC_FREEZE_ENABLED' : 'PANIC_FREEZE_DISABLED',
+        targetType: 'admin_auth',
+        targetId: 'panic_freeze',
+        summary: nextFrozen
+          ? `Emergency Panic Freeze ENABLED (all passkeys frozen, ${kickedCount} other sessions kicked)`
+          : 'Emergency Panic Freeze lifted (passkeys re-enabled)',
+        ipAddress: ip
+      });
+
+      if (process.env.NODE_ENV !== 'test') {
+        telegramAlert.sendTelegramAlert(
+          nextFrozen
+            ? `🚨 <b>EMERGENCY PANIC FREEZE ACTIVATED</b> 🚨\n\nAll Control Room passkeys are now frozen (Access Key-only mode).\n🛑 <b>Other Sessions Terminated:</b> ${kickedCount}\n🧾 <b>Triggered by IP:</b> <code>${ip}</code>`
+            : `✅ <b>Panic Freeze Lifted</b>\n\nRegistered biometric passkeys are active again.\n🧾 <b>By IP:</b> <code>${ip}</code>`
+        ).catch(() => {});
+      }
+
+      res.json({
+        success: true,
+        panicFrozen: nextFrozen,
+        kickedCount,
+        preferences: updated.adminSecurity,
+        message: nextFrozen
+          ? `Panic Freeze active: all passkeys disabled (${kickedCount} other session(s) terminated).`
+          : 'Panic Freeze lifted: passkeys re-enabled.'
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to toggle Panic Freeze' });
+    }
+  });
+
+  router.post('/security/sessions/revoke-others', sudoCheck, async (req, res) => {
+    try {
+      const count = adminSecurityStore.revokeOtherAdminSessions(req.sessionID);
+      const ip = telemetryStore.extractClientIp(req) || 'unknown';
+      await telemetryStore.logAdminAudit({
+        action: 'REVOKE_OTHER_ADMIN_SESSIONS',
+        targetType: 'admin_auth',
+        targetId: 'sessions',
+        summary: `Terminated ${count} other active Control Room session(s)`,
+        ipAddress: ip
+      });
+      res.json({
+        success: true,
+        revokedCount: count,
+        sessions: adminSecurityStore.listActiveAdminSessions(req.sessionID),
+        message: `Terminated ${count} other active Control Room session(s).`
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to terminate other sessions' });
+    }
+  });
+
+  router.post('/security/sessions/revoke', sudoCheck, async (req, res) => {
+    try {
+      const targetHash = String((req.body && req.body.sessionHash) || '').trim();
+      if (!targetHash) return res.status(400).json({ error: 'sessionHash is required' });
+      if (targetHash === adminSecurityStore.hashSessionId(req.sessionID)) {
+        return res.status(400).json({ error: 'Use Terminate Session button to end your current session.' });
+      }
+      const revoked = adminSecurityStore.revokeSessionByHash(targetHash);
+      res.json({
+        success: true,
+        revoked,
+        sessions: adminSecurityStore.listActiveAdminSessions(req.sessionID)
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to terminate session' });
+    }
+  });
+
+  router.post('/security/telegram/config', sudoCheck, async (req, res) => {
+    try {
+      const { botToken = '', chatId = '', clearOverride = false, testBeforeSave = true } = req.body || {};
+      if (clearOverride) {
+        await telemetryStore.updateConfig({ adminSecurity: { clearTelegramOverride: true } });
+        const status = await telegramAlert.getTelegramStatus();
+        return res.json({ success: true, status, message: 'Cleared Vault Telegram override; reverted to .env / Render variables.' });
+      }
+
+      const cleanTok = String(botToken || '').replace(/["']/g, '').trim();
+      const cleanChat = String(chatId || '').replace(/["']/g, '').trim();
+
+      const existingRaw = await telemetryStore.getRawTelegramOverrides();
+      const effectiveTok = cleanTok || existingRaw.botToken || String(process.env.TELEGRAM_BOT_TOKEN || '').replace(/["']/g, '').trim();
+      const effectiveChat = cleanChat || existingRaw.chatId || String(process.env.TELEGRAM_CHAT_ID || '').replace(/["']/g, '').trim();
+
+      if (!effectiveTok || !effectiveChat) {
+        return res.status(400).json({ error: 'Both Bot Token and Chat ID are required.' });
+      }
+
+      let testResult = null;
+      if (testBeforeSave) {
+        testResult = await telegramAlert.testTelegramConnection({
+          botToken: effectiveTok,
+          chatId: effectiveChat,
+          sendTestMessage: true,
+          testMessage: `✅ <b>PixelCraft Control Room Telegram Linked!</b>\n\nAlerts are now verified and active for Security, Passkeys, Backups & Intrusion Trace.`
+        });
+        if (!testResult.ok) {
+          return res.status(400).json({
+            success: false,
+            error: testResult.hint || testResult.error || 'Telegram verification failed',
+            details: testResult
+          });
+        }
+      }
+
+      await telemetryStore.updateConfig({
+        adminSecurity: {
+          telegramBotToken: cleanTok || undefined,
+          telegramChatId: effectiveChat
+        }
+      });
+
+      const status = await telegramAlert.getTelegramStatus();
+      await telemetryStore.logAdminAudit({
+        action: 'UPDATE_TELEGRAM_CONFIG',
+        targetType: 'admin_auth',
+        targetId: status.chatIdMasked || 'telegram',
+        summary: `Configured & verified Telegram alerts${testResult && testResult.botUsername ? ` (${testResult.botUsername})` : ''}`,
+        ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
+      });
+
+      res.json({
+        success: true,
+        status,
+        testResult,
+        message: `Telegram connected & verified${testResult && testResult.botUsername ? ` (${testResult.botUsername})` : ''}!`
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to save Telegram configuration: ' + err.message });
     }
   });
 

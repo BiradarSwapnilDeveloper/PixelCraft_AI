@@ -25,10 +25,12 @@ const FormData = require('form-data');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
-const { sendTelegramAlert } = require('./utils/telegramAlert');
+const { sendTelegramAlert, sendTelegramRuleAlert } = require('./utils/telegramAlert');
 const { runDailyBackup } = require('./utils/dbBackup');
 const { renderPdfUnavailablePage } = require('./utils/pdfErrorPage');
 const telemetryStore = require('./utils/telemetryStore');
+const adminSecurityStore = require('./utils/adminSecurityStore');
+const { generateAuthenticationOptions, verifyAuthenticationResponse } = require('@simplewebauthn/server');
 const { createControlRoomRouter } = require('./utils/controlRoomRouter');
 const honeytokenTrap = require('./middlewares/honeytokenTrap');
 const emailIntel = require('./public/js/email-intelligence');
@@ -585,8 +587,8 @@ passport.use(new GoogleStrategy({
         });
         console.log("New user registered:", user.email);
 
-        // Telegram Alert for new signups
-        sendTelegramAlert(`🎉 <b>New User Registration!</b>\n\n<b>Name:</b> ${user.name}\n<b>Email:</b> ${user.email}`);
+        // Telegram Alert for new signups (respecting Control Room telegramRules.newSignup)
+        sendTelegramRuleAlert('newSignup', `🎉 <b>New User Registration!</b>\n\n<b>Name:</b> ${user.name}\n<b>Email:</b> ${user.email}`);
       }
 
       // Update tracking data & GeoIP (City, State/Region, Country, ISP) on every login
@@ -760,37 +762,49 @@ async function logControlRoomAuthEvent(req, clientIp, info = {}) {
     lockedUntil = null,
     retryAfterSeconds = 0,
     sendAlert = false,
-    alertTitle = ''
+    ruleKey = '',
+    alertTitle = '',
+    authMethod = 'password',
+    passkeyLabel = '',
+    clientHints = null,
+    verifiedGeo = null
   } = info;
 
   const ip = clientIp || 'unknown';
-  const device = telemetryStore.parseClientDevice(req);
+  const device = telemetryStore.parseClientDevice(req, clientHints);
   let geo = null;
   if (ip && ip !== 'unknown') {
     try {
       geo = await Promise.race([
         telemetryStore.resolveIpGeo(ip),
-        new Promise(resolve => setTimeout(() => resolve(null), 1800))
+        new Promise(resolve => setTimeout(() => resolve(null), 2400))
       ]);
     } catch (e) { }
   }
 
-  const locationLabel = (geo && geo.label) ? geo.label : 'Unknown Location';
-  const ispLabel = (geo && geo.isp) ? geo.isp : 'Unknown ISP';
+  const networkLocationLabel = (geo && geo.label) ? geo.label : 'Unknown Location';
+  const verifiedLocationLabel = (verifiedGeo && verifiedGeo.label) ? verifiedGeo.label : '';
+  const locationLabel = verifiedLocationLabel || networkLocationLabel;
+  const ispLabel = (geo && geo.isp) ? `${geo.isp}${geo.asn ? ` (${geo.asn})` : ''}` : 'Unknown ISP';
   const acceptLanguage = String((req.headers && req.headers['accept-language']) || '').replace(/[\r\n\0]/g, ' ').slice(0, 120);
   const referer = String((req.headers && req.headers['referer']) || '').replace(/[\r\n\0]/g, ' ').slice(0, 200);
   const origin = String((req.headers && req.headers['origin']) || '').replace(/[\r\n\0]/g, ' ').slice(0, 160);
   const lockedUntilIso = lockedUntil ? new Date(lockedUntil).toISOString() : null;
+  const methodDesc = authMethod === 'passkey'
+    ? `Fingerprint/Passkey${passkeyLabel ? ` (${passkeyLabel})` : ''}`
+    : 'Access Key';
 
   let summary = '';
   if (action === 'ADMIN_LOGIN_LOCKED') {
-    summary = `Control Room LOCKED (${attemptCount}/${maxAttempts} failed attempts) from ${ip} (${locationLabel}, ${ispLabel}) via ${device.browser}/${device.os}`;
+    summary = `Control Room LOCKED (${attemptCount}/${maxAttempts} failed attempts) from ${ip} (${locationLabel}, ${ispLabel}) via ${device.summary}`;
   } else if (action === 'ADMIN_LOGIN_BLOCKED') {
-    summary = `Blocked Control Room login attempt during active lockout from ${ip} (${locationLabel}) via ${device.browser}/${device.os}`;
-  } else if (action === 'ADMIN_LOGIN_SUCCESS') {
-    summary = `Control Room login succeeded from ${ip} (${locationLabel}, ${ispLabel}) via ${device.browser}/${device.os}`;
+    summary = `Blocked Control Room login attempt during active lockout from ${ip} (${locationLabel}) via ${device.summary}`;
+  } else if (action === 'ADMIN_PASSKEY_CLONING_DETECTED') {
+    summary = `CRITICAL: Passkey cloning counter mismatch on "${passkeyLabel || 'Unknown'}" from ${ip} (${locationLabel}) — credential auto-revoked!`;
+  } else if (action === 'ADMIN_LOGIN_SUCCESS' || action === 'ADMIN_PASSKEY_LOGIN_SUCCESS') {
+    summary = `Control Room unlocked [${methodDesc}] from ${ip} (${locationLabel}, ${ispLabel}) via ${device.summary}`;
   } else {
-    summary = `Failed Control Room password attempt (${attemptCount}/${maxAttempts}) from ${ip} (${locationLabel}, ${ispLabel}) via ${device.browser}/${device.os}`;
+    summary = `Failed Control Room ${methodDesc} attempt (${attemptCount}/${maxAttempts}) from ${ip} (${locationLabel}, ${ispLabel}) via ${device.summary}`;
   }
 
   await telemetryStore.logAdminAudit({
@@ -800,12 +814,18 @@ async function logControlRoomAuthEvent(req, clientIp, info = {}) {
     summary,
     details: {
       ipAddress: ip,
+      authMethod,
+      passkeyLabel,
+      verifiedLocation: verifiedGeo || null,
       location: geo ? {
         city: geo.city || '',
         region: geo.region || '',
         country: geo.country || '',
         countryCode: geo.countryCode || '',
         isp: geo.isp || '',
+        asn: geo.asn || '',
+        confidence: geo.confidence || '',
+        alternateCities: geo.alternateCities || [],
         label: geo.label || ''
       } : null,
       device,
@@ -830,16 +850,35 @@ async function logControlRoomAuthEvent(req, clientIp, info = {}) {
     const lockLine = lockedUntilIso
       ? `\n🔒 <b>Locked Until:</b> ${escapeTelegramHtml(new Date(lockedUntilIso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'medium' }))} IST`
       : '';
+    const verifiedLine = verifiedLocationLabel
+      ? `\n📍 <b>Verified City (GPS/Wi-Fi):</b> ${escapeTelegramHtml(verifiedLocationLabel)}${verifiedGeo.accuracyMeters ? ` (±${verifiedGeo.accuracyMeters}m)` : ''}`
+      : '';
+    const netGeoNote = geo && geo.confidence ? ` [${escapeTelegramHtml(geo.confidence)}]` : '';
     const msg = `${alertTitle}\n\n` +
+      `🔑 <b>Method:</b> ${escapeTelegramHtml(methodDesc)}\n` +
       `🌐 <b>IP Address:</b> <code>${escapeTelegramHtml(ip)}</code>\n` +
-      `📍 <b>Location:</b> ${escapeTelegramHtml(locationLabel)}\n` +
+      `${verifiedLine ? verifiedLine.slice(1) + '\n' : ''}` +
+      `🗺️ <b>Network IP Geo:</b> ${escapeTelegramHtml(networkLocationLabel)}${netGeoNote}\n` +
       `📡 <b>ISP / Network:</b> ${escapeTelegramHtml(ispLabel)}\n` +
-      `💻 <b>Device:</b> ${escapeTelegramHtml(device.deviceType)} • ${escapeTelegramHtml(device.browser)} / ${escapeTelegramHtml(device.os)}\n` +
+      `💻 <b>Device:</b> ${escapeTelegramHtml(device.summary)}\n` +
       `🔢 <b>Attempts:</b> ${attemptCount}/${maxAttempts}\n` +
       `🕒 <b>Time (IST):</b> ${escapeTelegramHtml(timeIst)}${lockLine}\n` +
       `🧾 <b>User-Agent:</b> <code>${escapeTelegramHtml(device.userAgent.slice(0, 180))}</code>`;
-    sendTelegramAlert(msg).catch(() => {});
+    if (ruleKey) {
+      sendTelegramRuleAlert(ruleKey, msg).catch(() => {});
+    } else {
+      sendTelegramAlert(msg).catch(() => {});
+    }
   }
+
+  return { device, geo, verifiedGeo, networkLocationLabel, verifiedLocationLabel, locationLabel, ispLabel };
+}
+
+function sendControlRoomClientHintsHeaders(res) {
+  res.setHeader(
+    'Accept-CH',
+    'Sec-CH-UA, Sec-CH-UA-Platform, Sec-CH-UA-Platform-Version, Sec-CH-UA-Model, Sec-CH-UA-Mobile, Sec-CH-UA-Arch, Sec-CH-UA-Full-Version-List'
+  );
 }
 
 // 3. Multi-Layer CSRF & Origin/Referer Verifier
@@ -889,10 +928,15 @@ const verifyAdminCsrfAndOrigin = (req) => {
   return { valid: true };
 };
 
-// 4. Session Authorization Middleware
-const requireAdminSession = (req, res, next) => {
+// 4. Session Authorization Middlewares (Base + Desk Lock + Step-Up Sudo)
+const requireAdminBaseSession = (req, res, next) => {
   if (!req.session || !req.session.isAdmin) {
     return res.status(401).json({ error: 'Unauthorized access. Administrative session required.' });
+  }
+
+  if (adminSecurityStore.isSessionRevoked(req.sessionID)) {
+    req.session.isAdmin = false;
+    return res.status(401).json({ error: 'This session was remotely terminated. Please re-authenticate.' });
   }
 
   // 2-Hour Admin Session Expiration
@@ -913,7 +957,326 @@ const requireAdminSession = (req, res, next) => {
   next();
 };
 
-// 5. Admin Authentication Endpoints
+const requireAdminSession = (req, res, next) => {
+  requireAdminBaseSession(req, res, () => {
+    if (req.session.adminDeskLocked) {
+      return res.status(423).json({
+        error: 'Control Room desk-locked. Verify fingerprint or access key to unlock.',
+        code: 'DESK_LOCKED',
+        locked: true
+      });
+    }
+    adminSecurityStore.touchAdminSession(req, { deskLocked: false });
+    next();
+  });
+};
+
+const requireAdminSudo = async (req, res, next) => {
+  try {
+    const cfg = await telemetryStore.getConfig();
+    const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+    if (adminSecurityStore.isSudoVerified(req, secCfg)) {
+      return next();
+    }
+    return res.status(403).json({
+      error: 'Step-up identity confirmation required for this sensitive action.',
+      code: 'SUDO_REQUIRED'
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Security policy check failed.' });
+  }
+};
+
+async function establishAdminSession(req, res, options = {}) {
+  const {
+    clientIp,
+    authMethod = 'password',
+    passkeyLabel = '',
+    credentialId = '',
+    clientHints = null,
+    clientGeo = null
+  } = options;
+
+  let verifiedGeo = null;
+  if (clientGeo && Number.isFinite(Number(clientGeo.lat)) && Number.isFinite(Number(clientGeo.lon))) {
+    verifiedGeo = await telemetryStore.reverseGeocodeCoords(clientGeo.lat, clientGeo.lon, clientGeo.accuracy).catch(() => null);
+  }
+
+  const prevIp = clientIp;
+  return new Promise((resolve) => {
+    req.session.regenerate(async (err) => {
+      if (err) {
+        console.error('Session regeneration failure:', err);
+        res.status(500).json({ error: 'Internal security error initializing session.' });
+        return resolve(false);
+      }
+
+      const now = Date.now();
+      req.session.isAdmin = true;
+      req.session.adminAuthMethod = authMethod;
+      req.session.adminPasskeyId = credentialId || '';
+      req.session.adminPasskeyLabel = passkeyLabel || '';
+      req.session.adminLoggedInAt = now;
+      req.session.adminSudoVerifiedAt = now;
+      req.session.adminDeskLocked = false;
+      req.session.adminCsrfToken = crypto.randomBytes(32).toString('hex');
+
+      const auditInfo = await logControlRoomAuthEvent(req, prevIp, {
+        action: authMethod === 'passkey' ? 'ADMIN_PASSKEY_LOGIN_SUCCESS' : 'ADMIN_LOGIN_SUCCESS',
+        attemptCount: 1,
+        maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
+        locked: false,
+        authMethod,
+        passkeyLabel,
+        clientHints,
+        verifiedGeo,
+        sendAlert: true,
+        ruleKey: 'adminLoginSuccess',
+        alertTitle: authMethod === 'passkey'
+          ? '🔓 <b>Control Room Unlocked (Fingerprint / Passkey)</b>'
+          : '🔓 <b>Control Room Unlocked (Access Key)</b>'
+      }).catch(() => ({}));
+
+      req.session.adminLocationLabel = (auditInfo && auditInfo.networkLocationLabel) || '';
+      req.session.adminVerifiedLocationLabel = (auditInfo && auditInfo.verifiedLocationLabel) || '';
+      req.session.adminIsp = (auditInfo && auditInfo.ispLabel) || '';
+      req.session.adminDeviceSummary = (auditInfo && auditInfo.device && auditInfo.device.summary) || '';
+      req.session.adminDeviceType = (auditInfo && auditInfo.device && auditInfo.device.deviceType) || 'Desktop';
+
+      req.session.save(() => {
+        adminSecurityStore.registerAdminSession(req, {
+          authMethod,
+          passkeyLabel,
+          ipAddress: prevIp,
+          locationLabel: req.session.adminLocationLabel,
+          verifiedLocationLabel: req.session.adminVerifiedLocationLabel,
+          isp: req.session.adminIsp,
+          deviceSummary: req.session.adminDeviceSummary,
+          deviceType: req.session.adminDeviceType,
+          sudoVerifiedAt: now
+        });
+
+        res.json({
+          success: true,
+          message: 'Authentication successful',
+          authMethod,
+          passkeyLabel,
+          csrfToken: req.session.adminCsrfToken,
+          verifiedLocation: verifiedGeo || null,
+          networkLocation: (auditInfo && auditInfo.geo) || null,
+          device: (auditInfo && auditInfo.device) || null
+        });
+        resolve(true);
+      });
+    });
+  });
+}
+
+// 5. Admin Authentication Endpoints (Password + WebAuthn Fingerprint + Desk Lock + Sudo)
+app.get('/api/admin/auth/methods', async (req, res) => {
+  sendControlRoomClientHintsHeaders(res);
+  const clientIp = getRateLimitClientIp(req) || 'unknown';
+  const rateCheck = checkAdminLoginRateLimit(clientIp);
+  const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+  const cfg = await telemetryStore.getConfig().catch(() => ({}));
+  const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+  const passkeys = rpCtx.valid
+    ? await adminSecurityStore.listPasskeys({ rpId: rpCtx.rpID }).catch(() => [])
+    : [];
+
+  res.json({
+    passkeyAvailable: Boolean(rpCtx.valid && !rpCtx.isLoopbackIpLiteral && passkeys.length > 0 && !secCfg.panicFrozen),
+    passkeyConfiguredForOrigin: Boolean(rpCtx.valid && passkeys.length > 0),
+    passkeyCountForOrigin: passkeys.length,
+    panicFrozen: Boolean(secCfg.panicFrozen),
+    autoPromptPasskey: Boolean(secCfg.autoPromptPasskey),
+    requirePrecisionCity: Boolean(secCfg.requirePrecisionCity),
+    rpSupported: Boolean(rpCtx.valid && !rpCtx.isLoopbackIpLiteral),
+    isLoopbackIpLiteral: Boolean(rpCtx.isLoopbackIpLiteral),
+    rpId: rpCtx.valid ? rpCtx.rpID : '',
+    lockout: rateCheck.allowed ? null : { retryAfterSeconds: rateCheck.retryAfter || 900 }
+  });
+});
+
+app.post('/api/admin/auth/passkey/options', async (req, res) => {
+  const clientIp = getRateLimitClientIp(req) || 'unknown';
+  const rateCheck = checkAdminLoginRateLimit(clientIp);
+  if (!rateCheck.allowed) {
+    res.setHeader('Retry-After', rateCheck.retryAfter || 900);
+    return res.status(429).json({
+      error: `Too many failed attempts. Access locked for ${Math.ceil((rateCheck.retryAfter || 900) / 60)} minutes.`,
+      retryAfterSeconds: rateCheck.retryAfter || 900
+    });
+  }
+
+  const cfg = await telemetryStore.getConfig().catch(() => ({}));
+  const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+  if (secCfg.panicFrozen) {
+    return res.status(403).json({ error: 'Passkeys are frozen by Panic Mode. Sign in with your Access Key.' });
+  }
+
+  const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+  if (!rpCtx.valid) {
+    return res.status(400).json({ error: rpCtx.error });
+  }
+  if (rpCtx.isLoopbackIpLiteral && process.env.NODE_ENV !== 'test') {
+    return res.status(400).json({ error: 'Open Control Room via http://localhost instead of 127.0.0.1 to use Laptop Fingerprint.' });
+  }
+
+  const passkeys = await adminSecurityStore.listPasskeys({ rpId: rpCtx.rpID });
+  if (!passkeys.length) {
+    return res.status(404).json({ error: 'No fingerprint passkeys registered for this domain yet. Sign in with Access Key first.' });
+  }
+
+  const options = await generateAuthenticationOptions({
+    rpID: rpCtx.rpID,
+    timeout: 60000,
+    userVerification: 'required',
+    allowCredentials: passkeys.map(p => ({
+      id: p.credentialId,
+      transports: Array.isArray(p.transports) ? p.transports : undefined
+    }))
+  });
+
+  req.session.adminAuthChallenge = {
+    challenge: options.challenge,
+    rpID: rpCtx.rpID,
+    expectedOrigins: rpCtx.expectedOrigins,
+    purpose: 'login',
+    expiresAt: Date.now() + 90000
+  };
+
+  req.session.save((err) => {
+    if (err) return res.status(500).json({ error: 'Failed to initialize biometric challenge.' });
+    res.json({ success: true, options });
+  });
+});
+
+app.post('/api/admin/auth/passkey/verify', async (req, res) => {
+  const clientIp = getRateLimitClientIp(req) || 'unknown';
+  const rateCheck = checkAdminLoginRateLimit(clientIp);
+  if (!rateCheck.allowed) {
+    res.setHeader('Retry-After', rateCheck.retryAfter || 900);
+    return res.status(429).json({
+      error: `Too many failed attempts. Access locked for ${Math.ceil((rateCheck.retryAfter || 900) / 60)} minutes.`
+    });
+  }
+
+  const cfg = await telemetryStore.getConfig().catch(() => ({}));
+  const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+  if (secCfg.panicFrozen) {
+    return res.status(403).json({ error: 'Passkeys are frozen by Panic Mode. Sign in with your Access Key.' });
+  }
+
+  const challengeRec = req.session ? req.session.adminAuthChallenge : null;
+  if (req.session) delete req.session.adminAuthChallenge;
+
+  if (!challengeRec || challengeRec.purpose !== 'login' || !challengeRec.challenge || Date.now() > challengeRec.expiresAt) {
+    return res.status(400).json({ error: 'Biometric challenge expired or missing. Please try scanning again.' });
+  }
+
+  const { assertion, clientHints = null, clientGeo = null } = req.body || {};
+  if (!assertion || !assertion.id) {
+    return res.status(400).json({ error: 'Invalid WebAuthn assertion payload.' });
+  }
+
+  const passkeyDoc = await adminSecurityStore.findPasskeyByCredentialId(assertion.id, { rpId: challengeRec.rpID });
+  if (!passkeyDoc) {
+    const failInfo = recordFailedAdminLogin(clientIp);
+    await logControlRoomAuthEvent(req, clientIp, {
+      action: failInfo.locked ? 'ADMIN_LOGIN_LOCKED' : 'ADMIN_LOGIN_FAILED',
+      attemptCount: failInfo.count,
+      maxAttempts: failInfo.maxAttempts,
+      locked: failInfo.locked,
+      lockedUntil: failInfo.lockedUntil,
+      authMethod: 'passkey',
+      clientHints,
+      sendAlert: failInfo.justLocked || failInfo.count === 3,
+      alertTitle: failInfo.locked ? '🚨 <b>CONTROL ROOM LOCKED (Failed Biometric Auth)</b>' : '⚠️ <b>Unrecognized Passkey Attempt</b>'
+    });
+    return res.status(401).json({ error: 'Unrecognized or revoked passkey credential.' });
+  }
+
+  try {
+    const verification = await verifyAuthenticationResponse({
+      response: assertion,
+      expectedChallenge: challengeRec.challenge,
+      expectedOrigin: challengeRec.expectedOrigins,
+      expectedRPID: challengeRec.rpID,
+      requireUserVerification: true,
+      credential: {
+        id: passkeyDoc.credentialId,
+        publicKey: new Uint8Array(Buffer.from(passkeyDoc.publicKeyB64, 'base64url')),
+        counter: Number(passkeyDoc.counter || 0),
+        transports: Array.isArray(passkeyDoc.transports) ? passkeyDoc.transports : undefined
+      }
+    });
+
+    if (!verification || !verification.verified) {
+      throw new Error('Signature verification returned false');
+    }
+
+    const storedCounter = Number(passkeyDoc.counter || 0);
+    const newCounter = Number(verification.authenticationInfo.newCounter || 0);
+    if ((storedCounter > 0 && newCounter <= storedCounter) || newCounter < storedCounter) {
+      await adminSecurityStore.flagPasskeyCloning(passkeyDoc.credentialId);
+      await logControlRoomAuthEvent(req, clientIp, {
+        action: 'ADMIN_PASSKEY_CLONING_DETECTED',
+        attemptCount: 1,
+        maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
+        authMethod: 'passkey',
+        passkeyLabel: passkeyDoc.label,
+        clientHints,
+        sendAlert: true,
+        alertTitle: '🚨 <b>CRITICAL: PASSKEY CLONING DETECTED &amp; AUTO-REVOKED</b> 🚨'
+      });
+      return res.status(403).json({
+        error: 'Security anomaly detected (sign counter replay). This passkey has been automatically revoked. Use Access Key.'
+      });
+    }
+
+    clearFailedAdminLogin(clientIp);
+    const netGeo = await telemetryStore.resolveIpGeo(clientIp).catch(() => null);
+    let verifiedGeo = null;
+    if (clientGeo && Number.isFinite(Number(clientGeo.lat)) && Number.isFinite(Number(clientGeo.lon))) {
+      verifiedGeo = await telemetryStore.reverseGeocodeCoords(clientGeo.lat, clientGeo.lon, clientGeo.accuracy).catch(() => null);
+    }
+
+    await adminSecurityStore.updatePasskeyUsage(passkeyDoc.credentialId, {
+      counter: newCounter,
+      lastUsedAt: new Date(),
+      lastUsedIp: clientIp,
+      lastUsedLocation: (verifiedGeo && verifiedGeo.label) || (netGeo && netGeo.label) || '',
+      deviceType: verification.authenticationInfo.credentialDeviceType,
+      backedUp: verification.authenticationInfo.credentialBackedUp
+    });
+
+    await establishAdminSession(req, res, {
+      clientIp,
+      authMethod: 'passkey',
+      passkeyLabel: passkeyDoc.label,
+      credentialId: passkeyDoc.credentialId,
+      clientHints,
+      clientGeo
+    });
+  } catch (err) {
+    const failInfo = recordFailedAdminLogin(clientIp);
+    await logControlRoomAuthEvent(req, clientIp, {
+      action: failInfo.locked ? 'ADMIN_LOGIN_LOCKED' : 'ADMIN_LOGIN_FAILED',
+      attemptCount: failInfo.count,
+      maxAttempts: failInfo.maxAttempts,
+      locked: failInfo.locked,
+      lockedUntil: failInfo.lockedUntil,
+      authMethod: 'passkey',
+      passkeyLabel: passkeyDoc.label,
+      clientHints,
+      sendAlert: failInfo.justLocked || failInfo.count === 3,
+      alertTitle: failInfo.locked ? '🚨 <b>CONTROL ROOM LOCKED (Failed Biometric Auth)</b>' : '⚠️ <b>Control Room: Biometric Verification Failed</b>'
+    });
+    return res.status(401).json({ error: 'Biometric signature verification failed.' });
+  }
+});
+
 app.post('/api/admin/login', async (req, res) => {
   const clientIp = getRateLimitClientIp(req) || 'unknown';
   const rateCheck = checkAdminLoginRateLimit(clientIp);
@@ -939,10 +1302,13 @@ app.post('/api/admin/login', async (req, res) => {
     }
 
     res.setHeader('Retry-After', rateCheck.retryAfter || 900);
-    return res.status(429).json({ error: `Too many failed attempts. Access locked for ${Math.ceil(rateCheck.retryAfter / 60)} minutes.` });
+    return res.status(429).json({
+      error: `Too many failed attempts. Access locked for ${Math.ceil(rateCheck.retryAfter / 60)} minutes.`,
+      retryAfterSeconds: rateCheck.retryAfter || 900
+    });
   }
 
-  const { password } = req.body || {};
+  const { password, clientHints = null, clientGeo = null } = req.body || {};
   const isValid = verifyAdminKey(password);
 
   if (!isValid) {
@@ -961,45 +1327,227 @@ app.post('/api/admin/login', async (req, res) => {
         locked: failInfo.locked,
         lockedUntil: failInfo.lockedUntil,
         retryAfterSeconds: failInfo.locked ? Math.ceil(ADMIN_LOGIN_WINDOW_MS / 1000) : 0,
+        clientHints,
         sendAlert: shouldSendAlert,
         alertTitle
       }),
       new Promise(resolve => setTimeout(resolve, 500))
     ]);
 
-    return res.status(401).json({ error: 'ACCESS DENIED. Invalid Access Key.' });
+    return res.status(401).json({
+      error: 'ACCESS DENIED. Invalid Access Key.',
+      attemptsRemaining: Math.max(0, failInfo.maxAttempts - failInfo.count)
+    });
   }
 
   clearFailedAdminLogin(clientIp);
-
-  // Regenerate session ID to prevent session fixation
-  req.session.regenerate(async (err) => {
-    if (err) {
-      console.error('Session regeneration failure:', err);
-      return res.status(500).json({ error: 'Internal security error initializing session.' });
-    }
-
-    req.session.isAdmin = true;
-    req.session.adminLoggedInAt = Date.now();
-    req.session.adminCsrfToken = crypto.randomBytes(32).toString('hex');
-
-    await logControlRoomAuthEvent(req, clientIp, {
-      action: 'ADMIN_LOGIN_SUCCESS',
-      attemptCount: 1,
-      maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
-      locked: false,
-      sendAlert: false
-    }).catch(() => {});
-
-    res.json({
-      success: true,
-      message: 'Authentication successful',
-      csrfToken: req.session.adminCsrfToken
-    });
+  await establishAdminSession(req, res, {
+    clientIp,
+    authMethod: 'password',
+    clientHints,
+    clientGeo
   });
 });
 
-app.post('/api/admin/logout', requireAdminSession, (req, res) => {
+// Desk Lock & Unlock + Step-Up Sudo Endpoints (allowed when deskLocked === true)
+app.post('/api/admin/lock', requireAdminBaseSession, async (req, res) => {
+  req.session.adminDeskLocked = true;
+  adminSecurityStore.touchAdminSession(req, { deskLocked: true });
+  await telemetryStore.logAdminAudit({
+    action: 'ADMIN_DESK_LOCKED',
+    targetType: 'admin_auth',
+    targetId: telemetryStore.extractClientIp(req) || 'unknown',
+    summary: `Admin desk locked (${req.body && req.body.reason === 'idle' ? 'Idle Auto-Lock' : 'Manual Lock'})`,
+    ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
+  }).catch(() => {});
+  req.session.save(() => {
+    res.json({ success: true, locked: true });
+  });
+});
+
+app.post('/api/admin/unlock/password', requireAdminBaseSession, async (req, res) => {
+  const clientIp = getRateLimitClientIp(req) || 'unknown';
+  const rateCheck = checkAdminLoginRateLimit(clientIp);
+  if (!rateCheck.allowed) {
+    res.setHeader('Retry-After', rateCheck.retryAfter || 900);
+    return res.status(429).json({ error: `Too many failed attempts. Locked for ${Math.ceil(rateCheck.retryAfter / 60)} minutes.` });
+  }
+  const { password } = req.body || {};
+  if (!verifyAdminKey(password)) {
+    const failInfo = recordFailedAdminLogin(clientIp);
+    return res.status(401).json({ error: 'Invalid Access Key.', attemptsRemaining: Math.max(0, failInfo.maxAttempts - failInfo.count) });
+  }
+  clearFailedAdminLogin(clientIp);
+  req.session.adminDeskLocked = false;
+  req.session.adminSudoVerifiedAt = Date.now();
+  adminSecurityStore.touchAdminSession(req, { deskLocked: false, sudoVerifiedAt: req.session.adminSudoVerifiedAt });
+  req.session.save(() => res.json({ success: true, locked: false, sudoVerified: true }));
+});
+
+app.post('/api/admin/unlock/passkey/options', requireAdminBaseSession, async (req, res) => {
+  const cfg = await telemetryStore.getConfig().catch(() => ({}));
+  const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+  if (secCfg.panicFrozen) {
+    return res.status(403).json({ error: 'Passkeys are frozen by Panic Mode. Use Access Key to unlock.' });
+  }
+  const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+  if (!rpCtx.valid) return res.status(400).json({ error: rpCtx.error });
+  const passkeys = await adminSecurityStore.listPasskeys({ rpId: rpCtx.rpID });
+  if (!passkeys.length) return res.status(404).json({ error: 'No passkeys registered for this domain.' });
+
+  const options = await generateAuthenticationOptions({
+    rpID: rpCtx.rpID,
+    timeout: 60000,
+    userVerification: 'required',
+    allowCredentials: passkeys.map(p => ({ id: p.credentialId, transports: p.transports }))
+  });
+  req.session.adminAuthChallenge = {
+    challenge: options.challenge,
+    rpID: rpCtx.rpID,
+    expectedOrigins: rpCtx.expectedOrigins,
+    purpose: 'unlock',
+    expiresAt: Date.now() + 90000
+  };
+  req.session.save(() => res.json({ success: true, options }));
+});
+
+app.post('/api/admin/unlock/passkey/verify', requireAdminBaseSession, async (req, res) => {
+  const challengeRec = req.session ? req.session.adminAuthChallenge : null;
+  if (req.session) delete req.session.adminAuthChallenge;
+  if (!challengeRec || challengeRec.purpose !== 'unlock' || Date.now() > challengeRec.expiresAt) {
+    return res.status(400).json({ error: 'Unlock challenge expired. Try again.' });
+  }
+  const { assertion } = req.body || {};
+  const passkeyDoc = assertion && assertion.id
+    ? await adminSecurityStore.findPasskeyByCredentialId(assertion.id, { rpId: challengeRec.rpID })
+    : null;
+  if (!passkeyDoc) return res.status(401).json({ error: 'Unrecognized passkey.' });
+
+  try {
+    const verification = await verifyAuthenticationResponse({
+      response: assertion,
+      expectedChallenge: challengeRec.challenge,
+      expectedOrigin: challengeRec.expectedOrigins,
+      expectedRPID: challengeRec.rpID,
+      requireUserVerification: true,
+      credential: {
+        id: passkeyDoc.credentialId,
+        publicKey: new Uint8Array(Buffer.from(passkeyDoc.publicKeyB64, 'base64url')),
+        counter: Number(passkeyDoc.counter || 0),
+        transports: passkeyDoc.transports || undefined
+      }
+    });
+    if (!verification || !verification.verified) return res.status(401).json({ error: 'Biometric verification failed.' });
+
+    const newCounter = Number(verification.authenticationInfo.newCounter || 0);
+    const storedCounter = Number(passkeyDoc.counter || 0);
+    if ((storedCounter > 0 && newCounter <= storedCounter) || newCounter < storedCounter) {
+      await adminSecurityStore.flagPasskeyCloning(passkeyDoc.credentialId);
+      return res.status(403).json({ error: 'Cloning anomaly detected. Credential revoked.' });
+    }
+    const clientIp = getRateLimitClientIp(req) || 'unknown';
+    await adminSecurityStore.updatePasskeyUsage(passkeyDoc.credentialId, { counter: newCounter, lastUsedAt: new Date(), lastUsedIp: clientIp });
+
+    req.session.adminDeskLocked = false;
+    req.session.adminSudoVerifiedAt = Date.now();
+    adminSecurityStore.touchAdminSession(req, { deskLocked: false, sudoVerifiedAt: req.session.adminSudoVerifiedAt });
+    req.session.save(() => res.json({ success: true, locked: false, sudoVerified: true, passkeyLabel: passkeyDoc.label }));
+  } catch (err) {
+    return res.status(401).json({ error: 'Biometric unlock failed.' });
+  }
+});
+
+app.post('/api/admin/sudo/password', requireAdminSession, async (req, res) => {
+  const clientIp = getRateLimitClientIp(req) || 'unknown';
+  const rateCheck = checkAdminLoginRateLimit(clientIp);
+  if (!rateCheck.allowed) {
+    return res.status(429).json({ error: 'Too many failed attempts. Please wait before retrying.' });
+  }
+  const { password } = req.body || {};
+  if (!verifyAdminKey(password)) {
+    recordFailedAdminLogin(clientIp);
+    return res.status(401).json({ error: 'Invalid Access Key for Sudo confirmation.' });
+  }
+  clearFailedAdminLogin(clientIp);
+  req.session.adminSudoVerifiedAt = Date.now();
+  adminSecurityStore.touchAdminSession(req, { sudoVerifiedAt: req.session.adminSudoVerifiedAt });
+  req.session.save(() => res.json({ success: true, sudoVerified: true }));
+});
+
+app.post('/api/admin/sudo/passkey/options', requireAdminSession, async (req, res) => {
+  const cfg = await telemetryStore.getConfig().catch(() => ({}));
+  const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+  if (secCfg.panicFrozen) {
+    return res.status(403).json({ error: 'Passkeys are frozen by Panic Mode. Confirm with Access Key.' });
+  }
+  const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+  if (!rpCtx.valid) return res.status(400).json({ error: rpCtx.error });
+  const passkeys = await adminSecurityStore.listPasskeys({ rpId: rpCtx.rpID });
+  if (!passkeys.length) return res.status(404).json({ error: 'No passkeys registered for this domain.' });
+
+  const options = await generateAuthenticationOptions({
+    rpID: rpCtx.rpID,
+    timeout: 60000,
+    userVerification: 'required',
+    allowCredentials: passkeys.map(p => ({ id: p.credentialId, transports: p.transports }))
+  });
+  req.session.adminAuthChallenge = {
+    challenge: options.challenge,
+    rpID: rpCtx.rpID,
+    expectedOrigins: rpCtx.expectedOrigins,
+    purpose: 'sudo',
+    expiresAt: Date.now() + 90000
+  };
+  req.session.save(() => res.json({ success: true, options }));
+});
+
+app.post('/api/admin/sudo/passkey/verify', requireAdminSession, async (req, res) => {
+  const challengeRec = req.session ? req.session.adminAuthChallenge : null;
+  if (req.session) delete req.session.adminAuthChallenge;
+  if (!challengeRec || challengeRec.purpose !== 'sudo' || Date.now() > challengeRec.expiresAt) {
+    return res.status(400).json({ error: 'Sudo challenge expired. Please try again.' });
+  }
+  const { assertion } = req.body || {};
+  const passkeyDoc = assertion && assertion.id
+    ? await adminSecurityStore.findPasskeyByCredentialId(assertion.id, { rpId: challengeRec.rpID })
+    : null;
+  if (!passkeyDoc) return res.status(401).json({ error: 'Unrecognized passkey.' });
+
+  try {
+    const verification = await verifyAuthenticationResponse({
+      response: assertion,
+      expectedChallenge: challengeRec.challenge,
+      expectedOrigin: challengeRec.expectedOrigins,
+      expectedRPID: challengeRec.rpID,
+      requireUserVerification: true,
+      credential: {
+        id: passkeyDoc.credentialId,
+        publicKey: new Uint8Array(Buffer.from(passkeyDoc.publicKeyB64, 'base64url')),
+        counter: Number(passkeyDoc.counter || 0),
+        transports: passkeyDoc.transports || undefined
+      }
+    });
+    if (!verification || !verification.verified) return res.status(401).json({ error: 'Biometric confirmation failed.' });
+
+    const newCounter = Number(verification.authenticationInfo.newCounter || 0);
+    const storedCounter = Number(passkeyDoc.counter || 0);
+    if ((storedCounter > 0 && newCounter <= storedCounter) || newCounter < storedCounter) {
+      await adminSecurityStore.flagPasskeyCloning(passkeyDoc.credentialId);
+      return res.status(403).json({ error: 'Cloning anomaly detected. Credential revoked.' });
+    }
+    const clientIp = getRateLimitClientIp(req) || 'unknown';
+    await adminSecurityStore.updatePasskeyUsage(passkeyDoc.credentialId, { counter: newCounter, lastUsedAt: new Date(), lastUsedIp: clientIp });
+
+    req.session.adminSudoVerifiedAt = Date.now();
+    adminSecurityStore.touchAdminSession(req, { sudoVerifiedAt: req.session.adminSudoVerifiedAt });
+    req.session.save(() => res.json({ success: true, sudoVerified: true, passkeyLabel: passkeyDoc.label }));
+  } catch (err) {
+    return res.status(401).json({ error: 'Biometric sudo confirmation failed.' });
+  }
+});
+
+app.post('/api/admin/logout', requireAdminBaseSession, (req, res) => {
+  adminSecurityStore.removeAdminSession(req.sessionID);
   req.session.destroy((err) => {
     res.clearCookie('connect.sid', { path: '/' });
     res.json({ success: true, message: 'Administrative session terminated.' });
@@ -1007,16 +1555,46 @@ app.post('/api/admin/logout', requireAdminSession, (req, res) => {
 });
 
 app.get('/api/admin/csrf-token', (req, res) => {
-  if (req.session && req.session.isAdmin && req.session.adminCsrfToken) {
-    res.json({ csrfToken: req.session.adminCsrfToken });
+  if (req.session && req.session.isAdmin && !adminSecurityStore.isSessionRevoked(req.sessionID) && req.session.adminCsrfToken) {
+    res.json({
+      csrfToken: req.session.adminCsrfToken,
+      deskLocked: Boolean(req.session.adminDeskLocked),
+      authMethod: req.session.adminAuthMethod || 'password',
+      passkeyLabel: req.session.adminPasskeyLabel || ''
+    });
   } else {
     res.status(401).json({ error: 'Unauthorized' });
   }
 });
 
-app.get('/api/admin/status', (req, res) => {
-  const isAuthenticated = !!(req.session && req.session.isAdmin);
-  res.json({ authenticated: isAuthenticated });
+app.get('/api/admin/status', async (req, res) => {
+  const isAuthenticated = Boolean(req.session && req.session.isAdmin && !adminSecurityStore.isSessionRevoked(req.sessionID));
+  let sudoValid = false;
+  let idleLockMinutes = 15;
+  let panicFrozen = false;
+  let passkeyCountForOrigin = 0;
+  if (isAuthenticated) {
+    const cfg = await telemetryStore.getConfig().catch(() => ({}));
+    const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
+    sudoValid = adminSecurityStore.isSudoVerified(req, secCfg);
+    idleLockMinutes = Number(secCfg.idleLockMinutes ?? 15);
+    panicFrozen = Boolean(secCfg.panicFrozen);
+    const rpCtx = adminSecurityStore.resolveWebAuthnContext(req);
+    if (rpCtx.valid && !rpCtx.isLoopbackIpLiteral) {
+      const pks = await adminSecurityStore.listPasskeys({ rpId: rpCtx.rpID }).catch(() => []);
+      passkeyCountForOrigin = pks.length;
+    }
+  }
+  res.json({
+    authenticated: isAuthenticated,
+    deskLocked: isAuthenticated ? Boolean(req.session.adminDeskLocked) : false,
+    authMethod: isAuthenticated ? (req.session.adminAuthMethod || 'password') : null,
+    passkeyLabel: isAuthenticated ? (req.session.adminPasskeyLabel || '') : '',
+    sudoValid,
+    idleLockMinutes,
+    panicFrozen,
+    passkeyAvailableForUnlock: Boolean(passkeyCountForOrigin > 0 && !panicFrozen)
+  });
 });
 
 // Gated Control Room UI Assets (Zero leakage for unauthenticated visitors)
@@ -1112,6 +1690,7 @@ async function dispatchAdminTransactionalEmail({ to, subject, html, text, replyT
 
 app.use('/api/admin', createControlRoomRouter({
   requireAdminSession,
+  requireAdminSudo,
   User,
   Honeytoken,
   TrapLog,
@@ -1253,7 +1832,7 @@ app.get('/api/admin/file/read', requireAdminSession, (req, res) => {
 });
 
 // 3. Deploy/Save file content with Rollback support & JSON Schema Validation
-app.post('/api/admin/file/deploy', requireAdminSession, async (req, res) => {
+app.post('/api/admin/file/deploy', requireAdminSession, requireAdminSudo, async (req, res) => {
   try {
     const { filePath, content } = req.body;
     const validated = validateContainment(filePath);
@@ -2428,7 +3007,7 @@ app.get('/api/admin/settings', requireAdminSession, async (req, res) => {
 });
 
 // API to update global tool login setting in ControlRoomConfig (single source of truth)
-app.post('/api/admin/settings', requireAdminSession, async (req, res) => {
+app.post('/api/admin/settings', requireAdminSession, requireAdminSudo, async (req, res) => {
   let requireLoginForTools = false;
   if (req.body && req.body.requireLoginForTools !== undefined) {
     const nextRequireLogin = !!req.body.requireLoginForTools;
@@ -4028,7 +4607,7 @@ app.post('/api/verify-registered-email', async (req, res) => {
 });
 
 // Admin Route to Ban/Unban users
-app.post('/api/admin/ban', requireAdminSession, async (req, res) => {
+app.post('/api/admin/ban', requireAdminSession, requireAdminSudo, async (req, res) => {
   const { userId, isBanned, durationStr, reason } = req.body;
 
   try {
@@ -4288,7 +4867,7 @@ app.post('/api/admin/warn', requireAdminSession, async (req, res) => {
 });
 
 // Delete User Route (cascades telemetry cleanup)
-app.post('/api/admin/delete-user', requireAdminSession, async (req, res) => {
+app.post('/api/admin/delete-user', requireAdminSession, requireAdminSudo, async (req, res) => {
   const { userId } = req.body;
 
   try {
@@ -5331,7 +5910,8 @@ app.get(['/controlroommanage', '/controlroommanage.html'], (req, res) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
-  if (req.session && req.session.isAdmin) {
+  sendControlRoomClientHintsHeaders(res);
+  if (req.session && req.session.isAdmin && !adminSecurityStore.isSessionRevoked(req.sessionID)) {
     res.sendFile(path.join(__dirname, 'views', 'admin-dashboard.html'));
   } else {
     res.sendFile(path.join(__dirname, 'views', 'admin-gate.html'));
@@ -5524,7 +6104,7 @@ httpServer = app.listen(PORT, () => {
     const heapTotalMB = Math.round(mem.heapTotal / 1024 / 1024);
     const ratio = mem.heapUsed / mem.heapTotal;
     if (ratio > 0.85 && heapUsedMB > 450) {
-      sendTelegramAlert(`⚠️ <b>High Server Memory Alert!</b>\n\nHeap Used: <b>${heapUsedMB} MB</b> / ${heapTotalMB} MB (${Math.round(ratio * 100)}%)\nAction: Volatile cleanup cycle initiated.`);
+      sendTelegramRuleAlert('highMemory', `⚠️ <b>High Server Memory Alert!</b>\n\nHeap Used: <b>${heapUsedMB} MB</b> / ${heapTotalMB} MB (${Math.round(ratio * 100)}%)\nAction: Volatile cleanup cycle initiated.`);
     }
   }, 60 * 60 * 1000);
 });

@@ -1,182 +1,873 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PixelCraft AI - Command Center</title>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg: #050b14;
-            --surface: rgba(16, 25, 43, 0.6);
-            --surface-hover: rgba(30, 45, 75, 0.8);
-            --border: rgba(0, 242, 254, 0.2);
-            --text-main: #e2e8f0;
-            --text-muted: #94a3b8;
-            --accent: #00f2fe;
-            --accent-glow: rgba(0, 242, 254, 0.4);
-            --success: #10b981;
-            --danger: #ef4444;
-            --warning: #f59e0b;
-        }
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PixelCraft AI - Command Center</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #040812;
+      --surface: rgba(11, 20, 38, 0.78);
+      --surface-soft: rgba(16, 29, 54, 0.72);
+      --border: rgba(0, 242, 254, 0.22);
+      --border-strong: rgba(0, 242, 254, 0.55);
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --accent: #00f2fe;
+      --accent-2: #6366f1;
+      --accent-glow: rgba(0, 242, 254, 0.38);
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+    }
 
-        * { box-sizing: border-box; }
+    * { box-sizing: border-box; }
 
-        body {
-            font-family: 'Outfit', sans-serif;
-            background-color: var(--bg);
-            color: var(--text-main);
-            margin: 0;
-            min-height: 100vh;
-            background-image: 
-                linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px);
-            background-size: 30px 30px;
-            overflow-x: hidden;
-        }
+    body {
+      font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background-image:
+        radial-gradient(circle at 18% 18%, rgba(0, 242, 254, 0.08), transparent 36%),
+        radial-gradient(circle at 82% 84%, rgba(99, 102, 241, 0.1), transparent 40%),
+        linear-gradient(rgba(0, 242, 254, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 242, 254, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 30px 30px, 30px 30px;
+      overflow-x: hidden;
+    }
 
-        .glass-panel {
-            background: var(--surface);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--border);
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5), inset 0 0 20px rgba(0, 242, 254, 0.05);
-        }
+    .login-wrapper {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 20px;
+    }
 
-        /* LOGIN SCREEN */
-        .login-wrapper {
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            min-height: 100dvh;
-            padding: 20px;
-        }
-        
-        .login-box {
-            width: 100%;
-            max-width: 420px;
-            text-align: center;
-            position: relative;
-        }
-        
-        .login-box::before {
-            content: '';
-            position: absolute;
-            top: -2px; left: -2px; right: -2px; bottom: -2px;
-            background: linear-gradient(45deg, var(--accent), transparent, var(--accent));
-            z-index: -1;
-            border-radius: 18px;
-            animation: borderGlow 3s linear infinite;
-        }
+    .glass-panel {
+      background: var(--surface);
+      backdrop-filter: blur(22px) saturate(140%);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px 26px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 0 26px rgba(0, 242, 254, 0.06);
+    }
 
-        @keyframes borderGlow {
-            0% { filter: hue-rotate(0deg); }
-            100% { filter: hue-rotate(360deg); }
-        }
+    .login-box {
+      width: 100%;
+      max-width: 450px;
+      text-align: center;
+      position: relative;
+    }
 
-        .login-box h1 { margin-bottom: 8px; font-weight: 700; color: var(--text-main); letter-spacing: 1px; text-transform: uppercase; text-shadow: 0 0 10px var(--accent-glow); }
-        .login-box p { color: var(--accent); margin-bottom: 30px; font-family: 'JetBrains Mono', monospace; font-size: 0.9rem; }
+    .login-box::before {
+      content: '';
+      position: absolute;
+      inset: -2px;
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.55), rgba(99, 102, 241, 0.15), rgba(0, 242, 254, 0.55));
+      z-index: -1;
+      border-radius: 24px;
+      opacity: 0.7;
+    }
 
-        input[type="password"] {
-            width: 100%;
-            padding: 16px 20px;
-            background: rgba(0, 0, 0, 0.5);
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            color: var(--accent);
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 16px;
-            margin-bottom: 20px;
-            outline: none;
-            transition: 0.3s;
-            text-align: center;
-            letter-spacing: 5px;
-        }
-        input[type="password"]:focus { border-color: var(--accent); box-shadow: 0 0 15px var(--accent-glow); }
+    .status-strip {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
 
-        .btn-primary {
-            width: 100%;
-            padding: 16px;
-            background: transparent;
-            color: var(--accent);
-            border: 1px solid var(--accent);
-            border-radius: 12px;
-            font-weight: 600;
-            font-size: 16px;
-            font-family: 'JetBrains Mono', monospace;
-            cursor: pointer;
-            transition: 0.3s;
-            text-transform: uppercase;
-            letter-spacing: 2px;
-        }
-        .btn-primary:hover { background: var(--accent); color: #000; box-shadow: 0 0 20px var(--accent-glow); }
+    .status-chip {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      letter-spacing: 0.05em;
+      padding: 4px 9px;
+      border-radius: 99px;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      background: rgba(15, 23, 42, 0.72);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .status-chip.ready {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: rgba(16, 185, 129, 0.12);
+      color: #6ee7b7;
+    }
+    .status-chip.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.12);
+      color: #fcd34d;
+    }
+    .status-chip.danger {
+      border-color: rgba(239, 68, 68, 0.55);
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+    }
+    .status-chip.clickable {
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .status-chip.clickable:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
 
-        #error-msg {
-            color: var(--danger); margin-top: 15px; font-size: 14px; display: none; font-family: 'JetBrains Mono', monospace; text-shadow: 0 0 5px rgba(239, 68, 68, 0.5);
-        }
-    </style>
+    .login-box h1 {
+      margin: 0 0 4px;
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      letter-spacing: 1.4px;
+      text-transform: uppercase;
+      text-shadow: 0 0 14px var(--accent-glow);
+    }
+
+    .subtitle {
+      color: var(--accent);
+      margin: 0 0 20px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+    }
+
+    /* Animated Biometric Ring */
+    .bio-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 4px 0 18px;
+    }
+
+    .bio-ring-btn {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(0, 242, 254, 0.45);
+      background: radial-gradient(circle at 50% 40%, rgba(0, 242, 254, 0.14), rgba(8, 15, 31, 0.92));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.22s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+      box-shadow: 0 0 28px rgba(0, 242, 254, 0.18), inset 0 0 20px rgba(0, 242, 254, 0.12);
+      overflow: hidden;
+      padding: 0;
+    }
+    .bio-ring-btn:hover:not(:disabled) {
+      transform: scale(1.04);
+      border-color: var(--accent);
+      box-shadow: 0 0 38px rgba(0, 242, 254, 0.35), inset 0 0 24px rgba(0, 242, 254, 0.2);
+    }
+    .bio-ring-btn:disabled { cursor: default; opacity: 0.82; }
+
+    .bio-ring-pulse {
+      position: absolute;
+      inset: -8px;
+      border-radius: 50%;
+      border: 1px solid rgba(0, 242, 254, 0.25);
+      animation: bioPulse 2.6s ease-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes bioPulse {
+      0% { transform: scale(0.92); opacity: 0.85; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+
+    .bio-scan-line {
+      position: absolute;
+      left: 10%;
+      right: 10%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #00f2fe, transparent);
+      box-shadow: 0 0 10px #00f2fe;
+      opacity: 0;
+      top: 15%;
+      pointer-events: none;
+    }
+
+    .bio-ring-btn.is-scanning .bio-scan-line {
+      opacity: 1;
+      animation: scanSweep 1.25s ease-in-out infinite;
+    }
+    .bio-ring-btn.is-scanning {
+      border-color: #38bdf8;
+      box-shadow: 0 0 42px rgba(0, 242, 254, 0.48);
+    }
+
+    @keyframes scanSweep {
+      0%, 100% { top: 18%; }
+      50% { top: 82%; }
+    }
+
+    .bio-ring-btn.is-success {
+      border-color: var(--success);
+      background: radial-gradient(circle, rgba(16, 185, 129, 0.28), rgba(6, 25, 22, 0.94));
+      box-shadow: 0 0 44px rgba(16, 185, 129, 0.5);
+    }
+    .bio-ring-btn.is-error {
+      border-color: var(--danger);
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.22), rgba(25, 9, 15, 0.94));
+      box-shadow: 0 0 36px rgba(239, 68, 68, 0.45);
+      animation: gateShake 0.42s ease;
+    }
+
+    @keyframes gateShake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-7px); }
+      40% { transform: translateX(7px); }
+      60% { transform: translateX(-5px); }
+      80% { transform: translateX(5px); }
+    }
+
+    .bio-svg {
+      width: 56px;
+      height: 56px;
+      stroke: var(--accent);
+      fill: none;
+      stroke-width: 1.85;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: stroke 0.25s ease;
+      z-index: 1;
+    }
+    .bio-ring-btn.is-success .bio-svg { stroke: #34d399; }
+    .bio-ring-btn.is-error .bio-svg { stroke: #f87171; }
+
+    .bio-hint {
+      margin-top: 11px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      color: var(--text-muted);
+      min-height: 17px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 16px;
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.16), rgba(99, 102, 241, 0.18));
+      color: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 14.5px;
+      font-family: 'JetBrains Mono', monospace;
+      cursor: pointer;
+      transition: 0.22s;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #00f2fe, #38bdf8);
+      color: #04101d;
+      box-shadow: 0 0 24px var(--accent-glow);
+    }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-bio {
+      background: linear-gradient(135deg, rgba(0, 242, 254, 0.24), rgba(16, 185, 129, 0.18));
+      border-color: rgba(0, 242, 254, 0.65);
+      margin-bottom: 10px;
+    }
+
+    .mode-switch-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11.5px;
+      cursor: pointer;
+      padding: 8px 10px;
+      margin-top: 4px;
+      transition: color 0.2s;
+    }
+    .mode-switch-btn:hover { color: var(--accent); }
+
+    .password-drawer {
+      margin-top: 10px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(148, 163, 184, 0.16);
+      display: none;
+    }
+    .password-drawer.open { display: block; }
+
+    .pass-input-wrap {
+      position: relative;
+      margin-bottom: 12px;
+    }
+
+    input[type="password"],
+    input[type="text"].pass-input {
+      width: 100%;
+      padding: 14px 44px 14px 16px;
+      background: rgba(2, 6, 16, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--accent);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 15px;
+      outline: none;
+      transition: 0.25s;
+      text-align: center;
+      letter-spacing: 3px;
+    }
+    input[type="password"]:focus,
+    input[type="text"].pass-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 16px var(--accent-glow);
+    }
+
+    .eye-toggle {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 15px;
+      padding: 4px 6px;
+    }
+    .eye-toggle:hover { color: var(--accent); }
+
+    .caps-warn {
+      display: none;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--warning);
+      margin-bottom: 8px;
+    }
+
+    .notice-banner {
+      display: none;
+      margin-bottom: 12px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 11.5px;
+      font-family: 'JetBrains Mono', monospace;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fde68a;
+      text-align: left;
+      line-height: 1.45;
+    }
+    .notice-banner a,
+    .notice-banner button {
+      color: var(--accent);
+      background: none;
+      border: none;
+      padding: 0;
+      font: inherit;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    #error-msg {
+      color: #fca5a5;
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 10px;
+      padding: 9px 12px;
+      margin-top: 14px;
+      font-size: 12.5px;
+      display: none;
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .gate-footer {
+      margin-top: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10.5px;
+      color: var(--text-muted);
+      opacity: 0.85;
+    }
+  </style>
 </head>
 <body>
 
 <div class="login-wrapper" id="login-view">
-    <div class="glass-panel login-box">
-        <h1>Command Center</h1>
-        <p>SECURE TELEMETRY ACCESS</p>
-
-        <input type="password" id="admin-pass" placeholder="ENTER ACCESS KEY" autocomplete="off">
-        <button class="btn-primary" id="login-btn">Initialize Link</button>
-        <div id="error-msg">ACCESS DENIED.</div>
+  <div class="glass-panel login-box">
+    <div class="status-strip">
+      <span class="status-chip" id="chip-tls">🔒 ORIGIN CHECK</span>
+      <span class="status-chip" id="chip-sensor">🧬 CHECKING SENSOR...</span>
+      <button type="button" class="status-chip clickable" id="chip-geo" title="Verify exact physical city (prevents ISP Mumbai/Pune routing mismatch)">📍 Exact City: Auto</button>
     </div>
+
+    <h1>Command Center</h1>
+    <p class="subtitle">BIOMETRIC TELEMETRY GATE</p>
+
+    <div id="gate-notice" class="notice-banner"></div>
+
+    <div class="bio-stage" id="bio-stage">
+      <button type="button" class="bio-ring-btn" id="bio-ring-btn" aria-label="Authenticate with Fingerprint or Passkey">
+        <span class="bio-ring-pulse"></span>
+        <span class="bio-scan-line"></span>
+        <svg class="bio-svg" id="bio-svg" viewBox="0 0 24 24">
+          <path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>
+        </svg>
+      </button>
+      <div class="bio-hint" id="bio-hint">Initializing hardware authenticator...</div>
+    </div>
+
+    <div id="passkey-action-wrap" style="display:none;">
+      <button type="button" class="btn-primary btn-bio" id="bio-login-btn">
+        <span>🖐️</span>
+        <span id="bio-login-label">Unlock with Fingerprint</span>
+      </button>
+      <button type="button" class="mode-switch-btn" id="toggle-pass-drawer-btn">Use Access Key instead ▾</button>
+    </div>
+
+    <div class="password-drawer open" id="password-drawer">
+      <div class="pass-input-wrap">
+        <input type="password" id="admin-pass" placeholder="ENTER ACCESS KEY" autocomplete="off">
+        <button type="button" class="eye-toggle" id="eye-toggle-btn" title="Show/Hide Access Key">👁️</button>
+      </div>
+      <div class="caps-warn" id="caps-warn">⚠️ CAPS LOCK IS ON</div>
+      <button type="button" class="btn-primary" id="login-btn">Initialize Link</button>
+    </div>
+
+    <div id="error-msg">ACCESS DENIED.</div>
+
+    <div class="gate-footer">
+      <span id="footer-rp">RP: --</span>
+      <span id="footer-device">CLIENT: --</span>
+    </div>
+  </div>
 </div>
 
 <script>
-    const loginBtn = document.getElementById('login-btn');
-    const passInput = document.getElementById('admin-pass');
-    const errorMsg = document.getElementById('error-msg');
+(function () {
+  'use strict';
 
-    async function attemptLogin() {
-        const password = passInput.value;
-        if (!password) return;
+  const ringBtn = document.getElementById('bio-ring-btn');
+  const bioSvg = document.getElementById('bio-svg');
+  const bioHint = document.getElementById('bio-hint');
+  const bioActionWrap = document.getElementById('passkey-action-wrap');
+  const bioLoginBtn = document.getElementById('bio-login-btn');
+  const bioLoginLabel = document.getElementById('bio-login-label');
+  const toggleDrawerBtn = document.getElementById('toggle-pass-drawer-btn');
+  const passwordDrawer = document.getElementById('password-drawer');
+  const passInput = document.getElementById('admin-pass');
+  const eyeToggleBtn = document.getElementById('eye-toggle-btn');
+  const capsWarn = document.getElementById('caps-warn');
+  const loginBtn = document.getElementById('login-btn');
+  const errorMsg = document.getElementById('error-msg');
+  const gateNotice = document.getElementById('gate-notice');
+  const chipTls = document.getElementById('chip-tls');
+  const chipSensor = document.getElementById('chip-sensor');
+  const chipGeo = document.getElementById('chip-geo');
+  const footerRp = document.getElementById('footer-rp');
+  const footerDevice = document.getElementById('footer-device');
 
-        errorMsg.style.display = 'none';
-        loginBtn.textContent = 'AUTHENTICATING...';
-        loginBtn.disabled = true;
+  const FINGERPRINT_PATHS = '<path d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"/>';
+  const CHECK_PATHS = '<path d="M5 13l4 4L19 7" stroke-width="2.4"/>';
 
+  let gateState = {
+    passkeyAvailable: false,
+    platformSensorSupported: false,
+    lockoutTimer: null,
+    cachedGeo: null,
+    clientHints: null
+  };
+
+  function base64UrlToBuffer(base64url) {
+    const padLen = (4 - (base64url.length % 4)) % 4;
+    const b64 = (base64url + '='.repeat(padLen)).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = atob(b64);
+    const bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    return bytes.buffer;
+  }
+
+  function bufferToBase64Url(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function decodeRequestOptions(opts) {
+    const out = Object.assign({}, opts, {
+      challenge: base64UrlToBuffer(opts.challenge)
+    });
+    if (Array.isArray(opts.allowCredentials)) {
+      out.allowCredentials = opts.allowCredentials.map(c => Object.assign({}, c, {
+        id: base64UrlToBuffer(c.id)
+      }));
+    }
+    return out;
+  }
+
+  function encodeAssertionCredential(cred) {
+    return {
+      id: cred.id,
+      rawId: bufferToBase64Url(cred.rawId),
+      type: cred.type,
+      authenticatorAttachment: cred.authenticatorAttachment || undefined,
+      clientExtensionResults: cred.getClientExtensionResults ? cred.getClientExtensionResults() : {},
+      response: {
+        clientDataJSON: bufferToBase64Url(cred.response.clientDataJSON),
+        authenticatorData: bufferToBase64Url(cred.response.authenticatorData),
+        signature: bufferToBase64Url(cred.response.signature),
+        userHandle: cred.response.userHandle ? bufferToBase64Url(cred.response.userHandle) : undefined
+      }
+    };
+  }
+
+  async function collectClientHints() {
+    const hints = {
+      timezone: (Intl && Intl.DateTimeFormat) ? Intl.DateTimeFormat().resolvedOptions().timeZone : '',
+      screen: `${window.screen.width}x${window.screen.height}`
+    };
+    if (navigator.userAgentData) {
+      hints.mobile = Boolean(navigator.userAgentData.mobile);
+      hints.brands = navigator.userAgentData.brands || [];
+      hints.platform = navigator.userAgentData.platform || '';
+      if (typeof navigator.userAgentData.getHighEntropyValues === 'function') {
         try {
-            const res = await fetch('/api/admin/login', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ password })
-            });
+          const hev = await navigator.userAgentData.getHighEntropyValues([
+            'platform', 'platformVersion', 'model', 'architecture', 'fullVersionList'
+          ]);
+          Object.assign(hints, {
+            platform: hev.platform || hints.platform,
+            platformVersion: hev.platformVersion || '',
+            model: hev.model || '',
+            architecture: hev.architecture || '',
+            brands: (Array.isArray(hev.fullVersionList) && hev.fullVersionList.length) ? hev.fullVersionList : hints.brands
+          });
+        } catch (e) { }
+      }
+    }
+    gateState.clientHints = hints;
+    const osText = hints.platform
+      ? (hints.platform === 'Windows' && parseInt(hints.platformVersion || '0', 10) >= 13 ? 'Windows 11' : hints.platform)
+      : 'Browser';
+    footerDevice.textContent = `CLIENT: ${osText}${hints.architecture ? ' ' + hints.architecture : ''}`;
+    return hints;
+  }
 
-            const data = await res.json().catch(() => null);
-
-            if (!res.ok) {
-                const msg = (data && data.error) ? data.error : 'ACCESS DENIED.';
-                throw new Error(msg);
-            }
-
-            // Authentication succeeded; reload to receive full authenticated dashboard
-            loginBtn.textContent = 'LINK ESTABLISHED...';
-            window.location.reload();
-        } catch (err) {
-            errorMsg.textContent = err.message || 'ACCESS DENIED.';
-            errorMsg.style.display = 'block';
-            loginBtn.textContent = 'Initialize Link';
-            loginBtn.disabled = false;
-            passInput.value = '';
-            passInput.focus();
+  async function requestDeviceLocation(interactive = false) {
+    if (!('geolocation' in navigator)) {
+      if (interactive) {
+        chipGeo.textContent = '📍 Geo Unsupported';
+      }
+      return null;
+    }
+    if (!interactive && navigator.permissions && typeof navigator.permissions.query === 'function') {
+      try {
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        if (perm.state !== 'granted') {
+          chipGeo.textContent = perm.state === 'denied' ? '📍 City Blocked' : '📍 Verify Exact City';
+          return null;
         }
+      } catch (e) {
+        return null;
+      }
+    } else if (!interactive) {
+      return null;
     }
 
-    loginBtn.onclick = attemptLogin;
-    passInput.onkeypress = (e) => {
-        if (e.key === 'Enter') attemptLogin();
+    chipGeo.textContent = '📍 Locating...';
+    return new Promise((resolve) => {
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          gateState.cachedGeo = {
+            lat: pos.coords.latitude,
+            lon: pos.coords.longitude,
+            accuracy: Math.round(pos.coords.accuracy || 0)
+          };
+          chipGeo.textContent = `📍 Exact City Ready (±${gateState.cachedGeo.accuracy}m)`;
+          chipGeo.classList.add('ready');
+          resolve(gateState.cachedGeo);
+        },
+        () => {
+          chipGeo.textContent = interactive ? '📍 Permission Denied' : '📍 Verify Exact City';
+          resolve(null);
+        },
+        { enableHighAccuracy: false, timeout: 4500, maximumAge: 180000 }
+      );
+    });
+  }
+
+  function setRingVisual(mode, hintText) {
+    ringBtn.classList.remove('is-scanning', 'is-success', 'is-error');
+    bioSvg.innerHTML = FINGERPRINT_PATHS;
+    if (mode === 'scanning') {
+      ringBtn.classList.add('is-scanning');
+    } else if (mode === 'success') {
+      ringBtn.classList.add('is-success');
+      bioSvg.innerHTML = CHECK_PATHS;
+    } else if (mode === 'error') {
+      ringBtn.classList.add('is-error');
+    }
+    if (hintText) bioHint.textContent = hintText;
+  }
+
+  function showError(msg) {
+    errorMsg.textContent = msg || 'ACCESS DENIED.';
+    errorMsg.style.display = 'block';
+  }
+
+  function hideError() {
+    errorMsg.style.display = 'none';
+  }
+
+  function startLockoutCountdown(seconds) {
+    if (gateState.lockoutTimer) clearInterval(gateState.lockoutTimer);
+    let rem = Math.max(1, Number(seconds || 900));
+    const renderTick = () => {
+      if (rem <= 0) {
+        clearInterval(gateState.lockoutTimer);
+        hideError();
+        setRingVisual('idle', gateState.passkeyAvailable ? 'Touch sensor or click Unlock' : 'Enter Access Key');
+        return;
+      }
+      const m = Math.floor(rem / 60);
+      const s = String(rem % 60).padStart(2, '0');
+      showError(`IP LOCKED DUE TO FAILED ATTEMPTS • Retry in ${m}m ${s}s`);
+      rem--;
     };
-    passInput.focus();
+    renderTick();
+    gateState.lockoutTimer = setInterval(renderTick, 1000);
+  }
+
+  async function attemptPasskeyLogin() {
+    if (!gateState.passkeyAvailable) {
+      passwordDrawer.classList.add('open');
+      passInput.focus();
+      return;
+    }
+
+    hideError();
+    bioLoginBtn.disabled = true;
+    ringBtn.disabled = true;
+    bioLoginLabel.textContent = 'TOUCH SENSOR...';
+    setRingVisual('scanning', 'Waiting for Windows Hello / Biometric verification...');
+
+    try {
+      const optRes = await fetch('/api/admin/auth/passkey/options', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({})
+      });
+      const optData = await optRes.json().catch(() => ({}));
+      if (optRes.status === 429 && optData.retryAfterSeconds) {
+        startLockoutCountdown(optData.retryAfterSeconds);
+        throw new Error(optData.error);
+      }
+      if (!optRes.ok || !optData.options) {
+        throw new Error(optData.error || 'Unable to start biometric challenge.');
+      }
+
+      const publicKey = decodeRequestOptions(optData.options);
+      const credential = await navigator.credentials.get({ publicKey });
+      if (!credential) throw new Error('Biometric prompt was cancelled.');
+
+      bioLoginLabel.textContent = 'VERIFYING SIGNATURE...';
+      setRingVisual('scanning', 'Verifying FIDO2 cryptographic signature...');
+
+      const [clientHints, clientGeo] = await Promise.all([
+        gateState.clientHints ? Promise.resolve(gateState.clientHints) : collectClientHints(),
+        gateState.cachedGeo ? Promise.resolve(gateState.cachedGeo) : requestDeviceLocation(false)
+      ]);
+
+      const verifyRes = await fetch('/api/admin/auth/passkey/verify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          assertion: encodeAssertionCredential(credential),
+          clientHints,
+          clientGeo
+        })
+      });
+      const verifyData = await verifyRes.json().catch(() => ({}));
+      if (!verifyRes.ok) {
+        throw new Error(verifyData.error || 'Biometric verification rejected.');
+      }
+
+      setRingVisual('success', `VERIFIED (${verifyData.passkeyLabel || 'PASSKEY'}) — OPENING CONTROL ROOM...`);
+      bioLoginLabel.textContent = 'LINK ESTABLISHED...';
+      setTimeout(() => window.location.reload(), 420);
+    } catch (err) {
+      const cancelled = err && (err.name === 'NotAllowedError' || /abort|cancel/i.test(err.message || ''));
+      setRingVisual('error', cancelled ? 'Biometric prompt cancelled — retry or use Access Key' : 'Biometric authentication failed');
+      if (!cancelled) showError(err.message || 'Biometric login failed.');
+      bioLoginBtn.disabled = false;
+      ringBtn.disabled = false;
+      bioLoginLabel.textContent = 'Unlock with Fingerprint';
+    }
+  }
+
+  async function attemptPasswordLogin() {
+    const password = passInput.value;
+    if (!password) return;
+
+    hideError();
+    loginBtn.textContent = 'AUTHENTICATING...';
+    loginBtn.disabled = true;
+    setRingVisual('scanning', 'Verifying Access Key & Telemetry...');
+
+    try {
+      const [clientHints, clientGeo] = await Promise.all([
+        gateState.clientHints ? Promise.resolve(gateState.clientHints) : collectClientHints(),
+        gateState.cachedGeo ? Promise.resolve(gateState.cachedGeo) : requestDeviceLocation(false)
+      ]);
+
+      const res = await fetch('/api/admin/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, clientHints, clientGeo })
+      });
+      const data = await res.json().catch(() => null);
+
+      if (res.status === 429 && data && data.retryAfterSeconds) {
+        startLockoutCountdown(data.retryAfterSeconds);
+        throw new Error(data.error);
+      }
+      if (!res.ok) {
+        const msg = (data && data.error) ? data.error : 'ACCESS DENIED.';
+        throw new Error(msg);
+      }
+
+      setRingVisual('success', 'ACCESS KEY VERIFIED — OPENING CONTROL ROOM...');
+      loginBtn.textContent = 'LINK ESTABLISHED...';
+      setTimeout(() => window.location.reload(), 380);
+    } catch (err) {
+      setRingVisual('error', 'Verification failed');
+      showError(err.message || 'ACCESS DENIED.');
+      loginBtn.textContent = 'Initialize Link';
+      loginBtn.disabled = false;
+      passInput.value = '';
+      passInput.focus();
+    }
+  }
+
+  async function initGate() {
+    const isSecure = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+    chipTls.textContent = window.location.protocol === 'https:' ? '🔒 HTTPS TLS' : (isSecure ? '🔒 LOCAL DEV' : '⚠️ HTTP INSECURE');
+    if (isSecure) chipTls.classList.add('ready');
+
+    let platformAvailable = false;
+    if (window.PublicKeyCredential && typeof window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable === 'function') {
+      try {
+        platformAvailable = await window.PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable();
+      } catch (e) { }
+    }
+    gateState.platformSensorSupported = platformAvailable;
+
+    collectClientHints();
+    requestDeviceLocation(false);
+
+    try {
+      const res = await fetch('/api/admin/auth/methods', { cache: 'no-store' });
+      const info = await res.json();
+      footerRp.textContent = `RP: ${info.rpId || window.location.hostname}`;
+
+      if (info.isLoopbackIpLiteral) {
+        const targetUrl = `${window.location.protocol}//localhost${window.location.port ? ':' + window.location.port : ''}${window.location.pathname}`;
+        gateNotice.innerHTML = `💡 Aap <code>127.0.0.1</code> par hain — Windows Hello Fingerprint sirf <code>localhost</code> ya HTTPS domain par chalta hai. <button type="button" id="switch-localhost-btn">Switch to localhost</button>`;
+        gateNotice.style.display = 'block';
+        const sw = document.getElementById('switch-localhost-btn');
+        if (sw) sw.onclick = () => { window.location.href = targetUrl; };
+      }
+
+      if (info.lockout && info.lockout.retryAfterSeconds) {
+        startLockoutCountdown(info.lockout.retryAfterSeconds);
+      }
+
+      if (info.panicFrozen) {
+        chipSensor.textContent = '🚨 PANIC FROZEN';
+        chipSensor.className = 'status-chip danger';
+        gateNotice.innerHTML = '🚨 <strong>Panic Freeze Active:</strong> All passkeys are temporarily disabled. Authenticate using your Access Key.';
+        gateNotice.style.display = 'block';
+        setRingVisual('error', 'Passkeys frozen — Access Key required');
+        passwordDrawer.classList.add('open');
+        passInput.focus();
+        return;
+      }
+
+      if (info.passkeyAvailable) {
+        gateState.passkeyAvailable = true;
+        chipSensor.textContent = platformAvailable ? '🖐️ FINGERPRINT READY' : '🔑 PASSKEY ACTIVE';
+        chipSensor.className = 'status-chip ready';
+        bioActionWrap.style.display = 'block';
+        passwordDrawer.classList.remove('open');
+        setRingVisual('idle', 'Click Fingerprint Ring or Unlock button below');
+        if (info.autoPromptPasskey && platformAvailable && !info.lockout) {
+          setTimeout(() => attemptPasskeyLogin(), 260);
+        }
+      } else {
+        gateState.passkeyAvailable = false;
+        chipSensor.textContent = platformAvailable ? '🧬 SENSOR READY (UNLINKED)' : '🔐 ACCESS KEY MODE';
+        chipSensor.className = platformAvailable ? 'status-chip warn' : 'status-chip';
+        bioActionWrap.style.display = 'none';
+        passwordDrawer.classList.add('open');
+        setRingVisual('idle', platformAvailable
+          ? 'Laptop sensor ready — sign in once to register in Vault'
+          : 'Enter your Control Room Access Key');
+        passInput.focus();
+      }
+    } catch (e) {
+      chipSensor.textContent = '🔐 ACCESS KEY MODE';
+      setRingVisual('idle', 'Enter Access Key');
+      passInput.focus();
+    }
+  }
+
+  ringBtn.onclick = () => {
+    if (gateState.passkeyAvailable) attemptPasskeyLogin();
+    else {
+      passwordDrawer.classList.add('open');
+      passInput.focus();
+    }
+  };
+  bioLoginBtn.onclick = attemptPasskeyLogin;
+  toggleDrawerBtn.onclick = () => {
+    const open = passwordDrawer.classList.toggle('open');
+    toggleDrawerBtn.textContent = open ? 'Hide Access Key ▴' : 'Use Access Key instead ▾';
+    if (open) passInput.focus();
+  };
+  eyeToggleBtn.onclick = () => {
+    const isPwd = passInput.type === 'password';
+    passInput.type = isPwd ? 'text' : 'password';
+    passInput.classList.toggle('pass-input', isPwd);
+    eyeToggleBtn.textContent = isPwd ? '🙈' : '👁️';
+  };
+  passInput.addEventListener('keyup', (e) => {
+    if (e.getModifierState) {
+      capsWarn.style.display = e.getModifierState('CapsLock') ? 'block' : 'none';
+    }
+  });
+  passInput.onkeypress = (e) => {
+    if (e.key === 'Enter') attemptPasswordLogin();
+  };
+  loginBtn.onclick = attemptPasswordLogin;
+  chipGeo.onclick = () => requestDeviceLocation(true);
+
+  initGate();
+})();
 </script>
 <script src="/js/cookie-consent.js"></script>
 </body>

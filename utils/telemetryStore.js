@@ -1,8 +1,10 @@
 const fs = require('fs');
 const path = require('path');
 const net = require('net');
+const https = require('https');
 const axios = require('axios');
 const mongoose = require('mongoose');
+const ipv4HttpsAgent = new https.Agent({ family: 4 });
 const { TOOLS, SITE_PAGES, ALL_PAGES, BY_ID, resolveToolId, isSitePage } = require('./toolRegistry');
 const ToolTelemetryEvent = require('../models/ToolTelemetryEvent');
 const ControlRoomConfig = require('../models/ControlRoomConfig');
@@ -41,8 +43,11 @@ const recentAnomalies = [];
 const ipGeoCache = new Map();
 const ipGeoInFlight = new Map();
 const proxyCountryCache = new Map();
+const proxyGeoHints = new Map();
+const reverseGeoCache = new Map();
 const IP_GEO_TTL_MS = 6 * 3600000;
 const IP_GEO_RETRY_TTL_MS = 10 * 60000;
+const REVERSE_GEO_TTL_MS = 12 * 3600000;
 let regionDisplayNames = null;
 try {
   regionDisplayNames = new Intl.DisplayNames(['en'], { type: 'region' });
@@ -153,42 +158,161 @@ function isPrivateProxyIp(rawIp) {
     clean.startsWith('192.168.') ||
     clean.startsWith('169.254.') ||
     /^172\.(1[6-9]|2\d|3[0-1])\./.test(clean) ||
+    /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(clean) ||
     clean.startsWith('fc') ||
     clean.startsWith('fd') ||
     clean.startsWith('fe80:')
   );
 }
 
-function parseClientDevice(req) {
-  const rawUa = cleanStr(req && req.headers && req.headers['user-agent'], 300);
+function parseSecChBrands(rawHeader) {
+  const raw = cleanStr(rawHeader, 300);
+  if (!raw) return [];
+  const brands = [];
+  const regex = /"([^"]+)";\s*v="([^"]+)"/g;
+  let m;
+  while ((m = regex.exec(raw)) !== null) {
+    const brand = m[1].trim();
+    const version = m[2].trim();
+    if (!brand || /not.?a.?brand/i.test(brand) || /^chromium$/i.test(brand)) continue;
+    brands.push({ brand, version });
+  }
+  return brands;
+}
+
+function normalizeClientHintsBrand(brands = []) {
+  for (const item of brands) {
+    const b = String(item.brand || '').toLowerCase();
+    const v = String(item.version || '').split('.')[0];
+    if (b.includes('brave')) return { browser: 'Brave', version: v };
+    if (b.includes('edge') || b.includes('microsoft edge')) return { browser: 'Edge', version: v };
+    if (b.includes('opera')) return { browser: 'Opera', version: v };
+    if (b.includes('vivaldi')) return { browser: 'Vivaldi', version: v };
+    if (b.includes('samsung')) return { browser: 'Samsung Internet', version: v };
+    if (b.includes('google chrome') || b.includes('chrome')) return { browser: 'Chrome', version: v };
+  }
+  return null;
+}
+
+function resolveWindowsVersionLabel(platformVersion) {
+  if (!platformVersion) return 'Windows';
+  const major = parseInt(String(platformVersion).split('.')[0], 10);
+  if (!Number.isFinite(major)) return 'Windows';
+  if (major >= 13) return 'Windows 11';
+  if (major >= 1) return 'Windows 10';
+  return 'Windows';
+}
+
+function parseClientDevice(req, clientHints = null) {
+  const headers = (req && req.headers) || {};
+  const rawUa = cleanStr(headers['user-agent'], 300);
+  const hints = clientHints && typeof clientHints === 'object' ? clientHints : {};
+
   let deviceType = 'Desktop';
   if (/ipad|tablet|playbook|silk/i.test(rawUa) || (/android/i.test(rawUa) && !/mobile/i.test(rawUa))) {
     deviceType = 'Tablet';
-  } else if (/mobile|android|iphone|ipod|blackberry|iemobile|opera mini/i.test(rawUa)) {
+  } else if (
+    hints.mobile === true ||
+    cleanStr(headers['sec-ch-ua-mobile'], 10) === '?1' ||
+    /mobile|android|iphone|ipod|blackberry|iemobile|opera mini/i.test(rawUa)
+  ) {
     deviceType = 'Mobile';
   } else if (/curl|wget|python-requests|httpx|axios|postman|insomnia|go-http-client|node-fetch|undici|bot|crawler|spider/i.test(rawUa)) {
     deviceType = 'Script / Bot';
   }
 
   let browser = 'Unknown';
-  if (/edg\//i.test(rawUa) || /\bedg\b/i.test(rawUa)) browser = 'Edge';
-  else if (/opr\//i.test(rawUa) || /opera/i.test(rawUa)) browser = 'Opera';
-  else if (/chrome|crios/i.test(rawUa)) browser = 'Chrome';
-  else if (/firefox|fxios/i.test(rawUa)) browser = 'Firefox';
-  else if (/safari/i.test(rawUa)) browser = 'Safari';
-  else if (/curl/i.test(rawUa)) browser = 'curl';
+  let browserVersion = '';
+  const extractUaVer = (rx) => {
+    const m = rawUa.match(rx);
+    return m && m[1] ? m[1].split('.')[0] : '';
+  };
+
+  if (/edg\//i.test(rawUa) || /\bedg\b/i.test(rawUa)) {
+    browser = 'Edge';
+    browserVersion = extractUaVer(/edg(?:a|ios)?\/([0-9.]+)/i);
+  } else if (/opr\//i.test(rawUa) || /opera/i.test(rawUa)) {
+    browser = 'Opera';
+    browserVersion = extractUaVer(/(?:opr|opera)\/([0-9.]+)/i);
+  } else if (/brave/i.test(rawUa)) {
+    browser = 'Brave';
+    browserVersion = extractUaVer(/chrome\/([0-9.]+)/i);
+  } else if (/chrome|crios/i.test(rawUa)) {
+    browser = 'Chrome';
+    browserVersion = extractUaVer(/(?:chrome|crios)\/([0-9.]+)/i);
+  } else if (/firefox|fxios/i.test(rawUa)) {
+    browser = 'Firefox';
+    browserVersion = extractUaVer(/(?:firefox|fxios)\/([0-9.]+)/i);
+  } else if (/safari/i.test(rawUa)) {
+    browser = 'Safari';
+    browserVersion = extractUaVer(/version\/([0-9.]+)/i);
+  } else if (/curl/i.test(rawUa)) browser = 'curl';
   else if (/python/i.test(rawUa)) browser = 'Python';
   else if (/postman/i.test(rawUa)) browser = 'Postman';
   else if (/axios|node-fetch|undici/i.test(rawUa)) browser = 'Node HTTP';
 
+  // Client Hints override for reduced-UA Chrome/Edge/Brave
+  const headerBrands = parseSecChBrands(headers['sec-ch-ua-full-version-list'] || headers['sec-ch-ua']);
+  const jsBrands = Array.isArray(hints.brands) ? hints.brands : [];
+  const chBrand = normalizeClientHintsBrand(jsBrands.length ? jsBrands : headerBrands);
+  if (chBrand && deviceType !== 'Script / Bot') {
+    browser = chBrand.browser;
+    if (chBrand.version) browserVersion = chBrand.version;
+  }
+
   let os = 'Unknown';
+  let osVersion = '';
   if (/windows/i.test(rawUa)) os = 'Windows';
-  else if (/android/i.test(rawUa)) os = 'Android';
-  else if (/iphone|ipad|ipod/i.test(rawUa)) os = 'iOS';
-  else if (/mac os|macintosh/i.test(rawUa)) os = 'macOS';
+  else if (/android/i.test(rawUa)) {
+    os = 'Android';
+    osVersion = extractUaVer(/android\s+([0-9.]+)/i);
+  } else if (/iphone|ipad|ipod/i.test(rawUa)) {
+    os = 'iOS';
+    osVersion = extractUaVer(/os\s+([0-9_]+)/i).replace(/_/g, '.');
+  } else if (/mac os|macintosh/i.test(rawUa)) os = 'macOS';
   else if (/linux/i.test(rawUa)) os = 'Linux';
 
-  return { deviceType, browser, os, userAgent: rawUa || 'Unknown' };
+  const chPlatform = cleanStr(hints.platform || headers['sec-ch-ua-platform'], 40).replace(/["']/g, '');
+  const chPlatformVer = cleanStr(hints.platformVersion || headers['sec-ch-ua-platform-version'], 40).replace(/["']/g, '');
+  if (chPlatform) {
+    if (/windows/i.test(chPlatform)) {
+      os = resolveWindowsVersionLabel(chPlatformVer);
+      osVersion = chPlatformVer;
+    } else if (/android/i.test(chPlatform)) {
+      os = 'Android';
+      if (chPlatformVer) osVersion = chPlatformVer.split('.')[0];
+    } else if (/mac/i.test(chPlatform)) {
+      os = 'macOS';
+      if (chPlatformVer) osVersion = chPlatformVer;
+    } else if (/linux/i.test(chPlatform)) {
+      os = 'Linux';
+    }
+  }
+
+  const model = cleanStr(hints.model || headers['sec-ch-ua-model'], 64).replace(/["']/g, '');
+  const arch = cleanStr(hints.architecture || headers['sec-ch-ua-arch'], 24).replace(/["']/g, '');
+  const timezone = cleanStr(hints.timezone, 64);
+  const screen = cleanStr(hints.screen, 32);
+
+  const browserLabel = browserVersion ? `${browser} ${browserVersion}` : browser;
+  const osLabel = (osVersion && !os.includes(osVersion) && !os.startsWith('Windows ')) ? `${os} ${osVersion}` : os;
+  const extraParts = [model, arch].filter(Boolean);
+  const summary = `${deviceType} • ${browserLabel} / ${osLabel}${extraParts.length ? ` (${extraParts.join(' • ')})` : ''}`;
+
+  return {
+    deviceType,
+    browser,
+    browserVersion,
+    os,
+    osVersion,
+    model,
+    arch,
+    timezone,
+    screen,
+    clientVerified: Boolean(chPlatform || jsBrands.length || hints.timezone),
+    summary,
+    userAgent: rawUa || 'Unknown'
+  };
 }
 
 function extractRightMostForwardedIp(headerValue) {
@@ -253,33 +377,33 @@ function extractClientIp(req) {
   try {
     const clean = extractVerifiedClientIp(req, { strictCloudflare: false });
 
-    // Cache proxy-supplied geo headers ONLY when full city + region/country are provided.
-    // Never poison ipGeoCache when Cloudflare only sends cf-ipcountry (e.g. "IN") without city/state.
+    // Record proxy-supplied geo headers (Cloudflare / Vercel) as a weighted consensus hint without skipping ISP/ASN lookup.
     if (clean && net.isIP(clean) && req.headers) {
       const cfCity = cleanStr(req.headers['cf-ipcity'] || req.headers['x-vercel-ip-city'] || req.headers['x-geo-city'], 60);
       const cfRegion = cleanStr(req.headers['cf-region'] || req.headers['cf-region-code'] || req.headers['x-vercel-ip-country-region'], 60);
       const cfCountryRaw = cleanStr(req.headers['cf-ipcountry'] || req.headers['x-vercel-ip-country'], 60);
       const cfCountryCode = cfCountryRaw.length === 2 ? cfCountryRaw.toUpperCase() : '';
       const cfCountry = normalizeCountryName(cfCountryRaw, cfCountryCode);
-      if (cfCity && (cfRegion || cfCountry)) {
-        const existing = ipGeoCache.get(clean);
-        if (!existing || !isGeoDetailed(existing.geo)) {
-          const parts = [cfCity, cfRegion, cfCountry].filter(Boolean);
-          ipGeoCache.set(clean, {
-            expiresAt: Date.now() + IP_GEO_TTL_MS,
-            geo: {
-              ip: clean,
-              city: cfCity,
-              region: cfRegion,
-              country: cfCountry,
-              countryCode: cfCountryCode,
-              isp: '',
-              label: parts.join(', '),
-              isPrivate: false
-            }
-          });
+      const cfLat = parseFloat(req.headers['cf-iplatitude'] || req.headers['x-vercel-ip-latitude'] || '');
+      const cfLon = parseFloat(req.headers['cf-iplongitude'] || req.headers['x-vercel-ip-longitude'] || '');
+      const cfTimezone = cleanStr(req.headers['cf-timezone'] || req.headers['x-vercel-ip-timezone'], 64);
+
+      if (cfCity || cfRegion || cfCountry) {
+        if (proxyGeoHints.size > 2000) {
+          const firstKey = proxyGeoHints.keys().next().value;
+          if (firstKey) proxyGeoHints.delete(firstKey);
         }
-      } else if (cfCountry) {
+        proxyGeoHints.set(clean, {
+          city: cfCity,
+          region: cfRegion,
+          country: cfCountry,
+          countryCode: cfCountryCode,
+          lat: Number.isFinite(cfLat) ? cfLat : null,
+          lon: Number.isFinite(cfLon) ? cfLon : null,
+          timezone: cfTimezone
+        });
+      }
+      if (cfCountry) {
         if (proxyCountryCache.size > 2000) {
           const firstKey = proxyCountryCache.keys().next().value;
           if (firstKey) proxyCountryCache.delete(firstKey);
@@ -419,106 +543,208 @@ function classifyLocalOrTestIp(rawIp) {
   return { resolved: false, cleanIp: baseIp };
 }
 
-async function resolveIpGeo(rawIp) {
+function canonicalCityKey(city) {
+  const norm = cleanStr(city, 60)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/\s+/g, ' ')
+    .trim();
+  const aliases = {
+    bombay: 'mumbai',
+    bangalore: 'bengaluru',
+    poona: 'pune',
+    calcutta: 'kolkata',
+    madras: 'chennai',
+    'new delhi': 'delhi'
+  };
+  return aliases[norm] || norm;
+}
+
+function pickConsensusField(samples, field, keyNormalizer) {
+  const buckets = new Map();
+  for (const s of samples) {
+    const val = cleanStr(s[field], 80);
+    if (!val) continue;
+    const key = keyNormalizer ? keyNormalizer(val) : val.toLowerCase();
+    if (!key) continue;
+    const weight = Number(s.weight || 1);
+    const entry = buckets.get(key) || { score: 0, display: val, sources: [] };
+    entry.score += weight;
+    if (s.source) entry.sources.push(s.source);
+    // Prefer full mixed-case non-abbreviated display string
+    if (val.length > entry.display.length && entry.display.length <= 3) {
+      entry.display = val;
+    }
+    buckets.set(key, entry);
+  }
+  const ranked = Array.from(buckets.values()).sort((a, b) => b.score - a.score);
+  return {
+    best: ranked[0] ? ranked[0].display : '',
+    bestVotes: ranked[0] ? ranked[0].sources.length : 0,
+    totalVotes: samples.filter(s => cleanStr(s[field], 80)).length,
+    alternates: ranked.slice(1).map(r => r.display)
+  };
+}
+
+async function resolveIpGeo(rawIp, opts = {}) {
   const pre = classifyLocalOrTestIp(rawIp);
   if (pre.resolved) return pre.geo;
   const cleanIp = pre.cleanIp;
+  const forceRefresh = Boolean(opts && opts.forceRefresh);
 
-  const cached = ipGeoCache.get(cleanIp);
+  const cached = !forceRefresh ? ipGeoCache.get(cleanIp) : null;
   if (cached && cached.expiresAt > Date.now() && isGeoDetailed(cached.geo)) {
     return cached.geo;
   }
   if (cached && cached.expiresAt > Date.now() && cached.retryAfter && cached.retryAfter > Date.now()) {
     return cached.geo;
   }
-  if (ipGeoInFlight.has(cleanIp)) {
+  if (!forceRefresh && ipGeoInFlight.has(cleanIp)) {
     return ipGeoInFlight.get(cleanIp);
   }
 
   const job = (async () => {
-    let geo = {
+    const samples = [];
+    const proxyHint = proxyGeoHints.get(cleanIp);
+    if (proxyHint && (proxyHint.city || proxyHint.region || proxyHint.country)) {
+      samples.push({
+        source: 'edge-proxy',
+        weight: 1.25,
+        city: proxyHint.city,
+        region: proxyHint.region,
+        country: proxyHint.country,
+        countryCode: proxyHint.countryCode,
+        isp: '',
+        lat: proxyHint.lat,
+        lon: proxyHint.lon,
+        timezone: proxyHint.timezone
+      });
+    }
+
+    if (process.env.NODE_ENV !== 'test') {
+      const reqOpts = { timeout: 2300, httpsAgent: ipv4HttpsAgent };
+      const encodedIp = encodeURIComponent(cleanIp);
+      const tasks = [
+        axios.get(`https://ipwho.is/${encodedIp}`, reqOpts).then(res => {
+          const d = res.data;
+          if (!d || d.success === false || (!d.city && !d.region && !d.country)) return null;
+          return {
+            source: 'ipwho.is',
+            weight: 1.1,
+            city: d.city,
+            region: d.region,
+            country: d.country,
+            countryCode: d.country_code,
+            isp: (d.connection && (d.connection.isp || d.connection.org)) || '',
+            asn: (d.connection && d.connection.asn) ? `AS${d.connection.asn}` : '',
+            lat: Number.isFinite(Number(d.latitude)) ? Number(d.latitude) : null,
+            lon: Number.isFinite(Number(d.longitude)) ? Number(d.longitude) : null,
+            timezone: (d.timezone && d.timezone.id) || ''
+          };
+        }).catch(() => null),
+        axios.get(`https://ipinfo.io/${encodedIp}/json`, reqOpts).then(res => {
+          const d = res.data;
+          if (!d || d.bogon || (!d.city && !d.region && !d.country)) return null;
+          const orgRaw = cleanStr(d.org, 100);
+          const asnMatch = orgRaw.match(/^(AS\d+)\s*(.*)$/i);
+          const locParts = String(d.loc || '').split(',');
+          const lat = parseFloat(locParts[0]);
+          const lon = parseFloat(locParts[1]);
+          return {
+            source: 'ipinfo.io',
+            weight: 1.2,
+            city: d.city,
+            region: d.region,
+            country: normalizeCountryName(d.country, d.country),
+            countryCode: d.country,
+            isp: asnMatch ? asnMatch[2] : orgRaw,
+            asn: asnMatch ? asnMatch[1] : '',
+            lat: Number.isFinite(lat) ? lat : null,
+            lon: Number.isFinite(lon) ? lon : null,
+            timezone: d.timezone || ''
+          };
+        }).catch(() => null),
+        axios.get(`https://get.geojs.io/v1/ip/geo/${encodedIp}.json`, reqOpts).then(res => {
+          const d = res.data;
+          if (!d || (!d.city && !d.region && !d.country)) return null;
+          const lat = parseFloat(d.latitude);
+          const lon = parseFloat(d.longitude);
+          return {
+            source: 'geojs.io',
+            weight: 1.0,
+            city: d.city,
+            region: d.region,
+            country: d.country,
+            countryCode: d.country_code,
+            isp: d.organization_name || d.organization || '',
+            asn: d.asn ? `AS${d.asn}` : '',
+            lat: Number.isFinite(lat) ? lat : null,
+            lon: Number.isFinite(lon) ? lon : null,
+            timezone: d.timezone || ''
+          };
+        }).catch(() => null),
+        axios.get(`https://ipapi.co/${encodedIp}/json/`, reqOpts).then(res => {
+          const d = res.data;
+          if (!d || d.error || (!d.country_name && !d.city)) return null;
+          return {
+            source: 'ipapi.co',
+            weight: 1.0,
+            city: d.city,
+            region: d.region,
+            country: d.country_name,
+            countryCode: d.country_code,
+            isp: d.org || '',
+            asn: d.asn || '',
+            lat: Number.isFinite(Number(d.latitude)) ? Number(d.latitude) : null,
+            lon: Number.isFinite(Number(d.longitude)) ? Number(d.longitude) : null,
+            timezone: d.timezone || ''
+          };
+        }).catch(() => null)
+      ];
+
+      const settled = await Promise.all(tasks);
+      for (const item of settled) {
+        if (item) samples.push(item);
+      }
+    }
+
+    const cityVote = pickConsensusField(samples, 'city', canonicalCityKey);
+    const regionVote = pickConsensusField(samples, 'region', v => v.toLowerCase());
+    const codeVote = pickConsensusField(samples, 'countryCode', v => v.toUpperCase());
+    const countryVote = pickConsensusField(samples, 'country', v => v.toLowerCase());
+
+    const ispSample = samples.find(s => cleanStr(s.isp, 80)) || {};
+    const asnSample = samples.find(s => cleanStr(s.asn, 24)) || {};
+    const coordSample = samples.find(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)) || {};
+    const tzSample = samples.find(s => cleanStr(s.timezone, 64)) || {};
+
+    const countryCode = cleanStr(codeVote.best, 8).toUpperCase();
+    let country = normalizeCountryName(countryVote.best, countryCode);
+    if (!country && proxyCountryCache.has(cleanIp)) {
+      const fb = proxyCountryCache.get(cleanIp);
+      country = fb.country;
+    }
+
+    const geo = {
       ip: cleanIp,
-      city: '',
-      region: '',
-      country: '',
-      countryCode: '',
-      isp: '',
+      city: cityVote.best,
+      region: regionVote.best,
+      country,
+      countryCode: countryCode || (proxyCountryCache.get(cleanIp)?.countryCode || ''),
+      isp: cleanStr(ispSample.isp, 80),
+      asn: cleanStr(asnSample.asn, 24),
+      lat: coordSample.lat ?? null,
+      lon: coordSample.lon ?? null,
+      timezone: cleanStr(tzSample.timezone, 64),
+      sources: samples.map(s => s.source),
+      alternateCities: cityVote.alternates,
+      confidence: cityVote.bestVotes >= 2
+        ? `High (${cityVote.bestVotes}/${cityVote.totalVotes} providers agree)`
+        : (cityVote.totalVotes === 1 ? 'Single-Source (ISP Gateway)' : 'Unavailable'),
       label: cleanIp,
       isPrivate: false
     };
-
-    const mergeGeo = (city, region, country, countryCode, isp) => {
-      if (!geo.city && city) geo.city = cleanStr(city, 60);
-      if (!geo.region && region) geo.region = cleanStr(region, 60);
-      const code = cleanStr(countryCode || geo.countryCode, 8).toUpperCase();
-      if (code) geo.countryCode = code;
-      const normCountry = normalizeCountryName(country, code);
-      if ((!geo.country || geo.country.length <= 2) && normCountry) {
-        geo.country = normCountry;
-      }
-      if (!geo.isp && isp) geo.isp = cleanStr(isp, 80);
-    };
-
-    if (process.env.NODE_ENV !== 'test') {
-      // 1. Primary HTTPS GeoIP: ipwho.is (returns City, State/Region, Country, ISP)
-      try {
-        const res = await axios.get(`https://ipwho.is/${encodeURIComponent(cleanIp)}`, { timeout: 2200 });
-        if (res.data && res.data.success !== false && (res.data.city || res.data.region || res.data.country)) {
-          mergeGeo(
-            res.data.city,
-            res.data.region,
-            res.data.country,
-            res.data.country_code,
-            res.data.connection && (res.data.connection.isp || res.data.connection.org)
-          );
-        }
-      } catch (e) { }
-
-      // 2. Secondary HTTPS GeoIP: ipinfo.io (reliable City, Region, Country, Org)
-      if (!geo.city || !geo.region) {
-        try {
-          const res2 = await axios.get(`https://ipinfo.io/${encodeURIComponent(cleanIp)}/json`, { timeout: 2200 });
-          if (res2.data && !res2.data.bogon && (res2.data.city || res2.data.region || res2.data.country)) {
-            const rawOrg = cleanStr(res2.data.org, 80).replace(/^AS\d+\s+/i, '');
-            mergeGeo(res2.data.city, res2.data.region, res2.data.country, res2.data.country, rawOrg);
-          }
-        } catch (e2) { }
-      }
-
-      // 3. Tertiary HTTPS GeoIP: geojs.io
-      if (!geo.city || !geo.region) {
-        try {
-          const res3 = await axios.get(`https://get.geojs.io/v1/ip/geo/${encodeURIComponent(cleanIp)}.json`, { timeout: 2200 });
-          if (res3.data && (res3.data.city || res3.data.region || res3.data.country)) {
-            mergeGeo(
-              res3.data.city,
-              res3.data.region,
-              res3.data.country,
-              res3.data.country_code,
-              res3.data.organization_name || res3.data.organization
-            );
-          }
-        } catch (e3) { }
-      }
-
-      // 4. Last fallback: ipapi.co
-      if (!geo.city || !geo.country) {
-        try {
-          const res4 = await axios.get(`https://ipapi.co/${encodeURIComponent(cleanIp)}/json/`, { timeout: 2000 });
-          if (res4.data && !res4.data.error && (res4.data.country_name || res4.data.city)) {
-            mergeGeo(res4.data.city, res4.data.region, res4.data.country_name, res4.data.country_code, res4.data.org);
-          }
-        } catch (e4) { }
-      }
-    }
-
-    if (!geo.country && proxyCountryCache.has(cleanIp)) {
-      const fb = proxyCountryCache.get(cleanIp);
-      geo.country = fb.country;
-      geo.countryCode = fb.countryCode;
-    } else if (geo.country) {
-      geo.country = normalizeCountryName(geo.country, geo.countryCode);
-    }
 
     const parts = [geo.city, geo.region, geo.country].filter(Boolean);
     if (parts.length > 0) {
@@ -546,6 +772,92 @@ async function resolveIpGeo(rawIp) {
   } finally {
     ipGeoInFlight.delete(cleanIp);
   }
+}
+
+async function reverseGeocodeCoords(rawLat, rawLon, accuracyMeters = null) {
+  const lat = Number(rawLat);
+  const lon = Number(rawLon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return null;
+  }
+  const cacheKey = `${lat.toFixed(3)},${lon.toFixed(3)}`;
+  const cached = reverseGeoCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return Object.assign({}, cached.data, {
+      accuracyMeters: Number.isFinite(Number(accuracyMeters)) ? Math.round(Number(accuracyMeters)) : cached.data.accuracyMeters
+    });
+  }
+
+  let resolved = null;
+  if (process.env.NODE_ENV !== 'test') {
+    const reqOpts = { timeout: 2800, httpsAgent: ipv4HttpsAgent };
+    try {
+      const bdc = await axios.get(
+        `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${encodeURIComponent(lat)}&longitude=${encodeURIComponent(lon)}&localityLanguage=en`,
+        reqOpts
+      );
+      const d = bdc.data;
+      if (d && (d.city || d.locality || d.principalSubdivision)) {
+        const city = cleanStr(d.city || d.locality, 60);
+        const locality = cleanStr(d.locality && d.locality !== city ? d.locality : '', 60);
+        const region = cleanStr(d.principalSubdivision, 60);
+        const countryCode = cleanStr(d.countryCode, 8).toUpperCase();
+        const country = normalizeCountryName(d.countryName, countryCode);
+        const parts = [locality, city, region, country].filter(Boolean);
+        resolved = {
+          city: city || locality,
+          locality,
+          region,
+          country,
+          countryCode,
+          lat: Number(lat.toFixed(4)),
+          lon: Number(lon.toFixed(4)),
+          accuracyMeters: Number.isFinite(Number(accuracyMeters)) ? Math.round(Number(accuracyMeters)) : null,
+          source: 'Device GPS/Wi-Fi',
+          label: parts.join(', ')
+        };
+      }
+    } catch (e) { }
+
+    if (!resolved) {
+      try {
+        const nom = await axios.get(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14`,
+          Object.assign({}, reqOpts, { headers: { 'User-Agent': 'PixelCraftAI-ControlRoom/1.0' } })
+        );
+        const addr = nom.data && nom.data.address;
+        if (addr) {
+          const city = cleanStr(addr.city || addr.town || addr.village || addr.state_district || addr.county, 60);
+          const locality = cleanStr(addr.suburb || addr.neighbourhood || '', 60);
+          const region = cleanStr(addr.state, 60);
+          const countryCode = cleanStr(addr.country_code, 8).toUpperCase();
+          const country = normalizeCountryName(addr.country, countryCode);
+          const parts = [locality && locality !== city ? locality : '', city, region, country].filter(Boolean);
+          resolved = {
+            city,
+            locality,
+            region,
+            country,
+            countryCode,
+            lat: Number(lat.toFixed(4)),
+            lon: Number(lon.toFixed(4)),
+            accuracyMeters: Number.isFinite(Number(accuracyMeters)) ? Math.round(Number(accuracyMeters)) : null,
+            source: 'Device GPS/Wi-Fi',
+            label: parts.join(', ')
+          };
+        }
+      } catch (e2) { }
+    }
+  }
+
+  if (resolved) {
+    if (reverseGeoCache.size > 500) {
+      const firstKey = reverseGeoCache.keys().next().value;
+      if (firstKey) reverseGeoCache.delete(firstKey);
+    }
+    reverseGeoCache.set(cacheKey, { expiresAt: Date.now() + REVERSE_GEO_TTL_MS, data: resolved });
+  }
+  return resolved;
 }
 
 async function buildGeoMap(ipList = []) {
@@ -666,6 +978,41 @@ function saveFallbackEvent(evt) {
   }
 }
 
+function maskTelegramToken(raw) {
+  const s = String(raw || '').replace(/["']/g, '').trim();
+  if (!s) return '';
+  if (s.length <= 10) return '••••••';
+  return `${s.slice(0, 6)}••••••${s.slice(-4)}`;
+}
+
+function sanitizeConfigForClient(cfg) {
+  if (!cfg || typeof cfg !== 'object') return cfg;
+  const clone = Object.assign({}, cfg);
+  const rawSec = Object.assign({
+    sudoModeEnabled: true,
+    sudoGraceMinutes: 5,
+    idleLockMinutes: 15,
+    panicFrozen: false,
+    panicFrozenAt: null,
+    panicFrozenReason: '',
+    autoPromptPasskey: false,
+    requirePrecisionCity: false,
+    telegramBotToken: '',
+    telegramChatId: ''
+  }, cfg.adminSecurity || {});
+
+  const storedToken = String(rawSec.telegramBotToken || '').replace(/["']/g, '').trim();
+  const storedChatId = String(rawSec.telegramChatId || '').replace(/["']/g, '').trim();
+  delete rawSec.telegramBotToken;
+
+  clone.adminSecurity = Object.assign({}, rawSec, {
+    telegramTokenStoredInVault: Boolean(storedToken),
+    telegramTokenMasked: maskTelegramToken(storedToken),
+    telegramChatId: storedChatId
+  });
+  return clone;
+}
+
 function buildDefaultConfig() {
   const toolPolicies = {};
   TOOLS.forEach(t => {
@@ -695,7 +1042,21 @@ function buildDefaultConfig() {
       highErrorSpike: true,
       highMemory: true,
       dailyBackup: true,
-      adminAction: false
+      adminAction: false,
+      adminLoginSuccess: true,
+      passkeyEvent: true
+    },
+    adminSecurity: {
+      sudoModeEnabled: true,
+      sudoGraceMinutes: 5,
+      idleLockMinutes: 15,
+      panicFrozen: false,
+      panicFrozenAt: null,
+      panicFrozenReason: '',
+      autoPromptPasskey: false,
+      requirePrecisionCity: false,
+      telegramBotToken: '',
+      telegramChatId: ''
     },
     alertsConfig: {
       highErrorThresholdPerHour: 15,
@@ -717,7 +1078,7 @@ function invalidateConfigCache() {
   configLoadedFromDbAt = 0;
 }
 
-async function getConfig() {
+async function getRawConfigInternal() {
   const defaults = buildDefaultConfig();
   if (fallbackConfigCache && configLoadedFromDbAt > 0 && (Date.now() - configLoadedFromDbAt < 10000)) {
     return fallbackConfigCache;
@@ -736,7 +1097,11 @@ async function getConfig() {
           if (BY_ID[k]) mergedPolicies[k] = Object.assign({}, defaults.toolPolicies[k], v);
         }
       }
-      const resolved = Object.assign({}, defaults, doc, { toolPolicies: mergedPolicies });
+      const resolved = Object.assign({}, defaults, doc, {
+        toolPolicies: mergedPolicies,
+        telegramRules: Object.assign({}, defaults.telegramRules, doc.telegramRules || {}),
+        adminSecurity: Object.assign({}, defaults.adminSecurity, doc.adminSecurity || {})
+      });
       resolved.requireLoginForTools = typeof resolved.requireLoginForTools === 'boolean' ? resolved.requireLoginForTools : false;
       fallbackConfigCache = resolved;
       configLoadedFromDbAt = Date.now();
@@ -758,11 +1123,27 @@ async function getConfig() {
   const merged = Object.assign({}, defaults, fallbackConfigCache || {});
   merged.requireLoginForTools = typeof merged.requireLoginForTools === 'boolean' ? merged.requireLoginForTools : false;
   merged.toolPolicies = Object.assign({}, defaults.toolPolicies, (fallbackConfigCache && fallbackConfigCache.toolPolicies) || {});
+  merged.telegramRules = Object.assign({}, defaults.telegramRules, (fallbackConfigCache && fallbackConfigCache.telegramRules) || {});
+  merged.adminSecurity = Object.assign({}, defaults.adminSecurity, (fallbackConfigCache && fallbackConfigCache.adminSecurity) || {});
   return merged;
 }
 
+async function getConfig() {
+  const raw = await getRawConfigInternal();
+  return sanitizeConfigForClient(raw);
+}
+
+async function getRawTelegramOverrides() {
+  const raw = await getRawConfigInternal();
+  const sec = (raw && raw.adminSecurity) || {};
+  return {
+    botToken: String(sec.telegramBotToken || '').replace(/["']/g, '').trim(),
+    chatId: String(sec.telegramChatId || '').replace(/["']/g, '').trim()
+  };
+}
+
 async function updateConfig(patch = {}) {
-  const current = await getConfig();
+  const current = await getRawConfigInternal();
   const next = Object.assign({}, current);
 
   if (typeof patch.requireLoginForTools === 'boolean') {
@@ -805,8 +1186,34 @@ async function updateConfig(patch = {}) {
       highErrorSpike: patch.telegramRules.highErrorSpike !== undefined ? !!patch.telegramRules.highErrorSpike : current.telegramRules.highErrorSpike,
       highMemory: patch.telegramRules.highMemory !== undefined ? !!patch.telegramRules.highMemory : current.telegramRules.highMemory,
       dailyBackup: patch.telegramRules.dailyBackup !== undefined ? !!patch.telegramRules.dailyBackup : current.telegramRules.dailyBackup,
-      adminAction: patch.telegramRules.adminAction !== undefined ? !!patch.telegramRules.adminAction : current.telegramRules.adminAction
+      adminAction: patch.telegramRules.adminAction !== undefined ? !!patch.telegramRules.adminAction : current.telegramRules.adminAction,
+      adminLoginSuccess: patch.telegramRules.adminLoginSuccess !== undefined ? !!patch.telegramRules.adminLoginSuccess : (current.telegramRules.adminLoginSuccess !== false),
+      passkeyEvent: patch.telegramRules.passkeyEvent !== undefined ? !!patch.telegramRules.passkeyEvent : (current.telegramRules.passkeyEvent !== false)
     });
+  }
+  if (patch.adminSecurity && typeof patch.adminSecurity === 'object') {
+    const prevSec = current.adminSecurity || buildDefaultConfig().adminSecurity;
+    const p = patch.adminSecurity;
+    next.adminSecurity = {
+      sudoModeEnabled: p.sudoModeEnabled !== undefined ? !!p.sudoModeEnabled : (prevSec.sudoModeEnabled !== false),
+      sudoGraceMinutes: p.sudoGraceMinutes !== undefined ? Math.min(60, Math.max(1, Number(p.sudoGraceMinutes) || 5)) : (prevSec.sudoGraceMinutes || 5),
+      idleLockMinutes: p.idleLockMinutes !== undefined ? Math.min(120, Math.max(0, Number(p.idleLockMinutes) || 0)) : (prevSec.idleLockMinutes ?? 15),
+      panicFrozen: p.panicFrozen !== undefined ? !!p.panicFrozen : !!prevSec.panicFrozen,
+      panicFrozenAt: p.panicFrozenAt !== undefined ? p.panicFrozenAt : (prevSec.panicFrozenAt || null),
+      panicFrozenReason: p.panicFrozenReason !== undefined ? cleanStr(p.panicFrozenReason, 200) : (prevSec.panicFrozenReason || ''),
+      autoPromptPasskey: p.autoPromptPasskey !== undefined ? !!p.autoPromptPasskey : !!prevSec.autoPromptPasskey,
+      requirePrecisionCity: p.requirePrecisionCity !== undefined ? !!p.requirePrecisionCity : !!prevSec.requirePrecisionCity,
+      telegramBotToken: p.clearTelegramOverride
+        ? ''
+        : (typeof p.telegramBotToken === 'string' && p.telegramBotToken.trim()
+          ? p.telegramBotToken.replace(/["']/g, '').trim().slice(0, 200)
+          : (prevSec.telegramBotToken || '')),
+      telegramChatId: p.clearTelegramOverride
+        ? ''
+        : (p.telegramChatId !== undefined
+          ? String(p.telegramChatId || '').replace(/["']/g, '').trim().slice(0, 64)
+          : (prevSec.telegramChatId || ''))
+    };
   }
   if (patch.alertsConfig && typeof patch.alertsConfig === 'object') {
     next.alertsConfig = {
@@ -839,7 +1246,7 @@ async function updateConfig(patch = {}) {
     } catch (e) { }
   }
 
-  return next;
+  return sanitizeConfigForClient(next);
 }
 
 // --- SSE Broadcasting ---
@@ -2274,6 +2681,7 @@ module.exports = {
   maskIpAddress,
   isPrivacySignalBlocked,
   resolveIpGeo,
+  reverseGeocodeCoords,
   buildGeoMap,
   sanitizeTelemetryInput,
   recordTelemetryEvent,
@@ -2282,6 +2690,8 @@ module.exports = {
   computeGuestTrace,
   getConfig,
   updateConfig,
+  getRawTelegramOverrides,
+  maskTelegramToken,
   invalidateConfigCache,
   buildDefaultConfig,
   DATA_DIR,
