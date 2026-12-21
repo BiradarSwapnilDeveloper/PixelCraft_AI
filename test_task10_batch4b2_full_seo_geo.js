@@ -17,7 +17,7 @@ const { spawn, spawnSync } = require('child_process');
 const ROOT_DIR = __dirname;
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 const DOMAIN = 'https://pixelcraftaitools.com';
-const MAX_DATE = '2026-12-16';
+const MAX_DATE = '2026-12-21';
 
 const ALL_16_TOOLS = [
   'image-compressor.html',

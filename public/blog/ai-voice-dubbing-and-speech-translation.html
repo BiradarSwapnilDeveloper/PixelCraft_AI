@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-12-16",
+        "dateModified": "2026-12-21",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/ai-voice-dubbing-and-speech-translation.html#webpage",
@@ -193,7 +193,7 @@
  <ul>
  <li><strong>Stage 1: Acoustic Diarization &amp; Transcription (ASR):</strong> The input audio track is separated into vocal and background stems. An acoustic model transcribes spoken dialogue while timestamping individual word boundaries down to millisecond intervals.</li>
  <li><strong>Stage 2: Contextual Neural Translation:</strong> Large language translation models rewrite sentences into the target language. Unlike literal word-for-word translation, dubbing-specific models are instructed to favor concise phrasing that approximates the original syllable count.</li>
- <li><strong>Stage 3: Zero-Shot Speaker Embedding:</strong> A neural encoder extracts an invariant 192-dimensional acoustic embedding vector representing the speaker's unique vocal tract characteristics (fundamental pitch $F_0$, formant frequencies, and timbre) from just 5 to 10 seconds of reference speech.</li>
+ <li><strong>Stage 3: Zero-Shot Speaker Embedding:</strong> A neural encoder extracts an invariant 192-dimensional acoustic embedding vector representing the speaker's unique vocal tract characteristics (fundamental pitch <em>F</em><sub>0</sub>, formant frequencies, and timbre) from just 5 to 10 seconds of reference speech.</li>
  <li><strong>Stage 4: Neural Vocoder Synthesis:</strong> Generative models (such as HiFi-GAN or diffusion vocoders) synthesize raw 48kHz audio waveforms from intermediate mel-spectrograms conditioned on the speaker's vocal embedding.</li>
  </ul>
 

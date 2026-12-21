@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-10-07",
-        "dateModified": "2026-12-16",
+        "dateModified": "2026-12-21",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/securing-pdfs-redaction-metadata-stripping-and-encryption.html#webpage",
@@ -173,7 +173,7 @@
 
  <div class="post-meta">
  <span>✍️ By PixelCraft AI Document Forensics Team</span>
- <span>📅 Oct 07, 2026 (Updated Oct 11, 2026)</span>
+ <span>📅 Oct 07, 2026 (Updated Dec 21, 2026)</span>
  <span>⏱️ 9 Min Read</span>
  <span>📄 Peer-Reviewed Technical Paper</span>
  </div>
@@ -324,6 +324,9 @@ pdftotext sanitized_document.pdf - | grep -i "confidential"
       </figure>
 
 <h2>5. Frequently Asked Questions</h2>
+ <h3>Can redacted PDFs still be reconstructed from metadata or hidden layers?</h3>
+ <p>Yes—if the document was only visually masked with black rectangles, white text, toggled OCG layers, unpurged OCR text streams, or incremental save revisions, the hidden text and Document Information Dictionary metadata can often still be extracted. To prevent reconstruction, use byte-level stream redaction or destructively rasterize pages into flat pixel images before rebuilding a fresh PDF (such as with <a href="../tools/images-to-pdf.html" style="color: var(--primary); font-weight: 600;">Images to PDF Converter</a>), then verify zero leaked text using <code>pdftotext</code>. For image-level metadata inspection concepts, see <a href="../tools/exif-viewer.html" style="color: var(--primary); font-weight: 600;">EXIF Data Viewer</a>.</p>
+
  <h3>Does PixelCraft AI store uploaded PDFs permanently?</h3>
  <p>No. PixelCraft AI enforces a strict, non-blocking <strong>24-Hour Purge Policy</strong> on all temporary document shares generated via our PDF-to-Link utility. Files older than 24 hours are permanently unlinked and wiped from disk automatically.</p>
 

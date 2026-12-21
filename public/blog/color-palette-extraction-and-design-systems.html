@@ -102,7 +102,7 @@
           ]
         },
         "datePublished": "2026-11-18",
-        "dateModified": "2026-12-16",
+        "dateModified": "2026-12-21",
         "mainEntityOfPage": {
           "@type": "WebPage",
           "@id": "https://pixelcraftaitools.com/blog/color-palette-extraction-and-design-systems.html#webpage",
@@ -216,7 +216,7 @@
  <h2>1. How Color Quantization Algorithms Work</h2>
  <p>To reduce hundreds of thousands of discrete colors down to a cohesive 6-swatch palette without losing visual balance, computers rely on dimensional spatial partitioning:</p>
  <ul>
- <li><strong>The Median-Cut Algorithm:</strong> The algorithm places all pixel RGB vectors into a 3D bounding box. It finds the axis (Red, Green, or Blue) with the greatest spread, sorts the pixels along that axis, and splits the box at the median. Repeating this subdivision recursively yields $2^n$ distinct color clusters. The centroid of each cluster becomes an extracted palette color.</li>
+ <li><strong>The Median-Cut Algorithm:</strong> The algorithm places all pixel RGB vectors into a 3D bounding box. It finds the axis (Red, Green, or Blue) with the greatest spread, sorts the pixels along that axis, and splits the box at the median. Repeating this subdivision recursively yields 2<sup>n</sup> distinct color clusters. The centroid of each cluster becomes an extracted palette color.</li>
  <li><strong>K-Means Clustering:</strong> Random initial centroids are seeded in CIELAB or RGB space. Pixels are assigned to the nearest centroid using Euclidean distance formulas, and centroids iteratively recalculate their positions until statistical convergence is reached.</li>
  <li><strong>Luminance Threshold Filtering:</strong> High-quality extractors apply perceptual filters to discard near-identical extreme blacks (<code>#000000</code> to <code>#121212</code>) or blowout whites (<code>#ffffff</code>), prioritizing vibrant, high-entropy chromatic tones.</li>
  </ul>
@@ -248,7 +248,7 @@
  </tr>
  <tr>
  <td>CIELAB (L*a*b*)</td>
- <td>Luminance ($L^*$), Green-Red ($a^*$), Blue-Yellow ($b^*$)</td>
+ <td>Luminance (<em>L</em>*), Green-Red (<em>a</em>*), Blue-Yellow (<em>b</em>*)</td>
  <td>Quantization math, delta-E difference</td>
  <td>Perceptually uniform color distance</td>
  </tr>
@@ -266,7 +266,7 @@
  <ul>
  <li><strong>WCAG 2.1 Level AA:</strong> Requires a minimum contrast ratio of <strong>4.5:1</strong> for normal text and <strong>3.0:1</strong> for large text (18pt+ or bold 14pt+) against the background.</li>
  <li><strong>WCAG 2.1 Level AAA:</strong> Requires an enhanced contrast ratio of <strong>7.0:1</strong> for body typography.</li>
- <li><strong>The Luminance Contrast Formula:</strong> Contrast is calculated as $\frac{L_1 + 0.05}{L_2 + 0.05}$, where $L_1$ is the relative luminance of the lighter color and $L_2$ is the relative luminance of the darker color. When extracting colors from an image, always pair extracted primary tones with validated high-contrast neutrals.</li>
+ <li><strong>The Luminance Contrast Formula:</strong> Contrast is calculated as <code>(L1 + 0.05) / (L2 + 0.05)</code>, where <em>L</em><sub>1</sub> is the relative luminance of the lighter color and <em>L</em><sub>2</sub> is the relative luminance of the darker color. When extracting colors from an image, always pair extracted primary tones with validated high-contrast neutrals.</li>
  </ul>
 
  <h2>4. Step-by-Step: Extracting Swatches and Mapping Design Tokens Manually</h2>
