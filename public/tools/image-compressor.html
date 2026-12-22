@@ -790,7 +790,12 @@ window.addEventListener('beforeunload', () => {
  <a href="images-to-pdf.html" data-tool-cta="true" data-dest-tool="images-to-pdf.html" data-cta-location="related_tools" data-content-type="cross_tool" style="text-decoration: none; padding: 16px; background: var(--surface-card); border-radius: 12px; border: 1px solid var(--border-color); color: var(--text-main); transition: 0.3s;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-3px)'" onmouseout="this.style.borderColor='var(--border-color)'; this.style.transform='translateY(0)'">
  <div style="font-size: 1.5rem; margin-bottom: 8px;">📄</div>
  <strong style="display: block; margin-bottom: 4px;">Images to PDF Compiler</strong>
- <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Bundle multiple photos and documents into a clean, searchable PDF document.</span>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Bundle multiple photos and documents into a clean, image-based A4 or Letter PDF (no OCR layer).</span>
+ </a>
+ <a href="color-palette.html" data-tool-cta="true" data-dest-tool="color-palette.html" data-cta-location="related_tools" data-content-type="cross_tool" style="text-decoration: none; padding: 16px; background: var(--surface-card); border-radius: 12px; border: 1px solid var(--border-color); color: var(--text-main); transition: 0.3s;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-3px)'" onmouseout="this.style.borderColor='var(--border-color)'; this.style.transform='translateY(0)'">
+ <div style="font-size: 1.5rem; margin-bottom: 8px;">🎨</div>
+ <strong style="display: block; margin-bottom: 4px;">Color Palette Extractor</strong>
+ <span style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4; display: block;">Extract dominant HEX and RGB brand colors from photos or logos and export a PNG swatch strip locally.</span>
  </a>
  </div>
  </div>
@@ -848,7 +853,7 @@ window.addEventListener('beforeunload', () => {
  </tr>
  <tr>
  <td style="padding: 10px 12px; font-weight: 600;">Execution, Limits &amp; Privacy</td>
- <td style="padding: 10px 12px;"><strong>100% Client-Side Browser RAM</strong> (0 bytes uploaded; zero CDN scripts); auto-constrains edges to <code>4096px</code> max during Canvas encoding.</td>
+ <td style="padding: 10px 12px;"><strong>100% Client-Side Browser RAM</strong> (0 image bytes uploaded; self-hosted Canvas code; optional analytics/ads load only after consent); auto-constrains edges to <code>4096px</code> max during Canvas encoding.</td>
  </tr>
  <tr>
  <td style="padding: 10px 12px; font-weight: 600;">Key Non-Guarantees</td>
@@ -962,7 +967,7 @@ window.addEventListener('beforeunload', () => {
  <tr style="background: var(--surface-subtle); text-align: left;">
  <th style="padding: 14px;">Feature Comparison</th>
  <th style="padding: 14px;">PixelCraft In-Browser Engine</th>
- <th style="padding: 14px;">Cloud SaaS (TinyPNG / Squoosh)</th>
+ <th style="padding: 14px;">Cloud SaaS (e.g., TinyPNG Free Web)</th>
  <th style="padding: 14px;">Desktop CLI (cwebp / mozjpeg)</th>
  </tr>
  </thead>
@@ -975,9 +980,9 @@ window.addEventListener('beforeunload', () => {
  </tr>
  <tr>
  <td style="padding: 12px; font-weight: 600;">File Size Limitations</td>
- <td style="padding: 12px; color: var(--success);">No file size caps</td>
+ <td style="padding: 12px; color: var(--success);">Browser-RAM bound (no server cap; 4096px max edge)</td>
  <td style="padding: 12px; color: var(--danger);">Limited to 5MB (Requires paid tier)</td>
- <td style="padding: 12px;">Unlimited</td>
+ <td style="padding: 12px;">System RAM/disk bound</td>
  </tr>
  <tr>
  <td style="padding: 12px; font-weight: 600;">Side-by-Side Visual Diff</td>
