@@ -372,14 +372,17 @@ function updateAuthUI(data) {
       drawerAuthLink.style.background = 'var(--surface-subtle)';
       drawerAuthLink.style.color = '#ef4444';
       drawerAuthLink.style.borderColor = 'rgba(239, 68, 68, 0.35)';
+      const emailPrefix = (user && user.email ? String(user.email).split('@')[0] : 'User');
       drawerAuthLink.innerHTML = `
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right: 8px;">
           <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
           <polyline points="16 17 21 12 16 7"></polyline>
           <line x1="21" y1="12" x2="9" y2="12"></line>
         </svg>
-        <span>Sign Out (${user && user.email ? user.email.split('@')[0] : 'User'})</span>
+        <span></span>
       `;
+      const labelSpan = drawerAuthLink.querySelector('span');
+      if (labelSpan) labelSpan.textContent = `Sign Out (${emailPrefix})`;
     } else {
       drawerAuthLink.href = '/auth/google';
       drawerAuthLink.style.background = 'var(--primary)';
@@ -502,10 +505,201 @@ let _lastUserSessionData = null;
 let _lastUserSessionAt = 0;
 const AUTH_STATUS_DEDUPE_WINDOW_MS = 5000;
 
+let _gisScriptPromise = null;
+let _oneTapPromptInitialized = false;
+let _oneTapExchangeInFlight = false;
+let _oneTapConsentDeferredBound = false;
+
+function isSupportedGoogleOneTapOrigin() {
+  try {
+    const proto = window.location && window.location.protocol;
+    const host = String((window.location && window.location.hostname) || '').toLowerCase();
+    if (proto === 'https:') return true;
+    return proto === 'http:' && (host === 'localhost' || host.endsWith('.localhost'));
+  } catch (e) {
+    return false;
+  }
+}
+
+function loadGoogleIdentityScript() {
+  try {
+    if (window.google && window.google.accounts && window.google.accounts.id) {
+      return Promise.resolve(true);
+    }
+    if (_gisScriptPromise) return _gisScriptPromise;
+
+    _gisScriptPromise = new Promise((resolve) => {
+      const existing = document.getElementById('google-gsi-client') ||
+        document.querySelector('script[src*="accounts.google.com/gsi/client"]');
+      if (existing) {
+        if (window.google && window.google.accounts && window.google.accounts.id) {
+          resolve(true);
+          return;
+        }
+        existing.addEventListener('load', () => resolve(Boolean(window.google && window.google.accounts && window.google.accounts.id)), { once: true });
+        existing.addEventListener('error', () => resolve(false), { once: true });
+        return;
+      }
+
+      const script = document.createElement('script');
+      script.id = 'google-gsi-client';
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = () => resolve(Boolean(window.google && window.google.accounts && window.google.accounts.id));
+      script.onerror = () => resolve(false);
+      (document.head || document.documentElement).appendChild(script);
+    });
+
+    return _gisScriptPromise;
+  } catch (e) {
+    return Promise.resolve(false);
+  }
+}
+
+async function handleGoogleOneTapCredential(response) {
+  const credential = response && typeof response.credential === 'string' ? response.credential.trim() : '';
+  if (!credential || _oneTapExchangeInFlight) return;
+  _oneTapExchangeInFlight = true;
+
+  try {
+    const res = await fetch('/auth/google/onetap', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ credential })
+    });
+    const data = await res.json().catch(() => null);
+
+    if (res.ok && data && data.authenticated && data.user) {
+      try { sessionStorage.removeItem('pc_onetap_logout_at'); } catch (e) {}
+      _lastUserSessionData = Object.assign({}, _lastUserSessionData || {}, data);
+      _lastUserSessionAt = Date.now();
+      applyUserSessionState(_lastUserSessionData);
+      try {
+        window.dispatchEvent(new CustomEvent('pc:auth-changed', { detail: _lastUserSessionData }));
+      } catch (e) {}
+      const pathLower = String((window.location && window.location.pathname) || '').toLowerCase();
+      if (pathLower !== '/login.html' && typeof showToast === 'function') {
+        const displayLabel = data.user.name || data.user.email || 'Google User';
+        showToast(`Signed in as ${displayLabel}`, 'success');
+      }
+      return;
+    }
+
+    if (typeof showToast === 'function') {
+      const errMsg = (data && data.error) || 'Google sign-in could not be completed. Please try again.';
+      showToast(errMsg, 'error');
+    }
+  } catch (err) {
+    if (typeof showToast === 'function') {
+      showToast('Network error while signing in with Google. Please try again.', 'error');
+    }
+  } finally {
+    _oneTapExchangeInFlight = false;
+  }
+}
+
+function startGoogleOneTapPrompt(clientId) {
+  if (_oneTapPromptInitialized || window.__pcIsAuthenticated || !clientId) return;
+  _oneTapPromptInitialized = true;
+
+  loadGoogleIdentityScript().then((ready) => {
+    if (!ready || window.__pcIsAuthenticated) return;
+    try {
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        callback: handleGoogleOneTapCredential,
+        auto_select: false,
+        cancel_on_tap_outside: false,
+        itp_support: true,
+        context: 'signin'
+      });
+      window.google.accounts.id.prompt((notification) => {
+        try {
+          if (!notification) return;
+          const isLocal = (window.location && window.location.hostname === 'localhost');
+          if (!isLocal) return;
+          if (typeof notification.isNotDisplayed === 'function' && notification.isNotDisplayed()) {
+            const reason = typeof notification.getNotDisplayedReason === 'function' ? notification.getNotDisplayedReason() : 'unknown';
+            console.info('[PixelCraft One Tap] Prompt not displayed on localhost:', reason);
+          } else if (typeof notification.isSkippedMoment === 'function' && notification.isSkippedMoment()) {
+            const reason = typeof notification.getSkippedReason === 'function' ? notification.getSkippedReason() : 'unknown';
+            console.info('[PixelCraft One Tap] Prompt skipped on localhost:', reason);
+          }
+        } catch (err) {}
+      });
+    } catch (e) {}
+  }).catch(() => {});
+}
+
+function syncGoogleOneTapPrompt(data) {
+  if (data && data.authenticated) {
+    try {
+      if (window.google && window.google.accounts && window.google.accounts.id && typeof window.google.accounts.id.cancel === 'function') {
+        window.google.accounts.id.cancel();
+      }
+    } catch (e) {}
+    return;
+  }
+
+  if (_oneTapPromptInitialized) return;
+
+  const clientId = data && typeof data.googleClientId === 'string' ? data.googleClientId.trim() : '';
+  if (!clientId) return;
+  if (!isSupportedGoogleOneTapOrigin()) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+
+  const pathLower = String((window.location && window.location.pathname) || '').toLowerCase();
+  if (pathLower === '/offline.html') return;
+
+  if (pathLower !== '/login.html') {
+    try {
+      const loggedOutAt = Number(sessionStorage.getItem('pc_onetap_logout_at') || 0);
+      if (loggedOutAt && (Date.now() - loggedOutAt) < 15000) {
+        return;
+      }
+    } catch (e) {}
+  }
+
+  const isNarrowViewport = (window.innerWidth || document.documentElement.clientWidth || 1024) <= 640;
+  const consentBanner = document.getElementById('cookie-consent-banner');
+  if (isNarrowViewport && consentBanner) {
+    if (!_oneTapConsentDeferredBound) {
+      _oneTapConsentDeferredBound = true;
+      window.addEventListener('pc:consent-updated', () => {
+        setTimeout(() => startGoogleOneTapPrompt(clientId), 350);
+      }, { once: true });
+    }
+    return;
+  }
+
+  startGoogleOneTapPrompt(clientId);
+}
+
+if (typeof document !== 'undefined' && !document._pcLogoutHookBound) {
+  document._pcLogoutHookBound = true;
+  document.addEventListener('click', (e) => {
+    const link = e.target && e.target.closest
+      ? e.target.closest('a[href="/logout"], a[href="/auth/logout"], a[href="/auth/switch-account"]')
+      : null;
+    if (!link) return;
+    try {
+      if (link.getAttribute('href') !== '/auth/switch-account') {
+        sessionStorage.setItem('pc_onetap_logout_at', String(Date.now()));
+      }
+      if (window.google && window.google.accounts && window.google.accounts.id && typeof window.google.accounts.id.disableAutoSelect === 'function') {
+        window.google.accounts.id.disableAutoSelect();
+      }
+    } catch (err) {}
+  });
+}
+
 function applyUserSessionState(data) {
   const safeData = data && typeof data === 'object' ? data : { authenticated: false };
   if (enforceClientToolLoginWall(safeData)) return true;
   updateAuthUI(safeData);
+  syncGoogleOneTapPrompt(safeData);
   return false;
 }
 
@@ -614,7 +808,12 @@ function showToast(msg, type = 'default') {
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
   const icons = { success: '✅', error: '❌', default: 'ℹ️' };
-  toast.innerHTML = `<span>${icons[type] || icons.default}</span><span>${msg}</span>`;
+  const iconSpan = document.createElement('span');
+  iconSpan.textContent = icons[type] || icons.default;
+  const textSpan = document.createElement('span');
+  textSpan.textContent = String(msg == null ? '' : msg);
+  toast.appendChild(iconSpan);
+  toast.appendChild(textSpan);
   container.appendChild(toast);
   setTimeout(() => {
     toast.style.opacity = '0';

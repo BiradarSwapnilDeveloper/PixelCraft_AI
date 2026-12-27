@@ -742,20 +742,15 @@
  sessionActions.append(link);
  }
 
- async function checkAuthStatus() {
- authMessage.replaceChildren();
- try {
- const response = await fetch("/api/auth/status", { credentials: "same-origin", cache: "no-store" });
- if (!response.ok) throw new Error("Authentication status request failed.");
- const data = await response.json();
- if (!data || !data.authenticated || !data.user) return;
+ function applyAuthenticatedSessionView(data) {
+ if (!data || !data.authenticated || !data.user) return false;
 
  const returnTo = new URLSearchParams(window.location.search).get("returnTo");
- if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//")) {
+ if (returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") && !returnTo.includes("\\")) {
  const target = new URL(returnTo, window.location.origin);
  if (target.origin === window.location.origin) {
  window.location.replace(target.href);
- return;
+ return true;
  }
  }
 
@@ -765,15 +760,32 @@
  sessionMessage.textContent = `✓ Active session: ${email}`;
  sessionMessage.hidden = false;
  loginWrapper.hidden = true;
+ sessionActions.replaceChildren();
  sessionActions.hidden = false;
  addSessionAction("/logout", "Sign out of PixelCraft", "logout-link");
  addSessionAction("/auth/switch-account", "Switch Google account", "account-link");
  addSessionAction("/", "Continue to Dashboard & Tools →", "continue-link");
+ return true;
+ }
+
+ async function checkAuthStatus() {
+ authMessage.replaceChildren();
+ try {
+ const response = await fetch("/api/auth/status", { credentials: "same-origin", cache: "no-store" });
+ if (!response.ok) throw new Error("Authentication status request failed.");
+ const data = await response.json();
+ applyAuthenticatedSessionView(data);
  } catch (error) {
  console.error("Could not check authentication status:", error);
  showAuthError("We couldn't check your sign-in status. Please retry or continue with Google.");
  }
  }
+
+ window.addEventListener("pc:auth-changed", (event) => {
+ if (event && event.detail) {
+ applyAuthenticatedSessionView(event.detail);
+ }
+ });
 
  if (loginButton) {
  loginButton.addEventListener("click", () => {

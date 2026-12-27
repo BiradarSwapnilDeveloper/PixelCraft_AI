@@ -31,6 +31,7 @@ self.addEventListener('fetch', event => {
   if (
     event.request.method !== 'GET' ||
     event.request.url.includes('/api/') ||
+    event.request.url.includes('/auth/') ||
     event.request.url.includes('/tools/') ||
     event.request.url.includes('/login-wall') ||
     event.request.url.includes('/loginwall') ||

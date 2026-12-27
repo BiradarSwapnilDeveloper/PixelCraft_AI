@@ -37,6 +37,7 @@ const emailIntel = require('./public/js/email-intelligence');
 const phishingIntelEngine = require('./utils/phishingIntelEngine');
 const indexNow = require('./utils/indexNow');
 const indexNowSubmitter = indexNow.createIndexNowSubmitter();
+const googleOneTap = require('./utils/googleOneTap');
 const nodemailer = require('nodemailer');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
@@ -252,6 +253,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'camera=(self), microphone=(), geolocation=(self)');
+  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   // Allow internal framing for PDF viewer route /p/ and raw PDF previews; deny external framing
   if (!req.path.startsWith('/uploads/pdf/') && !req.path.startsWith('/p/')) {
     res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -314,10 +316,23 @@ app.use(session(sessionConfig));
 app.use(passport.initialize());
 app.use(passport.session());
 
+const devMemoryUsersById = new Map();
+const devMemoryUsersByGoogleId = new Map();
+
+function isLocalMemoryUserFallbackAllowed() {
+  return !process.env.RENDER && process.env.NODE_ENV !== 'production' && mongoose.connection.readyState !== 1;
+}
+
 // Serialize & Deserialize User for sessions
 passport.serializeUser((user, done) => done(null, user.id));
 passport.deserializeUser(async (id, done) => {
   try {
+    if (isLocalMemoryUserFallbackAllowed()) {
+      return done(null, devMemoryUsersById.get(String(id)) || null);
+    }
+    if (mongoose.connection.readyState !== 1) {
+      return done(null, null);
+    }
     const user = await User.findById(id);
     done(null, user);
   } catch (err) {
@@ -566,6 +581,136 @@ app.use(async (req, res, next) => {
 
 
 
+function buildSafeClientUser(user) {
+  if (!user) return null;
+  return {
+    _id: user._id || user.id,
+    name: user.name || '',
+    email: user.email || '',
+    avatar: user.avatar || '',
+    telemetryOptOut: Boolean(user.telemetryOptOut)
+  };
+}
+
+async function applyLoginMetadataAndGeo(req, user) {
+  user.lastLogin = Date.now();
+  user.loginCount = (user.loginCount || 0) + 1;
+  const loginIp = telemetryStore.extractClientIp(req);
+  if (!loginIp) return;
+  user.lastIp = loginIp;
+  user.lastLoginIp = loginIp;
+  try {
+    const geo = await Promise.race([
+      telemetryStore.resolveIpGeo(loginIp),
+      new Promise(resolve => setTimeout(() => resolve(null), 2000))
+    ]);
+    if (geo) {
+      if (geo.city) user.city = geo.city;
+      if (geo.region) user.region = geo.region;
+      if (geo.country) user.country = geo.country;
+      if (geo.isp) user.isp = geo.isp;
+    }
+    const clientDevice = telemetryStore.parseClientDevice(req);
+    if (!Array.isArray(user.loginHistory)) user.loginHistory = [];
+    user.loginHistory.push({
+      loginAt: new Date(),
+      ip: loginIp,
+      deviceType: clientDevice.deviceType,
+      browser: clientDevice.browser,
+      os: clientDevice.os,
+      city: (geo && geo.city) || user.city || '',
+      region: (geo && geo.region) || user.region || '',
+      country: (geo && geo.country) || user.country || '',
+      isp: (geo && geo.isp) || user.isp || ''
+    });
+    if (user.loginHistory.length > 25) {
+      user.loginHistory = user.loginHistory.slice(-25);
+    }
+  } catch (geoErr) { }
+}
+
+async function upsertGoogleAuthenticatedUser(req, googleProfile) {
+  const googleId = String((googleProfile && googleProfile.googleId) || '').trim();
+  const email = String((googleProfile && googleProfile.email) || 'no-email@provided.com').trim();
+  const name = String((googleProfile && googleProfile.name) || (email.includes('@') ? email.split('@')[0] : 'Google User')).trim();
+  const avatar = String((googleProfile && googleProfile.avatar) || '').trim();
+  const emailVerified = Boolean(googleProfile && googleProfile.emailVerified);
+
+  if (!googleId) {
+    throw new Error('Missing Google account ID');
+  }
+
+  if (isLocalMemoryUserFallbackAllowed()) {
+    let memUser = devMemoryUsersByGoogleId.get(googleId);
+    if (!memUser) {
+      const memId = 'dev_' + crypto.randomBytes(12).toString('hex');
+      memUser = {
+        id: memId,
+        _id: memId,
+        googleId,
+        name,
+        email,
+        avatar,
+        loginCount: 0,
+        lastLogin: Date.now(),
+        telemetryOptOut: false,
+        isBanned: false,
+        banUntil: null,
+        banReason: '',
+        restrictedTools: [],
+        loginHistory: []
+      };
+      if (devMemoryUsersById.size >= 200) {
+        const oldestKey = devMemoryUsersById.keys().next().value;
+        const oldestUser = oldestKey ? devMemoryUsersById.get(oldestKey) : null;
+        if (oldestKey) devMemoryUsersById.delete(oldestKey);
+        if (oldestUser && oldestUser.googleId) devMemoryUsersByGoogleId.delete(oldestUser.googleId);
+      }
+      devMemoryUsersById.set(memId, memUser);
+      devMemoryUsersByGoogleId.set(googleId, memUser);
+    } else {
+      if (name && !memUser.name) memUser.name = name;
+      if (avatar && !memUser.avatar) memUser.avatar = avatar;
+    }
+    await applyLoginMetadataAndGeo(req, memUser);
+    return memUser;
+  }
+
+  if (mongoose.connection.readyState !== 1) {
+    const dbErr = new Error('MongoDB connection unavailable');
+    dbErr.statusCode = 503;
+    throw dbErr;
+  }
+
+  let user = await User.findOne({ googleId });
+  if (!user && emailVerified && email && email !== 'no-email@provided.com') {
+    user = await User.findOne({ email });
+    if (user && !user.googleId) {
+      user.googleId = googleId;
+    }
+  }
+
+  if (!user) {
+    user = new User({
+      googleId,
+      name,
+      email,
+      avatar
+    });
+    console.log("New user registered:", user.email);
+
+    // Telegram Alert for new signups (respecting Control Room telegramRules.newSignup)
+    sendTelegramRuleAlert('newSignup', `🎉 <b>New User Registration!</b>\n\n<b>Name:</b> ${user.name}\n<b>Email:</b> ${user.email}`);
+  } else {
+    if (name && !user.name) user.name = name;
+    if (avatar && !user.avatar) user.avatar = avatar;
+  }
+
+  await applyLoginMetadataAndGeo(req, user);
+  await user.save();
+  return user;
+}
+
 // Configure Google OAuth Strategy
 passport.use(new GoogleStrategy({
   clientID: process.env.GOOGLE_CLIENT_ID || 'dummy-client-id-to-prevent-crash',
@@ -576,59 +721,14 @@ passport.use(new GoogleStrategy({
 },
   async (req, accessToken, refreshToken, profile, done) => {
     try {
-      // Find or create user
-      let user = await User.findOne({ googleId: profile.id });
-      if (!user) {
-        user = new User({
-          googleId: profile.id,
-          name: profile.displayName,
-          email: profile.emails && profile.emails.length > 0 ? profile.emails[0].value : 'no-email@provided.com',
-          avatar: profile.photos && profile.photos.length > 0 ? profile.photos[0].value : ''
-        });
-        console.log("New user registered:", user.email);
-
-        // Telegram Alert for new signups (respecting Control Room telegramRules.newSignup)
-        sendTelegramRuleAlert('newSignup', `🎉 <b>New User Registration!</b>\n\n<b>Name:</b> ${user.name}\n<b>Email:</b> ${user.email}`);
-      }
-
-      // Update tracking data & GeoIP (City, State/Region, Country, ISP) on every login
-      user.lastLogin = Date.now();
-      user.loginCount = (user.loginCount || 0) + 1;
-      const loginIp = telemetryStore.extractClientIp(req);
-      if (loginIp) {
-        user.lastIp = loginIp;
-        user.lastLoginIp = loginIp;
-        try {
-          const geo = await Promise.race([
-            telemetryStore.resolveIpGeo(loginIp),
-            new Promise(resolve => setTimeout(() => resolve(null), 2000))
-          ]);
-          if (geo) {
-            if (geo.city) user.city = geo.city;
-            if (geo.region) user.region = geo.region;
-            if (geo.country) user.country = geo.country;
-            if (geo.isp) user.isp = geo.isp;
-          }
-          const clientDevice = telemetryStore.parseClientDevice(req);
-          if (!Array.isArray(user.loginHistory)) user.loginHistory = [];
-          user.loginHistory.push({
-            loginAt: new Date(),
-            ip: loginIp,
-            deviceType: clientDevice.deviceType,
-            browser: clientDevice.browser,
-            os: clientDevice.os,
-            city: (geo && geo.city) || user.city || '',
-            region: (geo && geo.region) || user.region || '',
-            country: (geo && geo.country) || user.country || '',
-            isp: (geo && geo.isp) || user.isp || ''
-          });
-          if (user.loginHistory.length > 25) {
-            user.loginHistory = user.loginHistory.slice(-25);
-          }
-        } catch (geoErr) { }
-      }
-
-      await user.save();
+      const emailObj = profile.emails && profile.emails.length > 0 ? profile.emails[0] : null;
+      const user = await upsertGoogleAuthenticatedUser(req, {
+        googleId: profile.id,
+        name: profile.displayName,
+        email: emailObj ? emailObj.value : 'no-email@provided.com',
+        emailVerified: Boolean(emailObj && (emailObj.verified === true || emailObj.verified === undefined)),
+        avatar: profile.photos && profile.photos.length > 0 ? profile.photos[0].value : ''
+      });
       return done(null, user);
     } catch (err) {
       console.error("🔴 Google Auth Error (Check MongoDB connection!):", err.message);
@@ -2061,10 +2161,11 @@ app.get(['/api/auth/status', '/auth/status'], async (req, res) => {
   }
   const loginRequiredTools = localhostBypass ? [] : extractLoginRequiredToolIdsFromConfig(cfg);
   const effectiveRequireLogin = localhostBypass ? false : Boolean(cfg && cfg.requireLoginForTools === true);
+  const googleClientId = googleOneTap.getConfiguredGoogleClientId(process.env) || null;
   if (req.isAuthenticated()) {
-    res.json({ authenticated: true, user: req.user, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
+    res.json({ authenticated: true, user: req.user, requireLoginForTools: effectiveRequireLogin, loginRequiredTools, googleClientId });
   } else {
-    res.json({ authenticated: false, requireLoginForTools: effectiveRequireLogin, loginRequiredTools });
+    res.json({ authenticated: false, requireLoginForTools: effectiveRequireLogin, loginRequiredTools, googleClientId });
   }
 });
 
@@ -2368,6 +2469,86 @@ app.get('/auth/google/callback',
     res.redirect(redirectTo);
   }
 );
+
+const googleOneTapRateLimiterMap = new Map();
+const limitGoogleOneTap = createIpWindowLimiter({
+  map: googleOneTapRateLimiterMap,
+  maxRequests: 30,
+  windowMs: 15 * 60 * 1000,
+  label: 'Google One Tap sign-in'
+});
+
+// Google One Tap ID Token Verification & Session Sign-In
+app.post(['/auth/google/onetap', '/api/auth/google/onetap'], limitGoogleOneTap, async (req, res) => {
+  applyPrivateNoStoreHeaders(res, true);
+
+  if (!googleOneTap.isSameOriginBrowserRequest(req)) {
+    return res.status(403).json({ authenticated: false, error: 'Cross-origin One Tap sign-in request rejected.' });
+  }
+  if (!req.is('application/json')) {
+    return res.status(415).json({ authenticated: false, error: 'Content-Type must be application/json.' });
+  }
+
+  const googleClientId = googleOneTap.getConfiguredGoogleClientId(process.env);
+  if (!googleClientId) {
+    return res.status(503).json({ authenticated: false, error: 'Google Sign-In is not configured on this server.' });
+  }
+
+  const credential = req.body && typeof req.body.credential === 'string' ? req.body.credential.trim() : '';
+  if (!credential) {
+    return res.status(400).json({ authenticated: false, error: 'Missing Google credential token.' });
+  }
+
+  try {
+    const verifiedIdentity = await googleOneTap.verifyGoogleIdToken(credential, googleClientId);
+    const user = await upsertGoogleAuthenticatedUser(req, verifiedIdentity);
+
+    if (user && user.isBanned) {
+      if (user.banUntil && user.banUntil <= Date.now()) {
+        user.isBanned = false;
+        user.banUntil = null;
+        user.banReason = '';
+        if (typeof user.save === 'function') {
+          await user.save();
+        }
+      } else {
+        return res.status(403).json({
+          authenticated: false,
+          banned: true,
+          error: 'Your account is suspended. Please contact support to appeal.'
+        });
+      }
+    }
+
+    await new Promise((resolve, reject) => {
+      req.login(user, (err) => (err ? reject(err) : resolve()));
+    });
+
+    return res.status(200).json({
+      authenticated: true,
+      user: buildSafeClientUser(user)
+    });
+  } catch (err) {
+    if (err instanceof googleOneTap.GoogleTokenVerificationError) {
+      return res.status(err.statusCode || 401).json({
+        authenticated: false,
+        code: err.code,
+        error: err.message
+      });
+    }
+    if (err && err.statusCode === 503) {
+      return res.status(503).json({
+        authenticated: false,
+        error: 'Authentication service is temporarily unavailable.'
+      });
+    }
+    console.error('Google One Tap auth error:', err && err.message ? err.message : err);
+    return res.status(500).json({
+      authenticated: false,
+      error: 'Unable to complete Google sign-in right now.'
+    });
+  }
+});
 
 // Logout Route - Destroys session and clears cookie
 app.all(['/logout', '/auth/logout', '/api/logout', '/api/auth/logout'], async (req, res, next) => {
@@ -6072,7 +6253,12 @@ app.use(express.static(STATIC_PUBLIC_DIR, {
       return;
     }
     if (rel.startsWith('css/') || rel.startsWith('js/')) {
-      res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      const isProdRuntime = Boolean(process.env.RENDER) || process.env.NODE_ENV === 'production';
+      if (isProdRuntime) {
+        res.setHeader('Cache-Control', 'public, max-age=3600, stale-while-revalidate=86400');
+      } else {
+        res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+      }
       res.setHeader('Vary', 'Accept-Encoding');
     }
   }

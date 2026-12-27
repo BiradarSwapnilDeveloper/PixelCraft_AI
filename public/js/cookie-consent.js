@@ -368,6 +368,7 @@
       loadTracking();
       try {
         window.dispatchEvent(new CustomEvent('pc:consent-accepted'));
+        window.dispatchEvent(new CustomEvent('pc:consent-updated', { detail: { consent: 'accepted' } }));
       } catch (e) {}
       if (typeof showToast === 'function') {
         showToast('Cookie preferences updated: All cookies accepted.', 'success');
@@ -383,6 +384,9 @@
       sessionStorage.setItem('tc_accepted', 'true');
       closeBanner();
       removeTracking();
+      try {
+        window.dispatchEvent(new CustomEvent('pc:consent-updated', { detail: { consent: 'rejected' } }));
+      } catch (e) {}
 
       if (wasTrackingActive) {
         if (isUserWorkingOnContent()) {
@@ -416,6 +420,9 @@
       localStorage.setItem('cookieConsent', 'rejected');
       localStorage.setItem('pc_consent_v1', 'false');
       removeTracking();
+      try {
+        window.dispatchEvent(new CustomEvent('pc:consent-updated', { detail: { consent: 'rejected' } }));
+      } catch (e) {}
     }
   };
 
