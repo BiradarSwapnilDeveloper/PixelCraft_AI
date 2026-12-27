@@ -23,6 +23,7 @@ const ToolSuggestion = require('./models/ToolSuggestion');
 const multer = require('multer');
 const FormData = require('form-data');
 const fs = require('fs');
+const zlib = require('zlib');
 const { spawn } = require('child_process');
 const crypto = require('crypto');
 const { sendTelegramAlert, sendTelegramRuleAlert } = require('./utils/telegramAlert');
@@ -2222,7 +2223,12 @@ function resolveToolIdFromRequest(req) {
   if (
     fullPath.startsWith('/api/tools/transcribe-media') ||
     fullPath.startsWith('/api/tools/burn-subtitles') ||
-    fullPath.startsWith('/api/tools/captions-capabilities')
+    fullPath.startsWith('/api/tools/burn-start') ||
+    fullPath.startsWith('/api/tools/burn-status') ||
+    fullPath.startsWith('/api/tools/burn-download') ||
+    fullPath.startsWith('/api/tools/burn-complete') ||
+    fullPath.startsWith('/api/tools/captions-capabilities') ||
+    fullPath.startsWith('/api/tools/captions-upload')
   ) {
     return 'ai-captions';
   }
@@ -2922,8 +2928,258 @@ async function unlinkQuietly(filePath) {
   } catch (e) {}
 }
 
+function sendJsonOptimized(req, res, payload, statusCode = 200) {
+  const jsonStr = JSON.stringify(payload);
+  const byteLen = Buffer.byteLength(jsonStr, 'utf8');
+  const acceptEnc = String(req.headers['accept-encoding'] || '').toLowerCase();
+  if (byteLen > 1024 && /\bgzip\b/.test(acceptEnc)) {
+    zlib.gzip(Buffer.from(jsonStr, 'utf8'), { level: 6 }, (err, gz) => {
+      if (err || !gz || gz.length >= byteLen) {
+        return res.status(statusCode).type('application/json; charset=utf-8').send(jsonStr);
+      }
+      res.status(statusCode);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Content-Length', gz.length);
+      return res.send(gz);
+    });
+    return;
+  }
+  return res.status(statusCode).type('application/json; charset=utf-8').send(jsonStr);
+}
+
+// Parallel Chunked Upload & Ephemeral Burn-In Job Stores (Strictly bound to os.tmpdir & auto-swept)
+const CAPTION_CHUNK_DEFAULT_BYTES = 2 * 1024 * 1024;
+const CAPTION_CHUNK_MAX_BYTES = 4 * 1024 * 1024;
+const CAPTION_UPLOAD_SESSION_TTL_MS = 5 * 60 * 1000;
+const CAPTION_BURN_JOB_TTL_MS = 3 * 60 * 1000;
+const captionUploadSessions = new Map();
+const captionBurnJobs = new Map();
+
+const captionSessionSweepTimer = setInterval(() => {
+  const now = Date.now();
+  for (const [id, sess] of captionUploadSessions.entries()) {
+    if (now - sess.createdAt > CAPTION_UPLOAD_SESSION_TTL_MS) {
+      captionUploadSessions.delete(id);
+      unlinkQuietly(sess.filePath);
+    }
+  }
+  for (const [jid, job] of captionBurnJobs.entries()) {
+    const refTime = job.readyAt || job.createdAt;
+    const ttl = job.status === 'processing' ? 8 * 60 * 1000 : CAPTION_BURN_JOB_TTL_MS;
+    if (now - refTime > ttl) {
+      captionBurnJobs.delete(jid);
+      unlinkQuietly(job.inputPath);
+      unlinkQuietly(job.outputVideoPath);
+    }
+  }
+}, 60 * 1000);
+if (typeof captionSessionSweepTimer.unref === 'function') captionSessionSweepTimer.unref();
+
+const parseRawCaptionChunk = express.raw({
+  type: 'application/octet-stream',
+  limit: CAPTION_CHUNK_MAX_BYTES + 64 * 1024
+});
+
+function resolveCaptionPreUploadOrFallback(req, res, next) {
+  const rawUploadId = req.headers['x-upload-id'];
+  if (!rawUploadId) {
+    return limitPublicCaptionAi(req, res, () => handleCaptionUpload(req, res, next));
+  }
+  const uploadId = String(rawUploadId).trim();
+  const sess = captionUploadSessions.get(uploadId);
+  if (!sess) {
+    return res.status(400).json({ error: 'Upload session not found or expired. Please retry.' });
+  }
+  if (sess.clientIp !== getRateLimitClientIp(req)) {
+    return res.status(403).json({ error: 'Upload session does not match client address.' });
+  }
+  if (sess.consumed) {
+    return res.status(409).json({ error: 'Upload session was already consumed.' });
+  }
+  if (sess.receivedChunks.size !== sess.totalChunks) {
+    return res.status(400).json({
+      error: `Upload incomplete (${sess.receivedChunks.size}/${sess.totalChunks} chunks received).`
+    });
+  }
+  sess.consumed = true;
+  captionUploadSessions.delete(uploadId);
+
+  let actualSize = 0;
+  try {
+    actualSize = fs.statSync(sess.filePath).size;
+  } catch (e) {}
+  if (actualSize !== sess.totalSize || actualSize <= 0) {
+    unlinkQuietly(sess.filePath);
+    return res.status(400).json({ error: 'Assembled upload size mismatch. Please retry.' });
+  }
+
+  req.file = {
+    path: sess.filePath,
+    originalname: sess.originalName,
+    mimetype: sess.mimeType,
+    size: actualSize
+  };
+  return next();
+}
+
+app.post('/api/tools/captions-upload/init', limitPublicCaptionAi, async (req, res) => {
+  try {
+    const body = req.body || {};
+    const fileName = String(body.fileName || 'media.mp4').slice(0, 180);
+    const mimeType = String(body.mimeType || 'application/octet-stream').slice(0, 120);
+    const totalSize = Number(body.totalSize);
+    const chunkSize = Number(body.chunkSize || CAPTION_CHUNK_DEFAULT_BYTES);
+    const totalChunks = Number(body.totalChunks);
+
+    if (!Number.isFinite(totalSize) || totalSize <= 0) {
+      return res.status(400).json({ error: 'Invalid media file size.' });
+    }
+    if (totalSize > captionEngine.MAX_MEDIA_SIZE_BYTES) {
+      return res.status(413).json({
+        success: false,
+        error: 'File exceeds the 100MB maximum upload limit.',
+        code: 'LIMIT_FILE_SIZE'
+      });
+    }
+    if (!captionEngine.isSupportedMediaFile(mimeType, fileName)) {
+      return res.status(400).json({ error: 'Unsupported media format.' });
+    }
+    if (
+      !Number.isInteger(chunkSize) ||
+      chunkSize < 64 * 1024 ||
+      chunkSize > CAPTION_CHUNK_MAX_BYTES ||
+      !Number.isInteger(totalChunks) ||
+      totalChunks < 1 ||
+      totalChunks > 200 ||
+      totalChunks !== Math.ceil(totalSize / chunkSize)
+    ) {
+      return res.status(400).json({ error: 'Invalid chunked upload geometry.' });
+    }
+
+    // Cap in-flight upload sessions to guard memory/disk
+    if (captionUploadSessions.size >= 150) {
+      const now = Date.now();
+      for (const [k, v] of captionUploadSessions.entries()) {
+        if (now - v.createdAt > 60000) {
+          captionUploadSessions.delete(k);
+          unlinkQuietly(v.filePath);
+        }
+      }
+      if (captionUploadSessions.size >= 150) {
+        return res.status(503).json({ error: 'Server upload queue is busy. Please retry shortly.' });
+      }
+    }
+
+    await fs.promises.mkdir(captionUploadDir, { recursive: true });
+    const uploadId = crypto.randomBytes(16).toString('hex');
+    const ext = path.extname(fileName).toLowerCase().replace(/[^a-z0-9.]/g, '').slice(0, 12);
+    const filePath = path.join(captionUploadDir, `cap_up_${uploadId}${ext}`);
+    await fs.promises.writeFile(filePath, Buffer.alloc(0));
+
+    captionUploadSessions.set(uploadId, {
+      uploadId,
+      filePath,
+      originalName: fileName,
+      mimeType,
+      totalSize,
+      totalChunks,
+      chunkSize,
+      receivedChunks: new Set(),
+      clientIp: getRateLimitClientIp(req),
+      consumed: false,
+      createdAt: Date.now()
+    });
+
+    return res.json({
+      success: true,
+      uploadId,
+      chunkSize,
+      totalChunks,
+      maxConcurrency: 6
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to initialize fast chunk upload.' });
+  }
+});
+
+app.post('/api/tools/captions-upload/chunk', (req, res, next) => {
+  parseRawCaptionChunk(req, res, (err) => {
+    if (err) {
+      return res.status(err.status || 400).json({ error: err.message || 'Invalid binary chunk.' });
+    }
+    next();
+  });
+}, async (req, res) => {
+  try {
+    const uploadId = String(req.headers['x-upload-id'] || '').trim();
+    const chunkIndex = Number(req.headers['x-chunk-index']);
+    const offset = Number(req.headers['x-chunk-offset']);
+    const sess = captionUploadSessions.get(uploadId);
+
+    if (!sess) {
+      return res.status(404).json({ error: 'Upload session expired or not found.' });
+    }
+    if (sess.clientIp !== getRateLimitClientIp(req)) {
+      return res.status(403).json({ error: 'Forbidden chunk upload session.' });
+    }
+    if (sess.consumed) {
+      return res.status(409).json({ error: 'Upload session already finalized.' });
+    }
+    if (
+      !Number.isInteger(chunkIndex) ||
+      chunkIndex < 0 ||
+      chunkIndex >= sess.totalChunks ||
+      !Number.isInteger(offset) ||
+      offset !== chunkIndex * sess.chunkSize ||
+      !Buffer.isBuffer(req.body) ||
+      req.body.length === 0
+    ) {
+      return res.status(400).json({ error: 'Invalid chunk index or offset.' });
+    }
+
+    const expectedLen = chunkIndex === sess.totalChunks - 1
+      ? sess.totalSize - offset
+      : sess.chunkSize;
+    if (req.body.length !== expectedLen || offset + req.body.length > sess.totalSize) {
+      return res.status(400).json({ error: 'Chunk byte length mismatch.' });
+    }
+
+    let fh = null;
+    try {
+      fh = await fs.promises.open(sess.filePath, 'r+');
+      await fh.write(req.body, 0, req.body.length, offset);
+    } finally {
+      if (fh) {
+        try { await fh.close(); } catch (e) {}
+      }
+    }
+
+    sess.receivedChunks.add(chunkIndex);
+    return res.json({
+      success: true,
+      chunkIndex,
+      receivedCount: sess.receivedChunks.size,
+      totalChunks: sess.totalChunks
+    });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to store upload chunk.' });
+  }
+});
+
+app.post('/api/tools/captions-upload/abort', async (req, res) => {
+  const uploadId = String((req.body && req.body.uploadId) || req.headers['x-upload-id'] || '').trim();
+  const sess = captionUploadSessions.get(uploadId);
+  if (sess && sess.clientIp === getRateLimitClientIp(req) && !sess.consumed) {
+    captionUploadSessions.delete(uploadId);
+    await unlinkQuietly(sess.filePath);
+  }
+  return res.json({ success: true });
+});
+
 app.get('/api/tools/captions-capabilities', async (req, res) => {
   try {
+    captionEngine.warmupConnections().catch(() => {});
     const serverFfmpegBurnIn = await captionEngine.checkFfmpegAvailable();
     res.json({
       success: true,
@@ -2943,7 +3199,7 @@ app.get('/api/tools/captions-capabilities', async (req, res) => {
   }
 });
 
-app.post('/api/tools/transcribe-media', limitPublicCaptionAi, handleCaptionUpload, async (req, res) => {
+app.post('/api/tools/transcribe-media', resolveCaptionPreUploadOrFallback, async (req, res) => {
   req.setTimeout(360000);
   res.setTimeout(360000);
 
@@ -2968,7 +3224,8 @@ app.post('/api/tools/transcribe-media', limitPublicCaptionAi, handleCaptionUploa
       targetLanguage: typeof body.targetLanguage === 'string' ? body.targetLanguage.trim() : 'Original',
       includeSpeakers: body.includeSpeakers !== 'false' && body.includeSpeakers !== false,
       includeVisualContext: body.includeVisualContext === 'true' || body.includeVisualContext === true,
-      customVocabulary: typeof body.customVocabulary === 'string' ? body.customVocabulary : ''
+      customVocabulary: typeof body.customVocabulary === 'string' ? body.customVocabulary : '',
+      compact: body.compact === 'true' || body.compact === true
     };
 
     const result = await captionEngine.transcribeAndCaptionMedia({
@@ -2981,7 +3238,7 @@ app.post('/api/tools/transcribe-media', limitPublicCaptionAi, handleCaptionUploa
 
     await unlinkQuietly(uploadedPath);
 
-    return res.json({
+    return sendJsonOptimized(req, res, {
       success: true,
       mediaKind: normalized.mediaKind,
       mimeType: normalized.mimeType,
@@ -3007,7 +3264,7 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
     });
   }
   next();
-}, limitPublicCaptionAi, handleCaptionUpload, async (req, res) => {
+}, resolveCaptionPreUploadOrFallback, async (req, res) => {
   req.setTimeout(360000);
   res.setTimeout(360000);
 
@@ -3085,7 +3342,7 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
     res.setHeader('Content-Length', stat.size);
     res.setHeader('Content-Disposition', `attachment; filename="${safeOutName}"`);
 
-    const stream = fs.createReadStream(outputVideoPath);
+    const stream = fs.createReadStream(outputVideoPath, { highWaterMark: 1024 * 1024 });
     const cleanupStreamedOutput = () => {
       if (cleanedUp) return;
       cleanedUp = true;
@@ -3109,6 +3366,250 @@ app.post('/api/tools/burn-subtitles', async (req, res, next) => {
       error: err.message || 'Failed to burn subtitles into video.'
     });
   }
+});
+
+// Async Burn-In Job Endpoints (Prevents 100s Proxy Timeouts + Real FFmpeg % + Parallel HTTP Range Download)
+app.post('/api/tools/burn-start', async (req, res, next) => {
+  const ffmpegAvailable = await captionEngine.checkFfmpegAvailable();
+  if (!ffmpegAvailable) {
+    return res.status(501).json({
+      code: 'FFMPEG_UNAVAILABLE',
+      error: 'Server FFmpeg is unavailable in this environment. Use client-side browser rendering.'
+    });
+  }
+  next();
+}, resolveCaptionPreUploadOrFallback, async (req, res) => {
+  const uploadedPath = req.file ? req.file.path : null;
+  try {
+    if (!req.file) {
+      await unlinkQuietly(uploadedPath);
+      return res.status(400).json({ error: 'No video file uploaded for subtitle burn-in.' });
+    }
+    if (!req.file.size || req.file.size <= 0) {
+      await unlinkQuietly(uploadedPath);
+      return res.status(400).json({ error: 'Uploaded video file is empty.' });
+    }
+
+    const normalized = captionEngine.normalizeMediaMimeType(req.file.mimetype, req.file.originalname);
+    if (!normalized || normalized.mediaKind !== 'video') {
+      await unlinkQuietly(uploadedPath);
+      return res.status(400).json({ error: 'Burned-in subtitle export requires a video file.' });
+    }
+
+    const body = req.body || {};
+    let srtContent = typeof body.srtContent === 'string' ? body.srtContent : '';
+    if (!srtContent.trim() && Array.isArray(body.segments)) {
+      srtContent = captionEngine.buildSrt(body.segments, {
+        textMode: body.textMode || 'original',
+        includeSpeakers: body.includeSpeakers !== 'false' && body.includeSpeakers !== false
+      });
+    } else if (!srtContent.trim() && typeof body.segments === 'string') {
+      try {
+        const parsedSegs = JSON.parse(body.segments);
+        srtContent = captionEngine.buildSrt(parsedSegs, {
+          textMode: body.textMode || 'original',
+          includeSpeakers: body.includeSpeakers !== 'false'
+        });
+      } catch (e) {
+        await unlinkQuietly(uploadedPath);
+        return res.status(400).json({ error: 'Invalid segments JSON payload.' });
+      }
+    }
+
+    if (!srtContent.trim()) {
+      await unlinkQuietly(uploadedPath);
+      return res.status(400).json({ error: 'Subtitle SRT content is required.' });
+    }
+
+    await fs.promises.mkdir(captionUploadDir, { recursive: true });
+    const jobId = crypto.randomBytes(16).toString('hex');
+    const downloadToken = crypto.randomBytes(16).toString('hex');
+    const outputVideoPath = path.join(captionUploadDir, `burned_${jobId}.mp4`);
+    const safeOutName = String(req.file.originalname || 'video')
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-zA-Z0-9._-]/g, '_')
+      .slice(0, 60) + '_captioned.mp4';
+
+    const job = {
+      jobId,
+      downloadToken,
+      clientIp: getRateLimitClientIp(req),
+      inputPath: uploadedPath,
+      outputVideoPath,
+      outName: safeOutName,
+      status: 'processing',
+      progressPct: 3,
+      sizeBytes: 0,
+      error: null,
+      createdAt: Date.now(),
+      readyAt: 0
+    };
+    captionBurnJobs.set(jobId, job);
+
+    const style = {
+      fontSize: body.fontSize,
+      position: body.position,
+      textColor: body.textColor,
+      bgStyle: body.bgStyle,
+      quality: body.quality === '1080p' ? '1080p' : 'fast'
+    };
+
+    // Run FFmpeg asynchronously so HTTP returns immediately
+    setImmediate(async () => {
+      try {
+        await captionEngine.burnSubtitlesWithFfmpeg({
+          videoPath: uploadedPath,
+          srtContent,
+          style,
+          outputPath: outputVideoPath,
+          onProgress: (pct) => {
+            if (job.status === 'processing') {
+              job.progressPct = Math.max(job.progressPct, Math.min(99, pct));
+            }
+          }
+        });
+        await unlinkQuietly(uploadedPath);
+        job.inputPath = null;
+        const stat = await fs.promises.stat(outputVideoPath);
+        job.sizeBytes = stat.size;
+        job.progressPct = 100;
+        job.readyAt = Date.now();
+        job.status = 'ready';
+      } catch (err) {
+        await unlinkQuietly(uploadedPath);
+        await unlinkQuietly(outputVideoPath);
+        job.inputPath = null;
+        job.status = 'error';
+        job.error = err.message || 'Failed to burn subtitles into video.';
+      }
+    });
+
+    return res.status(202).json({
+      success: true,
+      jobId,
+      status: 'processing'
+    });
+  } catch (err) {
+    await unlinkQuietly(uploadedPath);
+    return res.status(500).json({ error: err.message || 'Failed to start subtitle burn-in.' });
+  }
+});
+
+app.get('/api/tools/burn-status/:jobId', (req, res) => {
+  const job = captionBurnJobs.get(String(req.params.jobId || '').trim());
+  if (!job) {
+    return res.status(404).json({ error: 'Export job not found or expired.' });
+  }
+  if (job.clientIp !== getRateLimitClientIp(req)) {
+    return res.status(403).json({ error: 'Forbidden export job access.' });
+  }
+  if (job.status === 'ready') {
+    return res.json({
+      success: true,
+      status: 'ready',
+      progressPct: 100,
+      sizeBytes: job.sizeBytes,
+      filename: job.outName,
+      downloadToken: job.downloadToken
+    });
+  }
+  if (job.status === 'error') {
+    captionBurnJobs.delete(job.jobId);
+    return res.json({
+      success: false,
+      status: 'error',
+      error: job.error || 'Subtitle rendering failed.'
+    });
+  }
+  return res.json({
+    success: true,
+    status: 'processing',
+    progressPct: job.progressPct
+  });
+});
+
+app.get('/api/tools/burn-download/:jobId', async (req, res) => {
+  const job = captionBurnJobs.get(String(req.params.jobId || '').trim());
+  const token = String(req.query.token || req.headers['x-download-token'] || '').trim();
+  if (!job) {
+    return res.status(404).json({ error: 'Download expired or not found.' });
+  }
+  if (job.clientIp !== getRateLimitClientIp(req) || token !== job.downloadToken) {
+    return res.status(403).json({ error: 'Invalid download authorization.' });
+  }
+  if (job.status !== 'ready' || !job.outputVideoPath || !fs.existsSync(job.outputVideoPath)) {
+    return res.status(409).json({ error: 'Video is not ready for download.' });
+  }
+
+  try {
+    const stat = await fs.promises.stat(job.outputVideoPath);
+    const total = stat.size;
+    const rangeHeader = String(req.headers.range || '').trim();
+
+    res.setHeader('Content-Type', 'video/mp4');
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Disposition', `attachment; filename="${job.outName}"`);
+    res.setHeader('Cache-Control', 'private, no-cache, no-store, must-revalidate');
+
+    if (rangeHeader) {
+      const m = rangeHeader.match(/^bytes=(\d+)-(\d*)$/i);
+      if (!m) {
+        res.setHeader('Content-Range', `bytes */${total}`);
+        return res.status(416).end();
+      }
+      const start = parseInt(m[1], 10);
+      const end = m[2] ? Math.min(total - 1, parseInt(m[2], 10)) : total - 1;
+      if (start < 0 || start >= total || end < start) {
+        res.setHeader('Content-Range', `bytes */${total}`);
+        return res.status(416).end();
+      }
+      res.status(206);
+      res.setHeader('Content-Range', `bytes ${start}-${end}/${total}`);
+      res.setHeader('Content-Length', end - start + 1);
+      const stream = fs.createReadStream(job.outputVideoPath, { start, end, highWaterMark: 1024 * 1024 });
+      stream.on('error', () => { try { stream.destroy(); } catch (e) {} });
+      res.on('close', () => { try { stream.destroy(); } catch (e) {} });
+      return stream.pipe(res);
+    }
+
+    res.setHeader('Content-Length', total);
+    const stream = fs.createReadStream(job.outputVideoPath, { highWaterMark: 1024 * 1024 });
+    let completed = false;
+    res.on('finish', () => {
+      completed = true;
+      if (req.query.keep !== '1') {
+        captionBurnJobs.delete(job.jobId);
+        setTimeout(() => unlinkQuietly(job.outputVideoPath), 50);
+      }
+    });
+    stream.on('error', () => {
+      try { stream.destroy(); } catch (e) {}
+    });
+    res.on('close', () => {
+      try { stream.destroy(); } catch (e) {}
+      if (!completed && req.query.keep !== '1') {
+        // Leave short TTL sweep if client cancelled or fallback retries
+      }
+    });
+    return stream.pipe(res);
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to stream rendered video.' });
+  }
+});
+
+app.post('/api/tools/burn-complete/:jobId', async (req, res) => {
+  const job = captionBurnJobs.get(String(req.params.jobId || '').trim());
+  const token = String((req.body && req.body.token) || req.query.token || req.headers['x-download-token'] || '').trim();
+  if (!job) {
+    return res.json({ success: true });
+  }
+  if (job.clientIp !== getRateLimitClientIp(req) || token !== job.downloadToken) {
+    return res.status(403).json({ error: 'Invalid job authorization.' });
+  }
+  captionBurnJobs.delete(job.jobId);
+  await unlinkQuietly(job.inputPath);
+  await unlinkQuietly(job.outputVideoPath);
+  return res.json({ success: true });
 });
 
 function aiGenerationLimiterMiddleware(req, res, next) {
@@ -6294,6 +6795,8 @@ httpServer = app.listen(PORT, () => {
     }
   }, 60 * 60 * 1000);
 });
+httpServer.keepAliveTimeout = 65000;
+httpServer.headersTimeout = 66000;
 
 
 // --- DATA RETENTION & COMPLIANCE TELEMETRY ENDPOINTS (PROTECTED) ---

@@ -1926,6 +1926,7 @@ let currentFile = null;
 let currentObjectUrl = null;
 let currentVttBlobUrl = null;
 let currentMediaKind = 'audio';
+let preExtractedAudioState = null; // { file, promise }
 let captionState = null; // { detectedLanguage, targetLanguage, summary, keyPoints, fullTranscript, translatedTranscript, segments }
 let activeLangMode = 'original'; // 'original' | 'translated' | 'dual'
 let activeDocView = 'cues'; // 'cues' | 'full'
@@ -1997,10 +1998,22 @@ function handleFile(file) {
   currentFile = file;
   currentMediaKind = detectMediaKind(file);
   currentObjectUrl = URL.createObjectURL(file);
+  preExtractedAudioState = null;
   captionState = null;
   activeCueIndex = -1;
   syncOffsetSec = 0;
   resetSyncControlsUi();
+
+  const isLocalHostNow = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  if (
+    (!isLocalHostNow || !serverCapabilities.serverFfmpegBurnIn) &&
+    ((currentMediaKind === 'video' && file.size > 350 * 1024) || (currentMediaKind === 'audio' && file.size > 500 * 1024)) &&
+    file.size <= 75 * 1024 * 1024
+  ) {
+    // Pre-compress speech track in background while user reviews options -> 0ms prep wait on submit!
+    const bgPromise = extractFastSpeechAudioForUpload(file).catch(() => null);
+    preExtractedAudioState = { file, promise: bgPromise };
+  }
 
   document.getElementById('file-name').textContent = file.name;
   document.getElementById('file-kind-pill').textContent = currentMediaKind === 'video' ? 'VIDEO' : 'AUDIO';
@@ -2167,6 +2180,17 @@ function buildOggPageBytes(packets, { serial = 0x50434149, seq = 0, headerType =
   return page;
 }
 
+async function pickSupportedOpusRate() {
+  if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
+  for (const rate of [16000, 24000, 48000]) {
+    try {
+      const sup = await AudioEncoder.isConfigSupported({ codec: 'opus', sampleRate: rate, numberOfChannels: 1, bitrate: 16000 });
+      if (sup && sup.supported) return rate;
+    } catch (e) {}
+  }
+  return null;
+}
+
 async function encodeMonoOggOpus(floatSamples, sampleRate = 16000, bitrate = 16000) {
   if (typeof AudioEncoder === 'undefined' || typeof AudioData === 'undefined') return null;
   try {
@@ -2262,11 +2286,13 @@ function mixAudioBufferToMono(decoded) {
   return out;
 }
 
-async function extractFastSpeechAudioForUpload(file) {
+async function extractFastSpeechAudioForUpload(file, onStage) {
   const OfflineCtx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
   if (!OfflineCtx) return null;
 
   try {
+    const opusRatePromise = pickSupportedOpusRate();
+    if (typeof onStage === 'function') onStage('Decoding speech audio locally...');
     const decoderCtx = new OfflineCtx(1, 1, 16000);
     const rawBuf = await file.arrayBuffer();
     const decoded = await decoderCtx.decodeAudioData(rawBuf);
@@ -2274,8 +2300,29 @@ async function extractFastSpeechAudioForUpload(file) {
     if (!Number.isFinite(dur) || dur <= 0.1) return null;
 
     const baseName = file.name.replace(/\.[^/.]+$/, '');
+    const targetOpusRate = await opusRatePromise;
 
     // Fast path 1: WebCodecs Ogg-Opus (~120 KB/min, ~300x smaller than raw video!)
+    if (targetOpusRate) {
+      if (typeof onStage === 'function') onStage('Compressing speech to turbo Opus...');
+      let monoSamples = null;
+      if (decoded.sampleRate === targetOpusRate) {
+        monoSamples = mixAudioBufferToMono(decoded);
+      } else {
+        const targetSamples = Math.max(1, Math.ceil(dur * targetOpusRate));
+        const offline = new OfflineCtx(1, targetSamples, targetOpusRate);
+        const src = offline.createBufferSource();
+        src.buffer = decoded;
+        src.connect(offline.destination);
+        src.start(0);
+        monoSamples = (await offline.startRendering()).getChannelData(0);
+      }
+      const oggBlob = await encodeMonoOggOpus(monoSamples, targetOpusRate, 16000);
+      if (oggBlob && oggBlob.size > 0 && oggBlob.size < file.size) {
+        return new File([oggBlob], `${baseName}_speech.ogg`, { type: 'audio/ogg' });
+      }
+    }
+
     let mono16k = null;
     if (decoded.sampleRate === 16000) {
       mono16k = mixAudioBufferToMono(decoded);
@@ -2287,11 +2334,6 @@ async function extractFastSpeechAudioForUpload(file) {
       src16k.connect(offline16k.destination);
       src16k.start(0);
       mono16k = (await offline16k.startRendering()).getChannelData(0);
-    }
-
-    const oggBlob = await encodeMonoOggOpus(mono16k, 16000, 16000);
-    if (oggBlob && oggBlob.size > 0 && oggBlob.size < file.size) {
-      return new File([oggBlob], `${baseName}_speech.ogg`, { type: 'audio/ogg' });
     }
 
     // Fallback: compact mono PCM WAV capped tightly <= 2.2MB
@@ -2412,6 +2454,246 @@ function stopLoadingOverlay() {
   }
 }
 
+function formatTransferSpeed(bytesPerSec) {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '';
+  if (bytesPerSec >= 1024 * 1024) return `${(bytesPerSec / (1024 * 1024)).toFixed(1)} MB/s`;
+  return `${Math.round(bytesPerSec / 1024)} KB/s`;
+}
+
+function createTransferAbortControl() {
+  return {
+    aborted: false,
+    isSwitchToLocal: false,
+    abortFns: [],
+    onAbort(fn) {
+      if (this.aborted) { try { fn(); } catch (e) {} }
+      else this.abortFns.push(fn);
+    },
+    abort(switchToLocal = false) {
+      if (this.aborted) return;
+      this.aborted = true;
+      this.isSwitchToLocal = Boolean(switchToLocal);
+      const fns = this.abortFns.slice();
+      this.abortFns = [];
+      for (const fn of fns) {
+        try { fn(); } catch (e) {}
+      }
+    }
+  };
+}
+
+async function uploadMediaSmart({
+  file,
+  targetUrl,
+  extraFields = {},
+  timeoutMs = 240000,
+  onProgress,
+  onUploadComplete,
+  abortControl
+}) {
+  const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const useParallelChunks = (file.size > 1024 * 1024 && !isLocalDevHost) || file.size > 12 * 1024 * 1024;
+  const uploadStartedAt = Date.now();
+
+  if (useParallelChunks) {
+    let uploadId = null;
+    try {
+      const CHUNK_SIZE = file.size <= 16 * 1024 * 1024 ? 1024 * 1024 : 2 * 1024 * 1024;
+      const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
+      const initRes = await fetch('/api/tools/captions-upload/init', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fileName: file.name,
+          mimeType: file.type || 'application/octet-stream',
+          totalSize: file.size,
+          chunkSize: CHUNK_SIZE,
+          totalChunks
+        })
+      });
+      if (initRes.status === 429 || initRes.status === 413 || initRes.status === 400 || initRes.status === 401 || initRes.status === 403 || initRes.status === 503) {
+        const errData = await initRes.json().catch(() => ({}));
+        throw Object.assign(new Error(errData.error || 'Upload initialization rejected.'), { fatal: true });
+      }
+      if (initRes.ok) {
+        const initData = await initRes.json();
+        uploadId = initData.uploadId;
+        const serverChunkSize = initData.chunkSize || CHUNK_SIZE;
+        const concurrency = Math.min(totalChunks, initData.maxConcurrency || 6);
+        const chunkLoaded = new Float64Array(totalChunks);
+
+        const emitProgress = () => {
+          if (typeof onProgress !== 'function') return;
+          let sum = 0;
+          for (let i = 0; i < totalChunks; i++) sum += chunkLoaded[i];
+          const clamped = Math.min(file.size, sum);
+          const pct = Math.min(99, Math.round((clamped / file.size) * 100));
+          const elapsedSec = Math.max(0.1, (Date.now() - uploadStartedAt) / 1000);
+          const bps = clamped / elapsedSec;
+          const remSec = bps > 0 ? Math.ceil((file.size - clamped) / bps) : 0;
+          onProgress({ pct, loaded: clamped, total: file.size, bps, elapsedSec, remSec });
+        };
+
+        const sendOneChunk = (idx) => new Promise((resolve, reject) => {
+          if (abortControl && abortControl.aborted) {
+            return reject(Object.assign(new Error('Cancelled'), { isAbort: true }));
+          }
+          const offset = idx * serverChunkSize;
+          const end = Math.min(file.size, offset + serverChunkSize);
+          const slice = file.slice(offset, end);
+          const xhr = new XMLHttpRequest();
+          const stopListener = () => { try { xhr.abort(); } catch (e) {} };
+          if (abortControl) abortControl.onAbort(stopListener);
+
+          xhr.open('POST', '/api/tools/captions-upload/chunk', true);
+          xhr.timeout = 90000;
+          xhr.setRequestHeader('Content-Type', 'application/octet-stream');
+          xhr.setRequestHeader('x-upload-id', uploadId);
+          xhr.setRequestHeader('x-chunk-index', String(idx));
+          xhr.setRequestHeader('x-chunk-offset', String(offset));
+
+          xhr.upload.onprogress = (ev) => {
+            if (ev.lengthComputable) {
+              chunkLoaded[idx] = Math.min(end - offset, ev.loaded);
+              emitProgress();
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              chunkLoaded[idx] = end - offset;
+              emitProgress();
+              resolve();
+            } else {
+              let msg = 'Chunk upload failed';
+              try { msg = JSON.parse(xhr.responseText || '{}').error || msg; } catch (e) {}
+              reject(Object.assign(new Error(msg), { status: xhr.status }));
+            }
+          };
+          xhr.onerror = () => reject(new Error('Network error uploading chunk'));
+          xhr.ontimeout = () => reject(new Error('Chunk upload timed out'));
+          xhr.onabort = () => reject(Object.assign(new Error('Upload cancelled'), { isAbort: true }));
+          xhr.send(slice);
+        });
+
+        let nextChunkIdx = 0;
+        const worker = async () => {
+          while (nextChunkIdx < totalChunks) {
+            if (abortControl && abortControl.aborted) {
+              throw Object.assign(new Error('Upload cancelled'), { isAbort: true });
+            }
+            const idx = nextChunkIdx++;
+            let attempts = 0;
+            while (true) {
+              try {
+                await sendOneChunk(idx);
+                break;
+              } catch (err) {
+                if (err.isAbort || (abortControl && abortControl.aborted) || err.status === 403 || err.status === 404 || attempts >= 2) {
+                  throw err;
+                }
+                attempts++;
+                chunkLoaded[idx] = 0;
+                await new Promise(r => setTimeout(r, 350 * attempts));
+              }
+            }
+          }
+        };
+
+        await Promise.all(Array.from({ length: concurrency }, () => worker()));
+        if (typeof onUploadComplete === 'function') onUploadComplete();
+
+        const triggerController = new AbortController();
+        if (abortControl) abortControl.onAbort(() => triggerController.abort());
+        const finRes = await fetch(targetUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-upload-id': uploadId
+          },
+          body: JSON.stringify(extraFields),
+          signal: triggerController.signal
+        });
+        const finJson = await finRes.json().catch(() => ({}));
+        if (!finRes.ok) {
+          throw Object.assign(new Error(finJson.error || 'Request failed after upload.'), { status: finRes.status, fatal: true });
+        }
+        return { status: finRes.status, data: finJson };
+      }
+    } catch (chunkErr) {
+      if (uploadId) {
+        try {
+          fetch('/api/tools/captions-upload/abort', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ uploadId }),
+            keepalive: true
+          }).catch(() => {});
+        } catch (e) {}
+      }
+      if ((abortControl && abortControl.aborted) || chunkErr.isAbort) {
+        const cancelErr = new Error(abortControl && abortControl.isSwitchToLocal ? 'Switched to local render.' : 'Upload cancelled.');
+        cancelErr.isAbort = !(abortControl && abortControl.isSwitchToLocal);
+        cancelErr.isSwitchToLocal = Boolean(abortControl && abortControl.isSwitchToLocal);
+        throw cancelErr;
+      }
+      if (chunkErr.fatal) throw chunkErr;
+      // Otherwise fall back cleanly to standard single-POST multipart XHR below
+    }
+  }
+
+  // Direct fast single-POST XHR (for <= 2MB, localhost loopback, or fallback)
+  const formData = new FormData();
+  formData.append('file', file);
+  for (const [k, v] of Object.entries(extraFields)) {
+    if (v !== undefined && v !== null) formData.append(k, typeof v === 'string' ? v : JSON.stringify(v));
+  }
+
+  return await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    if (abortControl) {
+      abortControl.onAbort(() => { try { xhr.abort(); } catch (e) {} });
+    }
+    xhr.open('POST', targetUrl, true);
+    xhr.timeout = timeoutMs;
+    xhr.upload.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0) {
+        const pct = Math.round((ev.loaded / ev.total) * 100);
+        if (pct < 100 && typeof onProgress === 'function') {
+          const elapsedSec = Math.max(0.1, (Date.now() - uploadStartedAt) / 1000);
+          const bps = ev.loaded / elapsedSec;
+          const remSec = bps > 0 ? Math.ceil((ev.total - ev.loaded) / bps) : 0;
+          onProgress({ pct, loaded: ev.loaded, total: ev.total, bps, elapsedSec, remSec });
+        } else if (pct >= 100 && typeof onUploadComplete === 'function') {
+          onUploadComplete();
+        }
+      }
+    };
+    xhr.upload.onload = () => {
+      if (typeof onUploadComplete === 'function') onUploadComplete();
+    };
+    xhr.onload = () => {
+      let parsed = {};
+      try { parsed = JSON.parse(xhr.responseText || '{}'); } catch (e) {}
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve({ status: xhr.status, data: parsed });
+      } else {
+        const err = new Error(parsed.error || 'Request failed');
+        err.status = xhr.status;
+        reject(err);
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error during upload.'));
+    xhr.ontimeout = () => reject(new Error('Request timed out.'));
+    xhr.onabort = () => {
+      const cancelErr = new Error(abortControl && abortControl.isSwitchToLocal ? 'Switched to local render.' : 'Request cancelled.');
+      cancelErr.isAbort = !(abortControl && abortControl.isSwitchToLocal);
+      cancelErr.isSwitchToLocal = Boolean(abortControl && abortControl.isSwitchToLocal);
+      reject(cancelErr);
+    };
+    xhr.send(formData);
+  });
+}
+
 async function generateCaptionsAndTranscript() {
   if (!currentFile) return;
 
@@ -2430,19 +2712,23 @@ async function generateCaptionsAndTranscript() {
     let uploadFile = currentFile;
     const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
     const shouldUseClientExtraction = !includeVisualContext &&
-      !isLocalDevHost &&
+      (!isLocalDevHost || !serverCapabilities.serverFfmpegBurnIn) &&
       (
         (!serverCapabilities.serverFfmpegBurnIn && currentFile.size > 350 * 1024) ||
         (currentMediaKind === 'video' && currentFile.size > 400 * 1024) ||
         (currentMediaKind === 'audio' && currentFile.size > 600 * 1024)
       );
 
-    // Client-side WebCodecs Ogg-Opus extraction on remote/non-localhost hosts shrinks uploads up to 99%;
-    // localhost loopback sends raw container instantaneously so server FFmpeg preserves exact A/V PTS!
+    // Client-side WebCodecs Ogg-Opus extraction shrinks uploads up to 99%;
+    // localhost loopback with FFmpeg sends raw container instantaneously so server FFmpeg preserves exact A/V PTS!
     if (shouldUseClientExtraction) {
       loadingStage.textContent = 'Compressing Speech Locally...';
       updateLoaderProgress(14, `Shrinking ${formatFileSize(currentFile.size)} upload...`);
-      const compactAudio = await extractFastSpeechAudioForUpload(currentFile);
+      const compactAudio = (preExtractedAudioState && preExtractedAudioState.file === currentFile)
+        ? await preExtractedAudioState.promise
+        : await extractFastSpeechAudioForUpload(currentFile, (msg) => {
+            loadingStage.textContent = msg;
+          });
       if (compactAudio && compactAudio.size > 0 && compactAudio.size < currentFile.size) {
         uploadFile = compactAudio;
         const pctSaved = Math.round((1 - (compactAudio.size / currentFile.size)) * 100);
@@ -2450,63 +2736,37 @@ async function generateCaptionsAndTranscript() {
       }
     }
 
-    const formData = new FormData();
-    formData.append('file', uploadFile);
-    formData.append('mode', mode);
-    formData.append('captionPace', captionPace);
-    formData.append('targetLanguage', targetLanguage);
-    formData.append('includeSpeakers', String(includeSpeakers));
-    formData.append('includeVisualContext', String(includeVisualContext));
-    formData.append('customVocabulary', customVocabulary);
-
     const uploadPayloadLabel = formatFileSize(uploadFile.size);
-    const uploadStartedAt = Date.now();
-    const data = await new Promise((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open('POST', '/api/tools/transcribe-media', true);
-      xhr.timeout = 240000;
-      xhr.upload.onprogress = (ev) => {
-        if (ev.lengthComputable && ev.total > 0) {
-          const pct = Math.round((ev.loaded / ev.total) * 100);
-          if (pct < 100) {
-            setLoaderStep(0);
-            const upSec = (Date.now() - uploadStartedAt) / 1000;
-            let etaSuffix = '';
-            if (upSec >= 2 && pct >= 2) {
-              const bps = ev.loaded / upSec;
-              const remSec = Math.ceil((ev.total - ev.loaded) / Math.max(1, bps));
-              if (remSec > 2) etaSuffix = ` • ~${formatClock(remSec)} left`;
-            }
-            updateLoaderProgress(8 + pct * 0.22, `Uploading ${uploadPayloadLabel} (${pct}%${etaSuffix})`);
-            loadingStage.textContent = `Sending Media to Studio (${pct}%)...`;
-          } else if (!loaderUploadDone) {
-            loaderUploadDone = true;
-            setLoaderStep(1);
-            updateLoaderProgress(34, 'Extracting speech & syncing...');
-            loadingStage.textContent = 'Extracting Crisp Speech Track...';
-          }
-        }
-      };
-      xhr.upload.onload = () => {
+    const { data } = await uploadMediaSmart({
+      file: uploadFile,
+      targetUrl: '/api/tools/transcribe-media',
+      extraFields: {
+        mode,
+        captionPace,
+        targetLanguage,
+        includeSpeakers: String(includeSpeakers),
+        includeVisualContext: String(includeVisualContext),
+        customVocabulary,
+        compact: 'true'
+      },
+      timeoutMs: 240000,
+      onProgress: ({ pct, bps, elapsedSec, remSec }) => {
+        setLoaderStep(0);
+        const speedStr = elapsedSec >= 0.8 ? formatTransferSpeed(bps) : '';
+        const etaSuffix = (elapsedSec >= 1.5 && pct >= 2 && remSec > 1)
+          ? ` • ${speedStr ? speedStr + ' • ' : ''}~${formatClock(remSec)} left`
+          : (speedStr ? ` • ${speedStr}` : '');
+        updateLoaderProgress(8 + pct * 0.22, `Uploading ${uploadPayloadLabel} (${pct}%${etaSuffix})`);
+        loadingStage.textContent = `Sending Media to Studio (${pct}%)...`;
+      },
+      onUploadComplete: () => {
         if (!loaderUploadDone) {
           loaderUploadDone = true;
           setLoaderStep(1);
           updateLoaderProgress(34, 'Extracting speech & syncing...');
           loadingStage.textContent = 'Extracting Crisp Speech Track...';
         }
-      };
-      xhr.onload = () => {
-        try {
-          const parsed = JSON.parse(xhr.responseText || '{}');
-          if (xhr.status >= 200 && xhr.status < 300) resolve(parsed);
-          else reject(new Error(parsed.error || 'Transcription failed'));
-        } catch (e) {
-          reject(new Error('Invalid server response during transcription.'));
-        }
-      };
-      xhr.onerror = () => reject(new Error('Network error during media upload/transcription.'));
-      xhr.ontimeout = () => reject(new Error('Transcription request timed out.'));
-      xhr.send(formData);
+      }
     });
 
     const elapsedSec = ((performance.now() - tStart) / 1000).toFixed(1);
@@ -3241,8 +3501,133 @@ document.getElementById('btn-copy-transcript').addEventListener('click', async (
 });
 
 // ===== BURNED-IN SUBTITLE VIDEO EXPORT (SERVER FFMPEG + BROWSER CANVAS FALLBACK) =====
-let activeBurnXhr = null;
-let switchToLocalBurnRequested = false;
+let activeBurnControl = null;
+
+async function downloadBurnedFileParallel({ jobId, token, sizeBytes, onProgress, abortControl }) {
+  const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const dlUrl = `/api/tools/burn-download/${encodeURIComponent(jobId)}?token=${encodeURIComponent(token)}`;
+  const useParallelRanges = sizeBytes > 768 * 1024 && (!isLocalDevHost || sizeBytes > 8 * 1024 * 1024);
+  const dlStartedAt = Date.now();
+
+  const downloadSingleStream = () => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    if (abortControl) abortControl.onAbort(() => { try { xhr.abort(); } catch (e) {} });
+    xhr.open('GET', dlUrl, true);
+    xhr.responseType = 'blob';
+    xhr.onprogress = (ev) => {
+      if (ev.lengthComputable && ev.total > 0 && typeof onProgress === 'function') {
+        const elapsedSec = Math.max(0.1, (Date.now() - dlStartedAt) / 1000);
+        const bps = ev.loaded / elapsedSec;
+        const remSec = bps > 0 ? Math.ceil((ev.total - ev.loaded) / bps) : 0;
+        onProgress({ loaded: ev.loaded, total: ev.total, bps, remSec, pct: Math.round((ev.loaded / ev.total) * 100) });
+      }
+    };
+    xhr.onload = () => {
+      if (xhr.status >= 200 && xhr.status < 300 && xhr.response) resolve(xhr.response);
+      else reject(new Error('Failed to download rendered MP4.'));
+    };
+    xhr.onerror = () => reject(new Error('Network error downloading video.'));
+    xhr.onabort = () => reject(Object.assign(new Error('Cancelled'), { isAbort: true }));
+    xhr.send();
+  });
+
+  if (!useParallelRanges) {
+    return await downloadSingleStream();
+  }
+
+  // Parallel multi-range streaming download across 6 concurrent connections
+  const SLICE_SIZE = Math.max(512 * 1024, Math.ceil(sizeBytes / 18));
+  const ranges = [];
+  for (let start = 0; start < sizeBytes; start += SLICE_SIZE) {
+    ranges.push({ start, end: Math.min(sizeBytes - 1, start + SLICE_SIZE - 1) });
+  }
+  const parts = new Array(ranges.length);
+  const loadedPerPart = new Float64Array(ranges.length);
+  const concurrency = Math.min(6, ranges.length);
+
+  const emitProgress = () => {
+    if (typeof onProgress !== 'function') return;
+    let sum = 0;
+    for (let i = 0; i < loadedPerPart.length; i++) sum += loadedPerPart[i];
+    const clamped = Math.min(sizeBytes, sum);
+    const elapsedSec = Math.max(0.1, (Date.now() - dlStartedAt) / 1000);
+    const bps = clamped / elapsedSec;
+    const remSec = bps > 0 ? Math.ceil((sizeBytes - clamped) / bps) : 0;
+    onProgress({ loaded: clamped, total: sizeBytes, bps, remSec, pct: Math.round((clamped / sizeBytes) * 100) });
+  };
+
+  const fetchSlice = (idx) => new Promise((resolve, reject) => {
+    if (abortControl && abortControl.aborted) {
+      return reject(Object.assign(new Error('Cancelled'), { isAbort: true }));
+    }
+    const { start, end } = ranges[idx];
+    const expectedLen = end - start + 1;
+    const xhr = new XMLHttpRequest();
+    if (abortControl) abortControl.onAbort(() => { try { xhr.abort(); } catch (e) {} });
+    xhr.open('GET', `${dlUrl}&keep=1`, true);
+    xhr.responseType = 'arraybuffer';
+    xhr.setRequestHeader('Range', `bytes=${start}-${end}`);
+    xhr.onprogress = (ev) => {
+      if (ev.loaded > 0) {
+        loadedPerPart[idx] = Math.min(expectedLen, ev.loaded);
+        emitProgress();
+      }
+    };
+    xhr.onload = () => {
+      if ((xhr.status === 206 || xhr.status === 200) && xhr.response && xhr.response.byteLength === expectedLen) {
+        loadedPerPart[idx] = expectedLen;
+        parts[idx] = xhr.response;
+        emitProgress();
+        resolve();
+      } else {
+        reject(new Error(`Range slice failed (${xhr.status})`));
+      }
+    };
+    xhr.onerror = () => reject(new Error('Network error downloading video slice.'));
+    xhr.onabort = () => reject(Object.assign(new Error('Cancelled'), { isAbort: true }));
+    xhr.send();
+  });
+
+  let nextIdx = 0;
+  const worker = async () => {
+    while (nextIdx < ranges.length) {
+      if (abortControl && abortControl.aborted) {
+        throw Object.assign(new Error('Cancelled'), { isAbort: true });
+      }
+      const idx = nextIdx++;
+      let attempts = 0;
+      while (true) {
+        try {
+          await fetchSlice(idx);
+          break;
+        } catch (err) {
+          if (err.isAbort || (abortControl && abortControl.aborted) || attempts >= 2) throw err;
+          attempts++;
+          loadedPerPart[idx] = 0;
+          await new Promise(r => setTimeout(r, 300 * attempts));
+        }
+      }
+    }
+  };
+
+  try {
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+  } catch (rangeErr) {
+    if (rangeErr.isAbort || (abortControl && abortControl.aborted)) throw rangeErr;
+    return await downloadSingleStream();
+  }
+
+  try {
+    fetch(`/api/tools/burn-complete/${encodeURIComponent(jobId)}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token }),
+      keepalive: true
+    }).catch(() => {});
+  } catch (e) {}
+
+  return new Blob(parts, { type: 'video/mp4' });
+}
 
 async function exportBurnedInVideo() {
   if (!currentFile || !captionState || currentMediaKind !== 'video') {
@@ -3277,10 +3662,9 @@ async function exportBurnedInVideo() {
   burnBtn.disabled = true;
   burnBtn.textContent = '⏳ Rendering Video... Hang Tight!';
   burnCancelRequested = false;
-  switchToLocalBurnRequested = false;
   if (switchLocalBtn) switchLocalBtn.style.display = 'none';
   progWrap.style.display = 'block';
-  setBurnPct(5);
+  setBurnPct(4);
 
   if (!serverCapabilities.serverFfmpegBurnIn) {
     try {
@@ -3295,144 +3679,136 @@ async function exportBurnedInVideo() {
   const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
 
   if (serverCapabilities.serverFfmpegBurnIn) {
-    let encodeTicker = null;
+    const abortControl = createTransferAbortControl();
+    activeBurnControl = abortControl;
+    let activeJobId = null;
+    let activeDownloadToken = null;
+
     try {
       progLabel.textContent = `🚀 Uploading ${formatFileSize(currentFile.size)} to turbo engine...`;
-      const fd = new FormData();
-      fd.append('file', currentFile);
-      fd.append('srtContent', srtContent);
-      fd.append('fontSize', String(style.fontSize));
-      fd.append('position', style.position);
-      fd.append('textColor', style.textColor);
-      fd.append('bgStyle', style.bgStyle);
-      fd.append('quality', style.quality);
-
-      const xhrResult = await new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        activeBurnXhr = xhr;
-        let encodeStartedAt = 0;
-        const uploadStartedAt = Date.now();
-
-        const startEncodeTicker = () => {
-          if (encodeStartedAt) return;
-          encodeStartedAt = Date.now();
+      const startRes = await uploadMediaSmart({
+        file: currentFile,
+        targetUrl: '/api/tools/burn-start',
+        extraFields: {
+          srtContent,
+          fontSize: String(style.fontSize),
+          position: style.position,
+          textColor: style.textColor,
+          bgStyle: style.bgStyle,
+          quality: style.quality
+        },
+        timeoutMs: 180000,
+        abortControl,
+        onProgress: ({ pct, bps, elapsedSec, remSec }) => {
+          setBurnPct(Math.max(5, Math.min(35, Math.round(pct * 0.35))));
+          const speedStr = elapsedSec >= 0.8 ? formatTransferSpeed(bps) : '';
+          const etaNote = (elapsedSec >= 1.5 && pct >= 2 && remSec > 1)
+            ? ` • ${speedStr ? speedStr + ' • ' : ''}~${formatClock(remSec)} left`
+            : (speedStr ? ` • ${speedStr}` : '');
+          if (!isLocalDevHost && elapsedSec >= 2 && (remSec > 15 || (currentFile.size / Math.max(1, bps)) > 18) && switchLocalBtn) {
+            switchLocalBtn.style.display = 'inline-block';
+          }
+          progLabel.textContent = `🚀 Uploading clip (${pct}%${etaNote})...`;
+        },
+        onUploadComplete: () => {
           if (switchLocalBtn) switchLocalBtn.style.display = 'none';
-          let curPct = 36;
+          setBurnPct(36);
           progLabel.textContent = '⚡ Burning subtitles via FFmpeg...';
-          encodeTicker = setInterval(() => {
-            const sec = Math.floor((Date.now() - encodeStartedAt) / 1000);
-            if (curPct < 88) curPct += (curPct < 65 ? 5 : 2.2);
-            else if (curPct < 95) curPct += 0.25;
-            setBurnPct(Math.min(95, curPct));
-            if (sec < 3) {
-              progLabel.textContent = `⚡ Burning subtitles cleanly (${sec}s)...`;
-            } else if (sec < 8) {
-              progLabel.textContent = `🎬 Encoding captioned MP4 fast (${sec}s)...`;
-              burnBtn.textContent = '✨ Almost Done — Wait a Sec!';
-            } else {
-              progLabel.textContent = `✨ Finishing up MP4 (${sec}s)...`;
-              burnBtn.textContent = '✨ Almost Done — Finishing Soon!';
-            }
-          }, 350);
-        };
-
-        xhr.open('POST', '/api/tools/burn-subtitles', true);
-        xhr.responseType = 'blob';
-
-        xhr.upload.onprogress = (ev) => {
-          if (ev.lengthComputable && ev.total > 0) {
-            const upPct = Math.round((ev.loaded / ev.total) * 100);
-            const barPct = Math.min(35, Math.round((ev.loaded / ev.total) * 35));
-            setBurnPct(Math.max(5, barPct));
-            if (ev.loaded < ev.total) {
-              const upElapsed = (Date.now() - uploadStartedAt) / 1000;
-              let etaNote = '';
-              if (upElapsed >= 1.5 && ev.loaded > 0) {
-                const bps = ev.loaded / upElapsed;
-                const remSec = Math.ceil((ev.total - ev.loaded) / Math.max(1, bps));
-                const estTotalSec = ev.total / Math.max(1, bps);
-                if (remSec > 2) etaNote = ` • ~${formatClock(remSec)} left`;
-                if (!isLocalDevHost && upElapsed >= 2.5 && estTotalSec > 20 && switchLocalBtn) {
-                  switchLocalBtn.style.display = 'inline-block';
-                }
-              }
-              progLabel.textContent = `🚀 Uploading clip (${upPct}%${etaNote})...`;
-            } else {
-              startEncodeTicker();
-            }
-          }
-        };
-
-        xhr.upload.onload = () => {
-          setBurnPct(35);
-          startEncodeTicker();
-        };
-
-        xhr.onprogress = (ev) => {
-          if (ev.lengthComputable && ev.total > 0) {
-            if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
-            const pct = 95 + Math.round((ev.loaded / ev.total) * 4);
-            setBurnPct(Math.min(99, pct));
-            progLabel.textContent = '📥 Almost yours — saving captioned MP4...';
-          }
-        };
-
-        xhr.onload = () => {
-          if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
-          activeBurnXhr = null;
-          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
-          resolve({ status: xhr.status, blob: xhr.response });
-        };
-
-        xhr.onerror = () => {
-          if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
-          activeBurnXhr = null;
-          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
-          reject(new Error('Network error while exporting captioned video.'));
-        };
-
-        xhr.onabort = () => {
-          if (encodeTicker) { clearInterval(encodeTicker); encodeTicker = null; }
-          activeBurnXhr = null;
-          if (switchLocalBtn) switchLocalBtn.style.display = 'none';
-          const abortErr = new Error(switchToLocalBurnRequested ? 'Switched to local render.' : 'Burn-in export cancelled.');
-          abortErr.isAbort = !switchToLocalBurnRequested;
-          abortErr.isSwitchToLocal = switchToLocalBurnRequested;
-          reject(abortErr);
-        };
-
-        xhr.send(fd);
+        }
       });
 
-      if (xhrResult.status === 501) {
+      if (startRes.status === 501) {
         serverCapabilities.serverFfmpegBurnIn = false;
         updateBurnEngineBadge();
         await runBrowserCanvasBurnIn(style, progFill, progLabel);
         return;
       }
 
-      if (xhrResult.status >= 400 || !xhrResult.blob) {
-        let msg = 'Server FFmpeg burn-in failed.';
-        try {
-          const txt = await xhrResult.blob.text();
-          const parsed = JSON.parse(txt);
-          if (parsed?.error) msg = parsed.error;
-        } catch (e) {}
-        throw new Error(msg);
+      activeJobId = startRes.data && startRes.data.jobId;
+      if (!activeJobId) {
+        throw new Error((startRes.data && startRes.data.error) || 'Failed to queue burn-in job.');
       }
 
-      const videoBlob = xhrResult.blob;
+      // Poll real FFmpeg encode progress cleanly (avoids 100s proxy timeouts)
+      let jobStatus = null;
+      let pollCount = 0;
+      while (true) {
+        if (abortControl.aborted) {
+          const abortErr = new Error(abortControl.isSwitchToLocal ? 'Switched to local render.' : 'Burn-in export cancelled.');
+          abortErr.isAbort = !abortControl.isSwitchToLocal;
+          abortErr.isSwitchToLocal = abortControl.isSwitchToLocal;
+          throw abortErr;
+        }
+        const pollController = new AbortController();
+        abortControl.onAbort(() => pollController.abort());
+        const stRes = await fetch(`/api/tools/burn-status/${encodeURIComponent(activeJobId)}`, {
+          signal: pollController.signal
+        });
+        const stData = await stRes.json().catch(() => ({}));
+        if (!stRes.ok || stData.status === 'error') {
+          throw new Error(stData.error || 'Server FFmpeg burn-in failed.');
+        }
+        if (stData.status === 'ready') {
+          jobStatus = stData;
+          activeDownloadToken = stData.downloadToken;
+          break;
+        }
+        const encPct = Math.max(0, Math.min(99, Number(stData.progressPct || 0)));
+        setBurnPct(36 + Math.round(encPct * 0.42));
+        progLabel.textContent = `⚡ Burning subtitles via FFmpeg (${encPct}%)...`;
+        if (encPct >= 75) burnBtn.textContent = '✨ Almost Done — Wait a Sec!';
+        const pollDelayMs = pollCount < 15 ? 200 : 350;
+        pollCount++;
+        await new Promise((r) => {
+          const tid = setTimeout(r, pollDelayMs);
+          abortControl.onAbort(() => { clearTimeout(tid); r(); });
+        });
+      }
+
+      setBurnPct(79);
+      const totalOutLabel = formatFileSize(jobStatus.sizeBytes || 0);
+      progLabel.textContent = `📥 Downloading ${totalOutLabel}...`;
+
+      const videoBlob = await downloadBurnedFileParallel({
+        jobId: activeJobId,
+        token: activeDownloadToken,
+        sizeBytes: jobStatus.sizeBytes || 0,
+        abortControl,
+        onProgress: ({ pct, loaded, total, bps, remSec }) => {
+          setBurnPct(79 + Math.round(pct * 0.2));
+          const sp = formatTransferSpeed(bps);
+          const eta = remSec > 1 ? ` • ~${formatClock(remSec)} left` : '';
+          progLabel.textContent = `📥 Downloading ${formatFileSize(loaded)} / ${formatFileSize(total)}${sp ? ` (${sp}${eta})` : ''}...`;
+        }
+      });
+
       const dlUrl = URL.createObjectURL(videoBlob);
       const baseName = currentFile.name.replace(/\.[^/.]+$/, '');
       downloadFile(dlUrl, `${baseName}_captioned.mp4`);
       setTimeout(() => URL.revokeObjectURL(dlUrl), 10000);
       setBurnPct(100);
-      progLabel.textContent = '🎉 Ready! Video downloaded!';
+      progLabel.textContent = `🎉 Ready! Saved ${formatFileSize(videoBlob.size)} MP4!`;
       if (window.PixelCraftAnalytics) {
         window.PixelCraftAnalytics.trackDownload('AI Captions & Transcript Studio', 'mp4', videoBlob.size, { mode: 'burn_in_ffmpeg' });
       }
       return;
     } catch (err) {
+      if (activeJobId && activeDownloadToken) {
+        try {
+          fetch(`/api/tools/burn-complete/${encodeURIComponent(activeJobId)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: activeDownloadToken }),
+            keepalive: true
+          }).catch(() => {});
+        } catch (e) {}
+      }
+      if (err && err.status === 501) {
+        serverCapabilities.serverFfmpegBurnIn = false;
+        updateBurnEngineBadge();
+        await runBrowserCanvasBurnIn(style, progFill, progLabel);
+        return;
+      }
       if (err && err.isSwitchToLocal) {
         try {
           await runBrowserCanvasBurnIn(style, progFill, progLabel);
@@ -3443,14 +3819,13 @@ async function exportBurnedInVideo() {
         }
         return;
       }
-      if (err && err.isAbort) {
+      if (err && (err.isAbort || err.name === 'AbortError')) {
         showToast('Burn-in export cancelled.', 'default');
       } else {
         showToast(err.message || 'Server burn-in failed.', 'error');
       }
     } finally {
-      if (encodeTicker) clearInterval(encodeTicker);
-      activeBurnXhr = null;
+      activeBurnControl = null;
       if (switchLocalBtn) switchLocalBtn.style.display = 'none';
       burnBtn.disabled = false;
       burnBtn.textContent = burnBtnOrigText;
@@ -3475,18 +3850,17 @@ async function exportBurnedInVideo() {
 
 document.getElementById('btn-cancel-burn').addEventListener('click', () => {
   burnCancelRequested = true;
-  if (activeBurnXhr) {
-    try { activeBurnXhr.abort(); } catch (e) {}
+  if (activeBurnControl) {
+    try { activeBurnControl.abort(false); } catch (e) {}
   }
 });
 
 const btnSwitchLocalBurn = document.getElementById('btn-switch-local-burn');
 if (btnSwitchLocalBurn) {
   btnSwitchLocalBurn.addEventListener('click', () => {
-    switchToLocalBurnRequested = true;
     btnSwitchLocalBurn.style.display = 'none';
-    if (activeBurnXhr) {
-      try { activeBurnXhr.abort(); } catch (e) {}
+    if (activeBurnControl) {
+      try { activeBurnControl.abort(true); } catch (e) {}
     }
   });
 }
@@ -3761,6 +4135,7 @@ async function runBrowserCanvasBurnIn(style, progFill, progLabel) {
 function resetTool() {
   cleanupMediaUrls();
   currentFile = null;
+  preExtractedAudioState = null;
   captionState = null;
   mediaElement = null;
   activeCueIndex = -1;
