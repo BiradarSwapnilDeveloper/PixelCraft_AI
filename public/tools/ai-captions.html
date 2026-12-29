@@ -1613,6 +1613,14 @@
                     <option value="1080p">🎬 Full HD (1080p)</option>
                   </select>
                 </div>
+                <div style="grid-column: 1 / -1; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                  <label for="style-engine" style="margin:0; white-space:nowrap;">Render Engine</label>
+                  <select id="style-engine" style="flex:1; max-width:240px;">
+                    <option value="auto" selected>⚡ Auto (Fastest for Device)</option>
+                    <option value="local">💻 Instant Local (0 Upload)</option>
+                    <option value="server">🖥️ Server FFmpeg MP4</option>
+                  </select>
+                </div>
               </div>
 
               <div id="burn-action-footer">
@@ -1948,12 +1956,36 @@ let syncRafId = null;
   updateBurnEngineBadge();
 })();
 
+function supportsBrowserMp4Recorder() {
+  if (typeof MediaRecorder === 'undefined') return false;
+  return MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42E01E,mp4a.40.2') || MediaRecorder.isTypeSupported('video/mp4');
+}
+
+function shouldUseLocalBurnEngine() {
+  const pref = document.getElementById('style-engine')?.value || 'auto';
+  if (pref === 'local') return typeof MediaRecorder !== 'undefined';
+  if (pref === 'server') return !serverCapabilities.serverFfmpegBurnIn;
+  if (!serverCapabilities.serverFfmpegBurnIn) return true;
+  const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  if (!isLocalDevHost && serverCapabilities.isCloudLowCpu && typeof MediaRecorder !== 'undefined') {
+    if (supportsBrowserMp4Recorder()) return true;
+    if (currentFile && currentFile.size > 6 * 1024 * 1024) return true;
+  }
+  return false;
+}
+
 function updateBurnEngineBadge() {
   const pill = document.getElementById('burn-engine-pill');
   if (!pill) return;
-  pill.textContent = serverCapabilities.serverFfmpegBurnIn
-    ? 'Server FFmpeg MP4'
-    : 'Browser Canvas Render';
+  if (shouldUseLocalBurnEngine()) {
+    pill.textContent = supportsBrowserMp4Recorder()
+      ? 'Local MP4 (0 Upload)'
+      : 'Browser Canvas Render';
+  } else {
+    pill.textContent = serverCapabilities.serverFfmpegBurnIn
+      ? 'Server FFmpeg MP4'
+      : 'Browser Canvas Render';
+  }
 }
 
 setupDragDrop(uploadArea, handleFile);
@@ -2008,7 +2040,7 @@ function handleFile(file) {
   if (
     (!isLocalHostNow || !serverCapabilities.serverFfmpegBurnIn) &&
     ((currentMediaKind === 'video' && file.size > 350 * 1024) || (currentMediaKind === 'audio' && file.size > 500 * 1024)) &&
-    file.size <= 75 * 1024 * 1024
+    file.size <= MAX_MEDIA_BYTES
   ) {
     // Pre-compress speech track in background while user reviews options -> 0ms prep wait on submit!
     const bgPromise = extractFastSpeechAudioForUpload(file).catch(() => null);
@@ -2492,13 +2524,14 @@ async function uploadMediaSmart({
   abortControl
 }) {
   const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
-  const useParallelChunks = (file.size > 1024 * 1024 && !isLocalDevHost) || file.size > 12 * 1024 * 1024;
+  // Small files <= 5MB go in 1 direct POST (avoids 2 extra WAN RTTs on Oregon); > 5MB saturates pipe via 6 parallel chunks
+  const useParallelChunks = (file.size > 5 * 1024 * 1024 && !isLocalDevHost) || file.size > 16 * 1024 * 1024;
   const uploadStartedAt = Date.now();
 
   if (useParallelChunks) {
     let uploadId = null;
     try {
-      const CHUNK_SIZE = file.size <= 16 * 1024 * 1024 ? 1024 * 1024 : 2 * 1024 * 1024;
+      const CHUNK_SIZE = 2 * 1024 * 1024;
       const totalChunks = Math.ceil(file.size / CHUNK_SIZE);
       const initRes = await fetch('/api/tools/captions-upload/init', {
         method: 'POST',
@@ -3432,6 +3465,8 @@ document.getElementById('style-fontsize').addEventListener('input', (e) => {
 document.getElementById('style-position').addEventListener('change', syncLiveOverlayStyle);
 document.getElementById('style-color').addEventListener('change', syncLiveOverlayStyle);
 document.getElementById('style-bg').addEventListener('change', syncLiveOverlayStyle);
+const styleEngineEl = document.getElementById('style-engine');
+if (styleEngineEl) styleEngineEl.addEventListener('change', updateBurnEngineBadge);
 
 function downloadTextPayload(content, ext, mime) {
   if (!currentFile || !captionState) return;
@@ -3506,7 +3541,7 @@ let activeBurnControl = null;
 async function downloadBurnedFileParallel({ jobId, token, sizeBytes, onProgress, abortControl }) {
   const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
   const dlUrl = `/api/tools/burn-download/${encodeURIComponent(jobId)}?token=${encodeURIComponent(token)}`;
-  const useParallelRanges = sizeBytes > 768 * 1024 && (!isLocalDevHost || sizeBytes > 8 * 1024 * 1024);
+  const useParallelRanges = sizeBytes > 4 * 1024 * 1024 && (!isLocalDevHost || sizeBytes > 12 * 1024 * 1024);
   const dlStartedAt = Date.now();
 
   const downloadSingleStream = () => new Promise((resolve, reject) => {
@@ -3677,8 +3712,9 @@ async function exportBurnedInVideo() {
   }
 
   const isLocalDevHost = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+  const useLocalBurn = shouldUseLocalBurnEngine();
 
-  if (serverCapabilities.serverFfmpegBurnIn) {
+  if (!useLocalBurn && serverCapabilities.serverFfmpegBurnIn) {
     const abortControl = createTransferAbortControl();
     activeBurnControl = abortControl;
     let activeJobId = null;

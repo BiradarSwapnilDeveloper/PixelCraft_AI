@@ -3186,6 +3186,7 @@ app.get('/api/tools/captions-capabilities', async (req, res) => {
       maxFileSizeBytes: captionEngine.MAX_MEDIA_SIZE_BYTES,
       maxFileSizeMb: 100,
       serverFfmpegBurnIn,
+      isCloudLowCpu: Boolean(process.env.RENDER),
       supportedLanguages: captionEngine.SUPPORTED_LANGUAGES
     });
   } catch (e) {
@@ -3194,6 +3195,7 @@ app.get('/api/tools/captions-capabilities', async (req, res) => {
       maxFileSizeBytes: captionEngine.MAX_MEDIA_SIZE_BYTES,
       maxFileSizeMb: 100,
       serverFfmpegBurnIn: false,
+      isCloudLowCpu: Boolean(process.env.RENDER),
       supportedLanguages: captionEngine.SUPPORTED_LANGUAGES
     });
   }
@@ -6767,6 +6769,9 @@ app.use(express.static(STATIC_PUBLIC_DIR, {
 
 httpServer = app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
+  if (typeof captionEngine.warmupConnections === 'function') {
+    captionEngine.warmupConnections().catch(() => {});
+  }
   if (process.env.NODE_ENV === 'production') {
     if (!process.env.SEAL_SECRET || process.env.SEAL_SECRET === 'Pixelcraft_Sanitizer_V1') {
       console.warn("⚠️ [SECURITY WARNING]: SEAL_SECRET is missing or using default fallback in production! Set a strong random SEAL_SECRET in your hosting environment.");

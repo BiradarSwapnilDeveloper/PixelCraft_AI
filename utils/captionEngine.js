@@ -1629,6 +1629,9 @@ async function prepareOptimizedMediaForGemini({ filePath, mimeType, mediaKind, i
   const baseTag = `pc_opt_${crypto.randomBytes(8).toString('hex')}`;
   const tmpDir = os.tmpdir();
 
+  const isLowCpuContainer = Boolean(process.env.RENDER);
+  const ffmpegThreads = isLowCpuContainer ? '2' : '0';
+
   try {
     const mediaInfo = await probeVideoDimensions(ffmpegBin, filePath);
 
@@ -1653,6 +1656,7 @@ async function prepareOptimizedMediaForGemini({ filePath, mimeType, mediaKind, i
           '-vf', "scale='min(512,iw)':-2,fps=1",
           '-af', 'aresample=async=1:first_pts=0',
           '-c:v', 'libx264', '-preset', 'ultrafast', '-crf', '33',
+          '-threads', ffmpegThreads,
           '-ac', '1', '-ar', '16000', '-c:a', 'aac', '-b:a', '24k',
           '-movflags', '+faststart',
           vidPath
@@ -2279,34 +2283,45 @@ async function burnSubtitlesWithFfmpeg({ videoPath, srtContent, style = {}, outp
   const tempAssPath = path.join(os.tmpdir(), `pc_subs_${crypto.randomBytes(10).toString('hex')}.ass`);
   await fs.promises.writeFile(tempAssPath, assDocument, 'utf8');
 
-  // High-speed compact x264 target: ultrafast + CABAC + 2 B-frames shrinks downloads ~30% further at faster CPU speed
-  const defaultMaxKbps = isFullHd ? 3600 : 1800;
+  const isLowCpuCloud = Boolean(process.env.RENDER);
+  // Constrained cloud containers (e.g. Render 0.1 vCPU / 512MB) suffer CFS thrash with cabac/bframes/multi-thread;
+  // tune for 2x faster CPU + capped bitrate + strictly bounded threads (2 threads, 1 filter thread, no multi-process split).
+  const defaultMaxKbps = isLowCpuCloud
+    ? (isFullHd ? 3000 : 1600)
+    : (isFullHd ? 3600 : 1800);
   const floorKbps = isFullHd ? 1400 : 750;
-  const ceilKbps = isFullHd ? 4000 : 2000;
+  const ceilKbps = isLowCpuCloud
+    ? (isFullHd ? 3400 : 1800)
+    : (isFullHd ? 4000 : 2000);
   const targetMaxKbps = bitrateKbps > 0
     ? Math.min(ceilKbps, Math.max(floorKbps, Math.round(bitrateKbps * 0.95)))
     : defaultMaxKbps;
   const maxRate = `${targetMaxKbps}k`;
   const bufSize = `${targetMaxKbps * 2}k`;
-  const crfVal = isFullHd ? '25' : '26';
+  const crfVal = isLowCpuCloud
+    ? (isFullHd ? '26' : '27')
+    : (isFullHd ? '25' : '26');
 
   const makeX264Args = (threadsArg = '0') => [
     '-c:v', 'libx264',
     '-preset', 'ultrafast',
+    ...(isLowCpuCloud ? ['-tune', 'zerolatency'] : []),
     '-crf', crfVal,
     '-maxrate', maxRate,
     '-bufsize', bufSize,
-    '-x264-params', 'cabac=1:deblock=1:bframes=2:b-adapt=0:rc-lookahead=4',
+    '-x264-params', isLowCpuCloud
+      ? 'rc-lookahead=0:sync-lookahead=0:bframes=0:ref=1:subme=0:me=dia:trellis=0'
+      : 'cabac=1:deblock=1:bframes=2:b-adapt=0:rc-lookahead=4',
     '-pix_fmt', 'yuv420p',
     '-video_track_timescale', '90000',
-    '-threads', String(threadsArg),
-    '-filter_threads', '2'
+    '-threads', isLowCpuCloud ? '2' : String(threadsArg),
+    '-filter_threads', isLowCpuCloud ? '1' : '2'
   ];
 
   const parScratch = [];
   const cpuCount = os.cpus()?.length || 2;
   const totalMemGb = os.totalmem() / (1024 ** 3);
-  const canParallelSplit = durationSec >= 40 && cpuCount >= 6 && totalMemGb >= 3.5 && canCopyAudio;
+  const canParallelSplit = !isLowCpuCloud && durationSec >= 40 && cpuCount >= 6 && totalMemGb >= 3.5 && canCopyAudio;
 
   try {
     let usedEncoder = 'libx264-superfast';
