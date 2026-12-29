@@ -1104,7 +1104,7 @@
  return;
  }
 
- const theme = (document.documentElement.getAttribute('data-theme') || 'dark') === 'light' ? 'light' : 'dark';
+ const theme = (document.documentElement.getAttribute('data-theme') || 'light') === 'dark' ? 'dark' : 'light';
 
  const renderWidget = () => {
  if (!window.turnstile || securityState.turnstileWidgetId !== null) return;

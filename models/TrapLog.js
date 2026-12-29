@@ -14,6 +14,16 @@ const TrapLogSchema = new mongoose.Schema({
     type: String,
     default: 'Unknown'
   },
+  geo: {
+    city: { type: String, default: '', maxlength: 60 },
+    region: { type: String, default: '', maxlength: 60 },
+    country: { type: String, default: '', maxlength: 60 },
+    countryCode: { type: String, default: '', maxlength: 8 },
+    lat: { type: Number, default: null },
+    lon: { type: Number, default: null },
+    timezone: { type: String, default: '', maxlength: 64 },
+    geoPrecision: { type: String, default: '', maxlength: 24 }
+  },
   isp: {
     type: String,
     default: 'Unknown'

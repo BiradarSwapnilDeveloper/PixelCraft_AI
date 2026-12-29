@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" class="cr-tab-locked-boot">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -15,6 +15,7 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/css/css.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/htmlmixed/htmlmixed.min.js"></script>
+  <link rel="stylesheet" href="/controlroom-assets/leaflet.css">
   <link rel="stylesheet" href="/controlroom-assets/controlroom.css">
 </head>
 <body>
@@ -40,6 +41,11 @@
         <span id="topbar-live-count">0 LIVE</span>
       </button>
       <button type="button" class="btn" id="topbar-email-btn" style="padding:5px 11px; font-size:11px;" title="Open Branded Email Studio">✉️ Email Studio</button>
+
+      <div class="hub-dropdown-wrap" id="hub-dropdown-wrap">
+        <button type="button" class="hub-trigger-btn" id="topbar-hub-btn" aria-haspopup="menu" aria-expanded="false" title="Open Standalone Command Modules">⊞ Hub ▾</button>
+        <div class="hub-dropdown-menu" id="hub-dropdown-menu" role="menu" aria-label="Command Room Modules"></div>
+      </div>
 
       <div class="range-group" role="group" aria-label="Analytics Time Range">
         <button type="button" class="range-btn" data-range="24h">24H</button>
@@ -86,7 +92,7 @@
     </div>
 
     <div>
-      <div class="rail-section-title">15 Tools Studio</div>
+      <div class="rail-section-title" id="rail-tools-title">Tools Studio</div>
       <div class="rail-list" id="rail-tools-list"></div>
     </div>
 
@@ -197,6 +203,24 @@
       <button type="button" class="btn btn-ghost" onclick="document.getElementById('warn-prompt-overlay').classList.remove('open')">Cancel</button>
       <button type="button" class="btn btn-amber" id="confirm-warn-btn">Send Warning</button>
     </div>
+  </div>
+</div>
+
+<!-- EXPANDED GOOGLE MAPS & SATELLITE MODAL -->
+<div class="modal-overlay" id="cr-map-modal-overlay" style="z-index:255;">
+  <div class="cr-map-modal" role="dialog" aria-modal="true" aria-labelledby="cr-map-modal-title">
+    <div class="cr-map-modal-head">
+      <div style="min-width:0;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <span class="badge badge-cyan">GOOGLE MAPS GEO TRACE</span>
+          <span id="cr-map-modal-badge" class="badge badge-green" style="display:none;">SATELLITE</span>
+        </div>
+        <h3 id="cr-map-modal-title" style="margin:5px 0 2px; font-size:16px; color:#fff;">📍 Location &amp; Satellite Inspector</h3>
+        <div id="cr-map-modal-sub" class="mono" style="font-size:11px; color:var(--text-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">-</div>
+      </div>
+      <button type="button" class="icon-btn" id="cr-map-modal-close" style="font-size:18px; padding:4px 10px;" aria-label="Close Expanded Map">&times;</button>
+    </div>
+    <div class="cr-map-modal-body" id="cr-map-modal-body"></div>
   </div>
 </div>
 
@@ -427,6 +451,7 @@
   </div>
 </div>
 
+<script src="/controlroom-assets/leaflet.js"></script>
 <script src="/controlroom-assets/tool-registry.js"></script>
 <script src="/controlroom-assets/controlroom.js"></script>
 </body>

@@ -30,11 +30,33 @@
       panicFrozen: false,
       passkeyAvailableForUnlock: false,
       authMethod: 'password',
-      passkeyLabel: ''
+      passkeyLabel: '',
+      tabNonce: null,
+      tabClaimGrant: null
     },
     lastActivityAt: Date.now(),
-    sudoPromptPromise: null
+    sudoPromptPromise: null,
+    unlockWaiters: []
   };
+
+  const CR_TAB_NONCE_KEY = 'pc_cr_tab_nonce';
+  function getTabNonce() {
+    try { return window.sessionStorage.getItem(CR_TAB_NONCE_KEY) || ''; } catch (e) { return ''; }
+  }
+  function setTabNonce(val) {
+    try {
+      if (val) window.sessionStorage.setItem(CR_TAB_NONCE_KEY, String(val));
+      else window.sessionStorage.removeItem(CR_TAB_NONCE_KEY);
+    } catch (e) {}
+  }
+  function waitForDeskUnlock() {
+    if (!state.adminStatus.deskLocked && !document.documentElement.classList.contains('cr-tab-locked-boot')) {
+      return Promise.resolve();
+    }
+    return new Promise((resolve) => {
+      state.unlockWaiters.push(resolve);
+    });
+  }
 
   // --- Utilities ---
   function esc(str) {
@@ -69,6 +91,636 @@
     if (!loc) return '';
     if (loc.label) return loc.label;
     return [loc.city, loc.region, loc.country].filter(Boolean).join(', ');
+  }
+
+  // --- Interactive Google Maps & Satellite Location Inspector ---
+  const activeMapInstances = new Map();
+
+  function toFiniteCoord(val, min, max) {
+    if (val === null || val === undefined || val === '' || typeof val === 'boolean') return null;
+    const n = Number(val);
+    if (!Number.isFinite(n) || n < min || n > max) return null;
+    return n;
+  }
+
+  function fmtCoordPair(lat, lon) {
+    if (lat === null || lon === null) return 'Unavailable';
+    const latDir = lat >= 0 ? 'N' : 'S';
+    const lonDir = lon >= 0 ? 'E' : 'W';
+    return `${Math.abs(lat).toFixed(4)}° ${latDir}, ${Math.abs(lon).toFixed(4)}° ${lonDir}`;
+  }
+
+  function idealZoomForLocation(loc) {
+    if (!loc || loc.isPrivate) return 4;
+    const p = String(loc.geoPrecision || '').toLowerCase();
+    if (p === 'gps' || p === 'exact') return 16;
+    if (p === 'city' || (loc.city && !p)) return 14;
+    if (p === 'region') return 9;
+    if (p === 'country' || p === 'country_centroid') return 5;
+    return 12;
+  }
+
+  function accuracyRadiusForLocation(loc, ipMasked) {
+    if (!loc || loc.isPrivate) return 0;
+    const p = String(loc.geoPrecision || '').toLowerCase();
+    if (p === 'gps' || p === 'exact') return 150;
+    if (p === 'city' || (loc.city && !p)) return ipMasked ? 2500 : 1200;
+    if (p === 'region') return 28000;
+    if (p === 'country' || p === 'country_centroid') return 180000;
+    return 3000;
+  }
+
+  function buildGoogleMapsExternalUrl(lat, lon, zoom, mode, label) {
+    if (lat === null || lon === null) {
+      return label ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(label)}` : 'https://www.google.com/maps';
+    }
+    const z = Math.max(2, Math.min(20, Math.round(zoom || 14)));
+    const isSat = mode === 'satellite';
+    return `https://www.google.com/maps?q=${encodeURIComponent(`${lat},${lon}`)}&t=${isSat ? 'k' : 'm'}&z=${z}`;
+  }
+
+  function buildGoogleEmbedUrl(lat, lon, zoom, mode, labelsOn) {
+    const z = Math.max(2, Math.min(20, Math.round(zoom || 14)));
+    const t = mode === 'satellite' ? (labelsOn ? 'h' : 'k') : (mode === 'terrain' ? 'p' : 'm');
+    return `https://maps.google.com/maps?q=${encodeURIComponent(`${lat},${lon}`)}&t=${t}&z=${z}&ie=UTF8&iwloc=&output=embed`;
+  }
+
+  function destroyMapInstance(hostId) {
+    const entry = activeMapInstances.get(hostId);
+    if (!entry) return;
+    activeMapInstances.delete(hostId);
+    try { if (entry.resizeObs) entry.resizeObs.disconnect(); } catch (_) {}
+    try { (entry.timers || []).forEach(t => clearTimeout(t)); } catch (_) {}
+    try { if (entry.map) entry.map.remove(); } catch (_) {}
+  }
+
+  function destroyAllDrawerMaps() {
+    destroyMapInstance('dos-guest-map-host');
+    destroyMapInstance('dos-user-map-host');
+  }
+
+  function closeExpandedMapModal() {
+    destroyMapInstance('cr-map-modal-host');
+    const overlay = document.getElementById('cr-map-modal-overlay');
+    if (overlay) overlay.classList.remove('open');
+  }
+
+  function openExpandedMapModal(spec, initialState = {}) {
+    const overlay = document.getElementById('cr-map-modal-overlay');
+    const body = document.getElementById('cr-map-modal-body');
+    const titleEl = document.getElementById('cr-map-modal-title');
+    const subEl = document.getElementById('cr-map-modal-sub');
+    const badgeEl = document.getElementById('cr-map-modal-badge');
+    if (!overlay || !body) return;
+
+    destroyMapInstance('cr-map-modal-host');
+    if (titleEl) titleEl.textContent = spec.title || '📍 Google Maps & Satellite Geo Inspector';
+    if (subEl) subEl.textContent = spec.subtitle || fmtLoc(spec.primary) || 'Location Inspector';
+    if (badgeEl) {
+      const mode = initialState.mode || 'satellite';
+      badgeEl.style.display = 'inline-flex';
+      badgeEl.textContent = mode === 'satellite' ? 'SATELLITE VIEW' : mode.toUpperCase();
+    }
+
+    body.innerHTML = `<div id="cr-map-modal-host"></div>`;
+    overlay.classList.add('open');
+    const hostEl = document.getElementById('cr-map-modal-host');
+    mountLocationMap(hostEl, spec, Object.assign({}, initialState, {
+      hostId: 'cr-map-modal-host',
+      expanded: true
+    }));
+  }
+
+  function mountLocationMap(hostEl, spec, opts = {}) {
+    if (!hostEl) return null;
+    const hostId = opts.hostId || hostEl.id || ('cr_map_' + Date.now());
+    destroyMapInstance(hostId);
+
+    const primary = spec.primary || {};
+    const isPrivate = Boolean(primary.isPrivate);
+    let lat = isPrivate ? null : toFiniteCoord(primary.lat, -90, 90);
+    let lon = isPrivate ? null : toFiniteCoord(primary.lon, -180, 180);
+    const hasCoords = lat !== null && lon !== null;
+
+    const fallbackCenter = [20.5937, 78.9629];
+    const startLat = opts.center ? opts.center.lat : (hasCoords ? lat : fallbackCenter[0]);
+    const startLon = opts.center ? opts.center.lng : (hasCoords ? lon : fallbackCenter[1]);
+    let currentZoom = Math.max(2, Math.min(20, Math.round(
+      Number.isFinite(opts.zoom) ? opts.zoom : (hasCoords ? idealZoomForLocation(primary) : 4)
+    )));
+
+    let storedMode = 'satellite';
+    let storedLabels = true;
+    try {
+      storedMode = localStorage.getItem('pc_cr_map_mode') || 'satellite';
+      storedLabels = localStorage.getItem('pc_cr_map_labels') !== '0';
+    } catch (_) {}
+    let currentMode = ['satellite', 'roadmap', 'terrain', 'embed'].includes(opts.mode) ? opts.mode : (['satellite', 'roadmap', 'terrain', 'embed'].includes(storedMode) ? storedMode : 'satellite');
+    let lastVisualMode = ['satellite', 'roadmap', 'terrain'].includes(currentMode) ? currentMode : 'satellite';
+    let labelsOn = typeof opts.labelsOn === 'boolean' ? opts.labelsOn : storedLabels;
+    let usingFallbackTiles = false;
+
+    const locLabel = fmtLoc(primary) || (isPrivate ? 'Localhost / Private Network' : 'Location Unavailable');
+    const precisionLabel = isPrivate
+      ? '🏠 Private / Loopback'
+      : (primary.ipMasked
+        ? '🛡️ Masked /24 Zone'
+        : (primary.geoPrecision === 'country_centroid'
+          ? '🌐 Country Centroid'
+          : (primary.geoPrecision === 'region' ? '📍 Region Precision' : '🎯 City / ISP Precision')));
+
+    const markers = Array.isArray(spec.markers) ? spec.markers.filter(m => !m.isPrivate && toFiniteCoord(m.lat, -90, 90) !== null && toFiniteCoord(m.lon, -180, 180) !== null) : [];
+
+    hostEl.innerHTML = `
+      <div class="cr-map-card ${opts.expanded ? 'is-expanded' : ''}" data-map-mode="${esc(currentMode)}" data-map-zoom-level="${currentZoom}">
+        <div class="cr-map-toolbar">
+          <div class="cr-map-mode-group" role="group" aria-label="Google Map View Mode">
+            <button type="button" class="cr-map-mode-btn ${currentMode === 'satellite' ? 'active' : ''}" data-map-mode-btn="satellite" title="Google Satellite View">🛰️ Satellite</button>
+            <button type="button" class="cr-map-mode-btn ${currentMode === 'roadmap' ? 'active' : ''}" data-map-mode-btn="roadmap" title="Google Standard Map">🗺️ Google Map</button>
+            <button type="button" class="cr-map-mode-btn ${currentMode === 'terrain' ? 'active' : ''}" data-map-mode-btn="terrain" title="Google Terrain View">⛰️ Terrain</button>
+            <button type="button" class="cr-map-mode-btn ${currentMode === 'embed' ? 'active' : ''}" data-map-mode-btn="embed" title="Native Google Maps Embed">🌐 Embed</button>
+            <button type="button" class="cr-map-mode-btn ${labelsOn ? 'active' : ''}" data-map-labels-btn title="Toggle Street & City Labels on Satellite" style="display:${currentMode === 'satellite' ? 'inline-flex' : 'none'};">🏷️ Labels</button>
+          </div>
+          <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+            ${!opts.expanded ? `<button type="button" class="cr-map-mode-btn" data-map-expand-btn title="Expand Full Map">⛶ Expand</button>` : ''}
+            ${hasCoords ? `<button type="button" class="cr-map-mode-btn" data-map-earth-btn title="Fly to location on 3D Live Earth">🌍 3D Earth</button>` : ''}
+            <a class="cr-map-mode-btn" data-map-ext-link href="${esc(buildGoogleMapsExternalUrl(hasCoords ? lat : null, hasCoords ? lon : null, currentZoom, currentMode, locLabel))}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">↗ Google Maps</a>
+          </div>
+        </div>
+
+        <div class="cr-map-stage ${currentMode === 'embed' ? 'embed-active' : ''}">
+          <div class="cr-map-canvas" id="${esc(hostId)}_canvas"></div>
+          <iframe class="cr-map-embed-frame" id="${esc(hostId)}_embed" title="Google Maps Embed Location" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+
+          <div class="cr-map-status-chip" data-map-status-chip>
+            ${hasCoords ? `📍 ${esc(primary.city || locLabel)}` : (isPrivate ? '🏠 Localhost / Private IP' : '🌐 Coords Pending')}
+          </div>
+
+          <div class="cr-map-zoom-hud">
+            <button type="button" class="cr-map-zoom-btn" data-map-zoom="in" title="Zoom In (+)" aria-label="Zoom In">+</button>
+            <div class="cr-map-zoom-pill" data-map-zoom-readout>Z${currentZoom}</div>
+            <button type="button" class="cr-map-zoom-btn" data-map-zoom="out" title="Zoom Out (-)" aria-label="Zoom Out">&minus;</button>
+            <button type="button" class="cr-map-zoom-btn" data-map-recenter title="Re-center on Pin" aria-label="Re-center Map" style="font-size:13px; margin-top:2px;">🎯</button>
+          </div>
+
+          ${!hasCoords ? `
+            <div class="cr-map-overlay-notice" data-map-private-notice>
+              <span>${isPrivate ? '🏠 <strong>Localhost / Private Network IP</strong> — Public GPS does not exist for loopback/LAN. Zoom &amp; Satellite view remain active.' : '🌐 <strong>Coordinates unavailable</strong> for this IP record. Map controls &amp; Satellite view remain active.'}</span>
+              ${isPrivate ? `<button type="button" class="cr-map-mode-btn" data-map-local-gps-btn style="border-color:rgba(16,185,129,0.5); color:#34d399;">📍 Pin My Device GPS</button>` : ''}
+            </div>
+          ` : ''}
+        </div>
+
+        <div class="cr-map-zoom-bar">
+          <span class="mono" style="font-size:10px; color:var(--text-muted); white-space:nowrap;">ZOOM OUT</span>
+          <input type="range" class="cr-map-zoom-slider" min="2" max="20" step="1" value="${currentZoom}" aria-label="Map Zoom Level">
+          <span class="mono" style="font-size:10px; color:var(--text-muted); white-space:nowrap;">ZOOM IN</span>
+          <span class="badge badge-cyan" data-map-zoom-badge style="font-size:10px; padding:2px 7px;">${currentZoom} / 20</span>
+        </div>
+
+        ${markers.length > 1 ? `
+          <div class="cr-map-hops-bar">
+            <span class="mono" style="font-size:10px; color:var(--text-muted);">LOCATIONS (${markers.length}):</span>
+            ${markers.slice(0, 8).map((m, idx) => `
+              <button type="button" class="cr-map-hop-chip ${idx === 0 ? 'active' : ''}" data-map-hop-idx="${idx}">
+                #${idx + 1} ${esc(m.city || m.label || fmtCoordPair(m.lat, m.lon))}${m.badgeText ? ` (${esc(m.badgeText)})` : ''}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div class="cr-map-meta-bar">
+          <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+            <span class="badge badge-indigo" style="font-size:10px;">${esc(precisionLabel)}</span>
+            <span class="mono" data-map-coords-text style="color:#e2e8f0;">${esc(hasCoords ? fmtCoordPair(lat, lon) : 'No public coordinates')}</span>
+            ${hasCoords ? `<button type="button" class="cr-map-mode-btn" data-map-copy-coords style="padding:2px 7px; font-size:10px;">📋 Copy</button>` : ''}
+          </div>
+          <span class="mono" data-map-layer-label style="font-size:10px; color:var(--text-dim);">
+            ${currentMode === 'satellite' ? (labelsOn ? 'Google Hybrid Satellite' : 'Google Pure Satellite') : (currentMode === 'roadmap' ? 'Google Street Map' : (currentMode === 'terrain' ? 'Google Terrain' : 'Google Maps Embed'))}
+          </span>
+        </div>
+      </div>
+    `;
+
+    const cardEl = hostEl.querySelector('.cr-map-card');
+    const stageEl = hostEl.querySelector('.cr-map-stage');
+    const canvasEl = document.getElementById(`${hostId}_canvas`);
+    const embedEl = document.getElementById(`${hostId}_embed`);
+    const zoomInBtn = hostEl.querySelector('[data-map-zoom="in"]');
+    const zoomOutBtn = hostEl.querySelector('[data-map-zoom="out"]');
+    const recenterBtn = hostEl.querySelector('[data-map-recenter]');
+    const zoomReadout = hostEl.querySelector('[data-map-zoom-readout]');
+    const zoomBadge = hostEl.querySelector('[data-map-zoom-badge]');
+    const zoomSlider = hostEl.querySelector('.cr-map-zoom-slider');
+    const labelsBtn = hostEl.querySelector('[data-map-labels-btn]');
+    const extLink = hostEl.querySelector('[data-map-ext-link]');
+    const expandBtn = hostEl.querySelector('[data-map-expand-btn]');
+    const earthBtn = hostEl.querySelector('[data-map-earth-btn]');
+    const layerLabelEl = hostEl.querySelector('[data-map-layer-label]');
+    const statusChip = hostEl.querySelector('[data-map-status-chip]');
+    const coordsTextEl = hostEl.querySelector('[data-map-coords-text]');
+    const copyBtn = hostEl.querySelector('[data-map-copy-coords]');
+    const localGpsBtn = hostEl.querySelector('[data-map-local-gps-btn]');
+
+    let map = null;
+    let activeTileLayer = null;
+    let activeCircle = null;
+    let primaryMarker = null;
+    let pinTargetLat = startLat;
+    let pinTargetLon = startLon;
+
+    const getLayerDescriptor = (mode, withLabels, forceFallback = false) => {
+      if (forceFallback) {
+        if (mode === 'satellite') {
+          return {
+            url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+            opts: { maxZoom: 20, maxNativeZoom: 18 },
+            label: 'Satellite Imagery (Fallback)'
+          };
+        }
+        return {
+          url: 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+          opts: { subdomains: ['a', 'b', 'c'], maxZoom: 20, maxNativeZoom: 19 },
+          label: 'Street Map (Fallback)'
+        };
+      }
+      if (mode === 'satellite') {
+        const lyrs = withLabels ? 'y' : 's';
+        return {
+          url: `https://mt{s}.google.com/vt/lyrs=${lyrs}&x={x}&y={y}&z={z}&hl=en`,
+          opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, maxNativeZoom: 20 },
+          label: withLabels ? 'Google Hybrid Satellite' : 'Google Pure Satellite'
+        };
+      }
+      if (mode === 'terrain') {
+        return {
+          url: 'https://mt{s}.google.com/vt/lyrs=p&x={x}&y={y}&z={z}&hl=en',
+          opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, maxNativeZoom: 20 },
+          label: 'Google Terrain'
+        };
+      }
+      return {
+        url: 'https://mt{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&hl=en',
+        opts: { subdomains: ['0', '1', '2', '3'], maxZoom: 20, maxNativeZoom: 20 },
+        label: 'Google Street Map'
+      };
+    };
+
+    const syncZoomUi = (zVal) => {
+      const z = Math.max(2, Math.min(20, Math.round(zVal)));
+      currentZoom = z;
+      if (cardEl) cardEl.dataset.mapZoomLevel = String(z);
+      if (zoomReadout) zoomReadout.textContent = `Z${z}`;
+      if (zoomBadge) zoomBadge.textContent = `${z} / 20`;
+      if (zoomSlider) zoomSlider.value = String(z);
+      if (zoomInBtn) zoomInBtn.disabled = z >= 20;
+      if (zoomOutBtn) zoomOutBtn.disabled = z <= 2;
+      if (extLink) {
+        const c = map ? map.getCenter() : { lat: pinTargetLat, lng: pinTargetLon };
+        const useLat = hasCoords ? lat : c.lat;
+        const useLon = hasCoords ? lon : c.lng;
+        extLink.href = buildGoogleMapsExternalUrl(useLat, useLon, z, currentMode, locLabel);
+      }
+    };
+
+    const refreshEmbedFrame = () => {
+      if (!embedEl) return;
+      const c = map ? map.getCenter() : { lat: pinTargetLat, lng: pinTargetLon };
+      embedEl.src = buildGoogleEmbedUrl(c.lat, c.lng, currentZoom, lastVisualMode, labelsOn);
+    };
+
+    const applyTileLayer = (mode, withLabels) => {
+      if (!map || typeof window.L === 'undefined') return;
+      if (activeTileLayer) {
+        try { map.removeLayer(activeTileLayer); } catch (_) {}
+        activeTileLayer = null;
+      }
+      const desc = getLayerDescriptor(mode, withLabels, usingFallbackTiles);
+      let loadedCount = 0;
+      let errCount = 0;
+      const layer = window.L.tileLayer(desc.url, Object.assign({
+        tileSize: 256
+      }, desc.opts));
+
+      layer.on('tileload', () => { loadedCount++; });
+      layer.on('tileerror', () => {
+        errCount++;
+        if (!usingFallbackTiles && loadedCount === 0 && errCount >= 3) {
+          usingFallbackTiles = true;
+          applyTileLayer(currentMode, labelsOn);
+        }
+      });
+
+      layer.addTo(map);
+      activeTileLayer = layer;
+      if (layerLabelEl) layerLabelEl.textContent = desc.label;
+    };
+
+    const buildPinPopupHtml = (pt, headingLabel) => {
+      const pCoords = fmtCoordPair(pt.lat, pt.lon);
+      return `
+        <div style="font-weight:700; color:#fff; font-size:13px; margin-bottom:4px;">${esc(headingLabel || pt.title || 'Exact Location Pin')}</div>
+        <div style="color:#34d399; font-weight:600; margin-bottom:5px;">📍 ${esc(pt.label || fmtLoc(pt) || 'Resolved Location')}</div>
+        <div class="mono" style="font-size:10.5px; color:#cbd5e1; display:grid; gap:3px;">
+          <div>Coords: <strong style="color:#00f2fe;">${esc(pCoords)}</strong></div>
+          ${pt.ipAddress ? `<div>IP: <strong>${esc(pt.ipAddress)}</strong>${pt.ipMasked ? ' (Masked)' : ''}</div>` : ''}
+          ${pt.isp ? `<div>ISP: ${esc(pt.isp)}</div>` : ''}
+          ${pt.deviceSummary ? `<div>Device: ${esc(pt.deviceSummary)}</div>` : ''}
+          ${pt.timestamp ? `<div>Time: ${esc(fmtDateIst(pt.timestamp))}</div>` : ''}
+        </div>
+      `;
+    };
+
+    const placeMarkerAndCircle = (ptLat, ptLon, ptMeta, isUserStyle = false) => {
+      if (!map || typeof window.L === 'undefined') return;
+      if (primaryMarker) { try { map.removeLayer(primaryMarker); } catch (_) {} }
+      if (activeCircle) { try { map.removeLayer(activeCircle); } catch (_) {} }
+
+      const radius = accuracyRadiusForLocation(ptMeta, Boolean(ptMeta.ipMasked));
+      if (radius > 0) {
+        activeCircle = window.L.circle([ptLat, ptLon], {
+          radius,
+          color: isUserStyle ? '#10b981' : '#00f2fe',
+          weight: 1.5,
+          opacity: 0.75,
+          fillColor: isUserStyle ? '#10b981' : '#00f2fe',
+          fillOpacity: 0.14
+        }).addTo(map);
+      }
+
+      const icon = window.L.divIcon({
+        className: 'cr-map-pin-wrap',
+        iconSize: [24, 24],
+        iconAnchor: [12, 12],
+        popupAnchor: [0, -14],
+        html: `<div class="cr-map-pin ${isUserStyle ? 'is-user' : ''}"><span class="cr-map-pin-pulse"></span><span class="cr-map-pin-core"></span></div>`
+      });
+      primaryMarker = window.L.marker([ptLat, ptLon], { icon }).addTo(map);
+      primaryMarker.bindPopup(buildPinPopupHtml(Object.assign({}, ptMeta, { lat: ptLat, lon: ptLon }), spec.contextKind === 'user' ? 'Sign-In Location Pin' : 'Guest Session Location Pin'));
+    };
+
+    if (typeof window.L !== 'undefined' && canvasEl) {
+      map = window.L.map(canvasEl, {
+        center: [startLat, startLon],
+        zoom: currentZoom,
+        minZoom: 2,
+        maxZoom: 20,
+        zoomSnap: 1,
+        zoomDelta: 1,
+        zoomControl: false,
+        attributionControl: false,
+        scrollWheelZoom: true,
+        doubleClickZoom: true,
+        touchZoom: true,
+        boxZoom: true,
+        keyboard: true
+      });
+
+      if (currentMode !== 'embed') {
+        applyTileLayer(currentMode, labelsOn);
+      } else {
+        refreshEmbedFrame();
+      }
+
+      if (hasCoords) {
+        placeMarkerAndCircle(lat, lon, primary, spec.contextKind === 'user');
+        if (markers.length > 1) {
+          const hopLatLngs = markers.map(m => [Number(m.lat), Number(m.lon)]);
+          window.L.polyline(hopLatLngs, {
+            color: '#818cf8',
+            weight: 2,
+            opacity: 0.7,
+            dashArray: '5 6'
+          }).addTo(map);
+
+          markers.slice(1).forEach((m, i) => {
+            const secIcon = window.L.divIcon({
+              className: 'cr-map-pin-wrap',
+              iconSize: [18, 18],
+              iconAnchor: [9, 9],
+              popupAnchor: [0, -10],
+              html: `<div class="cr-map-pin is-secondary"><span class="cr-map-pin-core"></span></div>`
+            });
+            const secMarker = window.L.marker([Number(m.lat), Number(m.lon)], { icon: secIcon }).addTo(map);
+            secMarker.bindPopup(buildPinPopupHtml(m, m.title || `Location #${i + 2}`));
+          });
+        }
+      }
+
+      map.on('zoomend', () => {
+        syncZoomUi(Math.round(map.getZoom()));
+      });
+      map.on('moveend', () => {
+        syncZoomUi(Math.round(map.getZoom()));
+      });
+    } else if (stageEl) {
+      // Fallback if Leaflet unavailable
+      currentMode = 'embed';
+      stageEl.classList.add('embed-active');
+      refreshEmbedFrame();
+    }
+
+    const setMode = (nextMode) => {
+      if (!['satellite', 'roadmap', 'terrain', 'embed'].includes(nextMode)) return;
+      currentMode = nextMode;
+      if (nextMode !== 'embed') lastVisualMode = nextMode;
+      if (cardEl) cardEl.dataset.mapMode = nextMode;
+      try { localStorage.setItem('pc_cr_map_mode', nextMode); } catch (_) {}
+
+      hostEl.querySelectorAll('[data-map-mode-btn]').forEach(b => {
+        b.classList.toggle('active', b.dataset.mapModeBtn === nextMode);
+      });
+      if (labelsBtn) {
+        labelsBtn.style.display = (nextMode === 'satellite' || (nextMode === 'embed' && lastVisualMode === 'satellite')) ? 'inline-flex' : 'none';
+      }
+
+      if (nextMode === 'embed') {
+        if (stageEl) stageEl.classList.add('embed-active');
+        refreshEmbedFrame();
+        if (layerLabelEl) layerLabelEl.textContent = lastVisualMode === 'satellite' ? 'Google Maps Embed (Satellite)' : 'Google Maps Embed';
+      } else {
+        if (stageEl) stageEl.classList.remove('embed-active');
+        if (map) {
+          applyTileLayer(nextMode, labelsOn);
+          map.invalidateSize({ animate: false });
+        }
+      }
+      syncZoomUi(currentZoom);
+    };
+
+    const setZoom = (nextZoom) => {
+      const clamped = Math.max(2, Math.min(20, Math.round(Number(nextZoom) || currentZoom)));
+      currentZoom = clamped;
+      if (map) {
+        if (map._animatingZoom && typeof map._onZoomTransitionEnd === 'function') {
+          map._onZoomTransitionEnd();
+        }
+        map.setView(map.getCenter(), clamped, { animate: false });
+      }
+      syncZoomUi(clamped);
+      if (currentMode === 'embed') refreshEmbedFrame();
+    };
+
+    hostEl.querySelectorAll('[data-map-mode-btn]').forEach(btn => {
+      btn.onclick = () => setMode(btn.dataset.mapModeBtn);
+    });
+
+    if (labelsBtn) {
+      labelsBtn.onclick = () => {
+        labelsOn = !labelsOn;
+        labelsBtn.classList.toggle('active', labelsOn);
+        try { localStorage.setItem('pc_cr_map_labels', labelsOn ? '1' : '0'); } catch (_) {}
+        if (currentMode === 'satellite' && map) {
+          applyTileLayer('satellite', labelsOn);
+        } else if (currentMode === 'embed') {
+          refreshEmbedFrame();
+        }
+      };
+    }
+
+    if (zoomInBtn) zoomInBtn.onclick = () => setZoom(currentZoom + 1);
+    if (zoomOutBtn) zoomOutBtn.onclick = () => setZoom(currentZoom - 1);
+    if (zoomSlider) {
+      zoomSlider.oninput = (e) => setZoom(Number(e.target.value));
+      zoomSlider.onchange = (e) => setZoom(Number(e.target.value));
+    }
+
+    if (recenterBtn) {
+      recenterBtn.onclick = () => {
+        const targetZ = hasCoords ? idealZoomForLocation(primary) : 4;
+        currentZoom = targetZ;
+        if (map) {
+          if (map._animatingZoom && typeof map._onZoomTransitionEnd === 'function') {
+            map._onZoomTransitionEnd();
+          }
+          map.setView([pinTargetLat, pinTargetLon], targetZ, { animate: false });
+          if (primaryMarker) primaryMarker.openPopup();
+        }
+        syncZoomUi(targetZ);
+        if (currentMode === 'embed') refreshEmbedFrame();
+      };
+    }
+
+    if (expandBtn) {
+      expandBtn.onclick = () => {
+        openExpandedMapModal(spec, {
+          mode: currentMode,
+          labelsOn,
+          zoom: currentZoom,
+          center: map ? map.getCenter() : { lat: pinTargetLat, lng: pinTargetLon }
+        });
+      };
+    }
+
+    if (earthBtn) {
+      earthBtn.onclick = () => {
+        const useLat = Number(pinTargetLat);
+        const useLon = Number(pinTargetLon);
+        if (!Number.isFinite(useLat) || !Number.isFinite(useLon)) return;
+        broadcastEarthSync('CR_FLY_TO', { lat: useLat, lon: useLon, label: locLabel });
+        const earthMod = HUB_MODULES[0];
+        const url = `${(earthMod && earthMod.url) || '/controlroom-earth'}?lat=${encodeURIComponent(useLat)}&lon=${encodeURIComponent(useLon)}&label=${encodeURIComponent(locLabel)}`;
+        openHubModule(Object.assign({}, earthMod || { windowName: 'PixelCraftLiveEarthWindow' }, { url }));
+      };
+    }
+
+    if (copyBtn && hasCoords) {
+      copyBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(`${lat}, ${lon}`);
+          toast(`Copied coordinates: ${lat}, ${lon}`);
+        } catch (_) {
+          toast('Clipboard permission unavailable', false);
+        }
+      };
+    }
+
+    if (localGpsBtn) {
+      localGpsBtn.onclick = async () => {
+        localGpsBtn.disabled = true;
+        localGpsBtn.textContent = 'Locating...';
+        const coords = await getDeviceCoords(true);
+        if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)) {
+          lat = Number(coords.lat.toFixed(5));
+          lon = Number(coords.lon.toFixed(5));
+          pinTargetLat = lat;
+          pinTargetLon = lon;
+          const noticeEl = hostEl.querySelector('[data-map-private-notice]');
+          if (noticeEl) noticeEl.remove();
+          if (statusChip) statusChip.textContent = '📍 Local Device GPS';
+          if (coordsTextEl) coordsTextEl.textContent = fmtCoordPair(lat, lon);
+          if (map) {
+            placeMarkerAndCircle(lat, lon, { label: 'Local Device GPS (Verified)', geoPrecision: 'gps', ipAddress: primary.ipAddress || '127.0.0.1' }, spec.contextKind === 'user');
+            map.setView([lat, lon], 16, { animate: true });
+          }
+          syncZoomUi(16);
+          if (currentMode === 'embed') refreshEmbedFrame();
+          toast('Device GPS pinned on map');
+        } else {
+          localGpsBtn.disabled = false;
+          localGpsBtn.textContent = '📍 Pin My Device GPS';
+          toast('Browser geolocation permission denied or unavailable', false);
+        }
+      };
+    }
+
+    hostEl.querySelectorAll('[data-map-hop-idx]').forEach(chip => {
+      chip.onclick = () => {
+        const idx = Number(chip.dataset.mapHopIdx);
+        const hop = markers[idx];
+        if (!hop) return;
+        hostEl.querySelectorAll('[data-map-hop-idx]').forEach(c => c.classList.toggle('active', c === chip));
+        const hLat = Number(hop.lat);
+        const hLon = Number(hop.lon);
+        const hopZ = idealZoomForLocation(hop);
+        pinTargetLat = hLat;
+        pinTargetLon = hLon;
+        if (map) {
+          if (map._animatingZoom && typeof map._onZoomTransitionEnd === 'function') {
+            map._onZoomTransitionEnd();
+          }
+          map.setView([hLat, hLon], hopZ, { animate: false });
+        }
+        if (coordsTextEl) coordsTextEl.textContent = fmtCoordPair(hLat, hLon);
+        if (statusChip) statusChip.textContent = `📍 ${hop.city || hop.label || 'Pin'}`;
+        syncZoomUi(hopZ);
+        if (currentMode === 'embed') refreshEmbedFrame();
+      };
+    });
+
+    // Ensure Leaflet recalculates dimensions cleanly after slide-over drawer CSS animation settles
+    const timers = [];
+    if (map) {
+      [40, 260, 520].forEach(ms => {
+        timers.push(setTimeout(() => {
+          try { map.invalidateSize({ animate: false }); } catch (_) {}
+        }, ms));
+      });
+    }
+    let resizeObs = null;
+    if (typeof ResizeObserver === 'function' && stageEl && map) {
+      resizeObs = new ResizeObserver(() => {
+        try { map.invalidateSize({ animate: false }); } catch (_) {}
+      });
+      resizeObs.observe(stageEl);
+    }
+
+    syncZoomUi(currentZoom);
+
+    const api = {
+      map,
+      timers,
+      resizeObs,
+      setZoom,
+      zoomIn: () => setZoom(currentZoom + 1),
+      zoomOut: () => setZoom(currentZoom - 1),
+      getZoom: () => currentZoom,
+      setMode,
+      getMode: () => currentMode
+    };
+    activeMapInstances.set(hostId, api);
+    hostEl.__pcMap = api;
+    return api;
   }
 
   function csrfHeaders(extra = {}) {
@@ -232,10 +884,99 @@
     } catch (e) { return null; }
   }
 
+  // --- Extensible Hub Modules Registry & Cross-Window Sync ---
+  const HUB_MODULES = [
+    {
+      id: 'live-earth',
+      icon: '🌍',
+      title: '3D Live Earth',
+      badge: 'NEW WIN',
+      subtitle: 'Real-time space globe, Sun/Moon & live visitors',
+      url: '/controlroom-earth',
+      windowName: 'PixelCraftLiveEarthWindow'
+    }
+  ];
+
+  const earthSyncChannel = (typeof BroadcastChannel === 'function')
+    ? new BroadcastChannel('pc_cr_earth_sync')
+    : null;
+
+  function broadcastEarthSync(type, payload = {}) {
+    if (!earthSyncChannel) return;
+    try { earthSyncChannel.postMessage(Object.assign({ type, ts: Date.now() }, payload)); } catch (_) {}
+  }
+
+  function openHubModule(mod) {
+    if (!mod || !mod.url) return;
+    const w = Math.min(screen.availWidth || 1440, 1680);
+    const h = Math.min(screen.availHeight || 900, 1020);
+    const win = window.open(
+      mod.url,
+      mod.windowName || '_blank',
+      `popup=yes,width=${w},height=${h},resizable=yes,scrollbars=no`
+    );
+    if (win && typeof win.focus === 'function') win.focus();
+  }
+
+  function renderHubDropdown() {
+    const menu = document.getElementById('hub-dropdown-menu');
+    if (!menu) return;
+    menu.innerHTML = `<div class="hub-menu-head">Standalone Modules</div>` + HUB_MODULES.map((m, idx) => `
+      <button type="button" class="hub-menu-item" role="menuitem" data-hub-idx="${idx}">
+        <span class="hub-menu-ico">${esc(m.icon)}</span>
+        <span style="min-width:0;">
+          <span class="hub-menu-title">${esc(m.title)} <span class="hub-ext-tag">${esc(m.badge || 'WIN')}</span></span>
+          <span class="hub-menu-sub" style="display:block;">${esc(m.subtitle || '')}</span>
+        </span>
+      </button>
+    `).join('');
+    menu.querySelectorAll('[data-hub-idx]').forEach(btn => {
+      btn.onclick = () => {
+        closeHubDropdown();
+        openHubModule(HUB_MODULES[Number(btn.dataset.hubIdx)]);
+      };
+    });
+  }
+
+  function closeHubDropdown() {
+    const wrap = document.getElementById('hub-dropdown-wrap');
+    const trigger = document.getElementById('topbar-hub-btn');
+    if (wrap) wrap.classList.remove('open');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+  }
+
+  if (earthSyncChannel) {
+    earthSyncChannel.addEventListener('message', (ev) => {
+      const msg = ev && ev.data;
+      if (!msg || !msg.type) return;
+      if (state.adminStatus.deskLocked) return;
+      if (msg.type === 'EARTH_OPEN_DOSSIER' && msg.userId) {
+        try { window.focus(); } catch (_) {}
+        openUserDossier(msg.userId);
+      } else if (msg.type === 'EARTH_OPEN_EMAIL') {
+        try { window.focus(); } catch (_) {}
+        openEmailComposer({
+          to: msg.to || '',
+          name: msg.name || '',
+          userId: msg.userId || '',
+          preset: msg.preset || 'welcome'
+        });
+      } else if (msg.type === 'EARTH_TRACE_GUEST' && (msg.sessionId || msg.ipAddress)) {
+        try { window.focus(); } catch (_) {}
+        openGuestTraceDrawer(msg.sessionId || '', msg.ipAddress || '');
+      } else if (msg.type === 'EARTH_OPEN_VIEW' && msg.view) {
+        try { window.focus(); } catch (_) {}
+        switchView(msg.view);
+      }
+    });
+  }
+
   function openDeskLockCurtain(reasonText = '') {
     const overlay = document.getElementById('desk-lock-overlay');
     if (!overlay) return;
     state.adminStatus.deskLocked = true;
+    setTabNonce('');
+    broadcastEarthSync('CR_LOCKED', { reason: reasonText || 'Control Room desk locked' });
     const reasonEl = document.getElementById('desk-lock-reason');
     if (reasonEl && reasonText) reasonEl.textContent = reasonText;
     const bioWrap = document.getElementById('desk-unlock-bio-wrap');
@@ -252,16 +993,27 @@
     if (!showBio && passEl) setTimeout(() => passEl.focus(), 60);
   }
 
-  function closeDeskLockCurtain() {
+  function closeDeskLockCurtain(newTabNonce = '') {
     const overlay = document.getElementById('desk-lock-overlay');
     if (!overlay) return;
+    if (newTabNonce) {
+      setTabNonce(newTabNonce);
+      state.adminStatus.tabNonce = newTabNonce;
+    }
+    document.documentElement.classList.remove('cr-tab-locked-boot');
     state.adminStatus.deskLocked = false;
     state.lastActivityAt = Date.now();
     overlay.classList.remove('open');
     overlay.setAttribute('aria-hidden', 'true');
+    broadcastEarthSync('CR_UNLOCKED');
+    if (state.unlockWaiters.length) {
+      const waiters = state.unlockWaiters.splice(0, state.unlockWaiters.length);
+      waiters.forEach(fn => { try { fn(); } catch (_) {} });
+    }
   }
 
   async function lockDeskNow(reason = 'manual') {
+    setTabNonce('');
     try {
       await fetch('/api/admin/lock', {
         method: 'POST',
@@ -271,7 +1023,9 @@
     } catch (e) { }
     openDeskLockCurtain(reason === 'idle'
       ? 'Control Room auto-locked due to inactivity. Touch fingerprint or enter Access Key to resume.'
-      : 'Control Room desk locked. Your open tab and unsaved edits are preserved underneath.');
+      : (reason === 'tab_reopened'
+        ? 'Tab closed or opened in a new window — verify fingerprint or access key to unlock Control Room.'
+        : 'Control Room desk locked. Your open tab and unsaved edits are preserved underneath.'));
   }
 
   function promptSudoConfirmation() {
@@ -693,7 +1447,7 @@
             ${(data.recentGuestActivity && data.recentGuestActivity.length > 0) ? data.recentGuestActivity.slice(0, 8).map(g => `
               <div class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}" style="cursor:pointer; display:flex; justify-content:space-between; padding:8px 4px; border-bottom:1px solid rgba(148,163,184,0.08); font-size:12.5px;">
                 <div>
-                  <strong style="color:#fbbf24;">Guest • ${esc(g.toolName)}</strong>
+                  <strong style="color:#fbbf24;">Guest • ${esc(g.toolName)}</strong> <span class="badge badge-cyan" style="font-size:9px; padding:1px 6px; margin-left:4px;">🗺️ Map</span>
                   <div class="mono" style="font-size:10.5px; color:var(--text-muted);">${esc(g.ipAddress || 'IP unknown')}${g.ipMasked ? ' (Masked)' : ''}${fmtLoc(g.location) ? ` • 📍 ${esc(fmtLoc(g.location))}` : ''}</div>
                 </div>
                 <div class="mono" style="text-align:right; font-size:11px; color:var(--text-muted);">
@@ -874,7 +1628,7 @@
         <td>
           ${s.userId
             ? `<button class="btn btn-danger" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-kill-user="${esc(s.userId)}">Kill Session</button>`
-            : `<button class="btn btn-ghost" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-trace-guest-btn="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}">🕵️ Trace Guest</button>`}
+            : `<button class="btn btn-ghost" style="padding:4px 9px; font-size:10.5px; white-space:nowrap;" data-trace-guest-btn="${esc(s.sessionId)}" data-trace-guest-ip="${esc(s.ipAddress || '')}">🗺️ Map &amp; Trace</button>`}
         </td>
       </tr>`;
     }).join('');
@@ -2358,6 +3112,7 @@
         <div class="panel">
           <div class="panel-head"><h3 class="panel-title">🤖 Telegram Alert Rules</h3></div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13px;">
+            <label><input type="checkbox" id="tg-guest" ${tr.guestVisit !== false ? 'checked' : ''}> Guest Visits + Map</label>
             <label><input type="checkbox" id="tg-signup" ${tr.newSignup ? 'checked' : ''}> New Google Signups</label>
             <label><input type="checkbox" id="tg-trap" ${tr.honeytokenTrigger ? 'checked' : ''}> Honeytoken Trap Triggers</label>
             <label><input type="checkbox" id="tg-err" ${tr.highErrorSpike ? 'checked' : ''}> Tool Error Spikes</label>
@@ -2419,6 +3174,7 @@
         method: 'POST', headers: csrfHeaders(),
         body: JSON.stringify({
           telegramRules: {
+            guestVisit: document.getElementById('tg-guest').checked,
             newSignup: document.getElementById('tg-signup').checked,
             honeytokenTrigger: document.getElementById('tg-trap').checked,
             highErrorSpike: document.getElementById('tg-err').checked,
@@ -2695,15 +3451,25 @@
               ${tg.lastResult && tg.lastResult.hint ? ` • ${esc(tg.lastResult.hint)}` : ''}
             </div>
             <div style="display:grid; gap:8px; margin-bottom:12px;">
-              <input type="password" id="tg-bot-token-input" class="input" placeholder="${tg.hasToken ? `Token active (${tg.tokenMasked}) — leave blank to keep` : 'Paste Telegram Bot Token (from @BotFather)'}" autocomplete="off">
-              <input type="text" id="tg-chat-id-input" class="input" value="${esc(prefs.telegramChatId || '')}" placeholder="${tg.hasChatId ? `Chat ID active (${tg.chatIdMasked})` : 'Enter numeric Telegram Chat ID (from @userinfobot)'}">
+              <label style="font-size:11px; color:var(--text-muted); display:grid; gap:4px;">
+                <span>1. Bot Token (from <span class="mono">@BotFather</span>)</span>
+                <input type="password" id="tg-bot-token-input" class="input" placeholder="${tg.hasToken ? `Token active (${tg.tokenMasked}) — leave blank to keep` : 'Paste Telegram Bot Token (e.g. 123456789:AABB...)'}" autocomplete="off">
+              </label>
+              <label style="font-size:11px; color:var(--text-muted); display:grid; gap:4px;">
+                <span>2. Your Personal Numeric Chat ID <span style="color:#f59e0b;">(NOT @BotUsername)</span></span>
+                <input type="text" id="tg-chat-id-input" class="input" value="${esc(prefs.telegramChatId || '')}" placeholder="${tg.hasChatId ? `Chat ID active (${tg.chatIdMasked})` : 'Numeric ID e.g. 987654321 — or click Auto-Detect below'}">
+              </label>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn" id="tg-vault-detect-btn">🔎 Auto-Detect Chat ID</button>
                 <button type="button" class="btn btn-green" id="tg-vault-save-btn">✅ Verify &amp; Save Telegram</button>
-                <button type="button" class="btn" id="tg-vault-test-btn">🛰️ Send Test Ping</button>
+                <button type="button" class="btn btn-ghost" id="tg-vault-test-btn">🛰️ Send Test Ping</button>
+                <button type="button" class="btn btn-ghost" id="tg-vault-test-guest-btn">🧭 Test Guest + Map</button>
                 ${tg.hasVaultToken || tg.hasVaultChatId ? `<button type="button" class="btn btn-ghost" id="tg-vault-clear-btn">↺ Revert to .env</button>` : ''}
               </div>
+              <div id="tg-detect-hint" style="font-size:11px; color:var(--text-muted);">Step: Paste Bot Token → Open your bot in Telegram &amp; press <b>Start (/start)</b> → Click <b>Auto-Detect Chat ID</b> → Click <b>Verify &amp; Save Telegram</b>.</div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; font-size:12px;">
+              <label><input type="checkbox" id="tgr-guest" ${tgRules.guestVisit !== false ? 'checked' : ''}> Guest Visits + Map</label>
               <label><input type="checkbox" id="tgr-unlock" ${tgRules.adminLoginSuccess !== false ? 'checked' : ''}> Control Room Unlock</label>
               <label><input type="checkbox" id="tgr-passkey" ${tgRules.passkeyEvent !== false ? 'checked' : ''}> Passkey Add/Revoke</label>
               <label><input type="checkbox" id="tgr-signup" ${tgRules.newSignup !== false ? 'checked' : ''}> New Signups</label>
@@ -2865,10 +3631,42 @@
         } catch (err) { toast(err.message, false); }
       };
 
+      document.getElementById('tg-vault-detect-btn').onclick = async () => {
+        const botToken = document.getElementById('tg-bot-token-input').value.trim();
+        const hintEl = document.getElementById('tg-detect-hint');
+        try {
+          const r = await apiJson('/api/admin/security/telegram/detect-chat', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ botToken })
+          });
+          if (r.chatId) {
+            document.getElementById('tg-chat-id-input').value = r.chatId;
+            if (hintEl) hintEl.textContent = `Detected ${r.chatId}${r.botUsername ? ` for ${r.botUsername}` : ''}. Now click Verify & Save Telegram.`;
+          }
+          toast(r.message || 'Chat ID detected!');
+        } catch (err) {
+          if (hintEl) hintEl.textContent = err.message;
+          toast(err.message, false);
+        }
+      };
+
       document.getElementById('tg-vault-save-btn').onclick = async () => {
         const botToken = document.getElementById('tg-bot-token-input').value.trim();
-        const chatId = document.getElementById('tg-chat-id-input').value.trim();
+        let chatId = document.getElementById('tg-chat-id-input').value.trim();
+        const hintEl = document.getElementById('tg-detect-hint');
         try {
+          if (!chatId && !tg.hasChatId && (botToken || tg.hasToken)) {
+            const det = await apiJson('/api/admin/security/telegram/detect-chat', {
+              method: 'POST',
+              headers: csrfHeaders(),
+              body: JSON.stringify({ botToken })
+            });
+            if (det && det.chatId) {
+              chatId = det.chatId;
+              document.getElementById('tg-chat-id-input').value = chatId;
+            }
+          }
           const r = await apiJson('/api/admin/security/telegram/config', {
             method: 'POST',
             headers: csrfHeaders(),
@@ -2876,16 +3674,46 @@
           });
           toast(r.message || 'Telegram verified & saved!');
           renderSecurityVaultView();
-        } catch (err) { toast(err.message, false); }
+        } catch (err) {
+          if (hintEl) hintEl.textContent = err.message;
+          toast(err.message, false);
+        }
       };
 
       document.getElementById('tg-vault-test-btn').onclick = async () => {
+        const botToken = document.getElementById('tg-bot-token-input').value.trim();
+        const chatId = document.getElementById('tg-chat-id-input').value.trim();
         try {
-          const r = await apiJson('/api/admin/telegram/test', { method: 'POST', headers: csrfHeaders(), body: JSON.stringify({}) });
+          const r = await apiJson('/api/admin/telegram/test', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify({ botToken, chatId })
+          });
           toast(r.message, r.success);
           renderSecurityVaultView();
         } catch (err) { toast(err.message, false); }
       };
+
+      const testGuestBtn = document.getElementById('tg-vault-test-guest-btn');
+      if (testGuestBtn) {
+        testGuestBtn.onclick = async () => {
+          const botToken = document.getElementById('tg-bot-token-input').value.trim();
+          const chatId = document.getElementById('tg-chat-id-input').value.trim();
+          testGuestBtn.disabled = true;
+          try {
+            const r = await apiJson('/api/admin/telegram/test-guest', {
+              method: 'POST',
+              headers: csrfHeaders(),
+              body: JSON.stringify({ botToken, chatId })
+            });
+            toast(r.message, r.success);
+          } catch (err) {
+            toast(err.message, false);
+          } finally {
+            testGuestBtn.disabled = false;
+          }
+        };
+      }
 
       const clearBtn = document.getElementById('tg-vault-clear-btn');
       if (clearBtn) {
@@ -2907,6 +3735,7 @@
             headers: csrfHeaders(),
             body: JSON.stringify({
               telegramRules: {
+                guestVisit: document.getElementById('tgr-guest').checked,
                 adminLoginSuccess: document.getElementById('tgr-unlock').checked,
                 passkeyEvent: document.getElementById('tgr-passkey').checked,
                 newSignup: document.getElementById('tgr-signup').checked,
@@ -3552,7 +4381,7 @@
               <tbody>
                 ${guests.length ? guests.map(g => `
                   <tr class="clickable" data-trace-guest-sid="${esc(g.sessionId)}" data-trace-guest-ip="${esc(g.ipAddress || '')}">
-                    <td class="mono" style="color:#fbbf24; font-size:11.5px;">${esc(g.sessionId)}</td>
+                    <td class="mono" style="color:#fbbf24; font-size:11.5px;">${esc(g.sessionId)} <span class="badge badge-cyan" style="font-size:9px; padding:1px 6px; margin-left:4px;">🗺️ Map</span></td>
                     <td><strong>${TOOL_BY_ID[g.toolId]?.icon || '🔧'} ${esc(g.toolName)}</strong></td>
                     <td>
                       <div class="mono" style="color:var(--accent); font-size:11.5px;">${esc(g.ipAddress || 'Unknown')}${g.ipMasked ? ' <span class="badge badge-indigo" style="font-size:9px; padding:1px 5px; margin-left:4px;">MASKED</span>' : ((g.forensicIds && g.forensicIds.length) ? ' <span class="badge badge-amber" style="font-size:9px; padding:1px 5px; margin-left:4px;">FORENSIC</span>' : '')}</div>
@@ -3590,6 +4419,7 @@
 
   async function openGuestTraceDrawer(sessionId, ipAddress) {
     if (!sessionId && !ipAddress) return;
+    destroyAllDrawerMaps();
     document.getElementById('dossier-backdrop').classList.add('open');
     document.getElementById('dossier-drawer').classList.add('open');
     const tabsEl = document.querySelector('#dossier-drawer .dossier-tabs');
@@ -3609,7 +4439,7 @@
     badge.className = 'badge badge-amber';
     badge.textContent = 'ANONYMOUS VISITOR';
     const body = document.getElementById('dossier-body');
-    body.innerHTML = `<div class="mono" style="color:var(--accent)">Tracing guest journey &amp; IP activity...</div>`;
+    body.innerHTML = `<div class="mono" style="color:var(--accent)">Tracing guest journey, coordinates &amp; IP activity...</div>`;
 
     try {
       const qs = new URLSearchParams();
@@ -3629,6 +4459,8 @@
           <div class="kpi-card"><div class="kpi-label">Active Watch Time</div><div class="kpi-val" style="font-size:21px;">${fmtDur(s.totalActiveSeconds || 0)}</div><div class="kpi-sub">Idle: ${fmtDur(s.totalIdleSeconds || 0)}</div></div>
           <div class="kpi-card indigo"><div class="kpi-label">Tools / Events</div><div class="kpi-val" style="font-size:21px;">${s.toolsVisitedCount || 0} / ${s.totalEvents || 0}</div><div class="kpi-sub">${s.completions || 0} Runs • ${s.downloads || 0} DL • ${s.errors || 0} Err</div></div>
         </div>
+
+        <div id="dos-guest-map-host"></div>
 
         <div class="panel" style="margin-bottom:14px;">
           <div class="panel-head"><h3 class="panel-title">🌐 Location, Network &amp; Device Fingerprint</h3></div>
@@ -3709,6 +4541,29 @@
         </div>
       `;
 
+      const guestMapHost = document.getElementById('dos-guest-map-host');
+      if (guestMapHost) {
+        const primaryLoc = Object.assign({}, s.location || {}, {
+          ipAddress: s.ipAddress || '',
+          ipMasked: Boolean(s.ipMasked),
+          timestamp: s.lastSeen || s.firstSeen || null,
+          deviceSummary: `${s.deviceType || 'desktop'} • ${s.browser || 'Unknown'} / ${s.os || 'Unknown'}`,
+          title: 'Guest Session Origin'
+        });
+        const extraMarkers = Array.isArray(data.geoPoints) ? data.geoPoints.map((gp, idx) => Object.assign({}, gp, {
+          ipAddress: s.ipAddress || '',
+          ipMasked: Boolean(s.ipMasked),
+          badgeText: idx === 0 ? 'Origin' : (gp.toolName || 'Hop')
+        })) : [];
+        mountLocationMap(guestMapHost, {
+          title: `Guest Location — ${s.sessionId || s.ipAddress || 'Anonymous'}`,
+          subtitle: `${locText || 'Unknown Location'} • ${s.ipAddress || 'IP masked'}`,
+          contextKind: 'guest',
+          primary: primaryLoc,
+          markers: extraMarkers
+        }, { hostId: 'dos-guest-map-host' });
+      }
+
       body.querySelectorAll('.guest-open-user-btn').forEach(btn => {
         btn.onclick = () => openUserDossier(btn.dataset.uid);
       });
@@ -3763,12 +4618,14 @@
   }
 
   function closeUserDossier() {
+    destroyAllDrawerMaps();
     document.getElementById('dossier-backdrop').classList.remove('open');
     document.getElementById('dossier-drawer').classList.remove('open');
   }
 
   function renderDossierTab(tabName) {
     document.querySelectorAll('.dossier-tab').forEach(b => b.classList.toggle('active', b.dataset.dtab === tabName));
+    destroyAllDrawerMaps();
     const d = state.currentDossierData;
     if (!d) return;
     const u = d.user;
@@ -3776,12 +4633,14 @@
 
     if (tabName === 'overview') {
       const maxToolSec = Math.max(1, ...(d.toolBreakdown || []).map(t => t.activeSeconds));
+      const signInLoc = d.lastLoginLocation || d.lastLocation || null;
       body.innerHTML = `
         ${d.liveSession ? `<div style="padding:10px 12px; border-radius:10px; background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.35); margin-bottom:14px; font-size:12.5px;">🟢 <strong>ONLINE NOW</strong> on ${esc(d.liveSession.toolName)} (${fmtDur(d.liveSession.activeSeconds)} active)</div>` : ''}
         <div class="kpi-grid" style="grid-template-columns:1fr 1fr; margin-bottom:14px;">
           <div class="kpi-card"><div class="kpi-label">Active Watch Time</div><div class="kpi-val" style="font-size:21px;">${fmtDur(u.activeTimeSpentSeconds || 0)}</div><div class="kpi-sub">Total: ${fmtDur(u.totalTimeSpentSeconds || 0)}</div></div>
           <div class="kpi-card indigo"><div class="kpi-label">Logins / Logouts</div><div class="kpi-val" style="font-size:21px;">${u.loginCount || 1} / ${u.logoutCount || 0}</div><div class="kpi-sub">Tools Run: ${u.toolsUsedCount || 0}</div></div>
         </div>
+        <div id="dos-user-map-host"></div>
         <div class="panel" style="margin-bottom:14px;">
           <div class="panel-head"><h3 class="panel-title">Stored Google Profile</h3></div>
           <div class="mono" style="font-size:11.5px; display:grid; gap:6px;">
@@ -3789,7 +4648,7 @@
             <div><span style="color:var(--text-muted)">Created:</span> ${fmtDateIst(u.createdAt)}</div>
             <div><span style="color:var(--text-muted)">Last Login:</span> ${fmtDateIst(u.lastLogin)}</div>
             <div><span style="color:var(--text-muted)">Last Known IP:</span> <strong style="color:#f8fafc;">${esc(u.lastIp || 'Not recorded')}</strong></div>
-            ${fmtLoc(d.lastLocation) ? `<div><span style="color:var(--text-muted)">📍 Location:</span> <strong style="color:#34d399;">${esc(fmtLoc(d.lastLocation))}</strong>${d.lastLocation?.isp ? ` (${esc(d.lastLocation.isp)})` : ''}</div>` : ''}
+            ${fmtLoc(signInLoc) ? `<div><span style="color:var(--text-muted)">📍 Sign-In Location:</span> <strong style="color:#34d399;">${esc(fmtLoc(signInLoc))}</strong>${signInLoc?.isp ? ` (${esc(signInLoc.isp)})` : ''}</div>` : ''}
             <div><span style="color:var(--text-muted)">Last Device:</span> ${esc(u.lastDeviceSummary?.deviceType || '-')} • ${esc(u.lastDeviceSummary?.browser || '-')} / ${esc(u.lastDeviceSummary?.os || '-')}</div>
           </div>
         </div>
@@ -3807,6 +4666,52 @@
           `).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No tool usage recorded yet.</div>'}
         </div>
       `;
+      const userMapHost = document.getElementById('dos-user-map-host');
+      if (userMapHost) {
+        const loginMarkers = [];
+        const seenM = new Set();
+        const addM = (locObj, meta = {}) => {
+          if (!locObj || locObj.isPrivate) return;
+          const mLat = toFiniteCoord(locObj.lat, -90, 90);
+          const mLon = toFiniteCoord(locObj.lon, -180, 180);
+          if (mLat === null || mLon === null) return;
+          const k = `${mLat.toFixed(2)},${mLon.toFixed(2)}`;
+          if (seenM.has(k)) return;
+          seenM.add(k);
+          loginMarkers.push(Object.assign({}, locObj, { lat: mLat, lon: mLon }, meta));
+        };
+        if (signInLoc) {
+          addM(signInLoc, {
+            ipAddress: u.lastLoginIp || u.lastIp || '',
+            timestamp: u.lastLogin || u.lastActiveAt || null,
+            deviceSummary: `${u.lastDeviceSummary?.deviceType || 'desktop'} • ${u.lastDeviceSummary?.browser || '-'} / ${u.lastDeviceSummary?.os || '-'}`,
+            badgeText: 'Latest Sign-In',
+            title: `${u.name || 'User'} — Sign-In Location`
+          });
+        }
+        (d.loginLocations || []).forEach((lh, i) => {
+          addM(lh, {
+            ipAddress: lh.ip || '',
+            timestamp: lh.loginAt || null,
+            deviceSummary: `${lh.deviceType || 'desktop'} • ${lh.browser || '-'} / ${lh.os || '-'}`,
+            badgeText: i === 0 ? 'Sign-In' : 'History',
+            title: `${u.name || 'User'} — Sign-In #${i + 1}`
+          });
+        });
+
+        mountLocationMap(userMapHost, {
+          title: `${u.name || 'User'} — Exact Sign-In Location`,
+          subtitle: `${fmtLoc(signInLoc) || 'Location Unknown'} • ${u.email || u.lastIp || ''}`,
+          contextKind: 'user',
+          primary: Object.assign({}, signInLoc || {}, {
+            ipAddress: u.lastLoginIp || u.lastIp || '',
+            timestamp: u.lastLogin || u.lastActiveAt || null,
+            deviceSummary: `${u.lastDeviceSummary?.deviceType || 'desktop'} • ${u.lastDeviceSummary?.browser || '-'} / ${u.lastDeviceSummary?.os || '-'}`,
+            title: `${u.name || 'User'} — Sign-In Location`
+          }),
+          markers: loginMarkers
+        }, { hostId: 'dos-user-map-host' });
+      }
       renderChart('dos-hourly-chart', {
         type: 'bar',
         data: {
@@ -3834,22 +4739,45 @@
         </div>
       `;
     } else if (tabName === 'sessions') {
+      const sessList = d.recentSessions || [];
       body.innerHTML = `
         <div class="panel">
-          <div class="panel-head"><h3 class="panel-title">📜 Complete Session History (${(d.recentSessions || []).length})</h3></div>
-          ${(d.recentSessions || []).length ? d.recentSessions.map(s => `
+          <div class="panel-head"><h3 class="panel-title">📜 Complete Session History (${sessList.length})</h3></div>
+          ${sessList.length ? sessList.map((s, idx) => {
+            const hasSessCoords = s.location && !s.location.isPrivate && toFiniteCoord(s.location.lat, -90, 90) !== null && toFiniteCoord(s.location.lon, -180, 180) !== null;
+            return `
             <div style="padding:10px; border-radius:9px; background:rgba(4,9,20,0.6); border:1px solid var(--border); margin-bottom:8px; font-size:12px;">
-              <div style="display:flex; justify-content:space-between;">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
                 <strong style="color:var(--accent);">${esc(s.toolName)}</strong>
-                <span class="mono" style="color:#34d399;">${fmtDur(s.activeSeconds ?? s.durationSeconds ?? 0)}</span>
+                <div style="display:flex; align-items:center; gap:6px;">
+                  ${hasSessCoords ? `<button type="button" class="cr-map-mode-btn dos-sess-map-btn" data-sess-idx="${idx}" style="padding:2px 7px; font-size:10px;">🗺️ Map</button>` : ''}
+                  <span class="mono" style="color:#34d399;">${fmtDur(s.activeSeconds ?? s.durationSeconds ?? 0)}</span>
+                </div>
               </div>
               <div class="mono" style="color:var(--text-muted); font-size:11px; margin-top:3px;">${fmtDateIst(s.endedAt || s.usedAt)} • ${esc(s.deviceType || 'desktop')} ${esc(s.browser || '')}${s.ipAddress ? ` • IP: ${esc(s.ipAddress)}` : ''}${fmtLoc(s.location) ? ` • 📍 ${esc(fmtLoc(s.location))}` : ''}</div>
               ${((s.forensicIds && s.forensicIds.length) || s.forensicId) ? `<div class="mono" style="color:var(--accent); font-size:10.5px; margin-top:3px;">Forensic ID: ${esc((s.forensicIds && s.forensicIds.join(', ')) || s.forensicId)}</div>` : ''}
               ${(s.subFeatures && s.subFeatures.length) ? `<div class="chip-wrap" style="margin-top:6px;">${s.subFeatures.map(f => `<span class="chip">${esc(f)}</span>`).join('')}</div>` : ''}
-            </div>
-          `).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No session logs recorded yet.</div>'}
+            </div>`;
+          }).join('') : '<div style="color:var(--text-muted); font-size:12.5px;">No session logs recorded yet.</div>'}
         </div>
       `;
+      body.querySelectorAll('.dos-sess-map-btn').forEach(btn => {
+        btn.onclick = () => {
+          const s = sessList[Number(btn.dataset.sessIdx)];
+          if (!s || !s.location) return;
+          openExpandedMapModal({
+            title: `${u.name || 'User'} — ${s.toolName || 'Session'} Location`,
+            subtitle: `${fmtLoc(s.location) || s.ipAddress || ''} • ${fmtDateIst(s.endedAt || s.usedAt)}`,
+            contextKind: 'user',
+            primary: Object.assign({}, s.location, {
+              ipAddress: s.ipAddress || '',
+              timestamp: s.endedAt || s.usedAt,
+              deviceSummary: `${s.deviceType || 'desktop'} • ${s.browser || ''} / ${s.os || ''}`,
+              title: `${s.toolName || 'Session'} Location`
+            })
+          });
+        };
+      });
     } else if (tabName === 'admin') {
       const restricted = new Set(u.restrictedTools || []);
       body.innerHTML = `
@@ -3976,6 +4904,7 @@
     const query = q.trim().toLowerCase();
     const list = [];
     const navs = [
+      { label: '🌍 Open 3D Live Earth Command Globe', action: () => openHubModule(HUB_MODULES[0]) },
       { label: '🔐 Biometric Vault, Passkeys & Telegram', action: () => switchView('security') },
       { label: '🔒 Lock Control Room Desk Now', action: () => lockDeskNow('manual') },
       { label: '✉️ Open Branded Email Studio', action: () => openEmailComposer({ preset: 'welcome' }) },
@@ -4500,10 +5429,9 @@
             });
             const verData = await verRes.json().catch(() => ({}));
             if (!verRes.ok) throw new Error(verData.error || 'Biometric unlock failed');
-            closeDeskLockCurtain();
+            closeDeskLockCurtain(verData.tabNonce || '');
             await refreshAdminStatus();
             toast(`Desk unlocked (${verData.passkeyLabel || 'Fingerprint'})`);
-            if (!state.config) window.location.reload();
           } catch (err) {
             errEl.textContent = err.message || 'Biometric unlock failed';
             errEl.style.display = 'block';
@@ -4521,10 +5449,9 @@
             });
             const d = await r.json().catch(() => ({}));
             if (!r.ok) throw new Error(d.error || 'Invalid Access Key');
-            closeDeskLockCurtain();
+            closeDeskLockCurtain(d.tabNonce || '');
             await refreshAdminStatus();
             toast('Desk unlocked!');
-            if (!state.config) window.location.reload();
           } catch (err) {
             errEl.textContent = err.message || 'Unlock failed';
             errEl.style.display = 'block';
@@ -4537,14 +5464,29 @@
         document.getElementById('desk-unlock-pass-btn').onclick = unlockPass;
         document.getElementById('desk-unlock-pass').onkeypress = (e) => { if (e.key === 'Enter') unlockPass(); };
         document.getElementById('desk-lock-logout-btn').onclick = async () => {
+          setTabNonce('');
           try { await fetch('/api/admin/logout', { method: 'POST', headers: { 'X-Admin-CSRF-Token': state.csrfToken } }); } catch (e) {}
           window.location.reload();
         };
       };
       bindLockCurtainControls();
 
-      if (state.adminStatus.deskLocked) {
-        openDeskLockCurtain('Control Room is currently desk-locked. Verify fingerprint or access key to continue.');
+      if (state.adminStatus.tabClaimGrant && !state.adminStatus.deskLocked) {
+        setTabNonce(state.adminStatus.tabClaimGrant);
+      }
+      const currentTabNonce = getTabNonce();
+      const tabReopenedOrMissing = !currentTabNonce || (state.adminStatus.tabNonce && currentTabNonce !== state.adminStatus.tabNonce);
+
+      if (state.adminStatus.deskLocked || tabReopenedOrMissing) {
+        document.documentElement.classList.add('cr-tab-locked-boot');
+        if (!state.adminStatus.deskLocked && tabReopenedOrMissing) {
+          await lockDeskNow('tab_reopened');
+        } else {
+          openDeskLockCurtain('Control Room is currently desk-locked. Verify fingerprint or access key to continue.');
+        }
+        await waitForDeskUnlock();
+      } else {
+        document.documentElement.classList.remove('cr-tab-locked-boot');
       }
 
       const deskLockBtn = document.getElementById('desk-lock-btn');
@@ -4600,6 +5542,24 @@
       document.getElementById('topbar-live-pill').onclick = () => switchView('live');
       const topEmailBtn = document.getElementById('topbar-email-btn');
       if (topEmailBtn) topEmailBtn.onclick = () => openEmailComposer({ preset: 'welcome' });
+
+      // Wire compact Hub ▾ dropdown
+      renderHubDropdown();
+      const hubBtn = document.getElementById('topbar-hub-btn');
+      const hubWrap = document.getElementById('hub-dropdown-wrap');
+      if (hubBtn && hubWrap) {
+        hubBtn.onclick = (e) => {
+          e.stopPropagation();
+          const willOpen = !hubWrap.classList.contains('open');
+          hubWrap.classList.toggle('open', willOpen);
+          hubBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        };
+        document.addEventListener('click', (e) => {
+          if (!e.target.closest('#hub-dropdown-wrap')) closeHubDropdown();
+        });
+      }
+      const railToolsTitle = document.getElementById('rail-tools-title');
+      if (railToolsTitle) railToolsTitle.textContent = `${TOOLS.length} Tools Studio`;
 
       // Global delegated capturing click listener for every Gmail trigger in Control Room
       // Capture phase ensures nested row-click dossier handlers never also trigger.
@@ -4718,14 +5678,30 @@
       document.getElementById('cmd-palette-input').oninput = (e) => renderCmdResults(e.target.value);
       document.addEventListener('keydown', (e) => {
         if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmdPalette(); }
+        if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'e') { e.preventDefault(); openHubModule(HUB_MODULES[0]); }
         if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'l') { e.preventDefault(); lockDeskNow('manual'); }
         if (e.key === 'Escape') {
+          const mapModal = document.getElementById('cr-map-modal-overlay');
+          if (mapModal && mapModal.classList.contains('open')) {
+            closeExpandedMapModal();
+            return;
+          }
           document.getElementById('cmd-palette-overlay').classList.remove('open');
+          closeHubDropdown();
           closeEmailComposer();
           closeMobileRail();
           closeUserDossier();
         }
       });
+
+      const crMapModalClose = document.getElementById('cr-map-modal-close');
+      const crMapModalOverlay = document.getElementById('cr-map-modal-overlay');
+      if (crMapModalClose) crMapModalClose.onclick = closeExpandedMapModal;
+      if (crMapModalOverlay) {
+        crMapModalOverlay.onclick = (e) => {
+          if (e.target.id === 'cr-map-modal-overlay') closeExpandedMapModal();
+        };
+      }
 
       document.querySelectorAll('.range-btn').forEach(btn => {
         btn.onclick = () => {
@@ -4736,6 +5712,8 @@
       });
 
       document.getElementById('logout-btn').onclick = async () => {
+        setTabNonce('');
+        broadcastEarthSync('CR_LOGOUT');
         try { await fetch('/api/admin/logout', { method: 'POST', headers: { 'X-Admin-CSRF-Token': state.csrfToken } }); } catch (e) {}
         window.location.reload();
       };

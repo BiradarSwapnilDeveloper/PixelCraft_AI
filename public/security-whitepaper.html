@@ -3998,7 +3998,7 @@ $$\text{PSNR } > 35\text{ dB generally preserves crisp facial &amp; document leg
  (function initSecurityWhitepaperEngine() {
  // 1. Theme Management
  var explicitTheme = localStorage.getItem('pixelcraft-theme-whitepaper');
- var targetTheme = explicitTheme || 'dark';
+ var targetTheme = explicitTheme || 'light';
  document.documentElement.setAttribute('data-theme', targetTheme);
 
  var themeBtn = document.getElementById('theme-toggle-btn');
@@ -4010,7 +4010,7 @@ $$\text{PSNR } > 35\text{ dB generally preserves crisp facial &amp; document leg
  
  themeBtn.addEventListener('click', function() {
  setTimeout(function() {
- var current = document.documentElement.getAttribute('data-theme') || 'dark';
+ var current = document.documentElement.getAttribute('data-theme') || 'light';
  localStorage.setItem('pixelcraft-theme-whitepaper', current);
  themeBtn.innerHTML = current === 'dark' 
  ? '<span style="font-size: 1.15rem;">☀️</span>' 

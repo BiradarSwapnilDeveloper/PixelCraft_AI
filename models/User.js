@@ -99,7 +99,23 @@ const UserSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  countryCode: {
+    type: String,
+    default: ''
+  },
   isp: {
+    type: String,
+    default: ''
+  },
+  lastLat: {
+    type: Number,
+    default: null
+  },
+  lastLon: {
+    type: Number,
+    default: null
+  },
+  lastGeoPrecision: {
     type: String,
     default: ''
   },
@@ -112,7 +128,12 @@ const UserSchema = new mongoose.Schema({
     city: { type: String, default: '' },
     region: { type: String, default: '' },
     country: { type: String, default: '' },
-    isp: { type: String, default: '' }
+    countryCode: { type: String, default: '' },
+    isp: { type: String, default: '' },
+    lat: { type: Number, default: null },
+    lon: { type: Number, default: null },
+    timezone: { type: String, default: '' },
+    geoPrecision: { type: String, default: '' }
   }],
   lastDeviceSummary: {
     deviceType: { type: String, default: '' },

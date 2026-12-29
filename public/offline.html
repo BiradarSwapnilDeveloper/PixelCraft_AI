@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
  <meta charset="UTF-8">
  <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,8 +11,28 @@
  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
  <noscript><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet"></noscript>
+ <script>
+ (function() {
+ try {
+ var saved = localStorage.getItem('pixelcraft-theme');
+ document.documentElement.setAttribute('data-theme', saved === 'dark' ? 'dark' : 'light');
+ } catch (e) {
+ document.documentElement.setAttribute('data-theme', 'light');
+ }
+ })();
+ </script>
  <style>
  :root {
+ --bg: #f8fafc;
+ --card-bg: #ffffff;
+ --border: #e2e8f0;
+ --primary: #2563eb;
+ --accent: #2563eb;
+ --success: #059669;
+ --text: #0f172a;
+ --muted: #475569;
+ }
+ [data-theme="dark"] {
  --bg: #0b0f19;
  --card-bg: rgba(17, 24, 39, 0.75);
  --border: rgba(255, 255, 255, 0.08);
@@ -33,6 +53,9 @@
  align-items: center;
  padding: 40px 20px;
  line-height: 1.6;
+ background-image: radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.08) 0%, transparent 60%);
+ }
+ [data-theme="dark"] body {
  background-image: radial-gradient(circle at 50% 20%, rgba(37, 99, 235, 0.12) 0%, transparent 60%);
  }
  .offline-container {
@@ -73,6 +96,11 @@
  font-weight: 800;
  letter-spacing: -0.02em;
  margin-bottom: 12px;
+ background: linear-gradient(135deg, #0f172a 30%, #2563eb 100%);
+ -webkit-background-clip: text;
+ -webkit-text-fill-color: transparent;
+ }
+ [data-theme="dark"] h1 {
  background: linear-gradient(135deg, #ffffff 30%, #94a3b8 100%);
  -webkit-background-clip: text;
  -webkit-text-fill-color: transparent;
@@ -114,11 +142,19 @@
  transform: translateY(-2px);
  }
  .btn-secondary {
- background: rgba(255, 255, 255, 0.05);
+ background: #ffffff;
  color: var(--text);
- border: 1px solid var(--border);
+ border: 1px solid #cbd5e1;
  }
  .btn-secondary:hover {
+ background: #f1f5f9;
+ border-color: #94a3b8;
+ }
+ [data-theme="dark"] .btn-secondary {
+ background: rgba(255, 255, 255, 0.05);
+ border: 1px solid var(--border);
+ }
+ [data-theme="dark"] .btn-secondary:hover {
  background: rgba(255, 255, 255, 0.1);
  border-color: rgba(255, 255, 255, 0.2);
  }
@@ -142,6 +178,10 @@
  }
  .tool-card:hover {
  transform: translateY(-4px);
+ border-color: rgba(37, 99, 235, 0.35);
+ box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+ }
+ [data-theme="dark"] .tool-card:hover {
  border-color: rgba(56, 189, 248, 0.4);
  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
  }
@@ -153,7 +193,7 @@
  font-size: 1.15rem;
  font-weight: 700;
  margin-bottom: 6px;
- color: #fff;
+ color: var(--text);
  }
  .tool-desc {
  font-size: 0.9rem;

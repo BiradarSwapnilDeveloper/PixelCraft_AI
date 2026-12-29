@@ -56,8 +56,9 @@ async function run() {
     };
     axios.post = async (url, payload) => {
       const tag = url.includes(NEW_TOK) ? 'NEW' : (url.includes(OLD_VAULT_TOK) ? 'VAULT' : (url.includes(ENV_TOK) ? 'ENV' : 'OTHER'));
-      calls.push({ method: 'POST', tag, chatId: String(payload && payload.chat_id) });
-      return { data: { ok: true, result: { chat: { id: payload.chat_id, username: 'owner_test' } } } };
+      const endpoint = url.split('/').pop();
+      calls.push({ method: 'POST', tag, endpoint, chatId: String(payload && payload.chat_id), payload });
+      return { data: { ok: true, result: { message_id: 777 + calls.length, chat: { id: payload.chat_id, username: 'owner_test' } } } };
     };
   }
 
@@ -188,6 +189,117 @@ async function run() {
       // sendTelegramRuleAlert honors allowInTest
       const rOk = await telegramAlert.sendTelegramRuleAlert('newSignup', 'Rule alert', { allowInTest: true });
       assert.strictEqual(rOk, true);
+    });
+
+    await check('sendTelegramLocationDetailed & sendTelegramRuleAlertWithMap deliver message + interactive Telegram map', async () => {
+      resetMocks({ vaultToken: OLD_VAULT_TOK, vaultChatId: OLD_VAULT_CHAT });
+      telemetryStore.getConfig = async () => ({ telegramRules: { guestVisit: true } });
+
+      const badLoc = await telegramAlert.sendTelegramLocationDetailed(999, 73.86);
+      assert.strictEqual(badLoc.ok, false);
+      assert.strictEqual(badLoc.step, 'coordinates');
+      assert.strictEqual(calls.length, 0, 'Invalid coordinates must fail before HTTP request');
+
+      const mapRes = await telegramAlert.sendTelegramRuleAlertWithMap(
+        'guestVisit',
+        '<b>Guest Visit</b>',
+        { lat: 18.52, lon: 73.86 },
+        { allowInTest: true }
+      );
+      assert.strictEqual(mapRes.ok, true);
+      assert.strictEqual(mapRes.textResult.ok, true);
+      assert.strictEqual(mapRes.locationResult.ok, true);
+      assert.deepStrictEqual(calls.map(c => c.endpoint), ['sendMessage', 'sendLocation']);
+      assert.strictEqual(calls[1].payload.latitude, 18.52);
+      assert.strictEqual(calls[1].payload.longitude, 73.86);
+      assert.strictEqual(calls[1].payload.reply_to_message_id, mapRes.textResult.messageId);
+
+      // Disabled rule suppresses both text and location
+      calls.length = 0;
+      telemetryStore.getConfig = async () => ({ telegramRules: { guestVisit: false } });
+      const disabledRes = await telegramAlert.sendTelegramRuleAlertWithMap(
+        'guestVisit',
+        '<b>Should skip</b>',
+        { lat: 18.52, lon: 73.86 },
+        { allowInTest: true }
+      );
+      assert.strictEqual(disabledRes.ok, false);
+      assert.strictEqual(disabledRes.ruleDisabled, true);
+      assert.strictEqual(calls.length, 0);
+    });
+
+    await check('Guest visit telemetry triggers Telegram dossier + map once per session and respects privacy rules', async () => {
+      resetMocks({ vaultToken: OLD_VAULT_TOK, vaultChatId: OLD_VAULT_CHAT });
+      telemetryStore.getConfig = async () => ({ telegramRules: { guestVisit: true }, alertsConfig: { highErrorThresholdPerHour: 15 } });
+      telemetryStore.resetGuestNotificationCache();
+
+      const guestSid = 'guest_tg_test_' + Date.now();
+      const guestReq = {
+        headers: {
+          'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/131.0.0.0 Safari/537.36',
+          'accept-language': 'en-IN,en;q=0.9',
+          referer: 'https://pixelcraftaitools.com/blog/qr-code-security-quishing-and-malicious-redirects.html?utm=test',
+          host: 'pixelcraftaitools.com'
+        },
+        socket: { remoteAddress: '152.56.7.131' },
+        isAuthenticated: () => false
+      };
+
+      const rec1 = await telemetryStore.recordTelemetryEvent({
+        sessionId: guestSid,
+        toolId: 'qr-generator',
+        eventType: 'session_start',
+        sourceBlog: 'qr-code-security-quishing-and-malicious-redirects.html',
+        geo: { city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio', lat: 18.5204, lon: 73.8567, timezone: 'Asia/Kolkata' },
+        deviceType: 'desktop',
+        browser: 'Chrome',
+        os: 'Windows',
+        viewport: '1440x900'
+      }, guestReq, { allowTelegramInTest: true, awaitGuestTelegram: true });
+      assert.strictEqual(rec1.ok, true);
+      assert.deepStrictEqual(calls.map(c => c.endpoint), ['sendMessage', 'sendLocation']);
+      const sentMsg = calls[0].payload.text;
+      assert.ok(sentMsg.includes('New Guest Visit on PixelCraft AI'));
+      assert.ok(sentMsg.includes('Custom QR Generator'));
+      assert.ok(sentMsg.includes('152.56.7.0/24'), 'Must show privacy-safe /24 masked subnet');
+      assert.strictEqual(sentMsg.includes('152.56.7.131'), false, 'Must not leak raw unmasked guest IP');
+      assert.strictEqual(sentMsg.includes('utm=test'), false, 'Must strip query string from referer');
+      assert.ok(sentMsg.includes('Pune, Maharashtra, India'));
+      assert.ok(sentMsg.includes('https://www.google.com/maps?q='));
+      assert.ok(sentMsg.includes('/controlroom-earth?lat='));
+      assert.ok(Number.isFinite(calls[1].payload.latitude) && Number.isFinite(calls[1].payload.longitude));
+
+      // Second event in same session must be deduplicated (no duplicate Telegram spam)
+      calls.length = 0;
+      await telemetryStore.recordTelemetryEvent({
+        sessionId: guestSid,
+        toolId: 'image-compressor',
+        eventType: 'session_start',
+        geo: { city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', lat: 18.52, lon: 73.86 }
+      }, guestReq, { allowTelegramInTest: true, awaitGuestTelegram: true });
+      assert.strictEqual(calls.length, 0, 'Duplicate session_start in same guest session must not spam Telegram');
+
+      // Signed-in user and Sec-GPC: 1 guest must NOT trigger guest visit alert
+      await telemetryStore.recordTelemetryEvent({
+        sessionId: 'auth_sid_' + Date.now(),
+        toolId: 'qr-generator',
+        eventType: 'session_start',
+        geo: { city: 'Pune', country: 'India', lat: 18.52, lon: 73.86 }
+      }, {
+        headers: { 'user-agent': 'Chrome' },
+        socket: { remoteAddress: '152.56.7.132' },
+        isAuthenticated: () => true,
+        user: { _id: '507f1f77bcf86cd799439011', email: 'u@example.com', name: 'U', telemetryOptOut: false }
+      }, { allowTelegramInTest: true, awaitGuestTelegram: true });
+      await telemetryStore.recordTelemetryEvent({
+        sessionId: 'gpc_sid_' + Date.now(),
+        toolId: 'qr-generator',
+        eventType: 'session_start'
+      }, {
+        headers: { 'sec-gpc': '1', 'user-agent': 'Chrome' },
+        socket: { remoteAddress: '152.56.7.133' }
+      }, { allowTelegramInTest: true, awaitGuestTelegram: true });
+      assert.strictEqual(calls.length, 0);
     });
   } finally {
     axios.get = origGet;

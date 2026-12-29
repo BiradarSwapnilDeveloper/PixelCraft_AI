@@ -609,7 +609,13 @@ async function applyLoginMetadataAndGeo(req, user) {
       if (geo.city) user.city = geo.city;
       if (geo.region) user.region = geo.region;
       if (geo.country) user.country = geo.country;
+      if (geo.countryCode) user.countryCode = geo.countryCode;
       if (geo.isp) user.isp = geo.isp;
+      if (Number.isFinite(Number(geo.lat)) && Number.isFinite(Number(geo.lon))) {
+        user.lastLat = Number(geo.lat);
+        user.lastLon = Number(geo.lon);
+        user.lastGeoPrecision = geo.geoPrecision || (geo.city ? 'city' : 'region');
+      }
     }
     const clientDevice = telemetryStore.parseClientDevice(req);
     if (!Array.isArray(user.loginHistory)) user.loginHistory = [];
@@ -622,7 +628,12 @@ async function applyLoginMetadataAndGeo(req, user) {
       city: (geo && geo.city) || user.city || '',
       region: (geo && geo.region) || user.region || '',
       country: (geo && geo.country) || user.country || '',
-      isp: (geo && geo.isp) || user.isp || ''
+      countryCode: (geo && geo.countryCode) || user.countryCode || '',
+      isp: (geo && geo.isp) || user.isp || '',
+      lat: (geo && Number.isFinite(Number(geo.lat))) ? Number(geo.lat) : null,
+      lon: (geo && Number.isFinite(Number(geo.lon))) ? Number(geo.lon) : null,
+      timezone: (geo && geo.timezone) || '',
+      geoPrecision: (geo && geo.geoPrecision) || ''
     });
     if (user.loginHistory.length > 25) {
       user.loginHistory = user.loginHistory.slice(-25);
@@ -786,6 +797,7 @@ const checkAdminLoginRateLimit = (ip) => {
   return { allowed: true };
 };
 
+const adminIntrusionSseThrottle = new Map();
 const recordFailedAdminLogin = (ip) => {
   const now = Date.now();
   if (adminLoginAttempts.size > 5000) {
@@ -813,6 +825,27 @@ const recordFailedAdminLogin = (ip) => {
     record.lockedUntil = now + ADMIN_LOGIN_WINDOW_MS;
   }
   adminLoginAttempts.set(ip, record);
+
+  // Throttled live security intrusion SSE beacon (non-blocking, max 1 per IP per 10s)
+  const lastEmit = adminIntrusionSseThrottle.get(ip) || 0;
+  if (now - lastEmit > 10000) {
+    adminIntrusionSseThrottle.set(ip, now);
+    if (adminIntrusionSseThrottle.size > 1000) {
+      const oldest = adminIntrusionSseThrottle.keys().next().value;
+      if (oldest) adminIntrusionSseThrottle.delete(oldest);
+    }
+    telemetryStore.resolveIpGeo(ip).then(geo => {
+      telemetryStore.broadcastSseEvent('security_intrusion', {
+        ipAddress: ip,
+        maskedIp: String(ip || '').replace(/\.\d+\.\d+$/, '.xxx.xxx'),
+        attempts: record.count,
+        maxAttempts: ADMIN_LOGIN_MAX_ATTEMPTS,
+        locked: record.count >= ADMIN_LOGIN_MAX_ATTEMPTS,
+        geo: geo ? telemetryStore.pickCompactGeo(geo) : null,
+        timestamp: new Date().toISOString()
+      });
+    }).catch(() => {});
+  }
 
   return {
     count: record.count,
@@ -1120,6 +1153,8 @@ async function establishAdminSession(req, res, options = {}) {
       req.session.adminLoggedInAt = now;
       req.session.adminSudoVerifiedAt = now;
       req.session.adminDeskLocked = false;
+      req.session.adminTabNonce = crypto.randomBytes(16).toString('hex');
+      req.session.adminTabClaimed = false;
       req.session.adminCsrfToken = crypto.randomBytes(32).toString('hex');
 
       const auditInfo = await logControlRoomAuthEvent(req, prevIp, {
@@ -1163,6 +1198,7 @@ async function establishAdminSession(req, res, options = {}) {
           authMethod,
           passkeyLabel,
           csrfToken: req.session.adminCsrfToken,
+          tabNonce: req.session.adminTabNonce,
           verifiedLocation: verifiedGeo || null,
           networkLocation: (auditInfo && auditInfo.geo) || null,
           device: (auditInfo && auditInfo.device) || null
@@ -1453,12 +1489,18 @@ app.post('/api/admin/login', async (req, res) => {
 // Desk Lock & Unlock + Step-Up Sudo Endpoints (allowed when deskLocked === true)
 app.post('/api/admin/lock', requireAdminBaseSession, async (req, res) => {
   req.session.adminDeskLocked = true;
+  req.session.adminTabNonce = crypto.randomBytes(16).toString('hex');
+  req.session.adminTabClaimed = true;
   adminSecurityStore.touchAdminSession(req, { deskLocked: true });
+  const lockReason = (req.body && req.body.reason) || 'manual';
+  const reasonLabel = lockReason === 'idle'
+    ? 'Idle Auto-Lock'
+    : (lockReason === 'tab_reopened' ? 'Tab Close / New Tab Auto-Lock' : 'Manual Lock');
   await telemetryStore.logAdminAudit({
     action: 'ADMIN_DESK_LOCKED',
     targetType: 'admin_auth',
     targetId: telemetryStore.extractClientIp(req) || 'unknown',
-    summary: `Admin desk locked (${req.body && req.body.reason === 'idle' ? 'Idle Auto-Lock' : 'Manual Lock'})`,
+    summary: `Admin desk locked (${reasonLabel})`,
     ipAddress: telemetryStore.extractClientIp(req) || 'unknown'
   }).catch(() => {});
   req.session.save(() => {
@@ -1480,9 +1522,11 @@ app.post('/api/admin/unlock/password', requireAdminBaseSession, async (req, res)
   }
   clearFailedAdminLogin(clientIp);
   req.session.adminDeskLocked = false;
+  req.session.adminTabNonce = crypto.randomBytes(16).toString('hex');
+  req.session.adminTabClaimed = true;
   req.session.adminSudoVerifiedAt = Date.now();
   adminSecurityStore.touchAdminSession(req, { deskLocked: false, sudoVerifiedAt: req.session.adminSudoVerifiedAt });
-  req.session.save(() => res.json({ success: true, locked: false, sudoVerified: true }));
+  req.session.save(() => res.json({ success: true, locked: false, sudoVerified: true, tabNonce: req.session.adminTabNonce }));
 });
 
 app.post('/api/admin/unlock/passkey/options', requireAdminBaseSession, async (req, res) => {
@@ -1550,9 +1594,11 @@ app.post('/api/admin/unlock/passkey/verify', requireAdminBaseSession, async (req
     await adminSecurityStore.updatePasskeyUsage(passkeyDoc.credentialId, { counter: newCounter, lastUsedAt: new Date(), lastUsedIp: clientIp });
 
     req.session.adminDeskLocked = false;
+    req.session.adminTabNonce = crypto.randomBytes(16).toString('hex');
+    req.session.adminTabClaimed = true;
     req.session.adminSudoVerifiedAt = Date.now();
     adminSecurityStore.touchAdminSession(req, { deskLocked: false, sudoVerifiedAt: req.session.adminSudoVerifiedAt });
-    req.session.save(() => res.json({ success: true, locked: false, sudoVerified: true, passkeyLabel: passkeyDoc.label }));
+    req.session.save(() => res.json({ success: true, locked: false, sudoVerified: true, passkeyLabel: passkeyDoc.label, tabNonce: req.session.adminTabNonce }));
   } catch (err) {
     return res.status(401).json({ error: 'Biometric unlock failed.' });
   }
@@ -1674,7 +1720,20 @@ app.get('/api/admin/status', async (req, res) => {
   let idleLockMinutes = 15;
   let panicFrozen = false;
   let passkeyCountForOrigin = 0;
+  let tabClaimGrant = null;
+  const isCompanion = req.query.companion === '1' || req.query.companion === 'true';
   if (isAuthenticated) {
+    if (!isCompanion) {
+      if (!req.session.adminTabNonce) {
+        req.session.adminTabNonce = crypto.randomBytes(16).toString('hex');
+        req.session.adminTabClaimed = true;
+        await new Promise(r => req.session.save(() => r()));
+      } else if (req.session.adminTabClaimed === false && !req.session.adminDeskLocked) {
+        req.session.adminTabClaimed = true;
+        tabClaimGrant = req.session.adminTabNonce;
+        await new Promise(r => req.session.save(() => r()));
+      }
+    }
     const cfg = await telemetryStore.getConfig().catch(() => ({}));
     const secCfg = (cfg && cfg.adminSecurity) || adminSecurityStore.getDefaultAdminSecurity();
     sudoValid = adminSecurityStore.isSudoVerified(req, secCfg);
@@ -1694,16 +1753,57 @@ app.get('/api/admin/status', async (req, res) => {
     sudoValid,
     idleLockMinutes,
     panicFrozen,
-    passkeyAvailableForUnlock: Boolean(passkeyCountForOrigin > 0 && !panicFrozen)
+    passkeyAvailableForUnlock: Boolean(passkeyCountForOrigin > 0 && !panicFrozen),
+    tabNonce: isAuthenticated ? (req.session.adminTabNonce || null) : null,
+    tabClaimGrant
   });
 });
 
-// Gated Control Room UI Assets (Zero leakage for unauthenticated visitors)
-app.get('/controlroom-assets/:asset', requireAdminSession, (req, res) => {
+// Gated 3D Live Earth Assets (safe path resolution, strictly behind base admin session)
+const EARTH_ASSETS_ROOT = path.resolve(__dirname, 'views', 'controlroom', 'earth');
+const EARTH_MIME_TYPES = {
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.png': 'image/png',
+  '.webp': 'image/webp',
+  '.svg': 'image/svg+xml'
+};
+app.get(/^\/controlroom-assets\/earth\/([a-zA-Z0-9._\/-]+)$/, requireAdminBaseSession, (req, res) => {
+  const rel = String(req.params[0] || '');
+  if (!rel || rel.includes('..') || rel.startsWith('/')) {
+    return res.status(400).send('Invalid asset path');
+  }
+  const resolved = path.resolve(EARTH_ASSETS_ROOT, rel);
+  if (!resolved.startsWith(EARTH_ASSETS_ROOT + path.sep)) {
+    return res.status(403).send('Forbidden');
+  }
+  const ext = path.extname(resolved).toLowerCase();
+  const mime = EARTH_MIME_TYPES[ext];
+  if (!mime || !fs.existsSync(resolved) || !fs.statSync(resolved).isFile()) {
+    return res.status(404).send('Asset not found');
+  }
+  // Textures & vendored libs can be cached privately per-session; app JS/CSS stays no-store
+  if (rel.startsWith('assets/')) {
+    res.setHeader('Cache-Control', 'private, max-age=86400');
+  } else {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  }
+  res.setHeader('Content-Type', mime);
+  res.sendFile(resolved);
+});
+
+// Gated Control Room UI Assets (requires base admin session so Biometric Lock Curtain renders cleanly if desk-locked)
+app.get('/controlroom-assets/:asset', requireAdminBaseSession, (req, res) => {
   const allowedAssets = {
     'tool-registry.js': { file: path.join(__dirname, 'utils', 'toolRegistry.js'), type: 'application/javascript; charset=utf-8' },
     'controlroom.css': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.css'), type: 'text/css; charset=utf-8' },
-    'controlroom.js': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.js'), type: 'application/javascript; charset=utf-8' }
+    'controlroom.js': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.js'), type: 'application/javascript; charset=utf-8' },
+    'leaflet.css': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.css'), type: 'text/css; charset=utf-8' },
+    'leaflet.js': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.js'), type: 'application/javascript; charset=utf-8' }
   };
   const target = allowedAssets[req.params.asset];
   if (!target || !fs.existsSync(target.file)) {
@@ -6602,6 +6702,28 @@ app.get(['/controlroommanage', '/controlroommanage.html'], (req, res) => {
   }
 });
 
+// Gated Standalone 3D Live Earth Command Globe Window
+app.get(['/controlroom-earth', '/controlroom-earth/'], (req, res) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  sendControlRoomClientHintsHeaders(res);
+  const maxAdminSessionAge = 2 * 60 * 60 * 1000;
+  const isValid = Boolean(
+    req.session &&
+    req.session.isAdmin &&
+    !adminSecurityStore.isSessionRevoked(req.sessionID) &&
+    req.session.adminLoggedInAt &&
+    (Date.now() - req.session.adminLoggedInAt <= maxAdminSessionAge)
+  );
+  if (isValid) {
+    res.sendFile(path.join(__dirname, 'views', 'controlroom-earth.html'));
+  } else {
+    res.sendFile(path.join(__dirname, 'views', 'admin-gate.html'));
+  }
+});
+
 // Gated Mobile Login Wall Control Page
 app.get([
   '/login-wall', '/login-wall/', '/login-wall.html',
@@ -6781,9 +6903,11 @@ httpServer = app.listen(PORT, () => {
     }
   }
 
-  // Telegram Live Server Start Alert
-  const startTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'full', timeStyle: 'medium' });
-  sendTelegramAlert(`🚀 <b>PixelCraft AI Server Started & Online!</b>\n\n🌐 <b>Environment:</b> ${process.env.NODE_ENV || 'production'}\n🕒 <b>Time:</b> ${startTime} (IST)\n⚡ <b>Engine:</b> Node ${process.version}\n🛡️ <b>Security & Anti-Bot:</b> Active`);
+  // Telegram Live Server Start Alert (skip isolated test & temporary data-dir runs)
+  if (process.env.NODE_ENV !== 'test' && !process.env.PIXELCRAFT_DATA_DIR) {
+    const startTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'full', timeStyle: 'medium' });
+    sendTelegramAlert(`🚀 <b>PixelCraft AI Server Started & Online!</b>\n\n🌐 <b>Environment:</b> ${process.env.NODE_ENV || 'production'}\n🕒 <b>Time:</b> ${startTime} (IST)\n⚡ <b>Engine:</b> Node ${process.version}\n🛡️ <b>Security & Anti-Bot:</b> Active`);
+  }
 
   // Daily Automated MongoDB Cloud Backup (Snapshot every 24 hours)
   setTimeout(() => runDailyBackup(), 15 * 1000);

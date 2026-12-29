@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>PixelCraft AI — 3D Live Earth Command Globe</title>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/controlroom-assets/earth/earth.css">
+</head>
+<body>
+
+  <!-- Full-Bleed Real-Space WebGL Stage -->
+  <div id="earth-canvas-host" aria-label="Interactive 3D Earth Telemetry Globe"></div>
+  <div class="cinema-vignette"></div>
+  <div class="cinema-grain"></div>
+  <div class="siren-ring-flash" id="siren-flash"></div>
+
+  <!-- Projected Vector Leader Lines + DOM Pins / Zero-Box Labels -->
+  <svg id="earth-svg-overlay"></svg>
+  <div id="earth-overlay"></div>
+
+  <!-- Top-Left Bare Wordmark & Live Clocks -->
+  <header class="hud-brand">
+    <div class="hud-brand-row">
+      <span class="hud-wordmark">PixelCraft &bull; Live Earth</span>
+      <span class="hud-live-badge mono" id="hud-live-badge">
+        <span class="dot"></span>
+        <span id="hud-live-text">0 LIVE &bull; LISTENING</span>
+      </span>
+    </div>
+    <div class="hud-clocks mono" id="hud-clocks">UTC --:--:-- &bull; IST --:--:--</div>
+  </header>
+
+  <!-- Top-Center Slim Omnisearch Pill -->
+  <div class="hud-search-wrap">
+    <div class="hud-search-bar cupola-glass">
+      <span style="font-size:12px; opacity:0.75;">🔍</span>
+      <input type="text" id="earth-search-input" placeholder="Search city, country, IP, user, forensic ID..." autocomplete="off">
+      <span class="hud-search-kbd">/</span>
+    </div>
+    <div class="hud-search-results cupola-glass" id="earth-search-results"></div>
+  </div>
+
+  <!-- Top-Right Micro Control Cluster -->
+  <div class="hud-top-actions">
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-style-pop" title="Globe Visual Style">🌐</button>
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-quality-pop" title="Render Quality">⚙</button>
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-audio-toggle" title="Sound FX (M) — Muted">🔇</button>
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-privacy-toggle" title="Streamer Privacy Blur (P)">👁</button>
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-snapshot" title="Download PNG Snapshot">📸</button>
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-mini-wall" title="Minimal Window Mode">▣</button>
+    <button type="button" class="hud-ico-btn cupola-glass" id="btn-focus-cr" title="Focus Control Room">↗</button>
+    <button type="button" class="hud-ico-btn cupola-glass is-danger" id="btn-close-earth" title="Close Earth Window">✕</button>
+  </div>
+
+  <!-- Style Switcher Popover -->
+  <div class="hud-popover cupola-glass" id="pop-style" style="top:58px; right:18px;">
+    <div class="pop-title">Visual Projection Style</div>
+    <button type="button" class="pop-opt active" data-style="0"><span>🛰 Satellite Live</span><span class="mono" style="font-size:9px;">REAL</span></button>
+    <button type="button" class="pop-opt" data-style="1"><span>💠 Cyber Tactical</span><span class="mono" style="font-size:9px;">SOC</span></button>
+    <button type="button" class="pop-opt" data-style="2"><span>🔥 Thermal Density</span><span class="mono" style="font-size:9px;">HEAT</span></button>
+    <button type="button" class="pop-opt" data-style="3"><span>🧊 Minimal Glass</span><span class="mono" style="font-size:9px;">WIRE</span></button>
+  </div>
+
+  <!-- Quality & Camera Mode Popover -->
+  <div class="hud-popover cupola-glass" id="pop-quality" style="top:58px; right:58px;">
+    <div class="pop-title">Graphics &amp; Reference Frame</div>
+    <button type="button" class="pop-opt active" data-quality="auto"><span>Auto DPR Governor</span><span class="mono" style="font-size:9px;">60FPS</span></button>
+    <button type="button" class="pop-opt" data-quality="ultra"><span>Ultra (8K Textures)</span><span class="mono" style="font-size:9px;">2.0x</span></button>
+    <button type="button" class="pop-opt" data-quality="balanced"><span>Balanced</span><span class="mono" style="font-size:9px;">1.5x</span></button>
+    <button type="button" class="pop-opt" data-quality="lite"><span>Lite (Battery Safe)</span><span class="mono" style="font-size:9px;">1.0x</span></button>
+    <div style="border-top:1px solid rgba(255,255,255,0.08); margin:8px 0;"></div>
+    <div class="pop-title">Cloud Feed Status</div>
+    <div id="cloud-status-note" class="mono" style="font-size:10px; color:var(--muted); line-height:1.4;">Connecting to satellite cloud feed...</div>
+  </div>
+
+  <!-- Tool & Segment Filter Popover -->
+  <div class="hud-popover cupola-glass" id="pop-tools" style="bottom:68px; left:50%; transform:translateX(-110px); width:260px;">
+    <div class="pop-title">Telemetry Filters</div>
+    <select id="filter-segment" class="pop-select">
+      <option value="all">All Traffic &amp; Threats</option>
+      <option value="tools">Tools Only</option>
+      <option value="website">Website / Blog Only</option>
+      <option value="auth">Logged-In Users Only</option>
+      <option value="guest">Guests Only</option>
+      <option value="threats">Threats &amp; Traps Only</option>
+    </select>
+    <select id="filter-tool" class="pop-select">
+      <option value="all">All Tools &amp; Site Pages</option>
+      <option value="site-pages">All Website Pages</option>
+    </select>
+    <label class="pop-toggle-row"><span>Auto-Snap to Live Threats</span><input type="checkbox" id="chk-auto-snap"></label>
+  </div>
+
+  <!-- Layers Popover -->
+  <div class="hud-popover cupola-glass" id="pop-layers" style="bottom:68px; left:50%; transform:translateX(-10px); width:240px;">
+    <div class="pop-title">Space &amp; Surface Layers</div>
+    <label class="pop-toggle-row"><span>Live Satellite Clouds</span><input type="checkbox" id="lyr-clouds" checked></label>
+    <label class="pop-toggle-row"><span>Country &amp; State Borders</span><input type="checkbox" id="lyr-borders" checked></label>
+    <label class="pop-toggle-row"><span>Progressive City Labels</span><input type="checkbox" id="lyr-labels" checked></label>
+    <label class="pop-toggle-row"><span>Close-Zoom Esri Imagery</span><input type="checkbox" id="lyr-tiles" checked></label>
+    <label class="pop-toggle-row"><span>Threat &amp; Trap Arcs</span><input type="checkbox" id="lyr-threats" checked></label>
+    <label class="pop-toggle-row"><span>Real-Time ISS Track</span><input type="checkbox" id="lyr-iss" checked></label>
+    <label class="pop-toggle-row"><span>Moon Orbital Track</span><input type="checkbox" id="lyr-moon-orbit" checked></label>
+    <label class="pop-toggle-row"><span>Solar System Planets</span><input type="checkbox" id="lyr-planets" checked></label>
+    <label class="pop-toggle-row"><span>Lat/Lon Graticule Grid</span><input type="checkbox" id="lyr-grid"></label>
+  </div>
+
+  <!-- Bottom-Left Orbital Telemetry Reticle -->
+  <div class="hud-reticle">
+    <button type="button" class="compass-btn cupola-glass" id="btn-north-reset" title="Reset Hero View (R) / Shift-Drag to Tilt Horizon">N&#8593;</button>
+    <div class="reticle-readout mono">
+      <div id="reticle-line1">ALT -- km<span class="sep">&bull;</span>LAT --<span class="sep">&bull;</span>LON --</div>
+      <div id="reticle-line2">MOON --%<span class="sep">&bull;</span>SUN --<span class="sep">&bull;</span>-- FPS</div>
+      <div id="reticle-local-wrap"></div>
+    </div>
+  </div>
+
+  <!-- Bottom-Center Capsule Dock + Expandable 24H DVR Scrubber -->
+  <div class="hud-bottom-dock">
+    <div class="dvr-drawer cupola-glass" id="dvr-drawer">
+      <div class="dvr-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <button type="button" class="dock-btn active" id="dvr-play-btn">&#9654; Play</button>
+          <select id="dvr-speed" class="pop-select" style="width:auto; margin:0; padding:3px 7px; font-size:10.5px;">
+            <option value="1">1x</option>
+            <option value="2">2x</option>
+            <option value="5" selected>5x</option>
+            <option value="10">10x</option>
+          </select>
+          <span class="mono" id="dvr-time-label" style="font-size:11px; color:#fff;">LIVE</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:6px;">
+          <span class="astro-meta-pill mono">Sun &amp; Moon synced to timeline</span>
+          <button type="button" class="dock-btn active" id="dvr-live-btn">Snap LIVE</button>
+        </div>
+      </div>
+      <div class="dvr-track-wrap">
+        <canvas class="dvr-sparkline" id="dvr-sparkline" width="640" height="34"></canvas>
+        <input type="range" class="dvr-slider" id="dvr-slider" min="0" max="287" value="287">
+      </div>
+    </div>
+
+    <nav class="dock-capsule cupola-glass" aria-label="Earth Controls">
+      <button type="button" class="dock-btn active" data-range="live">LIVE</button>
+      <button type="button" class="dock-btn" data-range="24h">24H</button>
+      <button type="button" class="dock-btn" data-range="7d">7D</button>
+      <button type="button" class="dock-btn" data-range="30d">30D</button>
+      <span class="dock-sep"></span>
+      <button type="button" class="dock-btn" id="btn-tools-pop">Filter</button>
+      <button type="button" class="dock-btn" id="btn-layers-pop">Layers</button>
+      <button type="button" class="dock-btn" id="btn-dvr-toggle" title="24H Time-Travel Replay (D)">DVR</button>
+      <span class="dock-sep"></span>
+      <button type="button" class="dock-btn" id="btn-follow-dusk" title="Track Live Sunset Terminator (T)">Follow Dusk</button>
+      <button type="button" class="dock-btn" id="btn-auto-tour" title="Cycle Live Hotspots">Auto-Tour</button>
+      <button type="button" class="dock-btn" id="btn-frame-mode" title="Switch Geo-Lock vs Real-Time Space Rotation">Geo-Lock</button>
+    </nav>
+  </div>
+
+  <!-- Right Collapsible Orbital Telemetry Tab & Drawer -->
+  <button type="button" class="hud-side-tab cupola-glass" id="side-drawer-tab">Top 5 &bull; Feed</button>
+  <aside class="hud-side-drawer cupola-glass" id="side-drawer" aria-label="Global Leaderboard and Live Feed">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <span class="drawer-sec-title" style="margin:0;">Orbital Telemetry</span>
+      <button type="button" class="popup-close" id="side-drawer-close">&times;</button>
+    </div>
+
+    <div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; margin-bottom:5px;" class="mono">
+        <span style="color:var(--teal);" id="stat-tools-lbl">Tools: 0</span>
+        <span style="color:var(--indigo);" id="stat-web-lbl">Web: 0</span>
+        <span style="color:var(--red);" id="stat-threats-lbl">Traps: 0</span>
+      </div>
+      <div class="split-bar">
+        <div class="split-tools" id="split-bar-tools" style="width:50%;"></div>
+        <div class="split-web" id="split-bar-web" style="width:50%;"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="drawer-sec-title">Top 5 Countries (Click to Fly)</div>
+      <div class="lb-list" id="lb-countries">
+        <div class="mono" style="font-size:10.5px; color:var(--dim);">No mapped sessions yet.</div>
+      </div>
+    </div>
+
+    <div style="flex:1; display:flex; flex-direction:column; min-height:0;">
+      <div class="drawer-sec-title">Live SSE Event Ticker</div>
+      <div class="ticker-box" id="sse-ticker">
+        <div class="mono" style="font-size:10.5px; color:var(--dim);">Waiting for real-time telemetry...</div>
+      </div>
+    </div>
+
+    <div id="local-sessions-panel" style="display:none; border-top:1px solid rgba(255,255,255,0.08); padding-top:8px;">
+      <div class="drawer-sec-title">Local / Private Sessions</div>
+      <div id="local-sessions-list" class="mono" style="font-size:10px; color:var(--muted); max-height:92px; overflow-y:auto;"></div>
+    </div>
+  </aside>
+
+  <!-- Anchored Holographic Pop-Up Card (Visitor / Trap / Country) -->
+  <div class="earth-popup cupola-glass" id="earth-popup" role="dialog" aria-label="Location Details"></div>
+
+  <!-- Subtle Notification Toast -->
+  <div class="earth-toast cupola-glass mono" id="earth-toast"></div>
+
+  <!-- Twilight Biometric / Desk Lock Curtain -->
+  <div class="earth-lock-overlay" id="earth-lock-overlay" aria-hidden="true">
+    <div class="earth-lock-card cupola-glass">
+      <div class="mono" style="font-size:10px; letter-spacing:0.18em; color:var(--sky); text-transform:uppercase;">Desk Locked &bull; Telemetry Paused</div>
+      <h2 style="margin:10px 0 8px; font-weight:500; font-size:21px; color:#fff;">Control Room Locked</h2>
+      <p id="earth-lock-reason" style="font-size:12.5px; color:var(--muted); margin:0;">Unlock the main Control Room window with your fingerprint or access key to resume 3D Live Earth.</p>
+      <button type="button" class="lock-btn" id="earth-lock-focus-btn">Open / Focus Control Room</button>
+      <button type="button" class="lock-btn" style="background:rgba(255,255,255,0.06); border-color:var(--rim); margin-top:8px;" id="earth-lock-recheck-btn">Re-check Session</button>
+    </div>
+  </div>
+
+  <!-- Vendored Offline-Safe Core Libraries -->
+  <script src="/controlroom-assets/earth/assets/three.min.js"></script>
+  <script src="/controlroom-assets/earth/assets/topojson-client.min.js"></script>
+  <script src="/controlroom-assets/tool-registry.js"></script>
+  <script src="/controlroom-assets/earth/ephemeris.js"></script>
+  <script src="/controlroom-assets/earth/audioFx.js"></script>
+  <script src="/controlroom-assets/earth/earthEngine.js"></script>
+  <script src="/controlroom-assets/earth/telemetryLayer.js"></script>
+  <script src="/controlroom-assets/earth/earthApp.js"></script>
+</body>
+</html>

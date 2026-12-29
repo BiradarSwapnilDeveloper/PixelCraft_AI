@@ -425,160 +425,8 @@
 
  <!-- TOOL 1 -->
  <div class="tool-spotlight-card">
- <span class="tool-badge">Media Utility</span>
- <div class="tool-card-title">1. Image Compressor (Reduce Image Size in KB Online)</div>
- <p>
- <strong>What It Does:</strong> This tool dramatically reduces the file size of your JPG, PNG, and WebP pictures by up to 90% without visible degradation in visual clarity. It features an interactive quality slider as well as targeted compression settings (such as compressing photos down to exactly 20KB, 50KB, or 100KB).
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Most government recruitment portals, university admission boards, visa application websites, and employment portals strictly limit uploaded identity photos and signature scans to very small file thresholds (often under 50KB or 20KB). When applicants try to upload a 4MB photo taken with a modern smartphone, the portal rejects it. Our tool solves this instantly.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> The tool uses HTML5 Canvas offscreen rendering with iterative target-byte binary search compression for JPG and WebP formats (plus PNG output) constrained cleanly to a <code>4096px</code> max canvas edge. It includes an interactive side-by-side visual comparison view alongside file size reduction and live <strong>PSNR</strong> feedback. Because all compression takes place in your browser's local memory, your private personal pictures are never uploaded to a cloud server.
- </p>
- <p>
- <strong>Best For:</strong> Job seekers uploading passport photos to competitive exam forms, web developers optimizing site speed, and everyday users emailing attachments.
- </p>
- <a href="tools/image-compressor.html" class="tool-link-btn">Launch Image Compressor &rarr;</a>
- </div>
-
- <!-- TOOL 2 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Document Processing</span>
- <div class="tool-card-title">2. Advanced Images to PDF Converter</div>
- <p>
- <strong>What It Does:</strong> Takes multiple separate photos, screenshots, or document scans (in JPG, PNG, or WebP formats) and stitches them together into a single, beautifully organized, multi-page PDF document.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Often you have several photos of document pages, receipts, or handwritten notes that you must send as a single formal document. Unlike commercial SaaS converters that cap free accounts at 2 or 3 pages, PixelCraft AI lets you merge image batches cleanly within your browser's available device memory.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> The tool uses client-side HTML5 Canvas normalization and the <code>jsPDF</code> engine in browser memory. You can drag and drop to re-order pages via <code>SortableJS</code>, set page orientations (Portrait, Landscape, or Auto), choose 0px/10px/20px margins, optionally apply a user password, and select supported page dimensions (<strong>A4</strong>, <strong>US Letter</strong>, or <strong>Auto (Match Image Size)</strong>). The compiled raster PDF binary is generated locally and saved directly without branding watermarks.
- </p>
- <p>
- <strong>Best For:</strong> Students submitting college assignments, remote workers filing expense receipts, and legal professionals compiling documentary exhibits.
- </p>
- <a href="tools/images-to-pdf.html" class="tool-link-btn">Launch Images to PDF Converter &rarr;</a>
- </div>
-
- <!-- TOOL 3 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Document Sharing</span>
- <div class="tool-card-title">3. PDF to Link Converter &amp; Ephemeral Sharing</div>
- <p>
- <strong>What It Does:</strong> Converts heavy PDF files into a clean, lightweight, shareable web link. Anyone who opens the link can view or download the document immediately without requiring a specialized desktop PDF reader.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Email providers regularly bounce messages with attachments larger than 20MB or 25MB. Messaging platforms like WhatsApp compress or mangle document formatting. Furthermore, when you share a document via services like Google Drive or Dropbox, you often have to configure complex permission settings or worry about the recipient having access indefinitely.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> Your uploaded PDF (up to 50MB, verified by MIME type and <code>%PDF-</code> signature header) is assigned a randomized 6-hex-character short link (<code>/p/:id</code> via <code>crypto.randomBytes(3)</code>) and stored on ephemeral server disk storage (<code>public/uploads/pdf/</code> — zero database persistence) under a strict 24-hour retention policy. An hourly background cron sweep permanently deletes expired files, and <code>/p/:id</code> responses enforce <code>noindex</code> and <code>no-store</code> headers. (Because links are unencrypted public bearer URLs, do not upload confidential secrets.)
- </p>
- <p>
- <strong>Best For:</strong> Job seekers sending resumes to recruiters, freelance designers sharing design proposals with clients, and teachers distributing temporary study materials.
- </p>
- <a href="tools/pdf-to-link.html" class="tool-link-btn">Launch PDF to Link Converter &rarr;</a>
- </div>
-
- <!-- TOOL 4 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Media Utility</span>
- <div class="tool-card-title">4. Smart Social Media &amp; Passport Photo Resizer</div>
- <p>
- <strong>What It Does:</strong> Quickly resizes any image to exact pixel dimensions, millimeters, inches, or standard aspect ratios (such as 16:9, 4:3, 1:1, or 9:16). It includes one-click presets for YouTube banners, Instagram posts, Twitter headers, LinkedIn profile pictures, and standard government passport/visa specifications.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Every social platform and official government service requires different photo dimensions. Cropping images manually in desktop photo editors often distorts aspect ratios, resulting in stretched faces or blurry banners.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> Our smart resizer applies high-order bicubic filtering and canvas downsampling algorithms. It allows users to lock the aspect ratio or choose intelligent centering so important subject details are never cropped out. All resizing calculations occur in real time inside the browser with zero loss in color accuracy.
- </p>
- <p>
- <strong>Best For:</strong> Content creators designing social media thumbnails, professionals updating LinkedIn avatars, and citizens preparing official visa documentation.
- </p>
- <a href="tools/smart-resize.html" class="tool-link-btn">Launch Smart Photo Resizer &rarr;</a>
- </div>
-
- <!-- TOOL 5 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Media Utility</span>
- <div class="tool-card-title">5. Universal Image Format Converter</div>
- <p>
- <strong>What It Does:</strong> Converts individual images cleanly between <strong>PNG</strong>, <strong>JPG</strong>, <strong>WebP</strong>, and <strong>AVIF</strong> (accepting browser-decoded photos including native Safari <code>HEIC/HEIF</code> inputs where supported by your device).
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Modern smartphones frequently shoot in next-generation formats like HEIC or WebP to save disk space. However, many legacy government websites, older desktop operating systems, and office applications refuse to open HEIC or WebP files, demanding standard JPEG or PNG files.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> Using browser image decoding and HTML5 Canvas serialization (<code>canvas.toDataURL(mime, 0.92)</code>), the tool renders the image onto a local canvas, preserves alpha transparency on PNG/WebP or fills transparent regions with solid white (<code>#FFFFFF</code>) when exporting JPG, and exports the converted file cleanly without server uploads (no multi-file queue or custom compression slider in this converter; use Image Compressor for target KB weights).
- </p>
- <p>
- <strong>Best For:</strong> iPhone users needing to convert HEIC photos to JPG for Windows computers, web developers converting heavy PNG graphics into high-speed WebP files, and graphic artists.
- </p>
- <a href="tools/format-converter.html" class="tool-link-btn">Launch Image Format Converter &rarr;</a>
- </div>
-
- <!-- TOOL 6 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Copyright Protection</span>
- <div class="tool-card-title">6. Watermark Adder (Text &amp; Brand Logo Protection)</div>
- <p>
- <strong>What It Does:</strong> Applies customizable text watermarks (such as copyright statements, company names, or date stamps) and transparent logo graphics across your photos with complete control over opacity, positioning, font size, and rotation.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Photographers, real estate agencies, digital artists, and e-commerce sellers regularly suffer from image theft. Unscrupulous websites scrape unprotected product listings and social media photos, re-uploading them without credit or permission.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> The tool uses HTML5 Canvas alpha composite blending (specifically <code>source-over</code> composite modes) to overlay your text or PNG logo watermark onto the base image. You can position watermarks in standard corners, center them, or apply diagonal full-page repeat tiling that cannot be easily cropped out.
- </p>
- <p>
- <strong>Best For:</strong> E-commerce entrepreneurs protecting product photos, digital creators watermarking portfolio artwork, and real estate agents stamping property listings.
- </p>
- <a href="tools/watermark-adder.html" class="tool-link-btn">Launch Watermark Adder &rarr;</a>
- </div>
-
- <!-- TOOL 7 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Design &amp; Creativity</span>
- <div class="tool-card-title">7. Color Palette Extractor &amp; Hex Code Analyzer</div>
- <p>
- <strong>What It Does:</strong> Samples any uploaded image directly in your browser using 10 iterations of Euclidean RGB K-Means clustering on a <code>100&times;100</code> Canvas buffer to extract <strong>5, 8 (default), 12, or 16</strong> dominant swatches with one-click <strong>HEX</strong> and <strong>RGB</strong> copy plus <code>color-palette.png</code> swatch-strip download.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Designers, front-end web developers, and UI/UX specialists frequently see a beautiful photograph or graphic and want to borrow its exact color scheme for a website, mobile application, or branding project. Manually using a color picker pixel-by-pixel is slow and imprecise.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> The tool skips transparent background pixels, clusters opaque pixel coordinates in RGB space via K-Means (5, 8 default, 12, or 16 centroids across 10 iterations), renders clickable HEX and <code>rgb(r, g, b)</code> copy swatches, and builds a local PNG strip export (it does not export <code>.css</code> token files or compute contrast ratios automatically).
- </p>
- <p>
- <strong>Best For:</strong> Web designers styling CSS stylesheets, brand identity consultants creating color mood boards, and digital painters.
- </p>
- <a href="tools/color-palette.html" class="tool-link-btn">Launch Color Palette Extractor &rarr;</a>
- </div>
-
- <!-- TOOL 8 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Privacy &amp; Security</span>
- <div class="tool-card-title">8. EXIF Metadata Viewer &amp; Remover</div>
- <p>
- <strong>What It Does:</strong> Inspects and displays all hidden Exchangeable Image File Format (EXIF) metadata embedded inside your photographs (including precise GPS coordinates, camera model, lens parameters, shutter speed, timestamp, and copyright tags) and provides a one-click option to completely sanitize and scrub this data.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Whenever you take a photo with a smartphone or digital camera, the device invisibly records your exact physical location (latitude, longitude, and altitude), the serial number of your camera, and the exact date and time the photo was taken. When you share this photo on message boards, classifieds websites, or social media, malicious actors can easily extract your home address or daily routines.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> EXIF Viewer parses metadata blocks locally using vendored <code>ExifReader</code> alongside client-side <code>piexifjs</code> and <code>exifr</code> across 7 diagnostic tabs, and includes a dedicated <strong>Strip &amp; Batch (Tab 7)</strong> mode offering Surgical Strip, Lossless Full Strip, and Canvas Clean Re-Encode (exporting clean local JPEG or PNG files without PixelCraft server uploads; OpenStreetMap tiles load only when previewing embedded GPS maps).
- </p>
- <p>
- <strong>Best For:</strong> Privacy-conscious citizens posting on social media, classifieds sellers uploading car or home photos, and human rights defenders protecting location privacy.
- </p>
- <a href="tools/exif-viewer.html" class="tool-link-btn">Launch EXIF Data Viewer &rarr;</a>
- </div>
-
- <!-- TOOL 9 -->
- <div class="tool-spotlight-card">
  <span class="tool-badge">Digital Forensics</span>
- <div class="tool-card-title">9. Forensic Image Sanitizer</div>
+ <div class="tool-card-title">1. Forensic Image Sanitizer</div>
  <p>
  <strong>What It Does:</strong> Performs an ultra-deep cryptographic sanitization pass on image files to purge obscure forensic tracking data, invisible steganographic payloads, proprietary camera manufacturer markers (MakerNotes), color space profiles, and thumbnail caches.
  </p>
@@ -594,29 +442,29 @@
  <a href="tools/forensic-sanitizer.html" class="tool-link-btn">Launch Forensic Image Sanitizer &rarr;</a>
  </div>
 
- <!-- TOOL 10 -->
+ <!-- TOOL 2 -->
  <div class="tool-spotlight-card">
- <span class="tool-badge">Anti-Surveillance</span>
- <div class="tool-card-title">10. Digital Fingerprint Wiper (PRNU Sensor Noise Scrubbing)</div>
+ <span class="tool-badge">Productivity &amp; Security</span>
+ <div class="tool-card-title">2. Next-Gen QR Code Studio: Social Icons, Themes, UTM &amp; Vaults</div>
  <p>
- <strong>What It Does:</strong> Mitigates Photo-Response Non-Uniformity (PRNU), the unique microscopic hardware imperfection inherent to every physical digital camera sensor that acts as an indelible digital fingerprint linking every photo back to the exact camera that took it.
+ <strong>What It Does:</strong> Generates permanent, zero-watermark static QR codes across 14 payload types (Website URLs with inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, WhatsApp, SMS, Email, Geo with optional local-only GPS capture, Calendar Events) featuring 95+ styles (Social Gradients, 32+ procedural Fantasy scenic worlds, sculpted dimensional relief, paintings, CAD blueprints, custom uploaded photo blends, Funny &amp; Pro), 21 illustrated frames (clean frameless None default), optional center logo extraction, Batch ZIP / A4 sticker sheets, Kinetic Animated GIF &amp; Video export, live optical verification, and AES-256-GCM secret QR vaults.
  </p>
  <p>
- <strong>The Problem It Solves:</strong> Modern intelligence agencies, law enforcement forensics labs, and commercial surveillance companies can identify the specific physical smartphone that captured a photo, even if all EXIF metadata has been completely stripped, by analyzing microscopic high-frequency sensor noise patterns across pixels.
+ <strong>The Problem It Solves:</strong> Commercial QR websites often lock logos, vector downloads, and scan tracking behind paid subscription tiers and route printed codes through third-party redirect servers. PixelCraft AI runs locally in your browser so static URL, Wi-Fi, contact, and event codes remain under your control.
  </p>
  <p>
- <strong>How It Works Under the Hood:</strong> The tool performs a <code>0.98&times;</code> HTML5 Canvas spatial downscale and upscale pass paired with a subtle <code>blur(0.4px) contrast(99%)</code> filter, Box-Muller Gaussian luminance noise perturbation, micro-chromatic 1px pixel offsetting, and randomized benign DSLR EXIF metadata replacement via <code>piexifjs</code> exporting clean JPEG (<code>0.98</code>) without hidden user-tracking watermarks. (This serves as a practical client-side correlation-disruption layer rather than a guarantee against specialized forensic analysis.)
+ <strong>How It Works Under the Hood:</strong> The engine computes Galois Field <code>GF(2^8)</code> Reed-Solomon error correction (up to Level H) directly in browser RAM, composites framed Vector SVGs and up to 4096px PNGs, verifies scannability in real time via an integrated <code>jsQR</code> optical decoder + relative luminance contrast audit, and executes client-side Web Crypto PBKDF2 + AES-256-GCM encryption for private vault QRs.
  </p>
  <p>
- <strong>Best For:</strong> High-risk investigative journalists, political dissidents operating under oppressive surveillance regimes, and privacy activists.
+ <strong>Best For:</strong> Creators sharing website links and social gradients, businesses setting up static website and Wi-Fi standees, marketing teams tracking offline UTM campaigns, and teams auditing suspicious QR screenshots safely.
  </p>
- <a href="tools/digital-fingerprint-wiper.html" class="tool-link-btn">Launch Digital Fingerprint Wiper &rarr;</a>
+ <a href="tools/qr-generator.html" class="tool-link-btn">Launch QR Code Studio &rarr;</a>
  </div>
 
- <!-- TOOL 11 -->
+ <!-- TOOL 3 -->
  <div class="tool-spotlight-card">
  <span class="tool-badge">Cryptography &amp; Steganography</span>
- <div class="tool-card-title">11. Advanced Decoy Steganography (Dual-Password Encryption)</div>
+ <div class="tool-card-title">3. Advanced Decoy Steganography (Dual-Password Encryption)</div>
  <p>
  <strong>What It Does:</strong> Conceals confidential secret messages, passwords, or documents inside an ordinary-looking photograph. Crucially, it features plausible deniability through a revolutionary Dual-Password architecture: one password unlocks an innocent decoy message, while a second secret password unlocks the true confidential payload.
  </p>
@@ -632,29 +480,200 @@
  <a href="tools/advanced-decoy.html" class="tool-link-btn">Launch Advanced Decoy Steganography &rarr;</a>
  </div>
 
+ <!-- TOOL 4 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Media Utility</span>
+ <div class="tool-card-title">4. Image Compressor (Reduce Image Size in KB Online)</div>
+ <p>
+ <strong>What It Does:</strong> This tool dramatically reduces the file size of your JPG, PNG, and WebP pictures by up to 90% without visible degradation in visual clarity. It features an interactive quality slider as well as targeted compression settings (such as compressing photos down to exactly 20KB, 50KB, or 100KB).
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Most government recruitment portals, university admission boards, visa application websites, and employment portals strictly limit uploaded identity photos and signature scans to very small file thresholds (often under 50KB or 20KB). When applicants try to upload a 4MB photo taken with a modern smartphone, the portal rejects it. Our tool solves this instantly.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> The tool uses HTML5 Canvas offscreen rendering with iterative target-byte binary search compression for JPG and WebP formats (plus PNG output) constrained cleanly to a <code>4096px</code> max canvas edge. It includes an interactive side-by-side visual comparison view alongside file size reduction and live <strong>PSNR</strong> feedback. Because all compression takes place in your browser's local memory, your private personal pictures are never uploaded to a cloud server.
+ </p>
+ <p>
+ <strong>Best For:</strong> Job seekers uploading passport photos to competitive exam forms, web developers optimizing site speed, and everyday users emailing attachments.
+ </p>
+ <a href="tools/image-compressor.html" class="tool-link-btn">Launch Image Compressor &rarr;</a>
+ </div>
+
+ <!-- TOOL 5 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Media Utility</span>
+ <div class="tool-card-title">5. Smart Social Media &amp; Passport Photo Resizer</div>
+ <p>
+ <strong>What It Does:</strong> Quickly resizes any image to exact pixel dimensions, millimeters, inches, or standard aspect ratios (such as 16:9, 4:3, 1:1, or 9:16). It includes one-click presets for YouTube banners, Instagram posts, Twitter headers, LinkedIn profile pictures, and standard government passport/visa specifications.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Every social platform and official government service requires different photo dimensions. Cropping images manually in desktop photo editors often distorts aspect ratios, resulting in stretched faces or blurry banners.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> Our smart resizer applies high-order bicubic filtering and canvas downsampling algorithms. It allows users to lock the aspect ratio or choose intelligent centering so important subject details are never cropped out. All resizing calculations occur in real time inside the browser with zero loss in color accuracy.
+ </p>
+ <p>
+ <strong>Best For:</strong> Content creators designing social media thumbnails, professionals updating LinkedIn avatars, and citizens preparing official visa documentation.
+ </p>
+ <a href="tools/smart-resize.html" class="tool-link-btn">Launch Smart Photo Resizer &rarr;</a>
+ </div>
+
+ <!-- TOOL 6 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Media Utility</span>
+ <div class="tool-card-title">6. Universal Image Format Converter</div>
+ <p>
+ <strong>What It Does:</strong> Converts individual images cleanly between <strong>PNG</strong>, <strong>JPG</strong>, <strong>WebP</strong>, and <strong>AVIF</strong> (accepting browser-decoded photos including native Safari <code>HEIC/HEIF</code> inputs where supported by your device).
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Modern smartphones frequently shoot in next-generation formats like HEIC or WebP to save disk space. However, many legacy government websites, older desktop operating systems, and office applications refuse to open HEIC or WebP files, demanding standard JPEG or PNG files.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> Using browser image decoding and HTML5 Canvas serialization (<code>canvas.toDataURL(mime, 0.92)</code>), the tool renders the image onto a local canvas, preserves alpha transparency on PNG/WebP or fills transparent regions with solid white (<code>#FFFFFF</code>) when exporting JPG, and exports the converted file cleanly without server uploads (no multi-file queue or custom compression slider in this converter; use Image Compressor for target KB weights).
+ </p>
+ <p>
+ <strong>Best For:</strong> iPhone users needing to convert HEIC photos to JPG for Windows computers, web developers converting heavy PNG graphics into high-speed WebP files, and graphic artists.
+ </p>
+ <a href="tools/format-converter.html" class="tool-link-btn">Launch Image Format Converter &rarr;</a>
+ </div>
+
+ <!-- TOOL 7 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Document Processing</span>
+ <div class="tool-card-title">7. Advanced Images to PDF Converter</div>
+ <p>
+ <strong>What It Does:</strong> Takes multiple separate photos, screenshots, or document scans (in JPG, PNG, or WebP formats) and stitches them together into a single, beautifully organized, multi-page PDF document.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Often you have several photos of document pages, receipts, or handwritten notes that you must send as a single formal document. Unlike commercial SaaS converters that cap free accounts at 2 or 3 pages, PixelCraft AI lets you merge image batches cleanly within your browser's available device memory.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> The tool uses client-side HTML5 Canvas normalization and the <code>jsPDF</code> engine in browser memory. You can drag and drop to re-order pages via <code>SortableJS</code>, set page orientations (Portrait, Landscape, or Auto), choose 0px/10px/20px margins, optionally apply a user password, and select supported page dimensions (<strong>A4</strong>, <strong>US Letter</strong>, or <strong>Auto (Match Image Size)</strong>). The compiled raster PDF binary is generated locally and saved directly without branding watermarks.
+ </p>
+ <p>
+ <strong>Best For:</strong> Students submitting college assignments, remote workers filing expense receipts, and legal professionals compiling documentary exhibits.
+ </p>
+ <a href="tools/images-to-pdf.html" class="tool-link-btn">Launch Images to PDF Converter &rarr;</a>
+ </div>
+
+ <!-- TOOL 8 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Artificial Intelligence</span>
+ <div class="tool-card-title">8. AI Captions &amp; Transcript Studio (.SRT, .VTT &amp; Hardcoded MP4 Export)</div>
+ <p>
+ <strong>What It Does:</strong> Generates accurately timed transcripts, clickable speaker-separated subtitle cues, AI summaries, key points, multilingual translations (including Hindi, Urdu, and Roman Urdu), and burned-in captioned videos from audio and video files up to 100MB.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Manual video subtitling and timestamp synchronization take hours per video, and free captioning apps commonly force account signups, watermarks, or retain creator footage in cloud workspaces.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> Depending on file size and capabilities, the browser may pre-compress speech locally via Web Audio (<code>OfflineAudioContext</code>) or stream media over HTTPS to ephemeral scratch storage (<code>os.tmpdir()/pixelcraft_captions_tmp</code>) for FFmpeg silence detection (<code>silencedetect</code>) and 10–22s Opus/MP3/FLAC chunking before transient inference via Google Gemini API (with explicit <code>ai.files.delete()</code> cleanup). Burned-in video export renders via parallel FFmpeg ASS styling (<code>libx264 ultrafast</code> / <code>h264_mf</code>) or 100% locally via HTML5 Canvas + <code>MediaRecorder</code>, with immediate unlinking on completion and a 30-minute orphan sweep.
+ </p>
+ <p>
+ <strong>Best For:</strong> Reels/Shorts creators adding viral synced captions, students transcribing lectures, podcasters exporting bilingual <code>.SRT</code>/<code>.VTT</code> subtitles, and educators making accessible videos.
+ </p>
+ <a href="tools/ai-captions.html" class="tool-link-btn">Launch AI Captions Studio &rarr;</a>
+ </div>
+
+ <!-- TOOL 9 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Document Sharing</span>
+ <div class="tool-card-title">9. PDF to Link Converter &amp; Ephemeral Sharing</div>
+ <p>
+ <strong>What It Does:</strong> Converts heavy PDF files into a clean, lightweight, shareable web link. Anyone who opens the link can view or download the document immediately without requiring a specialized desktop PDF reader.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Email providers regularly bounce messages with attachments larger than 20MB or 25MB. Messaging platforms like WhatsApp compress or mangle document formatting. Furthermore, when you share a document via services like Google Drive or Dropbox, you often have to configure complex permission settings or worry about the recipient having access indefinitely.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> Your uploaded PDF (up to 50MB, verified by MIME type and <code>%PDF-</code> signature header) is assigned a randomized 6-hex-character short link (<code>/p/:id</code> via <code>crypto.randomBytes(3)</code>) and stored on ephemeral server disk storage (<code>public/uploads/pdf/</code> — zero database persistence) under a strict 24-hour retention policy. An hourly background cron sweep permanently deletes expired files, and <code>/p/:id</code> responses enforce <code>noindex</code> and <code>no-store</code> headers. (Because links are unencrypted public bearer URLs, do not upload confidential secrets.)
+ </p>
+ <p>
+ <strong>Best For:</strong> Job seekers sending resumes to recruiters, freelance designers sharing design proposals with clients, and teachers distributing temporary study materials.
+ </p>
+ <a href="tools/pdf-to-link.html" class="tool-link-btn">Launch PDF to Link Converter &rarr;</a>
+ </div>
+
+ <!-- TOOL 10 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Privacy &amp; Security</span>
+ <div class="tool-card-title">10. EXIF Metadata Viewer &amp; Remover</div>
+ <p>
+ <strong>What It Does:</strong> Inspects and displays all hidden Exchangeable Image File Format (EXIF) metadata embedded inside your photographs (including precise GPS coordinates, camera model, lens parameters, shutter speed, timestamp, and copyright tags) and provides a one-click option to completely sanitize and scrub this data.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Whenever you take a photo with a smartphone or digital camera, the device invisibly records your exact physical location (latitude, longitude, and altitude), the serial number of your camera, and the exact date and time the photo was taken. When you share this photo on message boards, classifieds websites, or social media, malicious actors can easily extract your home address or daily routines.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> EXIF Viewer parses metadata blocks locally using vendored <code>ExifReader</code> alongside client-side <code>piexifjs</code> and <code>exifr</code> across 7 diagnostic tabs, and includes a dedicated <strong>Strip &amp; Batch (Tab 7)</strong> mode offering Surgical Strip, Lossless Full Strip, and Canvas Clean Re-Encode (exporting clean local JPEG or PNG files without PixelCraft server uploads; OpenStreetMap tiles load only when previewing embedded GPS maps).
+ </p>
+ <p>
+ <strong>Best For:</strong> Privacy-conscious citizens posting on social media, classifieds sellers uploading car or home photos, and human rights defenders protecting location privacy.
+ </p>
+ <a href="tools/exif-viewer.html" class="tool-link-btn">Launch EXIF Data Viewer &rarr;</a>
+ </div>
+
+ <!-- TOOL 11 -->
+ <div class="tool-spotlight-card">
+ <span class="tool-badge">Copyright Protection</span>
+ <div class="tool-card-title">11. Watermark Adder (Text &amp; Brand Logo Protection)</div>
+ <p>
+ <strong>What It Does:</strong> Applies customizable text watermarks (such as copyright statements, company names, or date stamps) and transparent logo graphics across your photos with complete control over opacity, positioning, font size, and rotation.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Photographers, real estate agencies, digital artists, and e-commerce sellers regularly suffer from image theft. Unscrupulous websites scrape unprotected product listings and social media photos, re-uploading them without credit or permission.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> The tool uses HTML5 Canvas alpha composite blending (specifically <code>source-over</code> composite modes) to overlay your text or PNG logo watermark onto the base image. You can position watermarks in standard corners, center them, or apply diagonal full-page repeat tiling that cannot be easily cropped out.
+ </p>
+ <p>
+ <strong>Best For:</strong> E-commerce entrepreneurs protecting product photos, digital creators watermarking portfolio artwork, and real estate agents stamping property listings.
+ </p>
+ <a href="tools/watermark-adder.html" class="tool-link-btn">Launch Watermark Adder &rarr;</a>
+ </div>
+
  <!-- TOOL 12 -->
  <div class="tool-spotlight-card">
- <span class="tool-badge">Audio Cryptography</span>
- <div class="tool-card-title">12. Audio &amp; Video Steganography</div>
+ <span class="tool-badge">Design &amp; Creativity</span>
+ <div class="tool-card-title">12. Color Palette Extractor &amp; Hex Code Analyzer</div>
  <p>
- <strong>What It Does:</strong> Encrypts and conceals secret text messages or binary records inside uncompressed WAV audio files without altering audible sound quality.
+ <strong>What It Does:</strong> Samples any uploaded image directly in your browser using 10 iterations of Euclidean RGB K-Means clustering on a <code>100&times;100</code> Canvas buffer to extract <strong>5, 8 (default), 12, or 16</strong> dominant swatches with one-click <strong>HEX</strong> and <strong>RGB</strong> copy plus <code>color-palette.png</code> swatch-strip download.
  </p>
  <p>
- <strong>The Problem It Solves:</strong> While image steganography is well known, audio-based covert communication channels are far harder for automated firewalls and network inspection systems to detect. Storing encrypted text inside spoken word recordings or musical tracks allows secure data transport across hostile networks.
+ <strong>The Problem It Solves:</strong> Designers, front-end web developers, and UI/UX specialists frequently see a beautiful photograph or graphic and want to borrow its exact color scheme for a website, mobile application, or branding project. Manually using a color picker pixel-by-pixel is slow and imprecise.
  </p>
  <p>
- <strong>How It Works Under the Hood:</strong> In its active Audio Mode, the tool parses 16-bit uncompressed WAV PCM samples and embeds AES-encrypted ciphertext using 5x coprime Quantization Index Modulation (QIM) across browser RAM (while the Video Mode tab currently displays a disabled Coming Soon notice).
+ <strong>How It Works Under the Hood:</strong> The tool skips transparent background pixels, clusters opaque pixel coordinates in RGB space via K-Means (5, 8 default, 12, or 16 centroids across 10 iterations), renders clickable HEX and <code>rgb(r, g, b)</code> copy swatches, and builds a local PNG strip export (it does not export <code>.css</code> token files or compute contrast ratios automatically).
  </p>
  <p>
- <strong>Best For:</strong> Cryptography researchers, secure data archival, and covert communication channel testing.
+ <strong>Best For:</strong> Web designers styling CSS stylesheets, brand identity consultants creating color mood boards, and digital painters.
  </p>
- <a href="tools/audio-steganography.html" class="tool-link-btn">Launch Audio Steganography &rarr;</a>
+ <a href="tools/color-palette.html" class="tool-link-btn">Launch Color Palette Extractor &rarr;</a>
  </div>
 
  <!-- TOOL 13 -->
  <div class="tool-spotlight-card">
+ <span class="tool-badge">Anti-Surveillance</span>
+ <div class="tool-card-title">13. Digital Fingerprint Wiper (PRNU Sensor Noise Scrubbing)</div>
+ <p>
+ <strong>What It Does:</strong> Mitigates Photo-Response Non-Uniformity (PRNU), the unique microscopic hardware imperfection inherent to every physical digital camera sensor that acts as an indelible digital fingerprint linking every photo back to the exact camera that took it.
+ </p>
+ <p>
+ <strong>The Problem It Solves:</strong> Modern intelligence agencies, law enforcement forensics labs, and commercial surveillance companies can identify the specific physical smartphone that captured a photo, even if all EXIF metadata has been completely stripped, by analyzing microscopic high-frequency sensor noise patterns across pixels.
+ </p>
+ <p>
+ <strong>How It Works Under the Hood:</strong> The tool performs a <code>0.98&times;</code> HTML5 Canvas spatial downscale and upscale pass paired with a subtle <code>blur(0.4px) contrast(99%)</code> filter, Box-Muller Gaussian luminance noise perturbation, micro-chromatic 1px pixel offsetting, and randomized benign DSLR EXIF metadata replacement via <code>piexifjs</code> exporting clean JPEG (<code>0.98</code>) without hidden user-tracking watermarks. (This serves as a practical client-side correlation-disruption layer rather than a guarantee against specialized forensic analysis.)
+ </p>
+ <p>
+ <strong>Best For:</strong> High-risk investigative journalists, political dissidents operating under oppressive surveillance regimes, and privacy activists.
+ </p>
+ <a href="tools/digital-fingerprint-wiper.html" class="tool-link-btn">Launch Digital Fingerprint Wiper &rarr;</a>
+ </div>
+
+ <!-- TOOL 14 -->
+ <div class="tool-spotlight-card">
  <span class="tool-badge">Cybersecurity Defense</span>
- <div class="tool-card-title">13. Deep Phishing Link &amp; Malicious URL Scanner</div>
+ <div class="tool-card-title">14. Deep Phishing Link &amp; Malicious URL Scanner</div>
  <p>
  <strong>What It Does:</strong> Inspects suspicious web links, email URLs, and shortened web addresses to detect phishing traps, IDN homograph spoofing attacks, typosquatting domains, open redirects, and known malicious infrastructure before you click them.
  </p>
@@ -668,25 +687,6 @@
  <strong>Best For:</strong> Everyday users checking suspicious SMS or WhatsApp links, IT security administrators, and employees verifying urgent invoice links.
  </p>
  <a href="tools/phishing-scanner.html" class="tool-link-btn">Launch Phishing Link Scanner &rarr;</a>
- </div>
-
- <!-- TOOL 14 -->
- <div class="tool-spotlight-card">
- <span class="tool-badge">Productivity &amp; Security</span>
- <div class="tool-card-title">14. Next-Gen QR Code Studio: Social Icons, Themes, UTM &amp; Vaults</div>
- <p>
- <strong>What It Does:</strong> Generates permanent, zero-watermark static QR codes across 14 payload types (Website URLs with inline UTM Campaign Builder, Wi-Fi, vCard 3.0, Social Profiles, WhatsApp, SMS, Email, Geo with optional local-only GPS capture, Calendar Events) featuring 95+ styles (Social Gradients, 32+ procedural Fantasy scenic worlds, sculpted dimensional relief, paintings, CAD blueprints, custom uploaded photo blends, Funny &amp; Pro), 21 illustrated frames (clean frameless None default), optional center logo extraction, Batch ZIP / A4 sticker sheets, Kinetic Animated GIF &amp; Video export, live optical verification, and AES-256-GCM secret QR vaults.
- </p>
- <p>
- <strong>The Problem It Solves:</strong> Commercial QR websites often lock logos, vector downloads, and scan tracking behind paid subscription tiers and route printed codes through third-party redirect servers. PixelCraft AI runs locally in your browser so static URL, Wi-Fi, contact, and event codes remain under your control.
- </p>
- <p>
- <strong>How It Works Under the Hood:</strong> The engine computes Galois Field <code>GF(2^8)</code> Reed-Solomon error correction (up to Level H) directly in browser RAM, composites framed Vector SVGs and up to 4096px PNGs, verifies scannability in real time via an integrated <code>jsQR</code> optical decoder + relative luminance contrast audit, and executes client-side Web Crypto PBKDF2 + AES-256-GCM encryption for private vault QRs.
- </p>
- <p>
- <strong>Best For:</strong> Creators sharing website links and social gradients, businesses setting up static website and Wi-Fi standees, marketing teams tracking offline UTM campaigns, and teams auditing suspicious QR screenshots safely.
- </p>
- <a href="tools/qr-generator.html" class="tool-link-btn">Launch QR Code Studio &rarr;</a>
  </div>
 
  <!-- TOOL 15 -->
@@ -710,21 +710,21 @@
 
  <!-- TOOL 16 -->
  <div class="tool-spotlight-card">
- <span class="tool-badge">Artificial Intelligence</span>
- <div class="tool-card-title">16. AI Captions &amp; Transcript Studio (.SRT, .VTT &amp; Hardcoded MP4 Export)</div>
+ <span class="tool-badge">Audio Cryptography</span>
+ <div class="tool-card-title">16. Audio &amp; Video Steganography</div>
  <p>
- <strong>What It Does:</strong> Generates accurately timed transcripts, clickable speaker-separated subtitle cues, AI summaries, key points, multilingual translations (including Hindi, Urdu, and Roman Urdu), and burned-in captioned videos from audio and video files up to 100MB.
+ <strong>What It Does:</strong> Encrypts and conceals secret text messages or binary records inside uncompressed WAV audio files without altering audible sound quality.
  </p>
  <p>
- <strong>The Problem It Solves:</strong> Manual video subtitling and timestamp synchronization take hours per video, and free captioning apps commonly force account signups, watermarks, or retain creator footage in cloud workspaces.
+ <strong>The Problem It Solves:</strong> While image steganography is well known, audio-based covert communication channels are far harder for automated firewalls and network inspection systems to detect. Storing encrypted text inside spoken word recordings or musical tracks allows secure data transport across hostile networks.
  </p>
  <p>
- <strong>How It Works Under the Hood:</strong> Depending on file size and capabilities, the browser may pre-compress speech locally via Web Audio (<code>OfflineAudioContext</code>) or stream media over HTTPS to ephemeral scratch storage (<code>os.tmpdir()/pixelcraft_captions_tmp</code>) for FFmpeg silence detection (<code>silencedetect</code>) and 10–22s Opus/MP3/FLAC chunking before transient inference via Google Gemini API (with explicit <code>ai.files.delete()</code> cleanup). Burned-in video export renders via parallel FFmpeg ASS styling (<code>libx264 ultrafast</code> / <code>h264_mf</code>) or 100% locally via HTML5 Canvas + <code>MediaRecorder</code>, with immediate unlinking on completion and a 30-minute orphan sweep.
+ <strong>How It Works Under the Hood:</strong> In its active Audio Mode, the tool parses 16-bit uncompressed WAV PCM samples and embeds AES-encrypted ciphertext using 5x coprime Quantization Index Modulation (QIM) across browser RAM (while the Video Mode tab currently displays a disabled Coming Soon notice).
  </p>
  <p>
- <strong>Best For:</strong> Reels/Shorts creators adding viral synced captions, students transcribing lectures, podcasters exporting bilingual <code>.SRT</code>/<code>.VTT</code> subtitles, and educators making accessible videos.
+ <strong>Best For:</strong> Cryptography researchers, secure data archival, and covert communication channel testing.
  </p>
- <a href="tools/ai-captions.html" class="tool-link-btn">Launch AI Captions Studio &rarr;</a>
+ <a href="tools/audio-steganography.html" class="tool-link-btn">Launch Audio Steganography &rarr;</a>
  </div>
 
  <!-- PLATFORM PWA CAPABILITY -->

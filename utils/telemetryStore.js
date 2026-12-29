@@ -38,6 +38,8 @@ const ALLOWED_EVENT_TYPES = new Set([
 
 // In-memory live radar & SSE subscribers
 const liveToolSessions = new Map();
+const recentEndedSessions = new Map();
+const COOLING_EMBER_TTL_MS = 10 * 60 * 1000;
 const sseClients = new Set();
 const recentAnomalies = [];
 const ipGeoCache = new Map();
@@ -47,6 +49,32 @@ const proxyGeoHints = new Map();
 const reverseGeoCache = new Map();
 const IP_GEO_TTL_MS = 6 * 3600000;
 const IP_GEO_RETRY_TTL_MS = 10 * 60000;
+const COUNTRY_CENTROIDS = {
+  IN: [20.5937, 78.9629], US: [39.8283, -98.5795], GB: [55.3781, -3.436], CA: [56.1304, -106.3468],
+  AU: [-25.2744, 133.7751], DE: [51.1657, 10.4515], FR: [46.2276, 2.2137], JP: [36.2048, 138.2529],
+  KR: [35.9078, 127.7669], SG: [1.3521, 103.8198], AE: [23.4241, 53.8478], SA: [23.8859, 45.0792],
+  PK: [30.3753, 69.3451], BD: [23.685, 90.3563], LK: [7.8731, 80.7718], NP: [28.3949, 84.124],
+  ID: [-0.7893, 113.9213], MY: [4.2105, 101.9758], PH: [12.8797, 121.774], TH: [15.87, 100.9925],
+  VN: [14.0583, 108.2772], CN: [35.8617, 104.1954], HK: [22.3193, 114.1694], TW: [23.6978, 120.9605],
+  BR: [-14.235, -51.9253], MX: [23.6345, -102.5528], AR: [-38.4161, -63.6167], CL: [-35.6751, -71.543],
+  CO: [4.5709, -74.2973], ZA: [-30.5595, 22.9375], NG: [9.082, 8.6753], EG: [26.8206, 30.8025],
+  KE: [-0.0236, 37.9062], MA: [31.7917, -7.0926], NL: [52.1326, 5.2913], BE: [50.5039, 4.4699],
+  ES: [40.4637, -3.7492], IT: [41.8719, 12.5674], PT: [39.3999, -8.2245], CH: [46.8182, 8.2275],
+  AT: [47.5162, 14.5501], SE: [60.1282, 18.6435], NO: [60.472, 8.4689], FI: [61.9241, 25.7482],
+  DK: [56.2639, 9.5018], PL: [51.9194, 19.1451], UA: [48.3794, 31.1656], RO: [45.9432, 24.9668],
+  TR: [38.9637, 35.2433], IL: [31.0461, 34.8516], RU: [61.524, 105.3188], NZ: [-40.9006, 174.886],
+  IE: [53.1424, -7.6921], CZ: [49.8175, 15.473], GR: [39.0742, 21.8243], HU: [47.1625, 19.5033],
+  QA: [25.3548, 51.1839], OM: [21.4735, 55.9754], KW: [29.3117, 47.4818],
+  BH: [26.0667, 50.5577], IQ: [33.2232, 43.6793], IR: [32.4279, 53.688], PE: [-9.19, -75.0152]
+};
+
+function getCountryCentroid(countryCode) {
+  const code = cleanStr(countryCode, 8).toUpperCase();
+  const c = COUNTRY_CENTROIDS[code];
+  return c ? { lat: c[0], lon: c[1], countryCode: code, geoPrecision: 'country_centroid' } : null;
+}
+
+const forwardGeoCache = new Map();
 const REVERSE_GEO_TTL_MS = 12 * 3600000;
 let regionDisplayNames = null;
 try {
@@ -454,9 +482,32 @@ function isPrivacySignalBlocked(req) {
   return gpc === '1' || dnt === '1';
 }
 
-function pickCompactGeo(geo) {
+function toFiniteCoord(val, min, max) {
+  if (val === null || val === undefined || val === '' || typeof val === 'boolean') return null;
+  const n = Number(val);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return Math.round(n * 1000) / 1000;
+}
+
+function inferGeoPrecision(geo) {
+  if (!geo || typeof geo !== 'object') return '';
+  if (geo.geoPrecision) return cleanStr(geo.geoPrecision, 24);
+  if (geo.isPrivate) return 'private';
+  if (cleanStr(geo.city, 60) && toFiniteCoord(geo.lat, -90, 90) !== null) return 'city';
+  if (cleanStr(geo.region, 60)) return 'region';
+  if (cleanStr(geo.country, 60) || cleanStr(geo.countryCode, 8)) return 'country';
+  return geo.masked ? 'masked' : '';
+}
+
+function pickCompactGeo(geo, opts = {}) {
   if (!geo || typeof geo !== 'object') {
-    return { city: '', region: '', country: '', countryCode: '', isp: '', label: '' };
+    return { city: '', region: '', country: '', countryCode: '', isp: '', label: '', lat: null, lon: null, timezone: '', geoPrecision: '' };
+  }
+  let lat = toFiniteCoord(geo.lat, -90, 90);
+  let lon = toFiniteCoord(geo.lon, -180, 180);
+  if (opts.roundForPrivacy && lat !== null && lon !== null) {
+    lat = Math.round(lat * 100) / 100;
+    lon = Math.round(lon * 100) / 100;
   }
   return {
     city: cleanStr(geo.city, 60),
@@ -464,7 +515,11 @@ function pickCompactGeo(geo) {
     country: cleanStr(geo.country, 60),
     countryCode: cleanStr(geo.countryCode, 8).toUpperCase(),
     isp: cleanStr(geo.isp, 80),
-    label: cleanStr(geo.label, 160)
+    label: cleanStr(geo.label, 160),
+    lat,
+    lon,
+    timezone: cleanStr(geo.timezone, 64),
+    geoPrecision: inferGeoPrecision(Object.assign({}, geo, { lat, lon }))
   };
 }
 
@@ -716,7 +771,10 @@ async function resolveIpGeo(rawIp, opts = {}) {
 
     const ispSample = samples.find(s => cleanStr(s.isp, 80)) || {};
     const asnSample = samples.find(s => cleanStr(s.asn, 24)) || {};
-    const coordSample = samples.find(s => Number.isFinite(s.lat) && Number.isFinite(s.lon)) || {};
+    const bestCityKey = cityVote.best ? canonicalCityKey(cityVote.best) : '';
+    const coordSample = (bestCityKey && samples.find(s => Number.isFinite(s.lat) && Number.isFinite(s.lon) && canonicalCityKey(s.city) === bestCityKey))
+      || samples.find(s => Number.isFinite(s.lat) && Number.isFinite(s.lon))
+      || {};
     const tzSample = samples.find(s => cleanStr(s.timezone, 64)) || {};
 
     const countryCode = cleanStr(codeVote.best, 8).toUpperCase();
@@ -742,6 +800,9 @@ async function resolveIpGeo(rawIp, opts = {}) {
       confidence: cityVote.bestVotes >= 2
         ? `High (${cityVote.bestVotes}/${cityVote.totalVotes} providers agree)`
         : (cityVote.totalVotes === 1 ? 'Single-Source (ISP Gateway)' : 'Unavailable'),
+      geoPrecision: (cityVote.best && coordSample.lat != null && coordSample.lon != null)
+        ? 'city'
+        : (regionVote.best ? 'region' : (country ? 'country' : 'unavailable')),
       label: cleanIp,
       isPrivate: false
     };
@@ -858,6 +919,79 @@ async function reverseGeocodeCoords(rawLat, rawLon, accuracyMeters = null) {
     reverseGeoCache.set(cacheKey, { expiresAt: Date.now() + REVERSE_GEO_TTL_MS, data: resolved });
   }
   return resolved;
+}
+
+async function forwardGeocodePlace({ city = '', region = '', country = '', countryCode = '' } = {}) {
+  const cCity = cleanStr(city, 60);
+  const cRegion = cleanStr(region, 60);
+  const cCountry = normalizeCountryName(country, countryCode);
+  const cCode = cleanStr(countryCode, 8).toUpperCase();
+  const query = [cCity, cRegion, cCountry].filter(Boolean).join(', ');
+  if (!query) {
+    return cCode ? getCountryCentroid(cCode) : null;
+  }
+
+  const cacheKey = `${query.toLowerCase()}|${cCode}`;
+  const cached = forwardGeoCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.data;
+  }
+
+  let coords = null;
+  if (process.env.NODE_ENV !== 'test') {
+    try {
+      const resp = await axios.get(
+        `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`,
+        { timeout: 2600, httpsAgent: ipv4HttpsAgent, headers: { 'User-Agent': 'PixelCraftAI-ControlRoom/1.0' } }
+      );
+      const first = Array.isArray(resp.data) ? resp.data[0] : null;
+      const lat = first ? toFiniteCoord(first.lat, -90, 90) : null;
+      const lon = first ? toFiniteCoord(first.lon, -180, 180) : null;
+      if (lat !== null && lon !== null) {
+        coords = {
+          lat,
+          lon,
+          geoPrecision: cCity ? 'city' : (cRegion ? 'region' : 'country_centroid')
+        };
+      }
+    } catch (e) { }
+  }
+
+  if (!coords && cCode) {
+    coords = getCountryCentroid(cCode);
+  }
+  if (coords) {
+    if (forwardGeoCache.size > 500) {
+      const firstKey = forwardGeoCache.keys().next().value;
+      if (firstKey) forwardGeoCache.delete(firstKey);
+    }
+    forwardGeoCache.set(cacheKey, { expiresAt: Date.now() + REVERSE_GEO_TTL_MS, data: coords });
+  }
+  return coords;
+}
+
+async function ensureGeoCoordinates(loc) {
+  if (!loc || typeof loc !== 'object') return loc;
+  if (loc.isPrivate || loc.countryCode === 'LOCAL' || loc.countryCode === 'TEST') return loc;
+  const lat = toFiniteCoord(loc.lat, -90, 90);
+  const lon = toFiniteCoord(loc.lon, -180, 180);
+  if (lat !== null && lon !== null) {
+    return Object.assign({}, loc, { lat, lon });
+  }
+  const resolved = await forwardGeocodePlace({
+    city: loc.city,
+    region: loc.region,
+    country: loc.country,
+    countryCode: loc.countryCode
+  });
+  if (resolved && resolved.lat !== null && resolved.lon !== null) {
+    return Object.assign({}, loc, {
+      lat: resolved.lat,
+      lon: resolved.lon,
+      geoPrecision: loc.geoPrecision || resolved.geoPrecision || 'city'
+    });
+  }
+  return loc;
 }
 
 async function buildGeoMap(ipList = []) {
@@ -1044,7 +1178,8 @@ function buildDefaultConfig() {
       dailyBackup: true,
       adminAction: false,
       adminLoginSuccess: true,
-      passkeyEvent: true
+      passkeyEvent: true,
+      guestVisit: true
     },
     adminSecurity: {
       sudoModeEnabled: true,
@@ -1188,7 +1323,8 @@ async function updateConfig(patch = {}) {
       dailyBackup: patch.telegramRules.dailyBackup !== undefined ? !!patch.telegramRules.dailyBackup : current.telegramRules.dailyBackup,
       adminAction: patch.telegramRules.adminAction !== undefined ? !!patch.telegramRules.adminAction : current.telegramRules.adminAction,
       adminLoginSuccess: patch.telegramRules.adminLoginSuccess !== undefined ? !!patch.telegramRules.adminLoginSuccess : (current.telegramRules.adminLoginSuccess !== false),
-      passkeyEvent: patch.telegramRules.passkeyEvent !== undefined ? !!patch.telegramRules.passkeyEvent : (current.telegramRules.passkeyEvent !== false)
+      passkeyEvent: patch.telegramRules.passkeyEvent !== undefined ? !!patch.telegramRules.passkeyEvent : (current.telegramRules.passkeyEvent !== false),
+      guestVisit: patch.telegramRules.guestVisit !== undefined ? !!patch.telegramRules.guestVisit : (current.telegramRules.guestVisit !== false)
     });
   }
   if (patch.adminSecurity && typeof patch.adminSecurity === 'object') {
@@ -1243,7 +1379,9 @@ async function updateConfig(patch = {}) {
         { $set: dbSetPayload },
         { upsert: true, new: true }
       );
-    } catch (e) { }
+    } catch (e) {
+      console.error('[telemetryStore] updateConfig Mongo write failed:', e && e.message);
+    }
   }
 
   return sanitizeConfigForClient(next);
@@ -1337,6 +1475,13 @@ function updateLiveRadar(evt) {
 
   if (evt.eventType === 'session_end') {
     liveToolSessions.delete(evt.sessionId);
+    if (base && base.location && toFiniteCoord(base.location.lat, -90, 90) !== null && toFiniteCoord(base.location.lon, -180, 180) !== null) {
+      recentEndedSessions.set(evt.sessionId, Object.assign({}, base, { endedAt: nowMs }));
+      if (recentEndedSessions.size > 300) {
+        const oldestKey = recentEndedSessions.keys().next().value;
+        if (oldestKey) recentEndedSessions.delete(oldestKey);
+      }
+    }
   } else {
     liveToolSessions.set(evt.sessionId, base);
   }
@@ -1348,6 +1493,9 @@ function getLiveSessions() {
   for (const [sid, s] of liveToolSessions.entries()) {
     if (s.lastPingAt < cutoff) {
       liveToolSessions.delete(sid);
+      if (s && s.location && toFiniteCoord(s.location.lat, -90, 90) !== null && toFiniteCoord(s.location.lon, -180, 180) !== null) {
+        recentEndedSessions.set(sid, Object.assign({}, s, { endedAt: s.lastPingAt }));
+      }
     } else {
       active.push(Object.assign({}, s, {
         secondsAgo: Math.max(0, Math.round((Date.now() - s.lastPingAt) / 1000)),
@@ -1357,6 +1505,33 @@ function getLiveSessions() {
   }
   active.sort((a, b) => b.lastPingAt - a.lastPingAt);
   return active;
+}
+
+function getCoolingEmbers() {
+  const now = Date.now();
+  const embers = [];
+  for (const [sid, s] of recentEndedSessions.entries()) {
+    const ageMs = now - (s.endedAt || 0);
+    if (ageMs > COOLING_EMBER_TTL_MS || ageMs < 0) {
+      recentEndedSessions.delete(sid);
+    } else {
+      embers.push({
+        sessionId: sid,
+        toolId: s.toolId,
+        toolName: s.toolName,
+        isSitePage: !!(BY_ID[s.toolId] && BY_ID[s.toolId].isSitePage),
+        endedAt: new Date(s.endedAt).toISOString(),
+        ageSeconds: Math.round(ageMs / 1000),
+        heat: Math.max(0, 1 - ageMs / COOLING_EMBER_TTL_MS),
+        lat: toFiniteCoord(s.location?.lat, -90, 90),
+        lon: toFiniteCoord(s.location?.lon, -180, 180),
+        city: s.location?.city || '',
+        country: s.location?.country || '',
+        countryCode: s.location?.countryCode || ''
+      });
+    }
+  }
+  return embers.filter(e => e.lat !== null && e.lon !== null);
 }
 
 function getLiveSessionStats() {
@@ -1399,6 +1574,177 @@ function checkAnomalies(evt, cfg, sendTelegramAlert) {
   }
 }
 
+// --- Guest Visit Telegram Formatter, Deduplication & Interactive Map Dispatcher ---
+const notifiedGuestSessions = new Map();
+const GUEST_TELEGRAM_COOLDOWN_MS = 30 * 60 * 1000;
+
+function resetGuestNotificationCache() {
+  notifiedGuestSessions.clear();
+}
+
+function shouldNotifyGuestSession(sessionId, cooldownMs = GUEST_TELEGRAM_COOLDOWN_MS) {
+  const sid = cleanStr(sessionId, 80);
+  if (!sid) return false;
+  const now = Date.now();
+  const prev = notifiedGuestSessions.get(sid);
+  if (prev && (now - prev) < cooldownMs) {
+    return false;
+  }
+  if (notifiedGuestSessions.size >= 2000) {
+    for (const [k, ts] of notifiedGuestSessions.entries()) {
+      if ((now - ts) >= cooldownMs) notifiedGuestSessions.delete(k);
+    }
+    if (notifiedGuestSessions.size >= 2000) {
+      const oldest = notifiedGuestSessions.keys().next().value;
+      if (oldest) notifiedGuestSessions.delete(oldest);
+    }
+  }
+  notifiedGuestSessions.set(sid, now);
+  return true;
+}
+
+function escapeTelegramHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function countryCodeToFlag(code) {
+  const cc = cleanStr(code, 4).toUpperCase();
+  if (!/^[A-Z]{2}$/.test(cc)) return '🌐';
+  try {
+    return String.fromCodePoint(...cc.split('').map(ch => 127397 + ch.charCodeAt(0)));
+  } catch (e) {
+    return '🌐';
+  }
+}
+
+function extractSafeRefererSummary(req) {
+  const rawRef = req && req.headers ? cleanStr(req.headers.referer || req.headers.referrer, 300) : '';
+  if (!rawRef) return '';
+  try {
+    const parsed = new URL(rawRef);
+    const reqHost = req && req.headers ? String(req.headers.host || '').split(':')[0].toLowerCase() : '';
+    const refHost = String(parsed.hostname || '').toLowerCase();
+    if (reqHost && refHost === reqHost) {
+      return parsed.pathname || '/';
+    }
+    return `${refHost}${parsed.pathname && parsed.pathname !== '/' ? parsed.pathname : ''}`.slice(0, 100);
+  } catch (e) {
+    return rawRef.split(/[?#]/)[0].slice(0, 100);
+  }
+}
+
+function resolvePublicBaseOrigin(req) {
+  if (req && req.headers && req.headers.host) {
+    const protoRaw = String(req.headers['x-forwarded-proto'] || req.protocol || 'https').split(',')[0].trim().toLowerCase();
+    const proto = protoRaw === 'http' || protoRaw === 'https' ? protoRaw : 'https';
+    const cleanHost = String(req.headers.host).replace(/[^a-zA-Z0-9.:[\]-]/g, '');
+    if (cleanHost) return `${proto}://${cleanHost}`;
+  }
+  return 'https://pixelcraftaitools.com';
+}
+
+function formatGuestVisitTelegramPayload({ evt = {}, req = null, geoRes = null, isTestSample = false, sampleNote = '' } = {}) {
+  const mergedGeo = Object.assign({}, evt.geo || {}, geoRes || {});
+  const countryCode = cleanStr(mergedGeo.countryCode, 8).toUpperCase();
+  const flag = countryCodeToFlag(countryCode);
+  const locParts = [mergedGeo.city, mergedGeo.region, mergedGeo.country].filter(Boolean);
+  const locationLabel = cleanStr(mergedGeo.label, 160) || locParts.join(', ') || 'Location Unavailable';
+  const ispParts = [cleanStr(mergedGeo.isp, 80), cleanStr(mergedGeo.asn, 24)].filter(Boolean);
+  const ispLabel = ispParts.length > 1
+    ? `${ispParts[0]} (${ispParts[1]})`
+    : (ispParts[0] || 'Unknown ISP');
+
+  const rawLat = toFiniteCoord(mergedGeo.lat, -90, 90);
+  const rawLon = toFiniteCoord(mergedGeo.lon, -180, 180);
+  const isLocalOrTestOnly = Boolean(mergedGeo.isPrivate || countryCode === 'LOCAL' || countryCode === 'TEST') && !isTestSample;
+  const hasCoords = rawLat !== null && rawLon !== null && !isLocalOrTestOnly;
+  const coords = hasCoords ? { lat: rawLat, lon: rawLon } : null;
+
+  const parsedDev = req ? parseClientDevice(req) : null;
+  const deviceSummary = parsedDev && parsedDev.summary
+    ? parsedDev.summary
+    : `${evt.deviceType || 'desktop'} • ${evt.browser || 'Unknown'} / ${evt.os || 'Unknown'}`;
+  const uaRaw = (parsedDev && parsedDev.userAgent) || cleanStr(req && req.headers && req.headers['user-agent'], 220) || '';
+  const acceptLang = req && req.headers ? cleanStr(req.headers['accept-language'], 80) : '';
+
+  const isWebPage = isSitePage(evt.toolId);
+  const visitKind = isWebPage ? '🌐 Website Page' : '🔧 Tool Page';
+  const sourceRef = evt.sourceBlog
+    ? `📰 Blog: ${evt.sourceBlog}`
+    : (evt.previousToolId
+      ? `🔀 Previous: ${BY_ID[evt.previousToolId]?.shortName || evt.previousToolId}`
+      : (extractSafeRefererSummary(req) ? `🔗 Referrer: ${extractSafeRefererSummary(req)}` : '🔗 Direct Visit'));
+
+  const ipDisplay = evt.ipAddress || 'Unknown';
+  const ipTag = evt.ipMasked ? ' (Masked Subnet)' : (evt.forensicId ? ' (Forensic)' : '');
+  const timeIst = new Date(evt.timestamp || Date.now()).toLocaleString('en-IN', {
+    timeZone: 'Asia/Kolkata',
+    dateStyle: 'medium',
+    timeStyle: 'medium'
+  });
+
+  const baseOrigin = resolvePublicBaseOrigin(req);
+  const earthLink = coords
+    ? `${baseOrigin}/controlroom-earth?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}${evt.sessionId ? `&sid=${encodeURIComponent(evt.sessionId)}` : ''}`
+    : `${baseOrigin}/controlroom-earth`;
+
+  const lines = [
+    isTestSample ? '🧪 <b>Guest Visit Alert + Map (Test Preview)</b>' : '🧭 <b>New Guest Visit on PixelCraft AI</b>',
+    sampleNote ? `<i>${escapeTelegramHtml(sampleNote)}</i>` : '',
+    '',
+    `📄 <b>Page / Tool:</b> ${escapeTelegramHtml(evt.toolName || evt.toolId || 'Website')} (${visitKind})`,
+    evt.subFeature || evt.mode ? `🎛️ <b>Activity:</b> ${escapeTelegramHtml([evt.mode, evt.subFeature].filter(Boolean).join(' • '))}` : '',
+    `🚦 <b>Entry Source:</b> ${escapeTelegramHtml(sourceRef)}`,
+    `🆔 <b>Session ID:</b> <code>${escapeTelegramHtml(evt.sessionId || '-')}</code>`,
+    `🌐 <b>IP Address:</b> <code>${escapeTelegramHtml(ipDisplay)}</code>${escapeTelegramHtml(ipTag)}`,
+    `📍 <b>Location:</b> ${flag} ${escapeTelegramHtml(locationLabel)}${countryCode && countryCode !== 'LOCAL' && countryCode !== 'TEST' ? ` (${escapeTelegramHtml(countryCode)})` : ''}`,
+    mergedGeo.timezone ? `🕰️ <b>Visitor TZ:</b> ${escapeTelegramHtml(mergedGeo.timezone)}` : '',
+    mergedGeo.confidence ? `🎯 <b>Geo Accuracy:</b> ${escapeTelegramHtml(mergedGeo.confidence)}` : (mergedGeo.geoPrecision ? `🎯 <b>Precision:</b> ${escapeTelegramHtml(mergedGeo.geoPrecision)}` : ''),
+    `📡 <b>ISP / Network:</b> ${escapeTelegramHtml(ispLabel)}`,
+    `💻 <b>Device:</b> ${escapeTelegramHtml(deviceSummary)}`,
+    evt.viewport ? `🖥️ <b>Viewport:</b> ${escapeTelegramHtml(evt.viewport)}` : '',
+    acceptLang ? `🗣️ <b>Language:</b> ${escapeTelegramHtml(acceptLang)}` : '',
+    `🕒 <b>Time (IST):</b> ${escapeTelegramHtml(timeIst)}`,
+    coords
+      ? `🗺️ <b>Map:</b> <a href="https://www.google.com/maps?q=${coords.lat},${coords.lon}">Google Maps</a> • <a href="https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=12/${coords.lat}/${coords.lon}">OpenStreetMap</a> • <a href="${escapeTelegramHtml(earthLink)}">3D Live Earth</a>\n📌 <b>Coords:</b> <code>${coords.lat}, ${coords.lon}</code>`
+      : `🗺️ <b>Map:</b> Unavailable (Private / Localhost network) • <a href="${escapeTelegramHtml(earthLink)}">Open 3D Earth</a>`,
+    uaRaw && uaRaw !== 'Unknown' ? `🧾 <b>User-Agent:</b> <code>${escapeTelegramHtml(uaRaw.slice(0, 140))}</code>` : ''
+  ].filter(line => line !== '');
+
+  return {
+    html: lines.join('\n'),
+    coords,
+    locationLabel
+  };
+}
+
+async function notifyGuestVisitTelegram({ evt, req = null, geoRes = null, isTestSample = false, sampleNote = '', options = {} } = {}) {
+  const isTestOrIsolated = process.env.NODE_ENV === 'test' || (Boolean(process.env.PIXELCRAFT_DATA_DIR) && !options.forceTelegram);
+  if (isTestOrIsolated && !options.allowTelegramInTest) {
+    return { ok: false, skippedInTest: true };
+  }
+  try {
+    let enrichedGeo = geoRes ? Object.assign({}, geoRes) : (evt && evt.geo ? Object.assign({}, evt.geo) : null);
+    if (enrichedGeo && !enrichedGeo.isPrivate && (toFiniteCoord(enrichedGeo.lat, -90, 90) === null || toFiniteCoord(enrichedGeo.lon, -180, 180) === null)) {
+      enrichedGeo = await ensureGeoCoordinates(enrichedGeo).catch(() => enrichedGeo);
+    }
+    const payload = formatGuestVisitTelegramPayload({ evt, req, geoRes: enrichedGeo, isTestSample, sampleNote });
+    const telegramAlert = require('./telegramAlert');
+    const res = await telegramAlert.sendTelegramRuleAlertWithMap('guestVisit', payload.html, payload.coords, {
+      allowInTest: Boolean(options.allowTelegramInTest),
+      force: Boolean(options.forceTelegram),
+      botToken: options.botToken || '',
+      chatId: options.chatId || ''
+    });
+    return Object.assign({}, res, { coords: payload.coords, locationLabel: payload.locationLabel });
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'Guest Telegram dispatch failed' };
+  }
+}
+
 // --- Main Telemetry Recorder ---
 async function recordTelemetryEvent(rawBody, req, options = {}) {
   if (isPrivacySignalBlocked(req)) {
@@ -1416,6 +1762,7 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
   const evt = sanitizeTelemetryInput(rawBody, req);
   if (!evt) return { ok: false, error: 'Invalid or unknown toolId' };
 
+  let resolvedGeoFull = null;
   const rawIpForGeo = evt._rawIp || (!evt.ipMasked ? evt.ipAddress : '');
   if (rawIpForGeo && !isGeoDetailed(evt.geo)) {
     try {
@@ -1423,7 +1770,21 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
         resolveIpGeo(rawIpForGeo),
         new Promise(resolve => setTimeout(() => resolve(null), 2500))
       ]);
-      if (geoRes) evt.geo = pickCompactGeo(geoRes);
+      if (geoRes) {
+        const hasResolvedFields = Boolean(geoRes.isPrivate || geoRes.city || geoRes.region || geoRes.country || geoRes.countryCode || (geoRes.lat != null && geoRes.lon != null));
+        if (hasResolvedFields) {
+          resolvedGeoFull = geoRes;
+          const compactRes = pickCompactGeo(geoRes, { roundForPrivacy: Boolean(evt.ipMasked) });
+          const merged = Object.assign({}, evt.geo);
+          for (const [k, v] of Object.entries(compactRes)) {
+            if (v !== '' && v !== null && v !== undefined) merged[k] = v;
+          }
+          evt.geo = merged;
+        } else if (!evt.geo || (!evt.geo.city && !evt.geo.region && !evt.geo.country && !evt.geo.countryCode && !evt.geo.label)) {
+          resolvedGeoFull = geoRes;
+          evt.geo = pickCompactGeo(geoRes, { roundForPrivacy: Boolean(evt.ipMasked) });
+        }
+      }
     } catch (e) { }
   }
 
@@ -1488,7 +1849,13 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
           if (evt.geo.city) user.city = evt.geo.city;
           if (evt.geo.region) user.region = evt.geo.region;
           if (evt.geo.country) user.country = normalizeCountryName(evt.geo.country, evt.geo.countryCode);
+          if (evt.geo.countryCode) user.countryCode = evt.geo.countryCode;
           if (evt.geo.isp) user.isp = evt.geo.isp;
+          if (toFiniteCoord(evt.geo.lat, -90, 90) !== null && toFiniteCoord(evt.geo.lon, -180, 180) !== null) {
+            user.lastLat = Number(evt.geo.lat);
+            user.lastLon = Number(evt.geo.lon);
+            user.lastGeoPrecision = evt.geo.geoPrecision || (evt.geo.city ? 'city' : 'region');
+          }
         }
         user.lastDeviceSummary = {
           deviceType: evt.deviceType,
@@ -1566,10 +1933,13 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
   broadcastSseEvent('telemetry', {
     sessionId: evt.sessionId,
     isAuthenticated: evt.isAuthenticated,
+    userId: evt.userId ? String(evt.userId) : null,
+    userName: evt.userName || (evt.isAuthenticated ? 'User' : 'Guest'),
     userEmail: evt.userEmail || 'Guest',
     priorityTrace: evt.priorityTrace,
     toolId: evt.toolId,
     toolName: evt.toolName,
+    isSitePage: isSitePage(evt.toolId),
     eventType: evt.eventType,
     subFeature: evt.subFeature,
     mode: evt.mode,
@@ -1579,12 +1949,32 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
     hourIst: evt.hourIst,
     deviceType: evt.deviceType,
     browser: evt.browser,
+    os: evt.os,
+    ipAddress: evt.ipAddress || '',
+    ipMasked: !!evt.ipMasked,
+    forensicId: evt.forensicId || '',
+    geo: evt.geo ? pickCompactGeo(evt.geo, { roundForPrivacy: Boolean(evt.ipMasked) }) : null,
     timestamp: evt.timestamp.toISOString()
   });
 
   try {
     const cfg = await getConfig();
     checkAnomalies(evt, cfg, options.sendTelegramAlert);
+    const guestAlertsEnabled = !(cfg && cfg.telegramRules && cfg.telegramRules.guestVisit === false);
+    if (!evt.isAuthenticated && evt.eventType !== 'session_end' && guestAlertsEnabled) {
+      const canDispatchGuestTg = (process.env.NODE_ENV !== 'test' && !process.env.PIXELCRAFT_DATA_DIR) || options.allowTelegramInTest;
+      if (canDispatchGuestTg && shouldNotifyGuestSession(evt.sessionId)) {
+        const guestJob = notifyGuestVisitTelegram({
+          evt,
+          req,
+          geoRes: resolvedGeoFull,
+          options
+        }).catch(() => {});
+        if (options.awaitGuestTelegram) {
+          await guestJob;
+        }
+      }
+    }
   } catch (e) { }
 
   return { ok: true, evt };
@@ -1768,6 +2158,10 @@ function resolveSessionLocation(s, geoMap) {
       country: normCountry,
       countryCode: s.geo.countryCode || '',
       isp: s.geo.isp || '',
+      lat: toFiniteCoord(s.geo.lat, -90, 90),
+      lon: toFiniteCoord(s.geo.lon, -180, 180),
+      timezone: cleanStr(s.geo.timezone, 64),
+      geoPrecision: inferGeoPrecision(s.geo),
       label: labelParts.length ? labelParts.join(', ') : s.geo.label,
       isPrivate: !!(s.ipAddress && classifyLocalOrTestIp(s.ipAddress).geo?.isPrivate),
       masked: !!s.ipMasked
@@ -2330,14 +2724,85 @@ async function computeUserDossier(userId) {
   ));
 
   const recentDosList = sessions.length > 0 ? sessions.slice(0, 60) : (user.toolUsageHistory || []).slice(-60).reverse();
-  const dosGeoMap = await buildGeoMap([user.lastIp || '', ...recentDosList.map(s => s.ipAddress || '')]);
+  const loginHistRecent = Array.isArray(user.loginHistory) ? user.loginHistory.slice(-15).reverse() : [];
+  const dosGeoMap = await buildGeoMap([
+    user.lastIp || '',
+    user.lastLoginIp || '',
+    ...loginHistRecent.map(lh => lh.ip || ''),
+    ...recentDosList.map(s => s.ipAddress || '')
+  ]);
   const enrichedDosRecent = recentDosList.map(s => Object.assign({}, s, {
     location: s.ipAddress ? (dosGeoMap.get(s.ipAddress) || null) : null
   }));
 
+  let lastLocation = user.lastIp ? (dosGeoMap.get(user.lastIp) || null) : null;
+  if (!lastLocation && (user.city || user.country || (user.lastLat != null && user.lastLon != null))) {
+    lastLocation = {
+      ip: user.lastIp || '',
+      city: user.city || '',
+      region: user.region || '',
+      country: user.country || '',
+      countryCode: user.countryCode || '',
+      isp: user.isp || '',
+      lat: toFiniteCoord(user.lastLat, -90, 90),
+      lon: toFiniteCoord(user.lastLon, -180, 180),
+      geoPrecision: user.lastGeoPrecision || '',
+      label: [user.city, user.region, user.country].filter(Boolean).join(', ') || 'Unknown'
+    };
+  }
+  lastLocation = await ensureGeoCoordinates(lastLocation);
+
+  const loginIp = user.lastLoginIp || (loginHistRecent[0] && loginHistRecent[0].ip) || user.lastIp || '';
+  let lastLoginLocation = loginIp ? (dosGeoMap.get(loginIp) || null) : null;
+  if (!lastLoginLocation && loginHistRecent[0]) {
+    const lh0 = loginHistRecent[0];
+    lastLoginLocation = {
+      ip: lh0.ip || '',
+      city: lh0.city || user.city || '',
+      region: lh0.region || user.region || '',
+      country: lh0.country || user.country || '',
+      countryCode: lh0.countryCode || user.countryCode || '',
+      isp: lh0.isp || user.isp || '',
+      lat: toFiniteCoord(lh0.lat, -90, 90),
+      lon: toFiniteCoord(lh0.lon, -180, 180),
+      timezone: lh0.timezone || '',
+      geoPrecision: lh0.geoPrecision || '',
+      label: [lh0.city || user.city, lh0.region || user.region, lh0.country || user.country].filter(Boolean).join(', ')
+    };
+  }
+  lastLoginLocation = await ensureGeoCoordinates(lastLoginLocation || lastLocation);
+
+  const loginLocations = loginHistRecent.map(lh => {
+    const resolved = lh.ip ? (dosGeoMap.get(lh.ip) || null) : null;
+    const lat = toFiniteCoord(lh.lat, -90, 90) ?? toFiniteCoord(resolved && resolved.lat, -90, 90);
+    const lon = toFiniteCoord(lh.lon, -180, 180) ?? toFiniteCoord(resolved && resolved.lon, -180, 180);
+    const city = lh.city || (resolved && resolved.city) || '';
+    const region = lh.region || (resolved && resolved.region) || '';
+    const country = lh.country || (resolved && resolved.country) || '';
+    return {
+      loginAt: lh.loginAt,
+      ip: lh.ip || '',
+      deviceType: lh.deviceType || '',
+      browser: lh.browser || '',
+      os: lh.os || '',
+      city,
+      region,
+      country,
+      countryCode: lh.countryCode || (resolved && resolved.countryCode) || '',
+      isp: lh.isp || (resolved && resolved.isp) || '',
+      lat,
+      lon,
+      isPrivate: Boolean(resolved && resolved.isPrivate),
+      geoPrecision: lh.geoPrecision || (resolved && resolved.geoPrecision) || '',
+      label: [city, region, country].filter(Boolean).join(', ') || (resolved && resolved.label) || ''
+    };
+  });
+
   return {
     user,
-    lastLocation: user.lastIp ? (dosGeoMap.get(user.lastIp) || null) : null,
+    lastLocation,
+    lastLoginLocation,
+    loginLocations,
     powerScore,
     liveSession,
     hourlyActivity,
@@ -2629,12 +3094,61 @@ async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
     } catch (e) { }
   }
 
-  const storedGeoEv = sortedAsc.find(e => e.geo && isGeoDetailed(e.geo)) || sortedAsc.find(e => e.geo && (e.geo.label || e.geo.city || e.geo.country));
+  const hasCoords = g => g && toFiniteCoord(g.lat, -90, 90) !== null && toFiniteCoord(g.lon, -180, 180) !== null;
+  const storedGeoEv = sortedAsc.find(e => e.geo && isGeoDetailed(e.geo) && hasCoords(e.geo))
+    || sortedAsc.find(e => e.geo && hasCoords(e.geo))
+    || sortedAsc.find(e => e.geo && isGeoDetailed(e.geo))
+    || sortedAsc.find(e => e.geo && (e.geo.label || e.geo.city || e.geo.country));
   let effectiveLocation = storedGeoEv
     ? resolveSessionLocation({ ipAddress: effectiveIp, ipMasked: isMaskedSession, geo: storedGeoEv.geo }, null)
     : null;
-  if (effectiveIp && (!effectiveLocation || !isGeoDetailed(effectiveLocation)) && !isMaskedSession) {
-    effectiveLocation = await resolveIpGeo(effectiveIp);
+  if (liveMatch && liveMatch.location && (!effectiveLocation || (!hasCoords(effectiveLocation) && hasCoords(liveMatch.location)))) {
+    effectiveLocation = Object.assign({}, effectiveLocation || {}, liveMatch.location);
+  }
+  if (effectiveIp && (!effectiveLocation || !isGeoDetailed(effectiveLocation) || (!effectiveLocation.isPrivate && !hasCoords(effectiveLocation))) && !isMaskedSession) {
+    const ipGeo = await resolveIpGeo(effectiveIp);
+    const hasUsefulIpGeo = Boolean(ipGeo && (ipGeo.isPrivate || ipGeo.city || ipGeo.region || ipGeo.country || ipGeo.countryCode || hasCoords(ipGeo)));
+    if (hasUsefulIpGeo) {
+      effectiveLocation = ipGeo;
+    } else if (!effectiveLocation) {
+      effectiveLocation = ipGeo;
+    }
+  }
+  if (effectiveLocation) {
+    effectiveLocation = await ensureGeoCoordinates(effectiveLocation);
+  }
+
+  // Collect distinct mappable locations seen across events for multi-point trail pins
+  const geoPoints = [];
+  const seenCoordKeys = new Set();
+  const pushGeoPoint = (loc, meta = {}) => {
+    if (!loc || loc.isPrivate) return;
+    const lat = toFiniteCoord(loc.lat, -90, 90);
+    const lon = toFiniteCoord(loc.lon, -180, 180);
+    if (lat === null || lon === null) return;
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)}`;
+    if (seenCoordKeys.has(key)) return;
+    seenCoordKeys.add(key);
+    geoPoints.push(Object.assign({
+      lat,
+      lon,
+      city: loc.city || '',
+      region: loc.region || '',
+      country: loc.country || '',
+      countryCode: loc.countryCode || '',
+      isp: loc.isp || '',
+      label: loc.label || [loc.city, loc.region, loc.country].filter(Boolean).join(', '),
+      geoPrecision: loc.geoPrecision || ''
+    }, meta));
+  };
+  if (effectiveLocation) {
+    pushGeoPoint(effectiveLocation, { primary: true, timestamp: lastEv.timestamp || firstEv.timestamp || null, toolName: lastEv.toolName || '' });
+  }
+  for (const ev of sortedAsc) {
+    if (ev.geo && hasCoords(ev.geo)) {
+      pushGeoPoint(ev.geo, { primary: false, timestamp: ev.timestamp, toolName: ev.toolName || '' });
+    }
+    if (geoPoints.length >= 12) break;
   }
 
   return {
@@ -2659,6 +3173,7 @@ async function computeGuestTrace({ sessionId = '', ipAddress = '' } = {}) {
       viewport: lastEv.viewport || firstEv.viewport || '',
       sourceBlog: sortedAsc.find(e => e.sourceBlog)?.sourceBlog || ''
     },
+    geoPoints,
     liveSession: liveMatch ? Object.assign({}, liveMatch, { location: effectiveLocation }) : null,
     forensicIds: Array.from(forensicSet),
     topSubFeatures: topCounts(subFeatureCounts, 25),
@@ -2682,6 +3197,9 @@ module.exports = {
   isPrivacySignalBlocked,
   resolveIpGeo,
   reverseGeocodeCoords,
+  forwardGeocodePlace,
+  ensureGeoCoordinates,
+  getCountryCentroid,
   buildGeoMap,
   sanitizeTelemetryInput,
   recordTelemetryEvent,
@@ -2698,6 +3216,7 @@ module.exports = {
   addSseClient,
   broadcastSseEvent,
   getLiveSessions,
+  getCoolingEmbers,
   getLiveSessionStats,
   logAdminAudit,
   getAuditLogs,
@@ -2705,5 +3224,15 @@ module.exports = {
   computeToolAnalytics,
   computeUserDossier,
   fetchEvents,
-  isSitePage
+  loadFallbackEvents,
+  isDbConnected,
+  toFiniteCoord,
+  normalizeCountryName,
+  pickCompactGeo,
+  summarizeSessionGroups,
+  resolveSessionLocation,
+  isSitePage,
+  formatGuestVisitTelegramPayload,
+  notifyGuestVisitTelegram,
+  resetGuestNotificationCache
 };

@@ -70,6 +70,16 @@ async function honeytokenTrap(req, res, next) {
         const geo = await telemetryStore.resolveIpGeo(ip).catch(() => null);
         const location = (geo && geo.label) || 'Unknown';
         const isp = (geo && geo.isp) || 'Unknown';
+        const compactGeo = geo ? {
+            city: geo.city || '',
+            region: geo.region || '',
+            country: geo.country || '',
+            countryCode: geo.countryCode || '',
+            lat: Number.isFinite(Number(geo.lat)) ? Number(geo.lat) : null,
+            lon: Number.isFinite(Number(geo.lon)) ? Number(geo.lon) : null,
+            timezone: geo.timezone || '',
+            geoPrecision: geo.geoPrecision || (geo.city ? 'city' : (geo.country ? 'country' : ''))
+        } : undefined;
 
         const userAgent = req.headers['user-agent'] || 'Unknown';
         const method = req.method;
@@ -84,6 +94,7 @@ async function honeytokenTrap(req, res, next) {
             tokenId: honeytoken._id,
             ipAddress: ip,
             location,
+            geo: compactGeo,
             isp,
             userAgent,
             method,
@@ -94,6 +105,22 @@ async function honeytokenTrap(req, res, next) {
 
         // Mask IP for Telegram to ensure EU data isn't exposed raw
         const maskedIp = ip.replace(/\.\d+\.\d+$/, '.xxx.xxx');
+
+        // Emit real-time security trap event to Control Room & 3D Live Earth SSE clients
+        try {
+            telemetryStore.broadcastSseEvent('security_trap', {
+                id: String(trapLog._id || ''),
+                ipAddress: ip,
+                maskedIp,
+                location,
+                geo: compactGeo || null,
+                isp,
+                endpoint,
+                method,
+                description: honeytoken.description || 'Honeytoken Canary',
+                timestamp: new Date().toISOString()
+            });
+        } catch (sseErr) { }
 
         // Send Telegram Alert
         const alertMsg = `🚨 <b>PHANTOM TRAP TRIGGERED</b> 🚨\n\n` +

@@ -603,6 +603,47 @@ async function runTests() {
       assert.strictEqual(postUnlock.activeLockouts.some(l => l.ipAddress === '198.51.100.99'), false, 'Lockout must be cleared after unlock');
     });
 
+    await asyncCheck('Guest Visit Telegram rule toggle & /api/admin/telegram/test-guest security gate', async () => {
+      const cfgGet = await httpReq('GET', '/api/admin/tool-configs', { Cookie: cookieHeader });
+      assert.strictEqual(cfgGet.status, 200);
+      const cfgJson = JSON.parse(cfgGet.body);
+      assert.strictEqual(cfgJson.config.telegramRules.guestVisit, true, 'guestVisit Telegram rule must default to true');
+
+      const toggleOff = await httpReq('POST', '/api/admin/tool-configs', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, { telegramRules: { guestVisit: false } });
+      assert.strictEqual(toggleOff.status, 200);
+      assert.strictEqual(JSON.parse(toggleOff.body).config.telegramRules.guestVisit, false);
+
+      const toggleOn = await httpReq('POST', '/api/admin/tool-configs', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, { telegramRules: { guestVisit: true } });
+      assert.strictEqual(toggleOn.status, 200);
+      assert.strictEqual(JSON.parse(toggleOn.body).config.telegramRules.guestVisit, true);
+
+      const anonGuestTest = await httpReq('POST', '/api/admin/telegram/test-guest', {}, {});
+      assert.strictEqual(anonGuestTest.status, 401, 'Anonymous test-guest call must fail 401');
+
+      const noCsrfGuestTest = await httpReq('POST', '/api/admin/telegram/test-guest', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`
+      }, {});
+      assert.strictEqual(noCsrfGuestTest.status, 403, 'Missing CSRF on test-guest must fail 403');
+
+      const authGuestTest = await httpReq('POST', '/api/admin/telegram/test-guest', {
+        Cookie: cookieHeader,
+        Origin: `http://127.0.0.1:${TEST_PORT}`,
+        'X-Admin-CSRF-Token': csrfToken
+      }, {});
+      assert.strictEqual(authGuestTest.status, 200);
+      const authGuestJson = JSON.parse(authGuestTest.body);
+      assert.strictEqual(typeof authGuestJson.mapSent, 'boolean');
+    });
+
 
   } finally {
     try { serverProc.kill(); } catch (e) {}

@@ -182,6 +182,7 @@ async function sendTelegramAlertDetailed(message, options = {}) {
         at: new Date().toISOString(),
         source: creds.source,
         botUsername: lastTelegramResult.botUsername || '',
+        messageId: (response.data.result && response.data.result.message_id) || null,
         chatLabel: chat ? (chat.username ? `@${chat.username}` : (chat.title || String(chat.id))) : '',
         statusCode: 200,
         error: '',
@@ -246,6 +247,139 @@ async function sendTelegramRuleAlert(ruleKey, message, options = {}) {
     }
   } catch (e) { }
   return sendTelegramAlert(message, options);
+}
+
+async function sendTelegramLocationDetailed(latitude, longitude, options = {}) {
+  const lat = Number(latitude);
+  const lon = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || lat < -90 || lat > 90 || lon < -180 || lon > 180) {
+    return {
+      ok: false,
+      step: 'coordinates',
+      at: new Date().toISOString(),
+      statusCode: null,
+      error: 'Invalid latitude/longitude coordinates.',
+      hint: 'Latitude must be between -90..90 and longitude between -180..180.'
+    };
+  }
+
+  const creds = await resolveTelegramCredentials(options);
+  if (!creds.token || !creds.chatId) {
+    const missingParts = [];
+    if (!creds.token) missingParts.push('TELEGRAM_BOT_TOKEN');
+    if (!creds.chatId) missingParts.push('TELEGRAM_CHAT_ID');
+    return {
+      ok: false,
+      step: 'credentials',
+      at: new Date().toISOString(),
+      source: creds.source,
+      statusCode: null,
+      error: `Missing ${missingParts.join(' & ')}`,
+      hint: 'Set TELEGRAM_BOT_TOKEN & TELEGRAM_CHAT_ID in .env / Render Env OR save them directly in Control Room Vault.'
+    };
+  }
+
+  if (!isValidBotTokenFormat(creds.token)) {
+    return {
+      ok: false,
+      step: 'tokenFormat',
+      at: new Date().toISOString(),
+      source: creds.source,
+      statusCode: null,
+      error: 'Invalid TELEGRAM_BOT_TOKEN format.',
+      hint: 'Paste the full Bot Token from @BotFather (format: 123456789:ABC..., without quotes or @username).'
+    };
+  }
+
+  const url = `https://api.telegram.org/bot${creds.token}/sendLocation`;
+  const payload = {
+    chat_id: creds.chatId,
+    latitude: lat,
+    longitude: lon
+  };
+  if (options.replyToMessageId) {
+    payload.reply_to_message_id = options.replyToMessageId;
+  }
+  if (options.disableNotification) {
+    payload.disable_notification = true;
+  }
+
+  try {
+    const response = await postTelegramWithRetry(url, payload);
+    if (response.data && response.data.ok) {
+      return {
+        ok: true,
+        at: new Date().toISOString(),
+        source: creds.source,
+        messageId: (response.data.result && response.data.result.message_id) || null,
+        statusCode: 200,
+        error: '',
+        hint: 'Telegram map location delivered successfully.'
+      };
+    }
+    const desc = redactTelegramSecret((response.data && response.data.description) || 'Unknown Telegram API response', creds.token);
+    const code = (response.data && response.data.error_code) || response.status || 400;
+    return {
+      ok: false,
+      at: new Date().toISOString(),
+      source: creds.source,
+      statusCode: code,
+      error: desc,
+      hint: explainTelegramError(code, desc)
+    };
+  } catch (error) {
+    const statusCode = (error.response && error.response.status) || null;
+    const desc = redactTelegramSecret((error.response && error.response.data && error.response.data.description) || error.message || 'Request failed', creds.token);
+    return {
+      ok: false,
+      at: new Date().toISOString(),
+      source: creds.source,
+      statusCode,
+      error: desc,
+      hint: explainTelegramError(statusCode, desc)
+    };
+  }
+}
+
+async function sendTelegramLocation(latitude, longitude, options = {}) {
+  if (process.env.NODE_ENV === 'test' && !options.allowInTest) return false;
+  const res = await sendTelegramLocationDetailed(latitude, longitude, options);
+  return Boolean(res && res.ok);
+}
+
+async function sendTelegramRuleAlertWithMap(ruleKey, message, coords = null, options = {}) {
+  if (process.env.NODE_ENV === 'test' && !options.allowInTest) {
+    return { ok: false, skippedInTest: true, textResult: null, locationResult: null };
+  }
+  try {
+    const telemetryStore = require('./telemetryStore');
+    const cfg = await telemetryStore.getConfig();
+    const rules = (cfg && cfg.telegramRules) || {};
+    if (ruleKey && !options.force && rules[ruleKey] === false) {
+      return { ok: false, ruleDisabled: true, textResult: null, locationResult: null };
+    }
+  } catch (e) { }
+
+  const textResult = await sendTelegramAlertDetailed(message, options);
+  let locationResult = null;
+  const hasCoords = Boolean(
+    coords &&
+    coords.lat !== null && coords.lat !== undefined && coords.lat !== '' &&
+    coords.lon !== null && coords.lon !== undefined && coords.lon !== '' &&
+    Number.isFinite(Number(coords.lat)) &&
+    Number.isFinite(Number(coords.lon))
+  );
+  if (textResult && textResult.ok && hasCoords) {
+    locationResult = await sendTelegramLocationDetailed(Number(coords.lat), Number(coords.lon), Object.assign({}, options, {
+      replyToMessageId: textResult.messageId || undefined,
+      disableNotification: true
+    }));
+  }
+  return {
+    ok: Boolean(textResult && textResult.ok),
+    textResult,
+    locationResult
+  };
 }
 
 async function testTelegramConnection({ botToken, chatId, sendTestMessage = true, testMessage = '' } = {}) {
@@ -475,6 +609,9 @@ module.exports = {
   sendTelegramAlert,
   sendTelegramAlertDetailed,
   sendTelegramRuleAlert,
+  sendTelegramLocation,
+  sendTelegramLocationDetailed,
+  sendTelegramRuleAlertWithMap,
   testTelegramConnection,
   detectTelegramChatId,
   getTelegramStatus,

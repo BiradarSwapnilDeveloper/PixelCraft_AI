@@ -1,0 +1,466 @@
+/* PixelCraft AI — Cupola Real-Space 3D Live Earth CSS
+   Design Rule: 90% Space, 10% Hairline Glass UI (NO Auto-Ghosting, NO Hide-UI Cinema Mode) */
+
+:root {
+  --void: #010308;
+  --glass: rgba(6, 11, 22, 0.56);
+  --glass-strong: rgba(5, 10, 20, 0.84);
+  --rim: rgba(255, 255, 255, 0.11);
+  --rim-sky: rgba(110, 198, 255, 0.28);
+  --text: #e8eff8;
+  --muted: #93a6bf;
+  --dim: #60728b;
+  --sky: #6ec6ff;
+  --teal: #2dd4bf;
+  --indigo: #a5b4fc;
+  --gold: #f6ad55;
+  --red: #f87171;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100vw; height: 100vh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 48%, #040916 0%, #010308 70%, #000104 100%);
+  color: var(--text);
+  font-family: 'Outfit', system-ui, -apple-system, sans-serif;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+.mono { font-family: 'JetBrains Mono', monospace; font-variant-numeric: tabular-nums; }
+
+/* Full-bleed WebGL Stage */
+#earth-canvas-host {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 1;
+  cursor: grab;
+}
+#earth-canvas-host:active { cursor: grabbing; }
+
+/* Ultra-subtle optical vignette & film grain (anti-banding cinema finish!) */
+.cinema-vignette {
+  position: fixed; inset: 0; z-index: 2; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 58%, rgba(0, 2, 8, 0.42) 100%);
+}
+.cinema-grain {
+  position: fixed; inset: 0; z-index: 3; pointer-events: none; opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Projected Overlay Layer (Pins, Zero-Box Labels, SVG Leader Lines) */
+#earth-svg-overlay {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none;
+}
+#earth-overlay {
+  position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 6; pointer-events: none;
+}
+.earth-labels-layer, .earth-pins-layer {
+  position: absolute; inset: 0; pointer-events: none;
+}
+
+.leader-line {
+  stroke: rgba(110, 198, 255, 0.85);
+  stroke-width: 1.15;
+  fill: none;
+  stroke-dasharray: 280;
+  stroke-dashoffset: 0;
+  animation: drawLeader 0.24s var(--ease-expo);
+}
+@keyframes drawLeader {
+  from { stroke-dashoffset: 280; opacity: 0.2; }
+  to { stroke-dashoffset: 0; opacity: 1; }
+}
+.leader-dot { fill: #6ec6ff; }
+.spider-line {
+  stroke: rgba(148, 210, 255, 0.55);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+/* Zero-Box Optical Labels */
+.earth-country-label {
+  position: absolute; left: 0; top: 0;
+  margin-left: -40px; margin-top: -7px;
+  font-size: 10.5px; font-weight: 400; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(232, 239, 248, 0.72);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.92), 0 0 14px rgba(0, 0, 0, 0.75);
+  white-space: nowrap; will-change: transform;
+}
+.earth-city-label {
+  position: absolute; left: 0; top: 0;
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10.5px; font-weight: 500; letter-spacing: 0.02em;
+  color: rgba(244, 248, 255, 0.88);
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.96);
+  white-space: nowrap; will-change: transform;
+}
+.earth-city-label .city-dot {
+  width: 3.5px; height: 3.5px; border-radius: 50%; background: rgba(255, 255, 255, 0.85);
+}
+.space-planet-label {
+  position: absolute; left: 0; top: 0;
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.09em;
+  color: rgba(255, 232, 195, 0.82); text-shadow: 0 1px 6px #000;
+  white-space: nowrap; transform-origin: center;
+}
+.space-planet-label span { color: rgba(147, 166, 191, 0.75); margin-left: 3px; }
+.earth-iss-label {
+  position: absolute; left: 0; top: 0;
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600;
+  color: #fde68a; text-shadow: 0 1px 8px #000; white-space: nowrap;
+}
+
+/* Live Pins, Clusters & Spiderfy */
+.earth-pin, .earth-cluster, .earth-cluster-hub {
+  position: absolute; left: 0; top: 0; pointer-events: auto; cursor: pointer;
+  will-change: transform; border: none; padding: 0;
+}
+.earth-pin {
+  width: 11px; height: 11px; margin-left: -5.5px; margin-top: -5.5px;
+  border-radius: 50%;
+  transition: box-shadow 0.16s ease, filter 0.16s ease;
+}
+.earth-pin.is-tool { background: var(--teal); box-shadow: 0 0 12px rgba(45, 212, 191, 0.85), 0 0 0 2px rgba(45, 212, 191, 0.25); }
+.earth-pin.is-web { background: var(--indigo); box-shadow: 0 0 12px rgba(165, 180, 252, 0.85), 0 0 0 2px rgba(165, 180, 252, 0.25); }
+.earth-pin.is-warn { background: var(--gold); box-shadow: 0 0 14px rgba(246, 173, 85, 0.9), 0 0 0 2px rgba(246, 173, 85, 0.3); }
+.earth-pin.is-trap { background: var(--red); box-shadow: 0 0 18px rgba(248, 113, 113, 0.98), 0 0 0 3px rgba(248, 113, 113, 0.38); animation: sirenPulse 1.1s infinite; }
+.earth-pin.is-selected { box-shadow: 0 0 0 3px #fff, 0 0 22px var(--sky); }
+.earth-pin:hover { filter: brightness(1.3); }
+
+@keyframes sirenPulse {
+  0%, 100% { box-shadow: 0 0 12px rgba(248, 113, 113, 0.9), 0 0 0 2px rgba(248, 113, 113, 0.45); }
+  50% { box-shadow: 0 0 26px rgba(248, 113, 113, 1), 0 0 0 6px rgba(248, 113, 113, 0.1); }
+}
+
+.earth-cluster {
+  min-width: 24px; height: 24px; margin-left: -12px; margin-top: -12px; padding: 0 6px;
+  border-radius: 99px; font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 700;
+  color: #fff; background: rgba(6, 15, 30, 0.82); backdrop-filter: blur(8px);
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.earth-cluster.is-tool { border: 1.5px solid var(--teal); box-shadow: 0 0 14px rgba(45, 212, 191, 0.45); }
+.earth-cluster.is-warn { border: 1.5px solid var(--gold); box-shadow: 0 0 14px rgba(246, 173, 85, 0.45); }
+.earth-cluster.is-trap { border: 1.5px solid var(--red); box-shadow: 0 0 16px rgba(248, 113, 113, 0.65); }
+
+.earth-cluster-hub {
+  width: 22px; height: 22px; margin-left: -11px; margin-top: -11px; border-radius: 50%;
+  background: rgba(15, 23, 42, 0.9); border: 1px solid var(--sky); color: #fff; font-size: 13px;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* Cupola Floating Glass Panels */
+.cupola-glass {
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(145%);
+  border: 1px solid var(--rim);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+}
+
+/* Top-Left Bare Wordmark */
+.hud-brand {
+  position: fixed; top: 18px; left: 20px; z-index: 20;
+  display: flex; flex-direction: column; gap: 3px;
+}
+.hud-brand-row {
+  display: flex; align-items: center; gap: 10px;
+}
+.hud-wordmark {
+  font-size: 12px; font-weight: 500; letter-spacing: 0.22em; text-transform: uppercase;
+  color: rgba(240, 246, 255, 0.95);
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+}
+.hud-live-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px; border-radius: 99px;
+  background: rgba(45, 212, 191, 0.12); border: 1px solid rgba(45, 212, 191, 0.34);
+  color: var(--teal); font-size: 10.5px; font-weight: 600;
+}
+.hud-live-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--teal);
+  box-shadow: 0 0 8px var(--teal); animation: liveBreath 1.8s infinite;
+}
+.hud-live-badge.is-replay { background: rgba(246, 173, 85, 0.16); border-color: rgba(246, 173, 85, 0.45); color: var(--gold); }
+.hud-live-badge.is-replay .dot { background: var(--gold); box-shadow: 0 0 8px var(--gold); }
+@keyframes liveBreath { 0%, 100% { opacity: 1; } 50% { opacity: 0.38; } }
+.hud-clocks {
+  font-size: 10px; color: var(--muted); letter-spacing: 0.04em;
+  text-shadow: 0 1px 5px rgba(0, 0, 0, 0.9);
+}
+
+/* Top-Center Slim Search Pill */
+.hud-search-wrap {
+  position: fixed; top: 16px; left: 50%; transform: translateX(-50%); z-index: 25;
+  width: min(370px, 44vw);
+}
+.hud-search-bar {
+  display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 99px;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.hud-search-bar:focus-within { border-color: var(--rim-sky); background: var(--glass-strong); }
+.hud-search-bar input {
+  flex: 1; background: transparent; border: none; outline: none; color: #fff;
+  font-family: 'Outfit', sans-serif; font-size: 12.5px;
+}
+.hud-search-bar input::placeholder { color: var(--muted); }
+.hud-search-kbd {
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--dim);
+  border: 1px solid rgba(255, 255, 255, 0.12); padding: 1px 5px; border-radius: 4px;
+}
+.hud-search-results {
+  margin-top: 8px; border-radius: 14px; max-height: 300px; overflow-y: auto; display: none;
+  padding: 6px;
+}
+.hud-search-results.open { display: block; }
+.search-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: 9px; cursor: pointer; font-size: 12px;
+  transition: background 0.12s ease;
+}
+.search-row:hover { background: rgba(110, 198, 255, 0.12); }
+.search-row-sub { font-size: 10.5px; color: var(--muted); }
+
+/* Top-Right Micro Control Cluster */
+.hud-top-actions {
+  position: fixed; top: 16px; right: 18px; z-index: 24;
+  display: flex; align-items: center; gap: 6px;
+}
+.hud-ico-btn {
+  width: 34px; height: 34px; border-radius: 10px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text); font-size: 14px; cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+.hud-ico-btn:hover, .hud-ico-btn.active { border-color: var(--rim-sky); color: var(--sky); background: rgba(14, 34, 62, 0.72); }
+.hud-ico-btn.is-danger:hover { border-color: rgba(248, 113, 113, 0.5); color: var(--red); }
+
+/* Bottom-Left Orbital Telemetry Reticle */
+.hud-reticle {
+  position: fixed; bottom: 18px; left: 20px; z-index: 18;
+  display: flex; align-items: center; gap: 12px;
+}
+.compass-btn {
+  width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 700; color: var(--sky);
+  transition: border-color 0.18s ease, transform 0.18s ease;
+}
+.compass-btn:hover { border-color: var(--sky); transform: scale(1.06); }
+.reticle-readout {
+  font-size: 10px; color: rgba(226, 236, 250, 0.8); line-height: 1.55;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.92);
+}
+.reticle-readout span.sep { color: var(--dim); margin: 0 6px; }
+.reticle-local-chip {
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 3px;
+  padding: 1px 8px; border-radius: 99px; font-size: 9.5px;
+  background: rgba(165, 180, 252, 0.14); border: 1px solid rgba(165, 180, 252, 0.34); color: var(--indigo);
+  cursor: pointer;
+}
+
+/* Bottom-Center Capsule Dock + Expandable DVR Scrubber */
+.hud-bottom-dock {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 22;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  max-width: 94vw;
+}
+.dvr-drawer {
+  width: min(680px, 90vw); padding: 10px 14px 12px; border-radius: 16px; display: none;
+}
+.dvr-drawer.open { display: block; animation: slideUp 0.24s var(--ease-expo); }
+@keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.dvr-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 10px; flex-wrap: wrap; }
+.dvr-track-wrap { position: relative; height: 34px; display: flex; align-items: center; }
+.dvr-sparkline { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.dvr-slider {
+  position: relative; z-index: 2; width: 100%; appearance: none; background: transparent; cursor: pointer;
+}
+.dvr-slider::-webkit-slider-runnable-track { height: 2px; background: rgba(255, 255, 255, 0.22); border-radius: 2px; }
+.dvr-slider::-webkit-slider-thumb {
+  appearance: none; width: 13px; height: 13px; border-radius: 50%; margin-top: -5.5px;
+  background: var(--sky); border: 2px solid #fff; box-shadow: 0 0 12px var(--sky);
+}
+
+.dock-capsule {
+  display: flex; align-items: center; gap: 4px; padding: 5px 8px; border-radius: 99px;
+  flex-wrap: nowrap; overflow-x: auto;
+}
+.dock-sep { width: 1px; height: 18px; background: rgba(255, 255, 255, 0.12); margin: 0 4px; flex-shrink: 0; }
+.dock-btn {
+  border: 1px solid transparent; background: transparent; color: var(--muted);
+  font-family: 'JetBrains Mono', monospace; font-size: 10.5px; font-weight: 500;
+  padding: 5px 9px; border-radius: 99px; cursor: pointer; white-space: nowrap;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.dock-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.06); }
+.dock-btn.active { color: var(--sky); background: rgba(110, 198, 255, 0.14); border-color: rgba(110, 198, 255, 0.34); font-weight: 600; }
+.dock-btn.active-gold { color: var(--gold); background: rgba(246, 173, 85, 0.15); border-color: rgba(246, 173, 85, 0.38); }
+.dock-btn.active-red { color: var(--red); background: rgba(248, 113, 113, 0.15); border-color: rgba(248, 113, 113, 0.38); }
+
+/* Floating Popovers (Style / Layers / Tools / Quality) */
+.hud-popover {
+  position: fixed; z-index: 32; min-width: 225px; padding: 11px; border-radius: 15px; display: none;
+}
+.hud-popover.open { display: block; animation: popFade 0.18s var(--ease-expo); }
+@keyframes popFade { from { opacity: 0; transform: translateY(6px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.pop-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--dim); margin-bottom: 8px;
+}
+.pop-opt {
+  width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 7px 9px; border-radius: 8px; border: none; background: transparent; color: var(--text);
+  font-size: 12px; cursor: pointer; text-align: left;
+}
+.pop-opt:hover { background: rgba(255, 255, 255, 0.06); }
+.pop-opt.active { color: var(--sky); background: rgba(110, 198, 255, 0.12); }
+.pop-select {
+  width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rim);
+  background: rgba(6, 12, 24, 0.9); color: #fff; font-size: 12px; margin-bottom: 8px;
+}
+.pop-toggle-row {
+  display: flex; align-items: center; justify-content: space-between; padding: 5px 4px; font-size: 12px; cursor: pointer;
+}
+.pop-toggle-row input { accent-color: var(--sky); cursor: pointer; }
+
+/* Right Collapsible Orbital Telemetry Dock */
+.hud-side-tab {
+  position: fixed; right: 0; top: 50%; transform: translateY(-50%); z-index: 20;
+  padding: 12px 7px; border-radius: 12px 0 0 12px; cursor: pointer;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--text); border-right: none;
+}
+.hud-side-tab:hover { color: var(--sky); border-color: var(--rim-sky); }
+.hud-side-drawer {
+  position: fixed; top: 64px; right: 16px; bottom: 86px; width: 290px; z-index: 23;
+  border-radius: 18px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+  transform: translateX(330px); opacity: 0; pointer-events: none;
+  transition: transform 0.28s var(--ease-expo), opacity 0.22s ease;
+}
+.hud-side-drawer.open { transform: translateX(0); opacity: 1; pointer-events: auto; }
+.drawer-sec-title {
+  font-family: 'JetBrains Mono', monospace; font-size: 9.5px; text-transform: uppercase;
+  letter-spacing: 0.13em; color: var(--dim); margin-bottom: 6px;
+}
+.split-bar { display: flex; height: 5px; border-radius: 99px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.split-tools { background: var(--teal); }
+.split-web { background: var(--indigo); }
+.lb-list { display: flex; flex-direction: column; gap: 4px; }
+.lb-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 6px 8px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid transparent;
+}
+.lb-row:hover { border-color: var(--rim-sky); background: rgba(110, 198, 255, 0.08); }
+.ticker-box { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 2px; }
+.ticker-item {
+  padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03);
+  border-left: 2px solid var(--teal); font-size: 11px; cursor: pointer;
+}
+.ticker-item.is-web { border-left-color: var(--indigo); }
+.ticker-item.is-trap { border-left-color: var(--red); background: rgba(248, 113, 113, 0.08); }
+.ticker-meta { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--muted); margin-top: 2px; }
+
+/* Holographic Anchored Pop-Up Card */
+.earth-popup {
+  position: fixed; left: 0; top: 0; width: 326px; max-width: calc(100vw - 32px);
+  z-index: 30; border-radius: 16px; padding: 14px;
+  pointer-events: auto; opacity: 0; filter: blur(8px);
+  transition: opacity 0.22s var(--ease-expo), filter 0.24s var(--ease-expo);
+  display: none;
+  will-change: transform;
+}
+.earth-popup.open { display: block; opacity: 1; filter: blur(0); }
+.earth-popup.behind-horizon { opacity: 0; pointer-events: none; }
+.popup-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+.popup-title { font-size: 15px; font-weight: 600; color: #fff; line-height: 1.25; }
+.popup-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+.popup-close {
+  border: none; background: rgba(255, 255, 255, 0.07); color: var(--muted); width: 24px; height: 24px;
+  border-radius: 7px; cursor: pointer; font-size: 15px; line-height: 1;
+}
+.popup-close:hover { color: #fff; background: rgba(255, 255, 255, 0.14); }
+.popup-clock {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 6px 9px; border-radius: 9px; background: rgba(255, 255, 255, 0.04);
+  font-size: 11px; margin-bottom: 10px;
+}
+.popup-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px;
+}
+.popup-kv {
+  padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.03);
+}
+.popup-k { font-family: 'JetBrains Mono', monospace; font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--dim); }
+.popup-v { font-size: 11.5px; color: var(--text); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.popup-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.pop-act-btn {
+  flex: 1 1 calc(50% - 3px); padding: 6px 8px; border-radius: 8px; border: 1px solid var(--rim);
+  background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 11px; cursor: pointer;
+  white-space: nowrap; transition: border-color 0.15s ease, background 0.15s ease;
+}
+.pop-act-btn:hover { border-color: var(--rim-sky); background: rgba(110, 198, 255, 0.12); color: #fff; }
+.pop-act-btn.danger:hover { border-color: rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.15); color: var(--red); }
+
+/* Privacy Streamer Blur */
+body.privacy-blur .priv-sensitive {
+  filter: blur(5px); transition: filter 0.18s ease;
+}
+body.privacy-blur .priv-sensitive:hover { filter: blur(0); }
+
+/* Mini Wall Window Mode */
+body.mini-wall .hud-search-wrap,
+body.mini-wall .hud-side-tab,
+body.mini-wall .hud-side-drawer,
+body.mini-wall .hud-bottom-dock,
+body.mini-wall .hud-reticle { display: none !important; }
+
+/* Threat Siren Flash */
+.siren-ring-flash {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none;
+  border: 2px solid rgba(248, 113, 113, 0.0);
+  box-shadow: inset 0 0 80px rgba(248, 113, 113, 0.0);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+.siren-ring-flash.alert {
+  border-color: rgba(248, 113, 113, 0.65);
+  box-shadow: inset 0 0 90px rgba(248, 113, 113, 0.28);
+}
+
+/* Status Toast */
+.earth-toast {
+  position: fixed; top: 68px; left: 50%; transform: translateX(-50%) translateY(-8px); z-index: 40;
+  padding: 7px 14px; border-radius: 99px; font-size: 11.5px; opacity: 0; pointer-events: none;
+  transition: opacity 0.2s ease, transform 0.22s var(--ease-expo);
+}
+.earth-toast.open { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* Biometric / Twilight Desk Lock Curtain */
+.earth-lock-overlay {
+  position: fixed; inset: 0; z-index: 90; display: none;
+  align-items: center; justify-content: center;
+  background: rgba(2, 6, 16, 0.72); backdrop-filter: blur(24px) saturate(60%);
+}
+.earth-lock-overlay.open { display: flex; }
+.earth-lock-card {
+  width: min(390px, 90vw); padding: 28px; border-radius: 22px; text-align: center;
+}
+.lock-btn {
+  margin-top: 14px; width: 100%; padding: 10px 16px; border-radius: 10px;
+  border: 1px solid rgba(110, 198, 255, 0.4); background: rgba(110, 198, 255, 0.16);
+  color: #fff; font-weight: 600; cursor: pointer;
+}
+
+/* Cold-Open Status Whisper (bottom-center subtle, non-intrusive) */
+.astro-meta-pill {
+  font-size: 9.5px; color: var(--muted);
+  display: inline-flex; align-items: center; gap: 5px;
+}
+
+@media (max-width: 780px) {
+  .hud-search-wrap { top: 60px; width: calc(100vw - 32px); }
+  .hud-reticle { bottom: 72px; left: 12px; }
+  .hud-side-drawer { width: calc(100vw - 24px); right: 12px; }
+  .hud-top-actions { top: 14px; right: 10px; }
+}

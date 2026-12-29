@@ -203,7 +203,7 @@ async function runSuite() {
     assert.strictEqual(cleared.adminSecurity.telegramTokenStoredInVault, false);
   });
 
-  await check('Telegram diagnostics clearly explains missing token/chat ID', async () => {
+  await check('Telegram diagnostics clearly explains missing token/chat ID and rejects bot usernames', async () => {
     const prevTok = process.env.TELEGRAM_BOT_TOKEN;
     const prevChat = process.env.TELEGRAM_CHAT_ID;
     delete process.env.TELEGRAM_BOT_TOKEN;
@@ -211,6 +211,12 @@ async function runSuite() {
     const res = await telegramAlert.testTelegramConnection({ sendTestMessage: false });
     assert.strictEqual(res.ok, false);
     assert.ok(res.error.includes('TELEGRAM_BOT_TOKEN'));
+    const detectNoTok = await telegramAlert.detectTelegramChatId({});
+    assert.strictEqual(detectNoTok.ok, false);
+    assert.ok(detectNoTok.error.includes('TELEGRAM_BOT_TOKEN'));
+    assert.strictEqual(telegramAlert.isBotUsernameInput('MyAlertBot'), true);
+    assert.strictEqual(telegramAlert.isBotUsernameInput('@MyAlertBot'), true);
+    assert.strictEqual(telegramAlert.isBotUsernameInput('987654321'), false);
     if (prevTok !== undefined) process.env.TELEGRAM_BOT_TOKEN = prevTok;
     if (prevChat !== undefined) process.env.TELEGRAM_CHAT_ID = prevChat;
   });
@@ -244,7 +250,9 @@ async function runSuite() {
       NODE_ENV: 'test',
       ADMIN_PASSWORD: adminPassword,
       SESSION_SECRET: 'test_session_secret_0123456789abcdef',
-      PIXELCRAFT_DATA_DIR: ISOLATED_DATA_DIR
+      PIXELCRAFT_DATA_DIR: ISOLATED_DATA_DIR,
+      TELEGRAM_BOT_TOKEN: '',
+      TELEGRAM_CHAT_ID: ''
     }),
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -291,6 +299,15 @@ async function runSuite() {
       assert.strictEqual(data.device.browser, 'Edge');
       cookie = extractCookie(loginRes.headers);
       csrfToken = data.csrfToken;
+
+      const unauthDetect = await httpReq(port, 'POST', '/api/admin/security/telegram/detect-chat', {}, {});
+      assert.strictEqual(unauthDetect.status, 401, 'Unauthenticated detect-chat must fail closed 401');
+
+      const missingTokDetect = await httpReq(port, 'POST', '/api/admin/security/telegram/detect-chat', {
+        Cookie: cookie,
+        'X-Admin-CSRF-Token': csrfToken
+      }, { botToken: '' });
+      assert.strictEqual(missingTokDetect.status, 400, 'Missing token detect-chat must return 400 with helpful hint');
 
       const vaultRes = await httpReq(port, 'GET', '/api/admin/security/vault', { Cookie: cookie });
       assert.strictEqual(vaultRes.status, 200);
@@ -499,8 +516,62 @@ async function runSuite() {
         }
         assert.ok(reEnteredDashboard, 'Must enter Control Room Dashboard via Fingerprint Login');
 
+        // Export the virtual hardware passkey credential before closing Tab #1 (simulates persistent TPM/device enclave)
+        const { credentials: savedCreds } = await cdp.send('WebAuthn.getCredentials', { authenticatorId: authRes.authenticatorId }, sessionId);
+        assert.ok(Array.isArray(savedCreds) && savedCreds.length >= 1, 'Virtual authenticator must hold registered passkey');
+
+        // 4b. Close tab and open /controlroommanage in a brand-new tab: MUST lock automatically!
+        const evalInSession = async (sid, expr) => {
+          const out = await cdp.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true }, sid);
+          if (out.exceptionDetails) throw new Error(JSON.stringify(out.exceptionDetails));
+          return out.result ? out.result.value : undefined;
+        };
+        // First open a dummy anchor tab in same browserContext so closing Control Room tab doesn't destroy browserContext
+        const keepAliveTab = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId });
+        await cdp.send('Target.closeTarget', { targetId });
+        const { targetId: newTabId } = await cdp.send('Target.createTarget', { url: 'about:blank', browserContextId });
+        const { sessionId: newSid } = await cdp.send('Target.attachToTarget', { targetId: newTabId, flatten: true });
+        await cdp.send('Page.enable', {}, newSid);
+        await cdp.send('Runtime.enable', {}, newSid);
+        await cdp.send('WebAuthn.enable', {}, newSid);
+        const newAuthRes = await cdp.send('WebAuthn.addVirtualAuthenticator', {
+          options: {
+            protocol: 'ctap2',
+            transport: 'internal',
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+            automaticPresenceSimulation: true
+          }
+        }, newSid);
+        for (const cred of savedCreds) {
+          await cdp.send('WebAuthn.addCredential', { authenticatorId: newAuthRes.authenticatorId, credential: cred }, newSid);
+        }
+        await cdp.send('Page.navigate', { url: `http://localhost:${port}/controlroommanage` }, newSid);
+
+        let reopenedLocked = false;
+        for (let i = 0; i < 30; i++) {
+          await new Promise(r => setTimeout(r, 250));
+          reopenedLocked = await evalInSession(newSid, 'Boolean(document.getElementById("desk-lock-overlay")?.classList.contains("open")) && document.documentElement.classList.contains("cr-tab-locked-boot")').catch(() => false);
+          if (reopenedLocked) break;
+        }
+        assert.strictEqual(reopenedLocked, true, 'Reopened Control Room tab after tab close MUST auto-lock immediately');
+
+        const apiBlockedAfterClose = await evalInSession(newSid, '(async () => (await fetch("/api/admin/settings")).status)()');
+        assert.strictEqual(apiBlockedAfterClose, 423, 'Server MUST enforce 423 DESK_LOCKED after tab close/reopen');
+
+        // Unlock reopened tab via Fingerprint & verify dashboard loads
+        await evalInSession(newSid, 'document.getElementById("desk-unlock-bio-cta").click()');
+        let reopenedUnlocked = false;
+        for (let i = 0; i < 25; i++) {
+          await new Promise(r => setTimeout(r, 250));
+          reopenedUnlocked = await evalInSession(newSid, '!document.getElementById("desk-lock-overlay").classList.contains("open") && !document.documentElement.classList.contains("cr-tab-locked-boot") && Boolean(document.querySelector(".kpi-card"))').catch(() => false);
+          if (reopenedUnlocked) break;
+        }
+        assert.strictEqual(reopenedUnlocked, true, 'Fingerprint unlock on reopened tab must restore dashboard cleanly');
+
         // 5. Verify Panic Freeze disables passkey login cleanly
-        const panicOut = await evalJs(`(async () => {
+        const panicOut = await evalInSession(newSid, `(async () => {
           const csrf = await fetch('/api/admin/csrf-token').then(r => r.json());
           const r = await fetch('/api/admin/security/panic-freeze', {
             method: 'POST',
@@ -510,6 +581,8 @@ async function runSuite() {
           return r.json();
         })()`);
         assert.strictEqual(panicOut.panicFrozen, true);
+
+        try { await cdp.send('Target.closeTarget', { targetId: keepAliveTab.targetId }); } catch (_) {}
 
         const methodsFrozen = await httpReq(port, 'GET', '/api/admin/auth/methods');
         assert.strictEqual(JSON.parse(methodsFrozen.body).passkeyAvailable, false, 'Panic freeze must disable passkeyAvailable');

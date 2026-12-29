@@ -11,6 +11,7 @@ const { generateRegistrationOptions, verifyRegistrationResponse } = require('@si
 const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
 const phishingIntelEngine = require('./phishingIntelEngine');
 const { buildBrandedAdminEmailHtml, validateAdminEmailInput } = require('./adminMailer');
+const earthTelemetry = require('./earthTelemetry');
 
 function runExecCheck(cmd, timeoutMs = 4000) {
   return new Promise(resolve => {
@@ -496,6 +497,7 @@ function createControlRoomRouter(deps) {
           });
         }
       }
+      const tgStatus = await telegramAlert.getTelegramStatus().catch(() => ({ configured: false }));
       res.json({
         success: true,
         runtime: {
@@ -518,7 +520,7 @@ function createControlRoomRouter(deps) {
           groqApi: Boolean(process.env.GROQ_API_KEY),
           huggingFaceApi: Boolean(process.env.HF_API_KEY),
           geminiApi: Boolean(process.env.GEMINI_API_KEY),
-          telegramAlerts: Boolean(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID),
+          telegramAlerts: Boolean(tgStatus && tgStatus.configured),
           sealSecretCustom: Boolean(process.env.SEAL_SECRET && process.env.SEAL_SECRET !== 'Pixelcraft_Sanitizer_V1')
         },
         backups
@@ -701,6 +703,86 @@ function createControlRoomRouter(deps) {
       });
     } catch (err) {
       res.status(500).json({ error: 'Telegram test failed: ' + err.message });
+    }
+  });
+
+  router.post('/telegram/test-guest', async (req, res) => {
+    try {
+      const { botToken = '', chatId = '' } = req.body || {};
+      const ip = telemetryStore.extractClientIp(req) || '127.0.0.1';
+      let geo = await Promise.race([
+        telemetryStore.resolveIpGeo(ip).catch(() => null),
+        new Promise(resolve => setTimeout(() => resolve(null), 2400))
+      ]);
+      const dev = telemetryStore.parseClientDevice(req);
+      const hasLiveCoords = Boolean(
+        geo &&
+        !geo.isPrivate &&
+        telemetryStore.toFiniteCoord(geo.lat, -90, 90) !== null &&
+        telemetryStore.toFiniteCoord(geo.lon, -180, 180) !== null
+      );
+      let sampleNote = '';
+      if (!hasLiveCoords) {
+        sampleNote = 'Localhost / Private IP detected — using sample Pune coordinates for Telegram Map preview.';
+        geo = {
+          city: 'Pune',
+          region: 'Maharashtra',
+          country: 'India',
+          countryCode: 'IN',
+          isp: (geo && geo.isp) || 'Control Room Local Test',
+          asn: (geo && geo.asn) || '',
+          lat: 18.52,
+          lon: 73.86,
+          timezone: 'Asia/Kolkata',
+          confidence: 'Test Sample Map Preview',
+          label: 'Pune, Maharashtra, India',
+          isPrivate: false
+        };
+      }
+      const fakeEvt = {
+        sessionId: 'pcs_test_' + Date.now().toString(36),
+        isAuthenticated: false,
+        toolId: 'site-homepage',
+        toolName: 'PixelCraft Homepage',
+        eventType: 'session_start',
+        ipAddress: telemetryStore.maskIpAddress(ip) || ip,
+        ipMasked: !/^127\.|^::1$/.test(ip),
+        geo,
+        deviceType: (dev && dev.deviceType ? dev.deviceType.toLowerCase() : 'desktop'),
+        browser: (dev && dev.browser) || 'Browser',
+        os: (dev && dev.os) || 'OS',
+        viewport: '1440x900',
+        timestamp: new Date()
+      };
+      const result = await telemetryStore.notifyGuestVisitTelegram({
+        evt: fakeEvt,
+        req,
+        geoRes: geo,
+        isTestSample: true,
+        sampleNote,
+        options: {
+          forceTelegram: true,
+          botToken,
+          chatId
+        }
+      });
+      const mapSent = Boolean(result && result.locationResult && result.locationResult.ok);
+      const errMsg = (result && result.textResult && (result.textResult.hint || result.textResult.error))
+        || (result && result.error)
+        || 'Telegram guest visit test failed.';
+      res.json({
+        success: Boolean(result && result.ok),
+        ok: Boolean(result && result.ok),
+        mapSent,
+        coords: result && result.coords ? result.coords : null,
+        message: result && result.ok
+          ? (mapSent
+            ? `Guest Visit Dossier + Interactive Telegram Map sent (${result.locationLabel || 'Map'})!`
+            : `Guest Visit Dossier sent to Telegram (Map skipped: ${(result.locationResult && result.locationResult.error) || 'no coordinates'}).`)
+          : errMsg
+      });
+    } catch (err) {
+      res.status(500).json({ error: 'Telegram guest test failed: ' + err.message });
     }
   });
 
@@ -1138,6 +1220,32 @@ function createControlRoomRouter(deps) {
     }
   });
 
+  router.post('/security/telegram/detect-chat', async (req, res) => {
+    try {
+      const { botToken = '' } = req.body || {};
+      const detected = await telegramAlert.detectTelegramChatId({ botToken });
+      if (!detected || !detected.ok) {
+        return res.status(400).json({
+          success: false,
+          ok: false,
+          botUsername: (detected && detected.botUsername) || '',
+          error: (detected && (detected.hint || detected.error)) || 'Could not detect Chat ID.',
+          details: detected || null
+        });
+      }
+      return res.json({
+        success: true,
+        ok: true,
+        botUsername: detected.botUsername || '',
+        chatId: detected.chatId,
+        chats: detected.chats || [],
+        message: `Detected Chat ID ${detected.chatId}${detected.chats && detected.chats[0] && detected.chats[0].username ? ` (${detected.chats[0].username})` : ''} for ${detected.botUsername || 'bot'}!`
+      });
+    } catch (err) {
+      return res.status(500).json({ error: 'Failed to auto-detect Telegram Chat ID.' });
+    }
+  });
+
   router.post('/security/telegram/config', sudoCheck, async (req, res) => {
     try {
       const { botToken = '', chatId = '', clearOverride = false, testBeforeSave = true } = req.body || {};
@@ -1373,6 +1481,110 @@ function createControlRoomRouter(deps) {
       });
     } catch (err) {
       return res.status(500).json({ error: 'Failed to send email: ' + err.message });
+    }
+  });
+
+  // ==========================================================
+  // 17. 3D LIVE EARTH COMMAND GLOBE ENDPOINTS (100% Real-Time)
+  // ==========================================================
+  router.get('/earth/snapshot', async (req, res) => {
+    try {
+      const data = await earthTelemetry.computeEarthSnapshot({
+        range: req.query.range,
+        segment: req.query.segment,
+        toolId: req.query.toolId,
+        TrapLog,
+        User
+      });
+      res.json({ success: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to build Live Earth snapshot: ' + err.message });
+    }
+  });
+
+  router.get('/earth/replay', async (req, res) => {
+    try {
+      const data = await earthTelemetry.computeEarthReplay({
+        bucketMinutes: req.query.bucket,
+        TrapLog
+      });
+      res.json({ success: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to build 24h replay data: ' + err.message });
+    }
+  });
+
+  router.get('/earth/country/:code', async (req, res) => {
+    try {
+      const data = await earthTelemetry.computeCountryBriefing({
+        countryCode: req.params.code,
+        range: req.query.range,
+        TrapLog
+      });
+      if (!data) return res.status(400).json({ error: 'Invalid ISO country code' });
+      res.json({ success: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to load country briefing: ' + err.message });
+    }
+  });
+
+  router.get('/earth/jumps', async (req, res) => {
+    try {
+      const data = await earthTelemetry.computeEntityJumps({
+        userId: req.query.userId,
+        forensicId: req.query.forensicId,
+        range: req.query.range
+      });
+      res.json({ success: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to trace geo jumps: ' + err.message });
+    }
+  });
+
+  router.get('/earth/search', async (req, res) => {
+    try {
+      const data = await earthTelemetry.searchEarthEntities({
+        q: req.query.q,
+        User,
+        TrapLog
+      });
+      res.json({ success: true, ...data });
+    } catch (err) {
+      res.status(500).json({ error: 'Earth search failed: ' + err.message });
+    }
+  });
+
+  router.get('/earth/geo-fallback', (req, res) => {
+    const centroid = earthTelemetry.getCountryCentroid(req.query.countryCode);
+    if (!centroid) return res.status(404).json({ success: false, error: 'Unknown country centroid' });
+    res.json({ success: true, ...centroid });
+  });
+
+  router.get('/earth/iss', async (req, res) => {
+    try {
+      const data = await earthTelemetry.getRealTimeIssPosition();
+      res.json({ success: true, ...data });
+    } catch (err) {
+      res.json({ success: true, available: false });
+    }
+  });
+
+  router.get('/earth/clouds', async (req, res) => {
+    try {
+      const result = await earthTelemetry.getRealTimeCloudMosaic();
+      if (!result.ok) {
+        return res.status(503).json({ success: false, isFallback: true, error: 'Live satellite cloud feed unavailable' });
+      }
+      if (req.query.meta === '1') {
+        return res.json({ success: true, capturedAt: result.capturedAt, source: result.source, isFallback: false });
+      }
+      res.setHeader('Content-Type', result.contentType || 'image/png');
+      res.setHeader('Cache-Control', 'private, max-age=900');
+      res.setHeader('X-Cloud-Captured-At', String(result.capturedAt || ''));
+      res.setHeader('X-Cloud-Source', String(result.source || ''));
+      return res.send(result.buffer);
+    } catch (err) {
+      return res.status(503).json({ success: false, isFallback: true });
     }
   });
 

@@ -20,10 +20,12 @@ const ROOT_DIR = __dirname;
 const PUBLIC_DIR = path.join(ROOT_DIR, 'public');
 
 const EXPECTED_PRIORITY_ORDER = [
+  'tools/forensic-sanitizer.html',
+  'tools/qr-generator.html',
+  'tools/advanced-decoy.html',
   'tools/image-compressor.html',
   'tools/smart-resize.html',
   'tools/format-converter.html',
-  'tools/qr-generator.html',
   'tools/images-to-pdf.html',
   'tools/ai-captions.html',
   'tools/pdf-to-link.html',
@@ -31,11 +33,9 @@ const EXPECTED_PRIORITY_ORDER = [
   'tools/watermark-adder.html',
   'tools/color-palette.html',
   'tools/digital-fingerprint-wiper.html',
-  'tools/forensic-sanitizer.html',
   'tools/phishing-scanner.html',
   'tools/ai-dubbing.html',
-  'tools/audio-steganography.html',
-  'tools/advanced-decoy.html'
+  'tools/audio-steganography.html'
 ];
 
 const CHROME_CANDIDATES = [
@@ -611,9 +611,9 @@ async function main() {
       assert.strictEqual(consoleErrors.length, 0, `Desktop console errors: ${consoleErrors.join('; ')}`);
       assert.strictEqual(deskState.overflow, false, 'Desktop horizontal overflow detected');
       assert.strictEqual(deskState.cardsCount, 16);
-      assert.strictEqual(deskState.firstCard, 'tools/image-compressor.html');
-      assert.strictEqual(deskState.sixthCard, 'tools/ai-captions.html');
-      assert.strictEqual(deskState.lastCard, 'tools/advanced-decoy.html');
+      assert.strictEqual(deskState.firstCard, 'tools/forensic-sanitizer.html');
+      assert.strictEqual(deskState.sixthCard, 'tools/format-converter.html');
+      assert.strictEqual(deskState.lastCard, 'tools/audio-steganography.html');
       assert(deskState.cls < 0.05, `Desktop CLS too high: ${deskState.cls}`);
       ok(`Headless Chrome Desktop (1280x800): Enter/Space/Escape/hover/focusout/second-click close all pass with 0 overflow, 0 errors, CLS=${deskState.cls.toFixed(4)}`);
     } finally {

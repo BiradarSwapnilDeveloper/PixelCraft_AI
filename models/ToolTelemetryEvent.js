@@ -137,7 +137,11 @@ const ToolTelemetryEventSchema = new mongoose.Schema({
     country: { type: String, default: '', maxlength: 60 },
     countryCode: { type: String, default: '', maxlength: 8 },
     isp: { type: String, default: '', maxlength: 80 },
-    label: { type: String, default: '', maxlength: 160 }
+    label: { type: String, default: '', maxlength: 160 },
+    lat: { type: Number, default: null },
+    lon: { type: Number, default: null },
+    timezone: { type: String, default: '', maxlength: 64 },
+    geoPrecision: { type: String, default: '', maxlength: 24 }
   },
   timestamp: {
     type: Date,
@@ -154,6 +158,7 @@ ToolTelemetryEventSchema.index({ userId: 1, timestamp: -1 });
 ToolTelemetryEventSchema.index({ sessionId: 1, toolId: 1 });
 ToolTelemetryEventSchema.index({ forensicId: 1, timestamp: -1 });
 ToolTelemetryEventSchema.index({ hourIst: 1, toolId: 1 });
+ToolTelemetryEventSchema.index({ timestamp: -1, 'geo.countryCode': 1 });
 ToolTelemetryEventSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, background: true });
 
 module.exports = mongoose.models.ToolTelemetryEvent || mongoose.model('ToolTelemetryEvent', ToolTelemetryEventSchema);
