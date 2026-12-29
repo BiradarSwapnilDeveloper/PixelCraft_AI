@@ -1,0 +1,618 @@
+/**
+ * PixelCraft AI — Isolated New Year 2027 Welcome Popup Component
+ * Self-contained, session-gated, accessible, consent-safe, zero external dependencies.
+ *
+ * Public API:
+ *   window.PixelCraftNewYearPopup.open({ force?: boolean })
+ *   window.PixelCraftNewYearPopup.close()
+ *   window.PixelCraftNewYearPopup.shouldShow()
+ *   window.PixelCraftNewYearPopup.resetSession()
+ *   window.PixelCraftNewYearPopup.getCountdown()
+ */
+(function () {
+  'use strict';
+
+  var TARGET_YEAR = 2027;
+  var STORAGE_KEY = 'pc_ny_popup_seen_2027';
+  var OVERLAY_ID = 'pc-ny-overlay';
+  var STYLE_ID = 'pc-ny-styles';
+  var OPEN_DELAY_MS = 1000;
+  var LOAD_FALLBACK_MS = 2400;
+  var CONSENT_BREATHER_MS = 450;
+
+  // Capture base path from this script's own URL so the component works on any route depth
+  var currentScript = document.currentScript;
+  var scriptBaseUrl = (function () {
+    if (currentScript && currentScript.src) {
+      return currentScript.src.replace(/\/js\/newyear-popup\.js(?:\?.*)?$/i, '');
+    }
+    return '';
+  })();
+
+  var forceOnPage = Boolean(
+    currentScript && currentScript.getAttribute('data-force-page') === 'true'
+  );
+
+  var CSS_URL = (scriptBaseUrl ? scriptBaseUrl : '') + '/css/newyear-popup.css?v=1';
+  var HERO_IMG_URL = (scriptBaseUrl ? scriptBaseUrl : '') + '/assets/newyear-popup-hero.webp?v=1';
+
+  var FIREWORK_BURSTS = [
+    { left: 22, top: 34, size: 78, dur: 3.4, delay: 0.0, color: 'rgba(254, 240, 138, 0.85)', glow: 'rgba(250, 204, 21, 0.50)' },
+    { left: 78, top: 28, size: 68, dur: 3.9, delay: 1.1, color: 'rgba(125, 211, 252, 0.82)', glow: 'rgba(56, 189, 248, 0.45)' },
+    { left: 50, top: 22, size: 88, dur: 4.2, delay: 0.55, color: 'rgba(253, 212, 122, 0.90)', glow: 'rgba(245, 158, 11, 0.46)' },
+    { left: 66, top: 52, size: 58, dur: 3.6, delay: 1.9, color: 'rgba(196, 181, 253, 0.78)', glow: 'rgba(139, 92, 246, 0.40)' },
+    { left: 36, top: 56, size: 54, dur: 3.7, delay: 2.3, color: 'rgba(254, 235, 168, 0.82)', glow: 'rgba(234, 179, 8, 0.42)' }
+  ];
+
+  var HERO_SPARKLES = [
+    { left: 18, top: 18, size: 15, delay: 0.1, dur: 2.8, color: '#fef08a' },
+    { left: 50, top: 14, size: 18, delay: 0.6, dur: 3.1, color: '#fff8d6' },
+    { left: 82, top: 20, size: 14, delay: 1.2, dur: 2.9, color: '#bae6fd' },
+    { left: 30, top: 44, size: 12, delay: 1.7, dur: 3.3, color: '#fde68a' },
+    { left: 69, top: 40, size: 13, delay: 0.4, dur: 2.7, color: '#ddd6fe' },
+    { left: 14, top: 68, size: 11, delay: 2.0, dur: 3.4, color: '#fef08a' },
+    { left: 87, top: 66, size: 12, delay: 0.9, dur: 3.0, color: '#fde68a' }
+  ];
+
+  var CONFETTI = [
+    { left: 4, w: 3.5, h: 3.5, rad: '50%', dur: 11.2, delay: -2.0, drift: 24, rot: 180, op: 0.62, color: '#fef08a' },
+    { left: 10, w: 5.5, h: 2.6, rad: '2px', dur: 13.4, delay: -6.2, drift: -20, rot: 320, op: 0.50, color: '#f4c968' },
+    { left: 17, w: 3.0, h: 3.0, rad: '50%', dur: 9.8, delay: -1.4, drift: 16, rot: 120, op: 0.65, color: '#7dd3fc' },
+    { left: 25, w: 6.0, h: 2.8, rad: '2px', dur: 12.8, delay: -7.5, drift: 28, rot: -260, op: 0.46, color: '#fde68a' },
+    { left: 33, w: 3.2, h: 3.2, rad: '50%', dur: 10.6, delay: -4.1, drift: -18, rot: 200, op: 0.60, color: '#fff8d6' },
+    { left: 42, w: 5.0, h: 2.4, rad: '2px', dur: 14.5, delay: -9.0, drift: 14, rot: 360, op: 0.42, color: '#c4b5fd' },
+    { left: 51, w: 2.8, h: 2.8, rad: '50%', dur: 9.4, delay: -3.2, drift: -16, rot: -180, op: 0.68, color: '#facc15' },
+    { left: 60, w: 5.4, h: 2.6, rad: '2px', dur: 12.6, delay: -7.1, drift: 26, rot: 280, op: 0.48, color: '#fef08a' },
+    { left: 68, w: 3.4, h: 3.4, rad: '50%', dur: 11.0, delay: -0.9, drift: -22, rot: -240, op: 0.58, color: '#38bdf8' },
+    { left: 76, w: 6.0, h: 2.8, rad: '2px', dur: 14.0, delay: -5.3, drift: 18, rot: 300, op: 0.44, color: '#f4c968' },
+    { left: 84, w: 3.0, h: 3.0, rad: '50%', dur: 10.2, delay: -2.8, drift: -15, rot: 160, op: 0.62, color: '#fff8d6' },
+    { left: 92, w: 5.2, h: 2.5, rad: '2px', dur: 12.2, delay: -6.0, drift: 20, rot: -320, op: 0.48, color: '#fde68a' },
+    { left: 14, w: 2.6, h: 2.6, rad: '50%', dur: 8.8, delay: -4.6, drift: 12, rot: 90, op: 0.56, color: '#f59e0b' },
+    { left: 47, w: 4.0, h: 4.0, rad: '50%', dur: 11.8, delay: -10.0, drift: -18, rot: 220, op: 0.52, color: '#fef08a' },
+    { left: 72, w: 2.8, h: 2.8, rad: '50%', dur: 9.6, delay: -3.8, drift: 22, rot: -140, op: 0.60, color: '#c4b5fd' },
+    { left: 89, w: 4.6, h: 2.4, rad: '2px', dur: 13.6, delay: -1.8, drift: -24, rot: 260, op: 0.45, color: '#7dd3fc' }
+  ];
+
+  var SPARKLE_SVG =
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M12 0.8 C12.7 7.6, 16.4 11.3, 23.2 12 C16.4 12.7, 12.7 16.4, 12 23.2 C11.3 16.4, 7.6 12.7, 0.8 12 C7.6 11.3, 11.3 7.6, 12 0.8 Z"/>' +
+    '</svg>';
+
+  var CTA_SPARKLES_SVG =
+    '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">' +
+      '<path d="M10.5 2 C11.1 7.0, 13.5 9.4, 18.5 10 C13.5 10.6, 11.1 13.0, 10.5 18 C9.9 13.0, 7.5 10.6, 2.5 10 C7.5 9.4, 9.9 7.0, 10.5 2 Z"/>' +
+      '<path d="M19 14 C19.3 16.0, 20.4 17.1, 22.4 17.4 C20.4 17.7, 19.3 18.8, 19 20.8 C18.7 18.8, 17.6 17.7, 15.6 17.4 C17.6 17.1, 18.7 16.0, 19 14 Z"/>' +
+      '<circle cx="17.8" cy="4.2" r="1.25"/>' +
+    '</svg>';
+
+  var CLOSE_ICON_SVG =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' +
+      '<line x1="18" y1="6" x2="6" y2="18"></line>' +
+      '<line x1="6" y1="6" x2="18" y2="18"></line>' +
+    '</svg>';
+
+  var state = {
+    isOpen: false,
+    previousFocus: null,
+    prevHtmlOverflow: '',
+    prevBodyOverflow: '',
+    prevBodyPaddingRight: '',
+    escHandler: null,
+    tabHandler: null,
+    cssPromise: null,
+    waitObserver: null,
+    openTimer: null,
+    countdownTimer: null
+  };
+
+  function safeSessionGet(key) {
+    try {
+      return window.sessionStorage ? window.sessionStorage.getItem(key) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function safeSessionSet(key, val) {
+    try {
+      if (window.sessionStorage) window.sessionStorage.setItem(key, val);
+    } catch (e) {
+      // Ignore restricted storage errors gracefully
+    }
+  }
+
+  function safeSessionRemove(key) {
+    try {
+      if (window.sessionStorage) window.sessionStorage.removeItem(key);
+    } catch (e) {
+      // Ignore restricted storage errors gracefully
+    }
+  }
+
+  function isHomepage() {
+    var p = (window.location && window.location.pathname) ? window.location.pathname : '/';
+    return p === '/' || p === '' || /\/index\.html$/i.test(p);
+  }
+
+  function shouldShow() {
+    if (!forceOnPage && !isHomepage()) return false;
+    return safeSessionGet(STORAGE_KEY) !== '1';
+  }
+
+  function isReducedMotion() {
+    try {
+      return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function getCountdown() {
+    var targetMs = new Date(TARGET_YEAR, 0, 1, 0, 0, 0, 0).getTime();
+    var diff = targetMs - Date.now();
+    if (diff <= 0) {
+      return { arrived: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
+    }
+    var totalSec = Math.floor(diff / 1000);
+    var days = Math.floor(totalSec / 86400);
+    var hours = Math.floor((totalSec % 86400) / 3600);
+    var minutes = Math.floor((totalSec % 3600) / 60);
+    var seconds = totalSec % 60;
+    return { arrived: false, days: days, hours: hours, minutes: minutes, seconds: seconds };
+  }
+
+  function pad2(n) {
+    return (n < 10 ? '0' : '') + n;
+  }
+
+  function isCompetingOverlayOpen() {
+    if (document.getElementById('cookie-consent-banner')) return true;
+    var settingsDrawer = document.getElementById('settings-drawer');
+    if (settingsDrawer && settingsDrawer.classList.contains('active')) return true;
+    var pcSettingsDrawer = document.getElementById('pixelcraft-settings-drawer');
+    if (pcSettingsDrawer && pcSettingsDrawer.classList.contains('active')) return true;
+    var suggestModal = document.getElementById('tool-suggest-modal');
+    if (suggestModal && suggestModal.classList.contains('active')) return true;
+    var suggestStyle = suggestModal ? window.getComputedStyle(suggestModal) : null;
+    if (suggestModal && suggestStyle && suggestStyle.display !== 'none' && suggestStyle.visibility !== 'hidden' && suggestStyle.opacity !== '0') {
+      return true;
+    }
+    return false;
+  }
+
+  function loadStylesheet() {
+    if (state.cssPromise) return state.cssPromise;
+    var existing = document.getElementById(STYLE_ID);
+    if (existing && existing.sheet) {
+      state.cssPromise = Promise.resolve();
+      return state.cssPromise;
+    }
+    state.cssPromise = new Promise(function (resolve) {
+      var settled = false;
+      function done() {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      }
+      var link = existing || document.createElement('link');
+      link.id = STYLE_ID;
+      link.rel = 'stylesheet';
+      link.href = CSS_URL;
+      link.addEventListener('load', done, { once: true });
+      link.addEventListener('error', done, { once: true });
+      if (!existing) {
+        document.head.appendChild(link);
+      }
+      setTimeout(done, 1500);
+    });
+    return state.cssPromise;
+  }
+
+  function preloadHeroImage() {
+    return new Promise(function (resolve) {
+      var settled = false;
+      function done() {
+        if (!settled) {
+          settled = true;
+          resolve();
+        }
+      }
+      var img = new Image();
+      img.onload = done;
+      img.onerror = done;
+      img.src = HERO_IMG_URL;
+      setTimeout(done, 550);
+    });
+  }
+
+  function lockScroll() {
+    var html = document.documentElement;
+    var body = document.body;
+    state.prevHtmlOverflow = html.style.overflow;
+    state.prevBodyOverflow = body.style.overflow;
+    state.prevBodyPaddingRight = body.style.paddingRight;
+
+    var scrollbarWidth = window.innerWidth - html.clientWidth;
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      var currentPad = parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+      body.style.paddingRight = (currentPad + scrollbarWidth) + 'px';
+    }
+  }
+
+  function unlockScroll() {
+    document.documentElement.style.overflow = state.prevHtmlOverflow;
+    document.body.style.overflow = state.prevBodyOverflow;
+    document.body.style.paddingRight = state.prevBodyPaddingRight;
+  }
+
+  function getFocusableElements(container) {
+    return Array.prototype.slice.call(
+      container.querySelectorAll(
+        'button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      )
+    ).filter(function (el) {
+      return el.offsetParent !== null;
+    });
+  }
+
+  function stopCountdown() {
+    if (state.countdownTimer) {
+      clearInterval(state.countdownTimer);
+      state.countdownTimer = null;
+    }
+  }
+
+  function syncCountdownUi(overlay) {
+    if (!overlay) return;
+    var slot = overlay.querySelector('[data-pc-ny-timer]');
+    var pill = overlay.querySelector('[data-pc-ny-pill]');
+    var badge = overlay.querySelector('[data-pc-ny-year-badge]');
+    var cd = getCountdown();
+
+    if (cd.arrived) {
+      if (pill) {
+        pill.classList.add('is-celebrating');
+        pill.innerHTML = '<span class="pc-ny-pill-dot" aria-hidden="true"></span><span>Welcome to 2027</span>';
+      }
+      if (badge) badge.textContent = '★ 2027 IS HERE ★';
+      if (slot) {
+        slot.outerHTML = '<div class="pc-ny-celebrate-banner" data-pc-ny-timer>🎉 Cheers to a Bright &amp; Creative 2027!</div>';
+      }
+      stopCountdown();
+      return;
+    }
+
+    var dEl = overlay.querySelector('[data-ny-days]');
+    var hEl = overlay.querySelector('[data-ny-hours]');
+    var mEl = overlay.querySelector('[data-ny-mins]');
+    var sEl = overlay.querySelector('[data-ny-secs]');
+    if (dEl) dEl.textContent = pad2(cd.days);
+    if (hEl) hEl.textContent = pad2(cd.hours);
+    if (mEl) mEl.textContent = pad2(cd.minutes);
+    if (sEl) sEl.textContent = pad2(cd.seconds);
+  }
+
+  function buildOverlay() {
+    var cd = getCountdown();
+    var overlay = document.createElement('div');
+    overlay.id = OVERLAY_ID;
+    overlay.className = 'pc-ny-overlay';
+    overlay.setAttribute('aria-hidden', 'true');
+
+    var confettiHtml = CONFETTI.map(function (p) {
+      return '<span class="pc-ny-particle" style="left:' + p.left + '%;--pc-w:' + p.w + 'px;--pc-h:' + p.h + 'px;--pc-rad:' + p.rad + ';--pc-dur:' + p.dur + 's;--pc-delay:' + p.delay + 's;--pc-drift:' + p.drift + 'px;--pc-rot:' + p.rot + 'deg;--pc-op:' + p.op + ';--pc-color:' + p.color + ';"></span>';
+    }).join('');
+
+    var burstsHtml = FIREWORK_BURSTS.map(function (b) {
+      return '<span class="pc-ny-burst" style="left:' + b.left + '%;top:' + b.top + '%;--pc-bsize:' + b.size + 'px;--pc-bdur:' + b.dur + 's;--pc-bdelay:' + b.delay + 's;--pc-bcolor:' + b.color + ';--pc-bglow:' + b.glow + ';"></span>';
+    }).join('');
+
+    var sparklesHtml = HERO_SPARKLES.map(function (s) {
+      return '<span class="pc-ny-sparkle" style="left:' + s.left + '%;top:' + s.top + '%;--pc-ssize:' + s.size + 'px;--pc-sdur:' + s.dur + 's;--pc-sdelay:' + s.delay + 's;--pc-scolor:' + s.color + ';">' + SPARKLE_SVG + '</span>';
+    }).join('');
+
+    var timerHtml = cd.arrived
+      ? '<div class="pc-ny-celebrate-banner" data-pc-ny-timer>🎉 Cheers to a Bright &amp; Creative 2027!</div>'
+      : '<div class="pc-ny-countdown" data-pc-ny-timer role="timer" aria-live="off" aria-label="Countdown to New Year 2027">' +
+          '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-days>' + pad2(cd.days) + '</span><span class="pc-ny-time-lbl">Days</span></div>' +
+          '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-hours>' + pad2(cd.hours) + '</span><span class="pc-ny-time-lbl">Hours</span></div>' +
+          '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-mins>' + pad2(cd.minutes) + '</span><span class="pc-ny-time-lbl">Mins</span></div>' +
+          '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-secs>' + pad2(cd.seconds) + '</span><span class="pc-ny-time-lbl">Secs</span></div>' +
+        '</div>';
+
+    var pillLabel = cd.arrived ? 'Welcome to 2027' : 'New Year 2027 Special';
+    var badgeLabel = cd.arrived ? '★ 2027 IS HERE ★' : 'COUNTDOWN TO 2027';
+
+    overlay.innerHTML =
+      '<div class="pc-ny-confetti" aria-hidden="true">' + confettiHtml + '</div>' +
+      '<div class="pc-ny-card" role="dialog" aria-modal="true" aria-labelledby="pc-ny-title" aria-describedby="pc-ny-desc" tabindex="-1">' +
+        '<div class="pc-ny-card-glow" aria-hidden="true"></div>' +
+        '<div class="pc-ny-topbar">' +
+          '<span class="pc-ny-pill' + (cd.arrived ? ' is-celebrating' : '') + '" data-pc-ny-pill>' +
+            '<span class="pc-ny-pill-dot" aria-hidden="true"></span>' +
+            '<span>' + pillLabel + '</span>' +
+          '</span>' +
+          '<button type="button" class="pc-ny-close" data-pc-ny-close aria-label="Close New Year welcome popup">' +
+            CLOSE_ICON_SVG +
+          '</button>' +
+        '</div>' +
+
+        '<div class="pc-ny-hero" aria-hidden="true">' +
+          '<img class="pc-ny-hero-img" src="' + HERO_IMG_URL + '" alt="" width="920" height="520" decoding="async" />' +
+          '<div class="pc-ny-hero-vignette"></div>' +
+          '<div class="pc-ny-fireworks">' + burstsHtml + '</div>' +
+          '<div class="pc-ny-sparkles">' + sparklesHtml + '</div>' +
+          '<span class="pc-ny-year-badge" data-pc-ny-year-badge>' + badgeLabel + '</span>' +
+        '</div>' +
+
+        '<div class="pc-ny-content">' +
+          '<h2 id="pc-ny-title" class="pc-ny-title">Happy New Year 2027!</h2>' +
+          '<p class="pc-ny-subtitle">Fresh Start, Bold Ideas &amp; Bright Possibilities&nbsp;✨</p>' +
+          '<p id="pc-ny-desc" class="pc-ny-desc">Wishing you success, creativity, and joy all through 2027 — thank you for creating with PixelCraft AI.</p>' +
+          timerHtml +
+          '<button type="button" class="pc-ny-cta" data-pc-ny-cta>' +
+            '<span>Explore PixelCraft AI</span>' +
+            '<span class="pc-ny-cta-sparkle" aria-hidden="true">' + CTA_SPARKLES_SVG + '</span>' +
+          '</button>' +
+          '<p class="pc-ny-wish-line">' +
+            '<span class="pc-ny-wish-star" aria-hidden="true">' + SPARKLE_SVG + '</span>' +
+            '<span>Create faster, stay private &amp; shine in 2027</span>' +
+            '<span class="pc-ny-wish-star" aria-hidden="true">' + SPARKLE_SVG + '</span>' +
+          '</p>' +
+        '</div>' +
+      '</div>';
+
+    var img = overlay.querySelector('.pc-ny-hero-img');
+    if (img) {
+      img.addEventListener('error', function () {
+        img.style.display = 'none';
+        var hero = overlay.querySelector('.pc-ny-hero');
+        if (hero) hero.classList.add('is-fallback');
+      }, { once: true });
+    }
+
+    overlay.addEventListener('click', function (e) {
+      if (e.target === overlay) {
+        closePopup();
+      }
+    });
+
+    var closeBtns = overlay.querySelectorAll('[data-pc-ny-close]');
+    for (var i = 0; i < closeBtns.length; i++) {
+      closeBtns[i].addEventListener('click', function () {
+        closePopup();
+      });
+    }
+
+    var ctaBtn = overlay.querySelector('[data-pc-ny-cta]');
+    if (ctaBtn) {
+      ctaBtn.addEventListener('click', function () {
+        closePopup({ restoreFocus: false });
+        var toolsEl = document.getElementById('tools') || document.querySelector('main');
+        if (toolsEl) {
+          setTimeout(function () {
+            try {
+              toolsEl.scrollIntoView({
+                behavior: isReducedMotion() ? 'auto' : 'smooth',
+                block: 'start'
+              });
+            } catch (e) {
+              toolsEl.scrollIntoView();
+            }
+            if (!toolsEl.hasAttribute('tabindex')) {
+              toolsEl.setAttribute('tabindex', '-1');
+            }
+            try {
+              toolsEl.focus({ preventScroll: true });
+            } catch (e) {
+              // ignore
+            }
+          }, 120);
+        }
+      });
+    }
+
+    return overlay;
+  }
+
+  function openPopup(opts) {
+    var force = Boolean(opts && opts.force);
+    if (state.isOpen) return Promise.resolve(false);
+    if (!force && !shouldShow()) return Promise.resolve(false);
+
+    if (!force || safeSessionGet(STORAGE_KEY) !== '1') {
+      safeSessionSet(STORAGE_KEY, '1');
+    }
+
+    return Promise.all([loadStylesheet(), preloadHeroImage()]).then(function () {
+      if (state.isOpen) return false;
+
+      var existing = document.getElementById(OVERLAY_ID);
+      if (existing && existing.parentNode) {
+        existing.parentNode.removeChild(existing);
+      }
+
+      var overlay = buildOverlay();
+      document.body.appendChild(overlay);
+
+      state.previousFocus = document.activeElement;
+      state.isOpen = true;
+      lockScroll();
+
+      stopCountdown();
+      if (!getCountdown().arrived) {
+        state.countdownTimer = setInterval(function () {
+          syncCountdownUi(overlay);
+        }, 1000);
+      }
+
+      state.escHandler = function (e) {
+        if (e.key === 'Escape' || e.key === 'Esc') {
+          e.preventDefault();
+          closePopup();
+        }
+      };
+      state.tabHandler = function (e) {
+        if (e.key !== 'Tab') return;
+        var card = overlay.querySelector('.pc-ny-card');
+        if (!card) return;
+        var focusables = getFocusableElements(card);
+        if (!focusables.length) return;
+        var first = focusables[0];
+        var last = focusables[focusables.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === card || document.activeElement === first || !card.contains(document.activeElement)) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last || !card.contains(document.activeElement)) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
+      };
+      document.addEventListener('keydown', state.escHandler);
+      document.addEventListener('keydown', state.tabHandler);
+
+      overlay.setAttribute('aria-hidden', 'false');
+      void overlay.offsetWidth;
+      overlay.classList.add('is-open');
+
+      var dialogFocusTarget = overlay.querySelector('.pc-ny-card');
+      if (dialogFocusTarget) {
+        try {
+          dialogFocusTarget.focus({ preventScroll: true });
+        } catch (e) {
+          dialogFocusTarget.focus();
+        }
+      }
+
+      return true;
+    });
+  }
+
+  function closePopup(opts) {
+    if (!state.isOpen) return;
+    var restoreFocus = !opts || opts.restoreFocus !== false;
+    var overlay = document.getElementById(OVERLAY_ID);
+
+    state.isOpen = false;
+    stopCountdown();
+    if (state.escHandler) {
+      document.removeEventListener('keydown', state.escHandler);
+      state.escHandler = null;
+    }
+    if (state.tabHandler) {
+      document.removeEventListener('keydown', state.tabHandler);
+      state.tabHandler = null;
+    }
+
+    unlockScroll();
+
+    if (overlay) {
+      overlay.classList.remove('is-open');
+      overlay.classList.add('is-closing');
+      overlay.setAttribute('aria-hidden', 'true');
+      var removeDelay = isReducedMotion() ? 40 : 280;
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, removeDelay);
+    }
+
+    if (restoreFocus && state.previousFocus && typeof state.previousFocus.focus === 'function') {
+      try {
+        state.previousFocus.focus({ preventScroll: true });
+      } catch (e) {
+        // Ignore if element is no longer in DOM
+      }
+    }
+    state.previousFocus = null;
+  }
+
+  function schedulePopup() {
+    if (!shouldShow()) return;
+    if (state.openTimer) clearTimeout(state.openTimer);
+
+    function tryOpen() {
+      if (!shouldShow() || state.isOpen) return;
+      if (isCompetingOverlayOpen()) {
+        waitForClearStage();
+        return;
+      }
+      openPopup();
+    }
+
+    state.openTimer = setTimeout(tryOpen, OPEN_DELAY_MS);
+  }
+
+  function waitForClearStage() {
+    if (state.waitObserver || !window.MutationObserver) return;
+    state.waitObserver = new MutationObserver(function () {
+      if (!shouldShow()) {
+        disconnectObserver();
+        return;
+      }
+      if (!isCompetingOverlayOpen()) {
+        disconnectObserver();
+        if (state.openTimer) clearTimeout(state.openTimer);
+        state.openTimer = setTimeout(function () {
+          if (shouldShow() && !state.isOpen && !isCompetingOverlayOpen()) {
+            openPopup();
+          }
+        }, CONSENT_BREATHER_MS);
+      }
+    });
+    state.waitObserver.observe(document.body, {
+      childList: true,
+      subtree: false,
+      attributes: true,
+      attributeFilter: ['class', 'style']
+    });
+  }
+
+  function disconnectObserver() {
+    if (state.waitObserver) {
+      state.waitObserver.disconnect();
+      state.waitObserver = null;
+    }
+  }
+
+  function init() {
+    if (!shouldShow()) return;
+    var started = false;
+    function startOnce() {
+      if (started) return;
+      started = true;
+      schedulePopup();
+    }
+
+    if (document.readyState === 'complete') {
+      startOnce();
+    } else {
+      window.addEventListener('load', startOnce, { once: true });
+      setTimeout(startOnce, LOAD_FALLBACK_MS);
+    }
+  }
+
+  window.PixelCraftNewYearPopup = {
+    open: function (options) {
+      return openPopup(options || { force: true });
+    },
+    close: closePopup,
+    shouldShow: shouldShow,
+    resetSession: function () {
+      safeSessionRemove(STORAGE_KEY);
+    },
+    getCountdown: getCountdown
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init, { once: true });
+  } else {
+    init();
+  }
+})();

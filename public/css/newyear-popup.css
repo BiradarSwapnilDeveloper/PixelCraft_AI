@@ -1,0 +1,710 @@
+/* ==========================================================================
+   PixelCraft AI — Isolated New Year 2027 Welcome Popup
+   Scoped strictly to .pc-ny-* selectors. Zero leakage to global styles.
+   ========================================================================== */
+
+.pc-ny-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 95000; /* Above site nav/modals, below settings drawer (99999) & cookie consent (999999) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background:
+    radial-gradient(circle at 50% 30%, rgba(28, 35, 86, 0.72) 0%, rgba(6, 9, 24, 0.88) 62%, rgba(2, 4, 12, 0.94) 100%);
+  backdrop-filter: blur(9px) saturate(122%);
+  -webkit-backdrop-filter: blur(9px) saturate(122%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+  box-sizing: border-box;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+.pc-ny-overlay *,
+.pc-ny-overlay *::before,
+.pc-ny-overlay *::after {
+  box-sizing: border-box;
+}
+
+.pc-ny-overlay.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.pc-ny-overlay.is-closing {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.24s ease;
+}
+
+/* ---------- Falling Golden Confetti & Star-Dust Layer ---------- */
+.pc-ny-confetti {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.pc-ny-particle {
+  position: absolute;
+  top: -18px;
+  width: var(--pc-w, 4px);
+  height: var(--pc-h, 4px);
+  border-radius: var(--pc-rad, 50%);
+  background: var(--pc-color, radial-gradient(circle, rgba(255, 244, 198, 0.95) 0%, rgba(244, 196, 86, 0.35) 60%, rgba(255, 255, 255, 0) 100%));
+  opacity: var(--pc-op, 0.55);
+  will-change: transform, opacity;
+  animation: pcNyParticleFall var(--pc-dur, 11s) linear var(--pc-delay, 0s) infinite;
+}
+
+@keyframes pcNyParticleFall {
+  0% {
+    transform: translate3d(0, -4vh, 0) rotate(0deg) scale(0.85);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--pc-op, 0.55);
+  }
+  88% {
+    opacity: var(--pc-op, 0.55);
+  }
+  100% {
+    transform: translate3d(var(--pc-drift, 20px), 106vh, 0) rotate(var(--pc-rot, 240deg)) scale(1.05);
+    opacity: 0;
+  }
+}
+
+/* ---------- Glassmorphism Midnight Obsidian & Champagne Gold Card ---------- */
+.pc-ny-card {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 492px;
+  margin: auto;
+  padding: 20px 22px 22px;
+  border-radius: 26px;
+  overflow: hidden;
+  background:
+    linear-gradient(168deg, rgba(16, 22, 54, 0.95) 0%, rgba(8, 12, 32, 0.97) 55%, rgba(4, 7, 20, 0.985) 100%);
+  border: 1px solid rgba(244, 204, 112, 0.28);
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  box-shadow:
+    0 34px 86px -20px rgba(0, 0, 0, 0.88),
+    0 12px 32px -10px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(255, 232, 168, 0.07) inset,
+    0 1px 0 rgba(255, 238, 186, 0.26) inset,
+    0 0 68px -20px rgba(242, 194, 88, 0.24),
+    0 0 46px -26px rgba(56, 189, 248, 0.26);
+  color: #f4f6fc;
+  transform: translate3d(0, 18px, 0) scale(0.92);
+  opacity: 0;
+  transition:
+    transform 0.44s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.34s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pc-ny-overlay.is-open .pc-ny-card {
+  transform: translate3d(0, 0, 0) scale(1);
+  opacity: 1;
+}
+
+.pc-ny-overlay.is-closing .pc-ny-card {
+  transform: translate3d(0, 10px, 0) scale(0.96);
+  opacity: 0;
+  transition: transform 0.22s ease, opacity 0.22s ease;
+}
+
+.pc-ny-card:focus {
+  outline: none;
+}
+
+/* Soft ambient top glow */
+.pc-ny-card-glow {
+  position: absolute;
+  top: -86px;
+  left: 50%;
+  width: 360px;
+  height: 230px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(246, 200, 96, 0.22) 0%, rgba(99, 102, 241, 0.14) 45%, rgba(0, 0, 0, 0) 72%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---------- Top Header Bar ---------- */
+.pc-ny-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pc-ny-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(234, 184, 72, 0.16);
+  border: 1px solid rgba(246, 210, 120, 0.36);
+  color: #fde68a;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.77rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.pc-ny-pill.is-celebrating {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: rgba(125, 211, 252, 0.42);
+  color: #e0f2fe;
+}
+
+.pc-ny-pill.is-celebrating .pc-ny-pill-dot {
+  background: #7dd3fc;
+  box-shadow: 0 0 8px rgba(125, 211, 252, 0.9);
+}
+
+.pc-ny-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.9);
+  animation: pcNyDotPulse 1.8s ease-in-out infinite;
+}
+
+@keyframes pcNyDotPulse {
+  0%, 100% { opacity: 0.6; transform: scale(0.85); }
+  50% { opacity: 1; transform: scale(1.25); }
+}
+
+.pc-ny-close {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.pc-ny-close:hover {
+  background: rgba(244, 204, 112, 0.18);
+  border-color: rgba(244, 204, 112, 0.52);
+  color: #fef3c7;
+  transform: rotate(90deg);
+}
+
+.pc-ny-close:focus-visible {
+  outline: 2px solid #f7d784;
+  outline-offset: 2px;
+}
+
+/* ---------- Rounded Inner Hero Visual ---------- */
+.pc-ny-hero {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  aspect-ratio: 920 / 520;
+  border-radius: 18px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 28% 36%, rgba(246, 198, 92, 0.42), rgba(20, 26, 62, 0) 44%),
+    radial-gradient(circle at 74% 32%, rgba(56, 189, 248, 0.30), rgba(14, 20, 52, 0) 42%),
+    radial-gradient(circle at 52% 86%, rgba(234, 179, 8, 0.36), rgba(6, 10, 26, 0) 54%),
+    linear-gradient(180deg, #0b1130 0%, #050817 100%);
+  border: 1px solid rgba(246, 208, 120, 0.24);
+  box-shadow:
+    0 14px 30px -12px rgba(0, 0, 0, 0.78),
+    0 0 0 1px rgba(255, 255, 255, 0.04) inset;
+}
+
+.pc-ny-hero.is-fallback {
+  background:
+    radial-gradient(circle at 30% 34%, rgba(253, 224, 71, 0.34), transparent 44%),
+    radial-gradient(circle at 72% 30%, rgba(56, 189, 248, 0.28), transparent 42%),
+    radial-gradient(circle at 50% 94%, rgba(245, 158, 11, 0.42), transparent 52%),
+    linear-gradient(180deg, #0d153c 0%, #050818 100%);
+}
+
+.pc-ny-hero-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pc-ny-hero-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: 0 0 38px rgba(3, 6, 18, 0.56) inset;
+  background: linear-gradient(180deg, rgba(4, 7, 20, 0.24) 0%, rgba(4, 7, 20, 0) 26%, rgba(4, 7, 20, 0) 76%, rgba(5, 8, 22, 0.52) 100%);
+}
+
+/* ---------- Live Firework Burst Rings & Sparkles ---------- */
+.pc-ny-fireworks,
+.pc-ny-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.pc-ny-burst {
+  position: absolute;
+  width: var(--pc-bsize, 76px);
+  height: var(--pc-bsize, 76px);
+  transform: translate(-50%, -50%) scale(0.2);
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--pc-bcolor, rgba(254, 240, 138, 0.5)) 0%, var(--pc-bglow, rgba(250, 204, 21, 0.25)) 26%, rgba(0, 0, 0, 0) 68%);
+  box-shadow: 0 0 26px var(--pc-bglow, rgba(250, 204, 21, 0.28));
+  opacity: 0;
+  mix-blend-mode: screen;
+  will-change: transform, opacity;
+  animation: pcNyBurstPulse var(--pc-bdur, 3.6s) cubic-bezier(0.16, 1, 0.3, 1) var(--pc-bdelay, 0s) infinite;
+}
+
+.pc-ny-burst::before {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  border-radius: 50%;
+  border: 1px solid var(--pc-bcolor, rgba(254, 240, 138, 0.32));
+  opacity: 0.38;
+  filter: blur(0.6px);
+}
+
+@keyframes pcNyBurstPulse {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.46;
+  }
+  65% {
+    opacity: 0.18;
+    transform: translate(-50%, -50%) scale(1.15);
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(1.38);
+    opacity: 0;
+  }
+}
+
+.pc-ny-sparkle {
+  position: absolute;
+  width: var(--pc-ssize, 13px);
+  height: var(--pc-ssize, 13px);
+  transform: translate(-50%, -50%);
+  color: var(--pc-scolor, #fef08a);
+  filter: drop-shadow(0 0 7px rgba(253, 224, 71, 0.85));
+  mix-blend-mode: screen;
+  opacity: 0.18;
+  will-change: transform, opacity;
+  animation: pcNySparkle var(--pc-sdur, 3.0s) ease-in-out var(--pc-sdelay, 0s) infinite;
+}
+
+.pc-ny-sparkle svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@keyframes pcNySparkle {
+  0%, 100% {
+    opacity: 0.10;
+    transform: translate(-50%, -50%) scale(0.55) rotate(-8deg);
+  }
+  45% {
+    opacity: 0.96;
+    transform: translate(-50%, -50%) scale(1.12) rotate(10deg);
+  }
+  70% {
+    opacity: 0.38;
+    transform: translate(-50%, -50%) scale(0.76) rotate(0deg);
+  }
+}
+
+/* ---------- Subtle Year Watermark Pill Inside Bottom of Hero ---------- */
+.pc-ny-year-badge {
+  position: absolute;
+  bottom: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: rgba(6, 10, 28, 0.72);
+  border: 1px solid rgba(250, 214, 128, 0.42);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #fef08a;
+  text-transform: uppercase;
+  white-space: nowrap;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+
+/* ---------- Text Content, Headline & Countdown ---------- */
+.pc-ny-content {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 20px 4px 0;
+}
+
+.pc-ny-title {
+  margin: 0;
+  font-family: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: clamp(1.86rem, 5.4vw, 2.42rem);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  background: linear-gradient(180deg, #fff8d6 0%, #f4c968 48%, #d29732 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 3px 16px rgba(244, 198, 92, 0.30));
+}
+
+.pc-ny-subtitle {
+  margin: 10px 0 0;
+  font-family: 'Outfit', 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: clamp(1.04rem, 3.2vw, 1.24rem);
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: #f1f5f9;
+}
+
+.pc-ny-desc {
+  margin: 9px auto 0;
+  max-width: 44ch;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.90rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #b8c4e0;
+  text-wrap: balance;
+}
+
+/* ---------- Live Countdown Timer Grid ---------- */
+.pc-ny-countdown {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 16px auto 0;
+  max-width: 380px;
+}
+
+.pc-ny-time-box {
+  padding: 9px 6px 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(244, 204, 112, 0.22);
+  box-shadow: 0 1px 0 rgba(255, 240, 198, 0.1) inset;
+}
+
+.pc-ny-time-val {
+  display: block;
+  font-family: 'Outfit', 'Inter', monospace;
+  font-size: 1.28rem;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #fef08a;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-ny-time-lbl {
+  display: block;
+  margin-top: 3px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.pc-ny-celebrate-banner {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px auto 0;
+  padding: 8px 18px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(244, 204, 112, 0.18), rgba(56, 189, 248, 0.18));
+  border: 1px solid rgba(244, 204, 112, 0.4);
+  color: #fef3c7;
+  font-family: 'Outfit', 'Inter', sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* ---------- Primary Champagne-Gold Pill CTA ---------- */
+.pc-ny-cta {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 50px;
+  margin-top: 18px;
+  padding: 13px 24px;
+  border: 1px solid rgba(255, 244, 200, 0.42);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #f6dc8a 0%, #e1b24e 62%, #cb9530 100%);
+  color: #0b1026;
+  font-family: 'Outfit', 'Inter', system-ui, sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow:
+    0 12px 28px -10px rgba(234, 182, 68, 0.56),
+    0 1px 0 rgba(255, 252, 236, 0.58) inset;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, filter 0.22s ease;
+}
+
+.pc-ny-cta::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -110%;
+  width: 70%;
+  height: 100%;
+  background: linear-gradient(110deg, rgba(255, 255, 255, 0) 0%, rgba(255, 252, 232, 0.46) 50%, rgba(255, 255, 255, 0) 100%);
+  transform: skewX(-18deg);
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+
+.pc-ny-cta:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 16px 34px -10px rgba(242, 194, 82, 0.68),
+    0 1px 0 rgba(255, 252, 236, 0.72) inset;
+  filter: brightness(1.04);
+}
+
+.pc-ny-cta:hover::before {
+  left: 145%;
+}
+
+.pc-ny-cta:active {
+  transform: translateY(0px) scale(0.99);
+}
+
+.pc-ny-cta:focus-visible {
+  outline: 2px solid #fff2c4;
+  outline-offset: 3px;
+}
+
+.pc-ny-cta-sparkle {
+  display: inline-flex;
+  width: 19px;
+  height: 19px;
+  color: #4f3200;
+  filter: drop-shadow(0 0 4px rgba(255, 248, 208, 0.55));
+}
+
+.pc-ny-cta-sparkle svg {
+  width: 100%;
+  height: 100%;
+}
+
+.pc-ny-wish-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  margin: 14px 0 0;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 0.77rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  color: rgba(246, 218, 148, 0.84);
+  line-height: 1.3;
+}
+
+.pc-ny-wish-star {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 10px;
+  height: 10px;
+  color: #f6d378;
+  opacity: 0.88;
+  filter: drop-shadow(0 0 5px rgba(246, 211, 120, 0.55));
+}
+
+.pc-ny-wish-star svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Mobile & Short Viewport Responsiveness ---------- */
+@media (max-width: 520px) {
+  .pc-ny-overlay {
+    padding: 14px 12px;
+  }
+
+  .pc-ny-card {
+    padding: 16px 16px 16px;
+    border-radius: 22px;
+  }
+
+  .pc-ny-topbar {
+    margin-bottom: 11px;
+    gap: 8px;
+  }
+
+  .pc-ny-pill {
+    padding: 4px 11px;
+    font-size: 0.72rem;
+  }
+
+  .pc-ny-hero {
+    border-radius: 14px;
+  }
+
+  .pc-ny-year-badge {
+    font-size: 0.68rem;
+    padding: 3px 11px;
+  }
+
+  .pc-ny-content {
+    padding: 16px 2px 0;
+  }
+
+  .pc-ny-subtitle {
+    font-size: 0.95rem;
+    text-wrap: balance;
+  }
+
+  .pc-ny-desc {
+    font-size: 0.84rem;
+    max-width: 36ch;
+  }
+
+  .pc-ny-countdown {
+    gap: 6px;
+    margin-top: 14px;
+  }
+
+  .pc-ny-time-box {
+    padding: 8px 4px 7px;
+    border-radius: 11px;
+  }
+
+  .pc-ny-time-val {
+    font-size: 1.12rem;
+  }
+
+  .pc-ny-cta {
+    min-height: 48px;
+    margin-top: 16px;
+    font-size: 0.96rem;
+  }
+
+  .pc-ny-wish-line {
+    margin-top: 12px;
+    font-size: 0.72rem;
+    gap: 5px;
+  }
+}
+
+@media (max-height: 660px) {
+  .pc-ny-overlay {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .pc-ny-hero {
+    aspect-ratio: 2.15 / 1;
+  }
+
+  .pc-ny-content {
+    padding-top: 14px;
+  }
+
+  .pc-ny-countdown {
+    margin-top: 12px;
+  }
+
+  .pc-ny-cta {
+    margin-top: 14px;
+    min-height: 46px;
+  }
+}
+
+/* ---------- Accessibility: Respect Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .pc-ny-overlay,
+  .pc-ny-overlay.is-closing,
+  .pc-ny-card,
+  .pc-ny-overlay.is-closing .pc-ny-card {
+    transition: opacity 0.15s ease;
+    transform: none !important;
+  }
+
+  .pc-ny-particle {
+    display: none;
+  }
+
+  .pc-ny-burst,
+  .pc-ny-sparkle,
+  .pc-ny-pill-dot {
+    animation: none;
+  }
+
+  .pc-ny-burst {
+    opacity: 0.35;
+    transform: translate(-50%, -50%) scale(0.9);
+  }
+
+  .pc-ny-sparkle {
+    opacity: 0.72;
+  }
+
+  .pc-ny-cta::before {
+    display: none;
+  }
+
+  .pc-ny-close:hover,
+  .pc-ny-cta:hover {
+    transform: none;
+  }
+}
