@@ -5748,5 +5748,54 @@
     }
   }
 
+  // --- Safe Bridge for J.A.R.V.I.S. Autonomous Command Core ---
+  window.PixelCraftControlRoom = {
+    getState: () => ({
+      activeView: state.activeView,
+      range: state.range,
+      toolsLoginRequired: state.toolsLoginRequired,
+      liveCount: state.liveSessions.length,
+      deskLocked: Boolean(state.adminStatus && state.adminStatus.deskLocked),
+      sudoValid: Boolean(state.adminStatus && state.adminStatus.sudoValid)
+    }),
+    switchView: (viewKey) => switchView(viewKey),
+    setRange: (nextRange) => {
+      if (!['24h', '7d', '30d', 'all'].includes(nextRange)) return;
+      state.range = nextRange;
+      document.querySelectorAll('.range-btn').forEach(b => b.classList.toggle('active', b.dataset.range === nextRange));
+      return switchView(state.activeView);
+    },
+    refreshCurrentView: () => switchView(state.activeView),
+    refreshLiveRadar: () => refreshLiveRadar(),
+    openEmailComposer: (opts) => openEmailComposer(opts || {}),
+    openUserDossier: (userId) => openUserDossier(userId),
+    findUserIdByEmail: (email) => {
+      const target = String(email || '').trim().toLowerCase();
+      const found = (state.users || []).find(u => String(u.email || '').toLowerCase() === target);
+      return found ? (found._id || found.id || '') : '';
+    },
+    openLiveEarth: () => openHubModule(HUB_MODULES[0]),
+    lockDeskNow: (reason = 'jarvis') => lockDeskNow(reason),
+    syncConfig: (cfg) => {
+      if (cfg && typeof cfg === 'object') {
+        state.config = cfg;
+        renderRail(document.getElementById('rail-search-input')?.value || '');
+      }
+    },
+    syncLoginWall: (enabled) => {
+      state.toolsLoginRequired = Boolean(enabled);
+      const wallBtn = document.getElementById('toggle-tools-login');
+      if (wallBtn) {
+        wallBtn.textContent = state.toolsLoginRequired ? 'ON' : 'OFF';
+        wallBtn.style.background = state.toolsLoginRequired ? 'var(--success)' : 'var(--danger)';
+      }
+    },
+    apiJson: (url, opts) => apiJson(url, opts),
+    csrfHeaders: (extra) => csrfHeaders(extra),
+    toast: (msg, ok = true) => toast(msg, ok),
+    promptSudoConfirmation: () => promptSudoConfirmation(),
+    closeMobileRail: () => closeMobileRail()
+  };
+
   init();
 })();

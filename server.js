@@ -1802,6 +1802,8 @@ app.get('/controlroom-assets/:asset', requireAdminBaseSession, (req, res) => {
     'tool-registry.js': { file: path.join(__dirname, 'utils', 'toolRegistry.js'), type: 'application/javascript; charset=utf-8' },
     'controlroom.css': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.css'), type: 'text/css; charset=utf-8' },
     'controlroom.js': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.js'), type: 'application/javascript; charset=utf-8' },
+    'jarvis.css': { file: path.join(__dirname, 'views', 'controlroom', 'jarvis.css'), type: 'text/css; charset=utf-8' },
+    'jarvis.js': { file: path.join(__dirname, 'views', 'controlroom', 'jarvis.js'), type: 'application/javascript; charset=utf-8' },
     'leaflet.css': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.css'), type: 'text/css; charset=utf-8' },
     'leaflet.js': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.js'), type: 'application/javascript; charset=utf-8' }
   };

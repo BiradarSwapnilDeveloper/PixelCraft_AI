@@ -3,7 +3,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const mongoose = require('mongoose');
-const { exec } = require('child_process');
+const os = require('os');
+const { exec, execFile } = require('child_process');
 const telemetryStore = require('./telemetryStore');
 const adminSecurityStore = require('./adminSecurityStore');
 const telegramAlert = require('./telegramAlert');
@@ -12,6 +13,60 @@ const { TOOLS, BY_ID, resolveToolId } = require('./toolRegistry');
 const phishingIntelEngine = require('./phishingIntelEngine');
 const { buildBrandedAdminEmailHtml, validateAdminEmailInput } = require('./adminMailer');
 const earthTelemetry = require('./earthTelemetry');
+const { createJarvisEngine } = require('./jarvisEngine');
+let googleTTS = null;
+try { googleTTS = require('google-tts-api'); } catch (_) { googleTTS = null; }
+
+function findBundledFfmpegCandidates() {
+  const candidates = [];
+  if (process.env.FFMPEG_PATH) candidates.push(process.env.FFMPEG_PATH);
+  candidates.push('ffmpeg');
+  try {
+    const ffmpegStatic = require('ffmpeg-static');
+    if (ffmpegStatic) candidates.push(ffmpegStatic);
+  } catch (_) {}
+  if (process.platform === 'win32') {
+    const pyRoot = path.join(os.homedir(), 'AppData', 'Local', 'Programs', 'Python');
+    try {
+      if (fs.existsSync(pyRoot)) {
+        for (const dir of fs.readdirSync(pyRoot)) {
+          const binDir = path.join(pyRoot, dir, 'Lib', 'site-packages', 'imageio_ffmpeg', 'binaries');
+          if (fs.existsSync(binDir)) {
+            for (const exe of fs.readdirSync(binDir)) {
+              if (exe.endsWith('.exe') && exe.startsWith('ffmpeg')) {
+                candidates.push(path.join(binDir, exe));
+              }
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+  return candidates;
+}
+
+function runFfmpegProbe(timeoutMs = 3500) {
+  const candidates = findBundledFfmpegCandidates();
+  return new Promise(resolve => {
+    const start = Date.now();
+    let idx = 0;
+    const tryNext = () => {
+      if (idx >= candidates.length) {
+        return resolve({ ok: false, latencyMs: Date.now() - start, detail: 'FFmpeg not found in PATH or Python imageio_ffmpeg' });
+      }
+      const bin = candidates[idx++];
+      execFile(bin, ['-version'], { timeout: timeoutMs }, (err, stdout, stderr) => {
+        if (!err && (stdout || stderr)) {
+          const first = String(stdout || stderr).split('\n')[0].trim().slice(0, 90);
+          const src = bin === 'ffmpeg' ? 'PATH' : path.basename(bin);
+          return resolve({ ok: true, latencyMs: Date.now() - start, detail: `${first} (${src})` });
+        }
+        tryNext();
+      });
+    };
+    tryNext();
+  });
+}
 
 function runExecCheck(cmd, timeoutMs = 4000) {
   return new Promise(resolve => {
@@ -533,7 +588,7 @@ function createControlRoomRouter(deps) {
   router.post('/run-diagnostics', async (req, res) => {
     try {
       const [ffmpegRes, pythonRes, python3Res] = await Promise.all([
-        runExecCheck('ffmpeg -version'),
+        runFfmpegProbe(3500),
         runExecCheck('python --version'),
         runExecCheck('python3 --version')
       ]);
@@ -1585,6 +1640,95 @@ function createControlRoomRouter(deps) {
       return res.send(result.buffer);
     } catch (err) {
       return res.status(503).json({ success: false, isFallback: true });
+    }
+  });
+
+  // ==========================================================
+  // 18. J.A.R.V.I.S. AI OPERATIONS OFFICER (Real Control Room Core)
+  // ==========================================================
+  const jarvisEngine = createJarvisEngine({
+    User,
+    Honeytoken,
+    TrapLog,
+    ToolSuggestion,
+    runDailyBackup,
+    getAdminLockouts,
+    clearAdminLockout,
+    rootDir,
+    runExecCheck,
+    runFfmpegProbe
+  });
+
+  router.get('/jarvis/status', async (req, res) => {
+    try {
+      const status = await jarvisEngine.getStatus();
+      res.json({ success: true, ...status });
+    } catch (err) {
+      res.status(500).json({ success: false, error: 'JARVIS status check failed: ' + err.message });
+    }
+  });
+
+  router.post('/jarvis/sweep', async (req, res) => {
+    try {
+      const body = req.body || {};
+      const out = await jarvisEngine.runFullSweep(req, {
+        range: body.range || '7d',
+        includeDiagnostics: body.includeDiagnostics !== false,
+        hinglish: Boolean(body.hinglish)
+      });
+      res.json(out);
+    } catch (err) {
+      res.status(500).json({ success: false, error: 'JARVIS full sweep failed: ' + err.message });
+    }
+  });
+
+  router.post('/jarvis/command', async (req, res) => {
+    try {
+      const out = await jarvisEngine.processCommand(req, req.body || {});
+      if (!out.success) {
+        return res.status(400).json(out);
+      }
+      res.json(out);
+    } catch (err) {
+      res.status(500).json({ success: false, error: 'JARVIS command failed: ' + err.message });
+    }
+  });
+
+  // Real Cloud Female Voice TTS Endpoint (Hindi/Hinglish 'hi' + English 'en' via google-tts-api)
+  router.post('/jarvis/tts', async (req, res) => {
+    try {
+      if (!googleTTS) {
+        return res.status(503).json({ success: false, error: 'Cloud TTS module unavailable.' });
+      }
+      const rawText = String((req.body && req.body.text) || '').trim();
+      const cleaned = jarvisEngine.cleanTextForSpeech(rawText);
+      if (!cleaned) {
+        return res.status(400).json({ success: false, error: 'Speech text is required.' });
+      }
+      const reqLang = String((req.body && req.body.lang) || '').toLowerCase();
+      const lang = (reqLang === 'hi' || reqLang.startsWith('hi'))
+        ? 'hi'
+        : ((reqLang === 'en' || reqLang.startsWith('en')) ? 'en' : jarvisEngine.detectSpeechLang(cleaned));
+      const emotionMeta = jarvisEngine.getEmotionProfile(String((req.body && req.body.emotion) || 'warm'));
+
+      const segments = await googleTTS.getAllAudioBase64(cleaned, {
+        lang,
+        slow: Boolean(emotionMeta.slow),
+        host: 'https://translate.google.com',
+        timeout: 10000,
+        splitPunct: ',.?!;।:\n'
+      });
+
+      return res.json({
+        success: true,
+        lang,
+        emotion: emotionMeta.key,
+        playbackRate: emotionMeta.cloudRate || 1.0,
+        pauseMs: emotionMeta.pauseMs || 220,
+        segments: (segments || []).slice(0, 6).map(s => s.base64)
+      });
+    } catch (err) {
+      return res.status(502).json({ success: false, error: 'Cloud female TTS failed: ' + err.message });
     }
   });
 
