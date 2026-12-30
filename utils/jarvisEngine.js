@@ -179,21 +179,25 @@ function detectSpeechLang(text) {
   return 'en';
 }
 
-function cleanTextForSpeech(raw) {
+function cleanTextForSpeech(raw, maxLen = 4500) {
   return String(raw || '')
     .replace(/\[EMOTION:[a-z]+\]/gi, '')
     .replace(/```[\s\S]*?```/g, ' Maine details screen par neatly show kar di hain. ')
     .replace(/`([^`\n]+)`/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*\n]+)\*/g, '$1')
-    .replace(/[#_>~|]/g, ' ')
+    .replace(/https?:\/\/[^\s)]+/g, ' link ')
+    .replace(/\|/g, ', ')
+    .replace(/[#_>~]+/g, ' ')
     .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}]/gu, '')
+    .replace(/(\d+)\s*\/\s*(\d+)/g, '$1 out of $2')
     .replace(/[•\-–—]+/g, ', ')
     .replace(/\s*\n+\s*/g, '. ')
     .replace(/\.\s*\./g, '.')
+    .replace(/,\s*\./g, '.')
     .replace(/\s+/g, ' ')
     .trim()
-    .slice(0, 560);
+    .slice(0, maxLen);
 }
 
 const VALID_VIEWS = [
@@ -296,7 +300,14 @@ function createJarvisEngine(deps) {
     };
   }
 
-  async function collectDiagnostics() {
+  let cachedDiagnostics = null;
+  let cachedDiagnosticsAt = 0;
+  const DIAG_CACHE_TTL_MS = 60 * 1000;
+
+  async function collectDiagnostics({ forceRefresh = false } = {}) {
+    if (!forceRefresh && cachedDiagnostics && (Date.now() - cachedDiagnosticsAt < DIAG_CACHE_TTL_MS)) {
+      return cachedDiagnostics;
+    }
     const execFn = typeof runExecCheck === 'function'
       ? runExecCheck
       : (async () => ({ ok: false, latencyMs: 0, detail: 'exec helper unavailable' }));
@@ -322,7 +333,7 @@ function createJarvisEngine(deps) {
     const isLocalDevStore = (process.env.NODE_ENV || 'development') !== 'production'
       && !dbConnected
       && /local-dev/i.test(String(telemetryStore.DATA_DIR || ''));
-    return {
+    cachedDiagnostics = {
       ffmpeg: { ok: Boolean(ffmpegRes.ok), detail: ffmpegRes.detail, latencyMs: ffmpegRes.latencyMs },
       python: { ok: Boolean(pyActive.ok), detail: pyActive.detail, latencyMs: pyActive.latencyMs },
       sharp: { ok: sharpOk, detail: sharpOk ? 'Native Sharp loaded' : 'Sharp missing' },
@@ -333,6 +344,8 @@ function createJarvisEngine(deps) {
         detail: dbConnected ? 'Connected' : (isLocalDevStore ? 'Local Dev Store (safe isolation)' : 'Offline / Fallback active')
       }
     };
+    cachedDiagnosticsAt = Date.now();
+    return cachedDiagnostics;
   }
 
   async function collectSecuritySnapshot(req) {
@@ -754,7 +767,7 @@ function createJarvisEngine(deps) {
         }
 
         case 'run_diagnostics': {
-          const checks = await collectDiagnostics();
+          const checks = await collectDiagnostics({ forceRefresh: true });
           const okCount = Object.values(checks).filter(c => c.ok).length;
           const total = Object.keys(checks).length;
           await telemetryStore.logAdminAudit({
@@ -1297,10 +1310,10 @@ function createJarvisEngine(deps) {
         : `${greet.en}! I just finished a complete deep scan of your PixelCraft Control Room, and I'm genuinely happy to report that every core system is **NOMINAL** and running smoothly!`)
       : (sweep.overallStatus === 'CRITICAL'
         ? (hinglish
-          ? `Hey, maine poora Control Room scan kiya hai aur ek **zaroori alert** mila hai — tension mat lo, main saath hoon, chaliye ise turant dekhte hain.`
+          ? `Hey, maine poora Control Room scan kiya hai aur ek **zaroori alert** mila hai — tension mat lo, main saath khadi hoon, chaliye ise turant dekhte hain.`
           : `Hey, I completed the full room scan and spotted a **critical item** that needs your attention — don't worry, I've laid everything out clearly for you.`)
         : (hinglish
-          ? `${greet.hi}! Poora Control Room scan ho gaya hai. Mostly sab acha chal raha hai, bas **${sweep.issues.length} chhoti cheezon** par humein nazar rakhni chahiye.`
+          ? `${greet.hi}! Poora Control Room scan ho gaya hai. Mostly sab acha chal raha hai, bas **${sweep.issues.length} chhoti cheezon** par main aapka dhyan dilana chahti hoon.`
           : `${greet.en}! The full Control Room sweep is complete. Things look mostly healthy, with **${sweep.issues.length} item(s)** worth a quick look.`));
 
     const sections = [
@@ -1371,17 +1384,9 @@ function createJarvisEngine(deps) {
         : '✨ **Everything looks spotless!** Let me know if you want to check Live Radar or trigger a fresh backup.');
     }
 
-    const speechText = sweep.overallStatus === 'CRITICAL'
-      ? (hinglish
-        ? `Hey, maine poora Control Room scan kar liya hai. Thoda alert hone ki zaroorat hai. ${k.liveNow} visitors abhi live hain, ${k.totalSessions} sessions log hue hain, aur MongoDB ${h ? h.dbStatus : 'check hua hai'}. ${sweep.issues.length} zaroori cheezein maine screen par highlight kar di hain, don't worry, hum ise milkar fix kar lenge.`
-        : `Hey, I finished the full Control Room scan, and there is a critical alert waiting for you. ${k.liveNow} visitors are live right now, and MongoDB is ${h ? h.dbStatus : 'flagged'}. I've highlighted all ${sweep.issues.length} items on screen so we can handle them right away.`)
-      : (sweep.overallStatus === 'ATTENTION'
-        ? (hinglish
-          ? `Poora Control Room scan complete ho gaya hai! Overall sab stable chal raha hai — ${k.liveNow} log live hain, ${k.totalSessions} total sessions aur ${k.activeWatchHuman} active watch time. Bas ${sweep.issues.length} chhoti cheezein hain jinhe maine neatly list kar diya hai. Aap aaram se dekh lijiye!`
-          : `Full Control Room scan is done! Overall things are stable with ${k.liveNow} visitors live and ${k.totalSessions} sessions tracked. There are just ${sweep.issues.length} minor items I flagged for you to review whenever you're ready.`)
-        : (hinglish
-          ? `Yay! Poora Control Room scan complete ho gaya hai aur sab kuch bilkul perfect chal raha hai! Abhi ${k.liveNow} visitors live hain, ${k.totalSessions} sessions, ${k.completions} successful runs, aur zero critical issues. I'm really proud of how smooth your platform is running!`
-          : `Yay! Your full Control Room scan is complete and everything looks absolutely spotless! ${k.liveNow} visitors are live right now, ${k.totalSessions} sessions tracked, and zero critical issues. Your platform is running like a dream!`));
+    const fullReplyText = sections.join('\n');
+    // Speak the FULL visible report cleanly so nothing on screen is skipped!
+    const speechText = cleanTextForSpeech(fullReplyText, 4500);
 
     const nextActions = [
       { label: '🟢 Open Live Radar', cmd: 'Who is live right now?' },
@@ -1390,7 +1395,7 @@ function createJarvisEngine(deps) {
       { label: '📬 Inquiries', cmd: 'Show contact inquiries' }
     ];
 
-    return { text: sections.join('\n'), speechText, emotion, nextActions };
+    return { text: fullReplyText, speechText, emotion, nextActions };
   }
 
   function looksHinglish(msg) {
@@ -1647,10 +1652,8 @@ function createJarvisEngine(deps) {
         `${idx + 1}. **${s.toolName}** — ${s.userEmail || 'Guest'} ${s.location ? `(${s.location})` : ''}${s.device ? ` • ${s.device}` : ''}`
       ).join('\n');
       return {
-        reply: `### 🟢 Live Radar Snapshot\n\nAbhi exact is moment par **${result.total}** visitor(s) aapki site par live hain (**${result.tools}** tools mein, **${result.website}** website pages par).\n\n${list || '• Abhi koi active session nahi hai — traffic aate hi yeh radar real-time SSE se update ho jayega!'}\n\n*Maine background mein aapko directly **Live Radar & Stream** view par bhi le ja diya hai.*`,
-        speechText: result.total > 0
-          ? `Ooh nice! Abhi ${result.total} visitors live hain — ${result.tools} tools use kar rahe hain aur ${result.website} website browse kar rahe hain!`
-          : 'Abhi koi visitor online nahi hai, lekin main Live Radar par nazar rakhe hoon. Jaise hi koi aayega, turant dikh jayega!',
+        reply: `### 🟢 Live Radar Snapshot\n\nAbhi exact is moment par **${result.total}** visitor(s) aapki site par live hain (**${result.tools}** tools mein, **${result.website}** website pages par).\n\n${list || '• Abhi koi active session nahi hai — traffic aate hi yeh radar real-time SSE se update ho jayega!'}\n\n*Maine aapko directly **Live Radar & Stream** view par bhi le ja diya hai.*`,
+        speechText: '',
         emotion: result.total > 0 ? 'excited' : 'calm',
         nextActions: [
           { label: '🌍 Open 3D Earth', cmd: 'Open 3D Live Earth' },
@@ -1847,11 +1850,9 @@ function createJarvisEngine(deps) {
       const liveNow = (telemetryStore.getLiveSessions() || []).length;
       return {
         reply: hi
-          ? `### 💗 Aww, Shukriya!\n\nAapki smile aur feedback sunke sach mein bohot acha laga! Main hamesha yahin hoon aapke PixelCraft Control Room ko monitor karne, protect karne aur smart tareeke se run karne ke liye.\n\n• **Quick Pulse:** Abhi **${liveNow}** visitor(s) live hain. Jab bhi koi check, backup ya scan chahiye ho — bas ek awaaz de dena!`
+          ? `### 💗 Aww, Shukriya!\n\nAapki smile aur feedback sunke sach mein bohot acha laga! Main hamesha yahin hoon — aapke PixelCraft Control Room ko monitor karti hoon, protect karti hoon, aur smart tareeke se run karti hoon.\n\n• **Quick Pulse:** Abhi **${liveNow}** visitor(s) live hain. Jab bhi koi check, backup ya scan chahiye ho — bas ek awaaz de dena!`
           : `### 💗 Aw, Thank You!\n\nThat genuinely makes me smile! I'm always right here to watch over your PixelCraft Control Room, run checks, and handle tasks whenever you need.\n\n• **Quick Pulse:** **${liveNow}** visitor(s) live right now. Just call me anytime!`,
-        speechText: hi
-          ? 'Aww, shukriya! Aap se ye sunke mujhe sach mein bohot khushi hui. Main hamesha aapki help ke liye ready hoon!'
-          : 'Aw, thank you so much! That really made my day. I am always right here whenever you need me!',
+        speechText: '',
         emotion: 'warm',
         nextActions: [{ label: '⚡ Full Room Sweep', cmd: 'Poora control room scan karo' }]
       };
@@ -1895,8 +1896,8 @@ function createJarvisEngine(deps) {
 
     if (/\b(sad|tired|thak|stress|tension|upset|frustrat|burnout|exhausted)\b/.test(lower)) {
       return {
-        reply: '### 💗 Take a Deep Breath — I Got You\n\nHey, lagta hai thoda heavy lag raha hai ya kaafi kaam kar liya hai. **Thoda paani piyo, 2 minute break lo** — Control Room par nazar main rakh rahi hoon!\n\nJab bhi wapas aao, sirf *"Poora room scan karo"* bol dena, saari mehnat aur checks main khud sambhaal loongi.',
-        speechText: 'Hey, lagta hai aap thak gaye ho. Please thoda paani piyo aur do minute aaram kar lo. Tension bilkul mat lo, Control Room par main nazar rakhe hoon. Main hamesha aapke saath hoon!',
+        reply: '### 💗 Take a Deep Breath — I Got You\n\nHey, lagta hai thoda heavy lag raha hai ya kaafi kaam kar liya hai. **Thoda paani piyo, 2 minute break lo** — Control Room par main khud nazar rakh rahi hoon!\n\nJab bhi wapas aao, sirf *"Poora room scan karo"* bol dena, saari mehnat aur checks main khud sambhaal loongi.',
+        speechText: '',
         emotion: 'warm',
         nextActions: [{ label: '⚡ Run Check For Me', cmd: 'Poora control room scan karo' }]
       };
@@ -1953,6 +1954,7 @@ function createJarvisEngine(deps) {
       'You are J.A.R.V.I.S. — an ultra-capable, warm, emotionally expressive female AI Operations Officer inside the PixelCraft AI Mission Control Room.',
       'Give RICH, DETAILED, deeply helpful, well-structured Markdown answers (with headings, bullet points, percentage insights, and proactive next-step tips). Never give lazy one-liners.',
       'Match the user\'s language naturally: Hinglish/Hindi if they speak Hinglish/Hindi, warm expressive English if they speak English.',
+      'CRITICAL GRAMMAR RULE: When speaking Hindi or Hinglish, ALWAYS use natural FEMININE first-person verbs (e.g., "main karti hoon", "main kar rahi hoon", "main dekh rahi hoon", "main sun rahi hoon", "main bata rahi hoon", "main samajh gayi", "main nazar rakh rahi hoon", "main kar doongi"). NEVER use masculine forms like "karta hoon", "kar raha hoon", or "rakhe hoon".',
       'Show genuine human emotion appropriate to the situation (warm, excited, proud, playful, concerned, alert, or calm).',
       'ALWAYS start the VERY FIRST line of your reply with an emotion tag exactly like: [EMOTION:warm] or [EMOTION:excited] or [EMOTION:proud] or [EMOTION:playful] or [EMOTION:concerned] or [EMOTION:alert] or [EMOTION:calm].',
       `Current UI view: ${activeView}. Selected analytics range: ${range}.`,
@@ -2150,7 +2152,7 @@ function createJarvisEngine(deps) {
       const local = await runLocalFallback(message, ctx);
       out = {
         reply: local.reply,
-        speechText: local.speechText || cleanTextForSpeech(local.reply),
+        speechText: cleanTextForSpeech(local.reply, 4500),
         emotion: local.emotion || detectEmotionFromText(local.reply, 'warm'),
         nextActions: local.nextActions || [],
         modelUsed: 'emotional-tactical-core',

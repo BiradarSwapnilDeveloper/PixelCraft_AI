@@ -1694,14 +1694,32 @@ function createControlRoomRouter(deps) {
     }
   });
 
-  // Real Cloud Female Voice TTS Endpoint (Hindi/Hinglish 'hi' + English 'en' via google-tts-api)
+  // Real Cloud Female Voice TTS Endpoint (FAST single-chunk + LRU cache + multi-segment fallback)
+  const ttsChunkCache = new Map();
+  const TTS_CACHE_MAX = 120;
+  function getTtsCached(key) {
+    if (!ttsChunkCache.has(key)) return null;
+    const val = ttsChunkCache.get(key);
+    ttsChunkCache.delete(key);
+    ttsChunkCache.set(key, val);
+    return val;
+  }
+  function setTtsCached(key, val) {
+    if (ttsChunkCache.size >= TTS_CACHE_MAX) {
+      const oldest = ttsChunkCache.keys().next().value;
+      if (oldest !== undefined) ttsChunkCache.delete(oldest);
+    }
+    ttsChunkCache.set(key, val);
+  }
+
   router.post('/jarvis/tts', async (req, res) => {
     try {
       if (!googleTTS) {
         return res.status(503).json({ success: false, error: 'Cloud TTS module unavailable.' });
       }
       const rawText = String((req.body && req.body.text) || '').trim();
-      const cleaned = jarvisEngine.cleanTextForSpeech(rawText);
+      const single = Boolean(req.body && req.body.single);
+      const cleaned = jarvisEngine.cleanTextForSpeech(rawText, single ? 240 : 4500);
       if (!cleaned) {
         return res.status(400).json({ success: false, error: 'Speech text is required.' });
       }
@@ -1710,6 +1728,30 @@ function createControlRoomRouter(deps) {
         ? 'hi'
         : ((reqLang === 'en' || reqLang.startsWith('en')) ? 'en' : jarvisEngine.detectSpeechLang(cleaned));
       const emotionMeta = jarvisEngine.getEmotionProfile(String((req.body && req.body.emotion) || 'warm'));
+
+      if (single || cleaned.length <= 195) {
+        const chunkText = cleaned.slice(0, 195);
+        const cacheKey = `${lang}:${emotionMeta.slow ? 1 : 0}:${chunkText}`;
+        let base64 = getTtsCached(cacheKey);
+        if (!base64) {
+          base64 = await googleTTS.getAudioBase64(chunkText, {
+            lang,
+            slow: Boolean(emotionMeta.slow),
+            host: 'https://translate.google.com',
+            timeout: 7000
+          });
+          if (base64) setTtsCached(cacheKey, base64);
+        }
+        return res.json({
+          success: true,
+          lang,
+          emotion: emotionMeta.key,
+          playbackRate: emotionMeta.cloudRate || 1.0,
+          pauseMs: 0,
+          base64,
+          segments: base64 ? [base64] : []
+        });
+      }
 
       const segments = await googleTTS.getAllAudioBase64(cleaned, {
         lang,
@@ -1724,8 +1766,8 @@ function createControlRoomRouter(deps) {
         lang,
         emotion: emotionMeta.key,
         playbackRate: emotionMeta.cloudRate || 1.0,
-        pauseMs: emotionMeta.pauseMs || 220,
-        segments: (segments || []).slice(0, 6).map(s => s.base64)
+        pauseMs: 0,
+        segments: (segments || []).map(s => s.base64)
       });
     } catch (err) {
       return res.status(502).json({ success: false, error: 'Cloud female TTS failed: ' + err.message });

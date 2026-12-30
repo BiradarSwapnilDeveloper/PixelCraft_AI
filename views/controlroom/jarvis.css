@@ -844,10 +844,216 @@
 }
 .jv-speaking-bar .jv-wave span { background: #ff7eb6; }
 
+/* Live Voice Button & ChatGPT-Style Voice Mode Overlay */
+.jv-livetalk-btn {
+  padding: 8px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 126, 182, 0.58);
+  background: linear-gradient(135deg, rgba(255, 126, 182, 0.24), rgba(192, 132, 252, 0.2));
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: 0.18s ease;
+  box-shadow: 0 0 18px rgba(255, 126, 182, 0.2);
+}
+.jv-livetalk-btn:hover {
+  box-shadow: 0 0 26px rgba(255, 126, 182, 0.45);
+  transform: translateY(-1px);
+}
+.jv-livetalk-btn.is-active {
+  background: linear-gradient(135deg, #ec4899, #8b5cf6);
+  border-color: #fbcfe8;
+}
+
+.jv-voice-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 22px 28px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 126, 182, 0.16), transparent 52%),
+    radial-gradient(circle at 50% 60%, rgba(0, 242, 254, 0.12), transparent 58%),
+    rgba(4, 8, 20, 0.97);
+  backdrop-filter: blur(22px);
+}
+.jv-voice-overlay.open { display: flex; }
+
+.jv-vo-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.jv-vo-pill {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 4px 11px;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 126, 182, 0.45);
+  background: rgba(255, 126, 182, 0.14);
+  color: #fbcfe8;
+}
+
+.jv-vo-center {
+  flex: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  min-height: 0;
+}
+
+.jv-vo-orb-btn {
+  --vo-scale: 1;
+  --vo-color: #ff7eb6;
+  --vo-color2: #00f2fe;
+  position: relative;
+  width: 196px;
+  height: 196px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  outline: none;
+}
+.jv-vo-orb-halo {
+  position: absolute;
+  inset: -14px;
+  border-radius: 50%;
+  border: 1.5px solid color-mix(in srgb, var(--vo-color) 42%, transparent);
+  opacity: 0.7;
+  animation: jvVoBreath 3.2s ease-in-out infinite;
+}
+.jv-vo-orb-core {
+  width: 174px;
+  height: 174px;
+  border-radius: 50%;
+  transform: scale(var(--vo-scale));
+  transition: transform 0.08s linear, background 0.35s ease, box-shadow 0.35s ease;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.92), rgba(255, 126, 182, 0.65) 26%, rgba(0, 242, 254, 0.62) 60%, rgba(15, 23, 42, 0.92) 96%);
+  box-shadow:
+    0 0 46px rgba(255, 126, 182, 0.45),
+    0 0 90px rgba(0, 242, 254, 0.28),
+    inset 0 0 36px rgba(255, 255, 255, 0.28);
+  animation: jvVoFloat 4s ease-in-out infinite;
+}
+.jv-vo-orb-btn[data-mode="listening"] {
+  --vo-color: #10b981;
+  --vo-color2: #00f2fe;
+}
+.jv-vo-orb-btn[data-mode="listening"] .jv-vo-orb-core {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #34d399 28%, #0ea5e9 66%, #041022 98%);
+  box-shadow: 0 0 58px rgba(16, 185, 129, 0.62), 0 0 110px rgba(0, 242, 254, 0.35), inset 0 0 38px rgba(255, 255, 255, 0.32);
+}
+.jv-vo-orb-btn[data-mode="thinking"] .jv-vo-orb-core {
+  background: radial-gradient(circle at 35% 30%, #fff7ed, #fbbf24 30%, #818cf8 68%, #090d20 98%);
+  box-shadow: 0 0 54px rgba(251, 191, 36, 0.55), 0 0 95px rgba(129, 140, 248, 0.34);
+  animation: jvSlowSpin 3s linear infinite;
+}
+.jv-vo-orb-btn[data-mode="speaking"] .jv-vo-orb-core {
+  background: radial-gradient(circle at 34% 28%, #ffffff, #ff7eb6 30%, #c084fc 64%, #0d1629 98%);
+  box-shadow: 0 0 64px rgba(255, 126, 182, 0.68), 0 0 120px rgba(192, 132, 252, 0.38);
+  animation: jvVoSpeakPulse 0.9s ease-in-out infinite alternate;
+}
+
+.jv-vo-state {
+  font-size: 16px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+.jv-vo-hint {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.6px;
+  color: #94a3b8;
+  text-align: center;
+  margin-top: -12px;
+}
+.jv-vo-captions {
+  width: 100%;
+  max-height: 155px;
+  overflow-y: auto;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(11, 20, 38, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12.8px;
+  line-height: 1.48;
+  color: #e2e8f0;
+  text-align: left;
+}
+.jv-vo-cap-user { color: #6ee7b7; font-size: 12px; }
+.jv-vo-cap-ai { color: #fce7f3; }
+
+.jv-vo-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+.jv-vo-action {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  border: 1px solid rgba(148, 163, 184, 0.32);
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: 0.18s ease;
+}
+.jv-vo-action:hover { border-color: #00f2fe; transform: scale(1.06); }
+.jv-vo-action.is-muted { border-color: #f59e0b; background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+.jv-vo-action.is-end { border-color: #ef4444; background: #dc2626; color: #fff; }
+.jv-vo-action.is-end:hover { background: #ef4444; }
+
+@keyframes jvVoFloat {
+  0%, 100% { filter: hue-rotate(0deg); }
+  50% { filter: hue-rotate(14deg); }
+}
+@keyframes jvVoBreath {
+  0%, 100% { transform: scale(0.96); opacity: 0.45; }
+  50% { transform: scale(1.08); opacity: 0.9; }
+}
+@keyframes jvVoSpeakPulse {
+  from { transform: scale(0.97); }
+  to { transform: scale(1.07); }
+}
+
 @media (max-width: 600px) {
   .jv-orb-btn { right: 14px; bottom: 14px; width: 56px; height: 56px; }
   .jv-orb-svg { width: 46px; height: 46px; }
   .jv-drawer { width: 100vw; }
   .jv-kpi-grid { grid-template-columns: repeat(2, 1fr); }
   .jv-vp-grid { grid-template-columns: 1fr; }
+  .jv-vo-orb-btn { width: 162px; height: 162px; }
+  .jv-vo-orb-core { width: 144px; height: 144px; }
 }
