@@ -13,7 +13,9 @@
   'use strict';
 
   var TARGET_YEAR = 2027;
-  var STORAGE_KEY = 'pc_ny_popup_seen_2027';
+  // Midnight Jan 1, 2027 in Japan Standard Time (JST, UTC+9) = Dec 31, 2026 15:00:00 UTC
+  var TARGET_UTC_MS = Date.UTC(TARGET_YEAR - 1, 11, 31, 15, 0, 0);
+  var STORAGE_KEY = 'pc_ny_popup_seen_2027_jp';
   var OVERLAY_ID = 'pc-ny-overlay';
   var STYLE_ID = 'pc-ny-styles';
   var OPEN_DELAY_MS = 1000;
@@ -33,44 +35,45 @@
     currentScript && currentScript.getAttribute('data-force-page') === 'true'
   );
 
-  var CSS_URL = (scriptBaseUrl ? scriptBaseUrl : '') + '/css/newyear-popup.css?v=1';
-  var HERO_IMG_URL = (scriptBaseUrl ? scriptBaseUrl : '') + '/assets/newyear-popup-hero.webp?v=1';
+  var CSS_URL = (scriptBaseUrl ? scriptBaseUrl : '') + '/css/newyear-popup.css?v=2';
+  var HERO_IMG_URL = (scriptBaseUrl ? scriptBaseUrl : '') + '/assets/newyear-popup-hero.webp?v=2';
 
   var FIREWORK_BURSTS = [
-    { left: 22, top: 34, size: 78, dur: 3.4, delay: 0.0, color: 'rgba(254, 240, 138, 0.85)', glow: 'rgba(250, 204, 21, 0.50)' },
-    { left: 78, top: 28, size: 68, dur: 3.9, delay: 1.1, color: 'rgba(125, 211, 252, 0.82)', glow: 'rgba(56, 189, 248, 0.45)' },
-    { left: 50, top: 22, size: 88, dur: 4.2, delay: 0.55, color: 'rgba(253, 212, 122, 0.90)', glow: 'rgba(245, 158, 11, 0.46)' },
-    { left: 66, top: 52, size: 58, dur: 3.6, delay: 1.9, color: 'rgba(196, 181, 253, 0.78)', glow: 'rgba(139, 92, 246, 0.40)' },
-    { left: 36, top: 56, size: 54, dur: 3.7, delay: 2.3, color: 'rgba(254, 235, 168, 0.82)', glow: 'rgba(234, 179, 8, 0.42)' }
+    { left: 41, top: 26, size: 78, dur: 3.6, delay: 0.0, color: 'rgba(255, 224, 150, 0.86)', glow: 'rgba(244, 184, 72, 0.48)' },
+    { left: 59, top: 22, size: 74, dur: 4.0, delay: 0.9, color: 'rgba(255, 168, 192, 0.84)', glow: 'rgba(244, 114, 150, 0.44)' },
+    { left: 50, top: 34, size: 84, dur: 4.2, delay: 0.45, color: 'rgba(255, 196, 178, 0.82)', glow: 'rgba(225, 76, 76, 0.40)' },
+    { left: 67, top: 36, size: 62, dur: 3.5, delay: 1.65, color: 'rgba(165, 228, 244, 0.78)', glow: 'rgba(94, 200, 228, 0.36)' },
+    { left: 33, top: 38, size: 58, dur: 3.8, delay: 2.1, color: 'rgba(255, 198, 214, 0.80)', glow: 'rgba(244, 114, 150, 0.38)' }
   ];
 
   var HERO_SPARKLES = [
-    { left: 18, top: 18, size: 15, delay: 0.1, dur: 2.8, color: '#fef08a' },
-    { left: 50, top: 14, size: 18, delay: 0.6, dur: 3.1, color: '#fff8d6' },
-    { left: 82, top: 20, size: 14, delay: 1.2, dur: 2.9, color: '#bae6fd' },
-    { left: 30, top: 44, size: 12, delay: 1.7, dur: 3.3, color: '#fde68a' },
-    { left: 69, top: 40, size: 13, delay: 0.4, dur: 2.7, color: '#ddd6fe' },
-    { left: 14, top: 68, size: 11, delay: 2.0, dur: 3.4, color: '#fef08a' },
-    { left: 87, top: 66, size: 12, delay: 0.9, dur: 3.0, color: '#fde68a' }
+    { left: 26, top: 20, size: 13, delay: 0.2, dur: 2.9, color: '#ffd1dc' },
+    { left: 50, top: 15, size: 16, delay: 0.6, dur: 3.1, color: '#fff3d6' },
+    { left: 74, top: 20, size: 14, delay: 1.2, dur: 2.8, color: '#bae6fd' },
+    { left: 38, top: 44, size: 12, delay: 1.7, dur: 3.3, color: '#ffb7c5' },
+    { left: 63, top: 41, size: 12, delay: 0.4, dur: 2.7, color: '#fde68a' },
+    { left: 21, top: 69, size: 11, delay: 2.0, dur: 3.4, color: '#fed7aa' },
+    { left: 82, top: 64, size: 11, delay: 0.9, dur: 3.0, color: '#ffd1dc' }
   ];
 
+  // Drifting sakura cherry blossom petals mixed with warm lantern gold dust
   var CONFETTI = [
-    { left: 4, w: 3.5, h: 3.5, rad: '50%', dur: 11.2, delay: -2.0, drift: 24, rot: 180, op: 0.62, color: '#fef08a' },
-    { left: 10, w: 5.5, h: 2.6, rad: '2px', dur: 13.4, delay: -6.2, drift: -20, rot: 320, op: 0.50, color: '#f4c968' },
-    { left: 17, w: 3.0, h: 3.0, rad: '50%', dur: 9.8, delay: -1.4, drift: 16, rot: 120, op: 0.65, color: '#7dd3fc' },
-    { left: 25, w: 6.0, h: 2.8, rad: '2px', dur: 12.8, delay: -7.5, drift: 28, rot: -260, op: 0.46, color: '#fde68a' },
-    { left: 33, w: 3.2, h: 3.2, rad: '50%', dur: 10.6, delay: -4.1, drift: -18, rot: 200, op: 0.60, color: '#fff8d6' },
-    { left: 42, w: 5.0, h: 2.4, rad: '2px', dur: 14.5, delay: -9.0, drift: 14, rot: 360, op: 0.42, color: '#c4b5fd' },
-    { left: 51, w: 2.8, h: 2.8, rad: '50%', dur: 9.4, delay: -3.2, drift: -16, rot: -180, op: 0.68, color: '#facc15' },
-    { left: 60, w: 5.4, h: 2.6, rad: '2px', dur: 12.6, delay: -7.1, drift: 26, rot: 280, op: 0.48, color: '#fef08a' },
-    { left: 68, w: 3.4, h: 3.4, rad: '50%', dur: 11.0, delay: -0.9, drift: -22, rot: -240, op: 0.58, color: '#38bdf8' },
-    { left: 76, w: 6.0, h: 2.8, rad: '2px', dur: 14.0, delay: -5.3, drift: 18, rot: 300, op: 0.44, color: '#f4c968' },
-    { left: 84, w: 3.0, h: 3.0, rad: '50%', dur: 10.2, delay: -2.8, drift: -15, rot: 160, op: 0.62, color: '#fff8d6' },
-    { left: 92, w: 5.2, h: 2.5, rad: '2px', dur: 12.2, delay: -6.0, drift: 20, rot: -320, op: 0.48, color: '#fde68a' },
-    { left: 14, w: 2.6, h: 2.6, rad: '50%', dur: 8.8, delay: -4.6, drift: 12, rot: 90, op: 0.56, color: '#f59e0b' },
-    { left: 47, w: 4.0, h: 4.0, rad: '50%', dur: 11.8, delay: -10.0, drift: -18, rot: 220, op: 0.52, color: '#fef08a' },
-    { left: 72, w: 2.8, h: 2.8, rad: '50%', dur: 9.6, delay: -3.8, drift: 22, rot: -140, op: 0.60, color: '#c4b5fd' },
-    { left: 89, w: 4.6, h: 2.4, rad: '2px', dur: 13.6, delay: -1.8, drift: -24, rot: 260, op: 0.45, color: '#7dd3fc' }
+    { left: 4, w: 9.0, h: 6.2, rad: '65% 0 65% 0', dur: 11.4, delay: -2.0, drift: 28, rot: 220, op: 0.72, color: 'linear-gradient(135deg, #ffe4ec 0%, #ff9eb5 100%)' },
+    { left: 10, w: 3.6, h: 3.6, rad: '50%', dur: 13.0, delay: -6.2, drift: -18, rot: 180, op: 0.56, color: '#fde68a' },
+    { left: 16, w: 10.5, h: 7.0, rad: '70% 0 70% 0', dur: 10.6, delay: -1.4, drift: 24, rot: -260, op: 0.68, color: 'linear-gradient(135deg, #ffd1dc 0%, #f48fb1 100%)' },
+    { left: 23, w: 7.6, h: 5.4, rad: '65% 0 65% 0', dur: 12.8, delay: -7.5, drift: 32, rot: 310, op: 0.62, color: 'linear-gradient(135deg, #fff0f4 0%, #ffb7c5 100%)' },
+    { left: 31, w: 3.2, h: 3.2, rad: '50%', dur: 10.2, delay: -4.1, drift: -16, rot: 140, op: 0.58, color: '#f6c873' },
+    { left: 39, w: 9.6, h: 6.6, rad: '68% 0 68% 0', dur: 14.0, delay: -9.0, drift: -26, rot: 340, op: 0.65, color: 'linear-gradient(135deg, #ffe4ec 0%, #f9a8d4 100%)' },
+    { left: 48, w: 3.0, h: 3.0, rad: '50%', dur: 9.6, delay: -3.2, drift: 14, rot: -160, op: 0.60, color: '#fef08a' },
+    { left: 56, w: 8.8, h: 6.0, rad: '65% 0 65% 0', dur: 12.2, delay: -7.1, drift: 26, rot: 260, op: 0.66, color: 'linear-gradient(135deg, #ffd1dc 0%, #ff8fab 100%)' },
+    { left: 64, w: 3.4, h: 3.4, rad: '50%', dur: 11.0, delay: -0.9, drift: -20, rot: -200, op: 0.52, color: '#fca5a5' },
+    { left: 71, w: 10.2, h: 6.8, rad: '70% 0 70% 0', dur: 13.6, delay: -5.3, drift: -28, rot: 290, op: 0.70, color: 'linear-gradient(135deg, #ffe4ec 0%, #ffb7c5 100%)' },
+    { left: 79, w: 7.4, h: 5.0, rad: '65% 0 65% 0', dur: 10.8, delay: -2.8, drift: 22, rot: -220, op: 0.64, color: 'linear-gradient(135deg, #fff1f2 0%, #fda4af 100%)' },
+    { left: 86, w: 3.2, h: 3.2, rad: '50%', dur: 12.0, delay: -6.0, drift: -16, rot: -180, op: 0.58, color: '#fde68a' },
+    { left: 92, w: 9.2, h: 6.2, rad: '65% 0 65% 0', dur: 11.6, delay: -4.6, drift: -24, rot: 240, op: 0.68, color: 'linear-gradient(135deg, #ffd6e0 0%, #f48fb1 100%)' },
+    { left: 13, w: 7.2, h: 5.0, rad: '65% 0 65% 0', dur: 13.2, delay: -10.0, drift: 20, rot: 210, op: 0.58, color: 'linear-gradient(135deg, #ffe4ec 0%, #f9a8d4 100%)' },
+    { left: 53, w: 8.0, h: 5.5, rad: '65% 0 65% 0', dur: 12.6, delay: -3.8, drift: -22, rot: -280, op: 0.62, color: 'linear-gradient(135deg, #fff0f4 0%, #ffb7c5 100%)' },
+    { left: 88, w: 4.0, h: 4.0, rad: '50%', dur: 10.4, delay: -1.8, drift: -18, rot: 160, op: 0.54, color: '#f59e0b' }
   ];
 
   var SPARKLE_SVG =
@@ -148,17 +151,16 @@
   }
 
   function getCountdown() {
-    var targetMs = new Date(TARGET_YEAR, 0, 1, 0, 0, 0, 0).getTime();
-    var diff = targetMs - Date.now();
+    var diff = TARGET_UTC_MS - Date.now();
     if (diff <= 0) {
-      return { arrived: true, days: 0, hours: 0, minutes: 0, seconds: 0 };
+      return { arrived: true, days: 0, hours: 0, minutes: 0, seconds: 0, timezone: 'Asia/Tokyo' };
     }
     var totalSec = Math.floor(diff / 1000);
     var days = Math.floor(totalSec / 86400);
     var hours = Math.floor((totalSec % 86400) / 3600);
     var minutes = Math.floor((totalSec % 3600) / 60);
     var seconds = totalSec % 60;
-    return { arrived: false, days: days, hours: hours, minutes: minutes, seconds: seconds };
+    return { arrived: false, days: days, hours: hours, minutes: minutes, seconds: seconds, timezone: 'Asia/Tokyo' };
   }
 
   function pad2(n) {
@@ -270,16 +272,18 @@
     var slot = overlay.querySelector('[data-pc-ny-timer]');
     var pill = overlay.querySelector('[data-pc-ny-pill]');
     var badge = overlay.querySelector('[data-pc-ny-year-badge]');
+    var subtitle = overlay.querySelector('[data-pc-ny-subtitle]');
     var cd = getCountdown();
 
     if (cd.arrived) {
       if (pill) {
         pill.classList.add('is-celebrating');
-        pill.innerHTML = '<span class="pc-ny-pill-dot" aria-hidden="true"></span><span>Welcome to 2027</span>';
+        pill.innerHTML = '<span class="pc-ny-pill-dot" aria-hidden="true"></span><span>Welcome to 2027 • 賀正</span>';
       }
-      if (badge) badge.textContent = '★ 2027 IS HERE ★';
+      if (badge) badge.textContent = '★ 2027 IS HERE • 正月 ★';
+      if (subtitle) subtitle.textContent = 'あけましておめでとうございます！';
       if (slot) {
-        slot.outerHTML = '<div class="pc-ny-celebrate-banner" data-pc-ny-timer>🎉 Cheers to a Bright &amp; Creative 2027!</div>';
+        slot.outerHTML = '<div class="pc-ny-celebrate-banner" data-pc-ny-timer>🌸 Cheers to a Bright &amp; Creative 2027!</div>';
       }
       stopCountdown();
       return;
@@ -315,16 +319,19 @@
     }).join('');
 
     var timerHtml = cd.arrived
-      ? '<div class="pc-ny-celebrate-banner" data-pc-ny-timer>🎉 Cheers to a Bright &amp; Creative 2027!</div>'
-      : '<div class="pc-ny-countdown" data-pc-ny-timer role="timer" aria-live="off" aria-label="Countdown to New Year 2027">' +
+      ? '<div class="pc-ny-celebrate-banner" data-pc-ny-timer>🌸 Cheers to a Bright &amp; Creative 2027!</div>'
+      : '<div class="pc-ny-countdown" data-pc-ny-timer role="timer" aria-live="off" aria-label="Countdown to New Year 2027 in Japan Standard Time">' +
           '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-days>' + pad2(cd.days) + '</span><span class="pc-ny-time-lbl">Days</span></div>' +
           '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-hours>' + pad2(cd.hours) + '</span><span class="pc-ny-time-lbl">Hours</span></div>' +
           '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-mins>' + pad2(cd.minutes) + '</span><span class="pc-ny-time-lbl">Mins</span></div>' +
           '<div class="pc-ny-time-box"><span class="pc-ny-time-val" data-ny-secs>' + pad2(cd.seconds) + '</span><span class="pc-ny-time-lbl">Secs</span></div>' +
         '</div>';
 
-    var pillLabel = cd.arrived ? 'Welcome to 2027' : 'New Year 2027 Special';
-    var badgeLabel = cd.arrived ? '★ 2027 IS HERE ★' : 'COUNTDOWN TO 2027';
+    var pillLabel = cd.arrived ? 'Welcome to 2027 • 賀正' : 'Japan New Year 2027 • 謹賀新年';
+    var badgeLabel = cd.arrived ? '★ 2027 IS HERE • 正月 ★' : 'COUNTDOWN TO 2027 • 日本 JST';
+    var subtitleLabel = cd.arrived
+      ? 'あけましておめでとうございます！'
+      : '良いお年を • Mount Fuji &amp; Sakura Edition';
 
     overlay.innerHTML =
       '<div class="pc-ny-confetti" aria-hidden="true">' + confettiHtml + '</div>' +
@@ -335,7 +342,7 @@
             '<span class="pc-ny-pill-dot" aria-hidden="true"></span>' +
             '<span>' + pillLabel + '</span>' +
           '</span>' +
-          '<button type="button" class="pc-ny-close" data-pc-ny-close aria-label="Close New Year welcome popup">' +
+          '<button type="button" class="pc-ny-close" data-pc-ny-close aria-label="Close Japan New Year welcome popup">' +
             CLOSE_ICON_SVG +
           '</button>' +
         '</div>' +
@@ -350,8 +357,8 @@
 
         '<div class="pc-ny-content">' +
           '<h2 id="pc-ny-title" class="pc-ny-title">Happy New Year 2027!</h2>' +
-          '<p class="pc-ny-subtitle">Fresh Start, Bold Ideas &amp; Bright Possibilities&nbsp;✨</p>' +
-          '<p id="pc-ny-desc" class="pc-ny-desc">Wishing you success, creativity, and joy all through 2027 — thank you for creating with PixelCraft AI.</p>' +
+          '<p class="pc-ny-subtitle" data-pc-ny-subtitle>' + subtitleLabel + '</p>' +
+          '<p id="pc-ny-desc" class="pc-ny-desc">Wishing you peace, creativity, and good fortune all through 2027 — thank you for creating with PixelCraft AI.</p>' +
           timerHtml +
           '<button type="button" class="pc-ny-cta" data-pc-ny-cta>' +
             '<span>Explore PixelCraft AI</span>' +
@@ -359,7 +366,7 @@
           '</button>' +
           '<p class="pc-ny-wish-line">' +
             '<span class="pc-ny-wish-star" aria-hidden="true">' + SPARKLE_SVG + '</span>' +
-            '<span>Create faster, stay private &amp; shine in 2027</span>' +
+            '<span>Create faster, stay private &amp; shine in 2027 • 新年</span>' +
             '<span class="pc-ny-wish-star" aria-hidden="true">' + SPARKLE_SVG + '</span>' +
           '</p>' +
         '</div>' +
