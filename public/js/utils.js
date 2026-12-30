@@ -1227,6 +1227,9 @@ window.PixelCraftAnalytics = (function() {
             forensicId: extraParams && extraParams.forensicId ? extraParams.forensicId : ''
           });
         }
+        if (typeof window !== 'undefined' && typeof window.__pcMonitorEmit === 'function') {
+          window.__pcMonitorEmit('tool_complete', resolvedToolName);
+        }
       } catch (e) {}
     },
 
@@ -1256,6 +1259,9 @@ window.PixelCraftAnalytics = (function() {
             forensicId: extraParams && extraParams.forensicId ? extraParams.forensicId : ''
           });
         }
+        if (typeof window !== 'undefined' && typeof window.__pcMonitorEmit === 'function') {
+          window.__pcMonitorEmit('tool_download', toolName);
+        }
       } catch (e) {}
     },
 
@@ -1273,6 +1279,9 @@ window.PixelCraftAnalytics = (function() {
             toolName: toolName,
             errorCategory: cat
           });
+        }
+        if (typeof window !== 'undefined' && typeof window.__pcMonitorEmit === 'function') {
+          window.__pcMonitorEmit('tool_error', toolName);
         }
       } catch (e) {}
     },
@@ -1923,6 +1932,276 @@ window.PixelCraftTelemetry = (function() {
     trackFeature: trackFeature,
     setMode: setMode
   };
+})();
+
+// 13. FIRST-PARTY RETURNING VISITOR & SCROLL DEPTH MONITOR
+(function initVisitorMonitor() {
+  try {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    var pathname = (window.location && window.location.pathname) || '/';
+    if (pathname.indexOf('/controlroom') === 0) return;
+
+    function isAllowedNow() {
+      if (window.PixelCraftTelemetry && typeof window.PixelCraftTelemetry.isAllowed === 'function') {
+        return window.PixelCraftTelemetry.isAllowed();
+      }
+      return true;
+    }
+
+    var VID_KEY = 'pc_visitor_id';
+    var SID_KEY = 'pc_tab_session_id';
+    var pageEnterTime = Date.now();
+    var lastVisibleStart = document.visibilityState === 'visible' ? Date.now() : 0;
+    var accumulatedActiveMs = 0;
+    var maxScrollDepth = 0;
+    var lastScrollY = 0;
+    var scrollEventsCount = 0;
+    var clicksCount = 0;
+    var toolsOpenedCount = 0;
+    var sentScroll50 = false;
+    var sentScroll90 = false;
+    var visitReady = false;
+    var lastSentStateKey = '';
+    var lastSentActive = 0;
+    var lastSentDuration = 0;
+    var lastSentClicks = 0;
+    var lastSentScrollEvents = 0;
+    var milestoneTimer = null;
+
+    function safeGet(storage, key) {
+      try { return storage ? storage.getItem(key) : null; } catch (e) { return null; }
+    }
+    function safeSet(storage, key, val) {
+      try { if (storage) storage.setItem(key, val); } catch (e) {}
+    }
+    function genId(prefix) {
+      var chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      var out = prefix;
+      for (var i = 0; i < 16; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
+      return out;
+    }
+
+    var visitorId = safeGet(window.localStorage, VID_KEY) || '';
+    var existingTabSid = safeGet(window.sessionStorage, SID_KEY) || '';
+    var isNewTabSession = !existingTabSid;
+    var sessionId = existingTabSid || '';
+
+    function getConsentStatus() {
+      var c = safeGet(window.localStorage, 'cookieConsent');
+      var legacy = safeGet(window.localStorage, 'pc_consent_v1');
+      if (c === 'accepted' || legacy === 'true') return 'accepted';
+      if (c === 'rejected' || legacy === 'false') return 'rejected';
+      return 'pending';
+    }
+    function getUtmSource() {
+      try { return new URLSearchParams(window.location.search || '').get('utm_source') || ''; } catch (e) { return ''; }
+    }
+    function getActiveSeconds() {
+      var total = accumulatedActiveMs;
+      if (lastVisibleStart > 0 && document.visibilityState === 'visible') total += (Date.now() - lastVisibleStart);
+      return Math.max(0, Math.round(total / 1000));
+    }
+    function getDurationSeconds() {
+      return Math.max(0, Math.round((Date.now() - pageEnterTime) / 1000));
+    }
+    function computeScrollPercent() {
+      var scrollTop = window.scrollY || (document.documentElement ? document.documentElement.scrollTop : 0) || (document.body ? document.body.scrollTop : 0) || 0;
+      var scrollHeight = Math.max(
+        document.documentElement ? document.documentElement.scrollHeight : 0,
+        document.body ? document.body.scrollHeight : 0
+      );
+      var viewHeight = window.innerHeight || (document.documentElement ? document.documentElement.clientHeight : 0) || 0;
+      var maxScrollable = scrollHeight - viewHeight;
+      if (maxScrollable > 10) return Math.min(100, Math.max(0, Math.round((scrollTop / maxScrollable) * 100)));
+      return getActiveSeconds() >= 5 ? 100 : maxScrollDepth;
+    }
+
+    function postBeacon(url, payload, preferBeacon) {
+      try {
+        if (!isAllowedNow()) return;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+        var jsonStr = JSON.stringify(payload);
+        if (preferBeacon && typeof navigator !== 'undefined' && typeof navigator.sendBeacon === 'function') {
+          var blob = new Blob([jsonStr], { type: 'text/plain' });
+          if (navigator.sendBeacon(url, blob)) return;
+        }
+        if (typeof fetch === 'function') {
+          fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: jsonStr,
+            keepalive: true,
+            credentials: 'same-origin'
+          }).catch(function() {});
+        }
+      } catch (e) {}
+    }
+
+    function buildEngagementPayload(commit) {
+      var curScroll = computeScrollPercent();
+      if (curScroll > maxScrollDepth) maxScrollDepth = curScroll;
+      var activeNow = getActiveSeconds();
+      var durNow = getDurationSeconds();
+      var activeDelta = Math.max(0, activeNow - lastSentActive);
+      var durDelta = Math.max(0, durNow - lastSentDuration);
+      var clicksDelta = Math.max(0, clicksCount - lastSentClicks);
+      var scrollEvtDelta = Math.max(0, scrollEventsCount - lastSentScrollEvents);
+      if (commit) {
+        lastSentActive = activeNow;
+        lastSentDuration = durNow;
+        lastSentClicks = clicksCount;
+        lastSentScrollEvents = scrollEventsCount;
+      }
+      return {
+        visitorId: visitorId,
+        sessionId: sessionId,
+        page: pathname,
+        exitPage: pathname,
+        maxScrollDepthPercent: maxScrollDepth,
+        activeSeconds: activeNow,
+        durationSeconds: durNow,
+        clicksCount: clicksCount,
+        scrollEventsCount: scrollEventsCount,
+        activeSecondsDelta: activeDelta,
+        durationSecondsDelta: durDelta,
+        clicksDelta: clicksDelta,
+        scrollEventsDelta: scrollEvtDelta,
+        toolsOpenedCount: toolsOpenedCount
+      };
+    }
+
+    function sendHeartbeat(force) {
+      if (!visitReady || !visitorId || !isAllowedNow()) return;
+      var preview = buildEngagementPayload(false);
+      var stateKey = preview.maxScrollDepthPercent + '|' + Math.floor(preview.activeSeconds / 15) + '|' + preview.clicksCount;
+      if (!force && stateKey === lastSentStateKey) return;
+      lastSentStateKey = stateKey;
+      postBeacon('/api/monitor/heartbeat', buildEngagementPayload(true), false);
+    }
+
+    function sendLeave() {
+      if (!visitorId || !isAllowedNow()) return;
+      postBeacon('/api/monitor/leave', buildEngagementPayload(true), true);
+    }
+
+    function emitMonitorEvent(eventType, toolName) {
+      if (!visitorId || !eventType || !isAllowedNow()) return;
+      postBeacon('/api/monitor/event', {
+        visitorId: visitorId,
+        sessionId: sessionId,
+        eventType: eventType,
+        toolName: toolName || 'Unknown Tool',
+        page: pathname
+      }, false);
+    }
+
+    window.__pcMonitorEmit = emitMonitorEvent;
+
+    function detectCurrentToolName() {
+      if (typeof TOOL_NAME_MAP === 'undefined') return '';
+      for (var file in TOOL_NAME_MAP) {
+        if (Object.prototype.hasOwnProperty.call(TOOL_NAME_MAP, file)) {
+          if (pathname.indexOf('/tools/' + file) !== -1 || pathname.slice(-file.length) === file) {
+            return TOOL_NAME_MAP[file].name;
+          }
+        }
+      }
+      return '';
+    }
+
+    window.addEventListener('scroll', function() {
+      var y = window.scrollY || (document.documentElement ? document.documentElement.scrollTop : 0) || 0;
+      if (Math.abs(y - lastScrollY) >= 25) {
+        scrollEventsCount++;
+        lastScrollY = y;
+      }
+      var pct = computeScrollPercent();
+      if (pct > maxScrollDepth) {
+        maxScrollDepth = pct;
+        if ((maxScrollDepth >= 50 && !sentScroll50) || (maxScrollDepth >= 90 && !sentScroll90)) {
+          if (maxScrollDepth >= 50) sentScroll50 = true;
+          if (maxScrollDepth >= 90) sentScroll90 = true;
+          if (milestoneTimer) clearTimeout(milestoneTimer);
+          milestoneTimer = setTimeout(function() { sendHeartbeat(true); }, 1000);
+        }
+      }
+    }, { passive: true });
+
+    document.addEventListener('click', function(e) {
+      clicksCount++;
+      try {
+        var el = e.target && e.target.closest ? e.target.closest('a[href*="/tools/"], .tool-card, [data-tool], .use-tool-btn') : null;
+        if (el) {
+          toolsOpenedCount++;
+          var href = el.getAttribute('href') || '';
+          var label = el.getAttribute('data-tool') || '';
+          if (!label && href && typeof TOOL_NAME_MAP !== 'undefined') {
+            var base = href.split('?')[0].split('/').pop();
+            if (TOOL_NAME_MAP[base]) label = TOOL_NAME_MAP[base].name;
+          }
+          if (!label) label = (el.textContent || '').trim().slice(0, 50) || 'Tool';
+          emitMonitorEvent('tool_open', label);
+        }
+      } catch (err) {}
+    }, { passive: true });
+
+    document.addEventListener('visibilitychange', function() {
+      if (document.visibilityState === 'hidden') {
+        if (lastVisibleStart > 0) { accumulatedActiveMs += (Date.now() - lastVisibleStart); lastVisibleStart = 0; }
+        sendLeave();
+      } else {
+        lastVisibleStart = Date.now();
+      }
+    });
+
+    window.addEventListener('pagehide', function() {
+      if (lastVisibleStart > 0) { accumulatedActiveMs += (Date.now() - lastVisibleStart); lastVisibleStart = 0; }
+      sendLeave();
+    });
+
+    setTimeout(function() {
+      if (!isAllowedNow()) return;
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      var payload = {
+        visitorId: visitorId || genId('v_'),
+        sessionId: sessionId,
+        isNewTabSession: isNewTabSession,
+        page: pathname,
+        referrer: document.referrer || 'Direct',
+        utmSource: getUtmSource(),
+        screenSize: window.screen ? (window.screen.width + 'x' + window.screen.height) : '',
+        viewportSize: (window.innerWidth || 0) + 'x' + (window.innerHeight || 0),
+        language: (navigator && navigator.language) || '',
+        timezone: (typeof Intl !== 'undefined' && Intl.DateTimeFormat) ? (Intl.DateTimeFormat().resolvedOptions().timeZone || '') : '',
+        isWebdriver: !!(navigator && navigator.webdriver),
+        consentStatus: getConsentStatus()
+      };
+      if (!visitorId) {
+        visitorId = payload.visitorId;
+        safeSet(window.localStorage, VID_KEY, visitorId);
+      }
+      if (typeof fetch !== 'function') return;
+      fetch('/api/monitor/visit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        credentials: 'same-origin'
+      })
+        .then(function(r) { return r.ok ? r.json() : null; })
+        .then(function(data) {
+          if (data && data.visitorId) { visitorId = data.visitorId; safeSet(window.localStorage, VID_KEY, visitorId); }
+          if (data && data.sessionId) { sessionId = data.sessionId; safeSet(window.sessionStorage, SID_KEY, sessionId); }
+          visitReady = true;
+          var currentTool = detectCurrentToolName();
+          if (currentTool) { toolsOpenedCount++; emitMonitorEvent('tool_open', currentTool); }
+        })
+        .catch(function() {});
+    }, 350);
+
+    setInterval(function() {
+      if (document.visibilityState === 'visible') sendHeartbeat(false);
+    }, 30000);
+  } catch (e) {}
 })();
 
 

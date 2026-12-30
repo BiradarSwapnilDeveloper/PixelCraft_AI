@@ -1246,6 +1246,7 @@
     if (viewKey === 'live') return renderLiveView();
     if (viewKey === 'users') return renderUsersView();
     if (viewKey === 'guests') return renderGuestsView();
+    if (viewKey === 'returning') return window.PixelCraftReturningMonitor ? window.PixelCraftReturningMonitor.renderView() : null;
     if (viewKey.startsWith('tool:')) return renderToolView(viewKey.slice(5));
     if (viewKey === 'security') return renderSecurityVaultView();
     if (viewKey === 'access') return renderAccessAndBroadcastView();
@@ -3113,6 +3114,8 @@
           <div class="panel-head"><h3 class="panel-title">🤖 Telegram Alert Rules</h3></div>
           <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; font-size:13px;">
             <label><input type="checkbox" id="tg-guest" ${tr.guestVisit !== false ? 'checked' : ''}> Guest Visits + Map</label>
+            <label><input type="checkbox" id="tg-returning" ${tr.returningVisitor !== false ? 'checked' : ''}> Returning Visitors + Map</label>
+            <label><input type="checkbox" id="tg-retsummary" ${tr.returningSummary !== false ? 'checked' : ''}> Returning Scroll Summary</label>
             <label><input type="checkbox" id="tg-signup" ${tr.newSignup ? 'checked' : ''}> New Google Signups</label>
             <label><input type="checkbox" id="tg-trap" ${tr.honeytokenTrigger ? 'checked' : ''}> Honeytoken Trap Triggers</label>
             <label><input type="checkbox" id="tg-err" ${tr.highErrorSpike ? 'checked' : ''}> Tool Error Spikes</label>
@@ -3175,6 +3178,8 @@
         body: JSON.stringify({
           telegramRules: {
             guestVisit: document.getElementById('tg-guest').checked,
+            returningVisitor: document.getElementById('tg-returning').checked,
+            returningSummary: document.getElementById('tg-retsummary').checked,
             newSignup: document.getElementById('tg-signup').checked,
             honeytokenTrigger: document.getElementById('tg-trap').checked,
             highErrorSpike: document.getElementById('tg-err').checked,
@@ -4912,6 +4917,7 @@
       { label: '🟢 Live Active Radar & SSE Stream', action: () => switchView('live') },
       { label: '👥 User Intelligence Directory', action: () => switchView('users') },
       { label: '🕵️ Guest Sessions & IP Tracer', action: () => switchView('guests') },
+      { label: '🔁 Returning Visitors & Total Monitor', action: () => switchView('returning') },
       { label: '🎛️ Per-Tool Access & Broadcasts', action: () => switchView('access') },
       { label: '🍯 Honeytokens & Retention Holds', action: () => switchView('honeytokens') },
       { label: '📬 Contact Inquiries', action: () => switchView('contacts') },

@@ -19,7 +19,7 @@ async function runDailyBackup() {
     const backupFile = path.join(backupDir, `backup-${timestamp}.json`);
 
     const db = mongoose.connection.db;
-    const collectionsToBackup = ['users', 'contactmessages', 'traplogs', 'forensiclogs', 'toolsuggestions', 'tooltelemetryevents', 'controlroomconfigs', 'adminauditlogs', 'honeytokens', 'adminpasskeys'];
+    const collectionsToBackup = ['users', 'visitors', 'contactmessages', 'traplogs', 'forensiclogs', 'toolsuggestions', 'tooltelemetryevents', 'controlroomconfigs', 'adminauditlogs', 'honeytokens', 'adminpasskeys'];
     const backupData = {
       createdAt: new Date().toISOString(),
       collections: {}

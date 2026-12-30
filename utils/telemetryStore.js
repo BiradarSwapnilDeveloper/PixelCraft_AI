@@ -1179,7 +1179,9 @@ function buildDefaultConfig() {
       adminAction: false,
       adminLoginSuccess: true,
       passkeyEvent: true,
-      guestVisit: true
+      guestVisit: true,
+      returningVisitor: true,
+      returningSummary: true
     },
     adminSecurity: {
       sudoModeEnabled: true,
@@ -1324,7 +1326,9 @@ async function updateConfig(patch = {}) {
       adminAction: patch.telegramRules.adminAction !== undefined ? !!patch.telegramRules.adminAction : current.telegramRules.adminAction,
       adminLoginSuccess: patch.telegramRules.adminLoginSuccess !== undefined ? !!patch.telegramRules.adminLoginSuccess : (current.telegramRules.adminLoginSuccess !== false),
       passkeyEvent: patch.telegramRules.passkeyEvent !== undefined ? !!patch.telegramRules.passkeyEvent : (current.telegramRules.passkeyEvent !== false),
-      guestVisit: patch.telegramRules.guestVisit !== undefined ? !!patch.telegramRules.guestVisit : (current.telegramRules.guestVisit !== false)
+      guestVisit: patch.telegramRules.guestVisit !== undefined ? !!patch.telegramRules.guestVisit : (current.telegramRules.guestVisit !== false),
+      returningVisitor: patch.telegramRules.returningVisitor !== undefined ? !!patch.telegramRules.returningVisitor : (current.telegramRules.returningVisitor !== false),
+      returningSummary: patch.telegramRules.returningSummary !== undefined ? !!patch.telegramRules.returningSummary : (current.telegramRules.returningSummary !== false)
     });
   }
   if (patch.adminSecurity && typeof patch.adminSecurity === 'object') {

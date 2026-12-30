@@ -63,7 +63,9 @@ const ControlRoomConfigSchema = new mongoose.Schema({
     adminAction: { type: Boolean, default: false },
     adminLoginSuccess: { type: Boolean, default: true },
     passkeyEvent: { type: Boolean, default: true },
-    guestVisit: { type: Boolean, default: true }
+    guestVisit: { type: Boolean, default: true },
+    returningVisitor: { type: Boolean, default: true },
+    returningSummary: { type: Boolean, default: true }
   },
   adminSecurity: {
     sudoModeEnabled: { type: Boolean, default: true },

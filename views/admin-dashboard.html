@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/controlroom-assets/leaflet.css">
   <link rel="stylesheet" href="/controlroom-assets/controlroom.css">
   <link rel="stylesheet" href="/controlroom-assets/jarvis.css">
+  <link rel="stylesheet" href="/controlroom-assets/returning.css">
 </head>
 <body>
 
@@ -88,6 +89,10 @@
         </button>
         <button type="button" class="rail-item" data-view="guests">
           <span class="rail-item-left"><span class="rail-ico">🛡️</span><span class="rail-label">Guest Geo Tracer</span></span>
+        </button>
+        <button type="button" class="rail-item" data-view="returning">
+          <span class="rail-item-left"><span class="rail-ico">🔁</span><span class="rail-label">Returning Visitors</span></span>
+          <span class="rail-badge" id="rail-returning-badge">0</span>
         </button>
         <button type="button" class="rail-item rail-jarvis-item" id="rail-jarvis-btn" title="Open J.A.R.V.I.S. Autonomous Command Core (Ctrl+J)">
           <span class="rail-item-left"><span class="rail-ico jarvis-rail-ico">◈</span><span class="rail-label">JARVIS AI Core</span></span>
@@ -459,6 +464,7 @@
 <script src="/controlroom-assets/leaflet.js"></script>
 <script src="/controlroom-assets/tool-registry.js"></script>
 <script src="/controlroom-assets/controlroom.js"></script>
+<script src="/controlroom-assets/returning.js"></script>
 <script src="/controlroom-assets/jarvis.js"></script>
 </body>
 </html>

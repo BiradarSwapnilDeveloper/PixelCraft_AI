@@ -40,6 +40,10 @@ const indexNow = require('./utils/indexNow');
 const indexNowSubmitter = indexNow.createIndexNowSubmitter();
 const googleOneTap = require('./utils/googleOneTap');
 const nodemailer = require('nodemailer');
+const Visitor = require('./models/Visitor');
+const MonitorEvent = require('./models/MonitorEvent');
+const { sendReturningLoginTelegram, isValidVisitorId } = require('./utils/visitorMonitor');
+const { registerVisitorMonitorRoutes, parseCookieValue } = require('./routes/visitorMonitorRoutes');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
@@ -594,6 +598,9 @@ function buildSafeClientUser(user) {
 }
 
 async function applyLoginMetadataAndGeo(req, user) {
+  const prevLoginAt = user.lastLogin ? new Date(user.lastLogin).getTime() : Date.now();
+  const isReturningLogin = (user.loginCount || 0) >= 1;
+  const loginGapMinutes = isReturningLogin ? Math.max(0, Math.round((Date.now() - prevLoginAt) / 60000)) : 0;
   user.lastLogin = Date.now();
   user.loginCount = (user.loginCount || 0) + 1;
   const loginIp = telemetryStore.extractClientIp(req);
@@ -637,6 +644,32 @@ async function applyLoginMetadataAndGeo(req, user) {
     });
     if (user.loginHistory.length > 25) {
       user.loginHistory = user.loginHistory.slice(-25);
+    }
+
+    const cookieVid = parseCookieValue(req, 'pc_vid');
+    if (isValidVisitorId(cookieVid) && mongoose.connection.readyState === 1) {
+      Visitor.updateOne(
+        { visitorId: cookieVid },
+        {
+          $set: {
+            userId: user._id || null,
+            userName: user.name || '',
+            userEmail: user.email || '',
+            userAvatar: user.avatar || ''
+          }
+        }
+      ).catch(() => {});
+    }
+    if (isReturningLogin && process.env.NODE_ENV !== 'test') {
+      sendReturningLoginTelegram(user, {
+        ip: loginIp,
+        city: (geo && geo.city) || user.city || 'Unknown',
+        country: (geo && geo.country) || user.country || 'Unknown',
+        isp: (geo && geo.isp) || user.isp || 'Unknown',
+        deviceType: clientDevice.deviceType,
+        os: clientDevice.os,
+        browser: clientDevice.browser
+      }, loginGapMinutes).catch(() => {});
     }
   } catch (geoErr) { }
 }
@@ -1804,6 +1837,8 @@ app.get('/controlroom-assets/:asset', requireAdminBaseSession, (req, res) => {
     'controlroom.js': { file: path.join(__dirname, 'views', 'controlroom', 'controlroom.js'), type: 'application/javascript; charset=utf-8' },
     'jarvis.css': { file: path.join(__dirname, 'views', 'controlroom', 'jarvis.css'), type: 'text/css; charset=utf-8' },
     'jarvis.js': { file: path.join(__dirname, 'views', 'controlroom', 'jarvis.js'), type: 'application/javascript; charset=utf-8' },
+    'returning.css': { file: path.join(__dirname, 'views', 'controlroom', 'returning.css'), type: 'text/css; charset=utf-8' },
+    'returning.js': { file: path.join(__dirname, 'views', 'controlroom', 'returning.js'), type: 'application/javascript; charset=utf-8' },
     'leaflet.css': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.css'), type: 'text/css; charset=utf-8' },
     'leaflet.js': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.js'), type: 'application/javascript; charset=utf-8' }
   };
@@ -2481,6 +2516,9 @@ app.post(['/api/telemetry/event', '/api/telemetry/heartbeat'], parseTelemetryBod
     return res.status(500).json({ error: 'Telemetry recording failed' });
   }
 });
+
+// Returning Visitor & Total Monitor Telemetry + Control Room API Routes
+registerVisitorMonitorRoutes(app, { requireAdminSession, User, Visitor, MonitorEvent });
 
 // Telemetry opt-out preference for signed-in users
 app.post('/api/user/telemetry-preference', async (req, res) => {
