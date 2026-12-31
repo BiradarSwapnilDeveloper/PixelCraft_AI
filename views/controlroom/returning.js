@@ -597,36 +597,78 @@
     } catch (e) {}
   }
 
+  function explainDebugReason(reason) {
+    const r = String(reason || '');
+    const map = {
+      already_sent_by_guest_visit_rule: 'Guest Visit + Map already sent this alert (deduped)',
+      bot_suppressed: 'Visitor flagged as Bot / Crawler (ignoreBots ON)',
+      new_visitor_rule_disabled: 'Visit #1 toggle is OFF in Returning Monitor settings',
+      returning_rule_disabled: 'Returning Visitor toggle is OFF',
+      guestVisit_rule_disabled: 'Guest Visits + Map rule is OFF in Control Room rules',
+      returningVisitor_rule_disabled: 'Returning Visitor rule is OFF in Control Room rules',
+      authenticated_visit_1: 'Logged-in user Visit #1 alert delivered',
+      guest_visit_1: 'Guest Visit #1 alert delivered',
+      return_visit: 'Returning visit alert delivered',
+      telegram_rejected: 'Telegram API rejected request (check Vault/Env token & chat ID)',
+      summary_rule_or_telegram_rejected: 'Summary alert disabled or rejected by Telegram API'
+    };
+    if (map[r]) return map[r];
+    if (r.startsWith('cooldown_active')) return `Anti-spam cooldown active (${r})`;
+    if (r.startsWith('milestone_')) return `Loyalty milestone Visit #${r.replace('milestone_', '')} delivered`;
+    return r || 'Processed';
+  }
+
   async function renderConfig() {
     const slot = document.getElementById('rv-content-slot');
     if (!slot) return;
     let s = {};
     let tgReady = false;
+    let lastDebug = null;
     try {
       const data = await api('/api/admin/monitor/settings');
       s = data.settings || {};
       tgReady = !!data.telegramConfigured;
+      lastDebug = data.lastTelegramDebug || null;
     } catch (e) {}
+
+    const dbgTime = lastDebug && lastDebug.at
+      ? new Date(lastDebug.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'medium' }) + ' IST'
+      : '';
+    const dbgColor = !lastDebug ? '#94a3b8' : (lastDebug.status === 'sent' ? '#34d399' : (lastDebug.status === 'skipped' ? '#fbbf24' : '#f87171'));
+    const dbgBg = !lastDebug ? 'rgba(255,255,255,0.03)' : (lastDebug.status === 'sent' ? 'rgba(16,185,129,0.09)' : (lastDebug.status === 'skipped' ? 'rgba(245,158,11,0.09)' : 'rgba(239,68,68,0.1)'));
+    const dbgBorder = !lastDebug ? 'rgba(255,255,255,0.12)' : (lastDebug.status === 'sent' ? 'rgba(16,185,129,0.35)' : (lastDebug.status === 'skipped' ? 'rgba(245,158,11,0.35)' : 'rgba(239,68,68,0.4)'));
 
     slot.innerHTML = `
       <div class="rv-cfg-grid">
         <div class="panel">
           <div class="panel-head"><h3 class="panel-title">📲 Returning Telegram Alerts</h3></div>
-          <div style="padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:12px;background:${tgReady ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${tgReady ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'};color:${tgReady ? '#34d399' : '#fbbf24'};">
+          <div style="padding:10px 12px;border-radius:8px;margin-bottom:10px;font-size:12px;background:${tgReady ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${tgReady ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'};color:${tgReady ? '#34d399' : '#fbbf24'};">
             ${tgReady ? '✅ Telegram connected (Vault / Env ready for Returning + Map alerts).' : '⚠️ Set Telegram Bot Token & Chat ID in Biometric Vault or Render env.'}
+          </div>
+          <div style="padding:10px 12px;border-radius:8px;margin-bottom:10px;font-size:11.5px;background:${dbgBg};border:1px solid ${dbgBorder};color:#e2e8f0;">
+            <div class="mono" style="font-size:10.5px;color:${dbgColor};font-weight:700;margin-bottom:3px;">
+              LAST VISIT ALERT DIAGNOSTIC ${lastDebug ? `• ${esc(lastDebug.status.toUpperCase())}` : ''}
+            </div>
+            ${lastDebug
+              ? `<div><b>${esc(lastDebug.visitorCode || 'Visitor')}</b> (Visit #${esc(lastDebug.visitCount || 1)} • ${esc(lastDebug.kind)}) — ${esc(explainDebugReason(lastDebug.reason))}</div>
+                 <div class="mono" style="font-size:10px;color:#94a3b8;margin-top:3px;">${esc(dbgTime)}</div>`
+              : '<div style="color:#94a3b8;">No live website visit alert processed since last server restart.</div>'}
+          </div>
+          <div style="padding:8px 10px;border-radius:8px;margin-bottom:12px;font-size:11px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);color:#bae6fd;">
+            🔒 Privacy note: Per <code>cookies-policy.html</code>, guest browsers send visit beacons only after clicking <b>Accept All</b> (with DNT/GPC off); logged-in Google users send automatically.
           </div>
           <div class="rv-cfg-row"><label for="rv-c-ret">Returning Visitor + Map Alert<small>Instant Telegram pin + 3D Earth link + prev scroll % &amp; gap.</small></label><input type="checkbox" id="rv-c-ret" ${s.enableReturningTelegram !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-sum">Returning Scroll Summary<small>Send exit report with exact scroll %, active time &amp; tools.</small></label><input type="checkbox" id="rv-c-sum" ${s.enableScrollSummaryTelegram !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-login">Returning Google User Login<small>Alert when a registered Google user signs in again.</small></label><input type="checkbox" id="rv-c-login" ${s.enableReturningLoginTelegram !== false ? 'checked' : ''}></div>
-          <div class="rv-cfg-row"><label for="rv-c-new">Duplicate New Visitor Alert<small>Keep OFF because Guest Visits + Map already handles first visits.</small></label><input type="checkbox" id="rv-c-new" ${s.enableNewVisitorTelegram ? 'checked' : ''}></div>
+          <div class="rv-cfg-row"><label for="rv-c-new">New Visitor + Map Alert (Visit #1)<small>Auto-deduped with Guest Visits + Map; always alerts logged-in users.</small></label><input type="checkbox" id="rv-c-new" ${s.enableNewVisitorTelegram !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-bots">Suppress Bot / Crawler Alerts<small>Block bots, crawlers &amp; uptime pings from Telegram.</small></label><input type="checkbox" id="rv-c-bots" ${s.ignoreBots !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-mask">Mask IP on Telegram<small>Shows 103.42.xxx.xxx in Telegram (full IP kept in Control Room).</small></label><input type="checkbox" id="rv-c-mask" ${s.maskIpInTelegram !== false ? 'checked' : ''}></div>
         </div>
         <div class="panel">
           <div class="panel-head"><h3 class="panel-title">🧠 Thresholds &amp; Maintenance</h3></div>
           <div class="rv-cfg-row"><span>Session Return Timeout (min)<small>Inactivity gap to count as new return</small></span><input type="number" class="input" id="rv-n-timeout" value="${s.sessionTimeoutMinutes ?? 30}" min="5" max="1440" style="width:85px;text-align:center;"></div>
-          <div class="rv-cfg-row"><span>New Tab Return Gap (min)<small>Reopening site in new tab</small></span><input type="number" class="input" id="rv-n-newtab" value="${s.newTabReturnGapMinutes ?? 2}" min="1" max="120" style="width:85px;text-align:center;"></div>
-          <div class="rv-cfg-row"><span>Telegram Cooldown (min)<small>Anti-spam (Watchlist always bypasses)</small></span><input type="number" class="input" id="rv-n-cool" value="${s.minReturnTelegramCooldownMinutes ?? 5}" min="0" max="1440" style="width:85px;text-align:center;"></div>
+          <div class="rv-cfg-row"><span>New Tab Return Gap (min)<small>Reopening site in new tab (0 = instant)</small></span><input type="number" class="input" id="rv-n-newtab" value="${s.newTabReturnGapMinutes ?? 1}" min="0" max="120" style="width:85px;text-align:center;"></div>
+          <div class="rv-cfg-row"><span>Telegram Cooldown (min)<small>Anti-spam (0 = no cooldown; Watchlist always bypasses)</small></span><input type="number" class="input" id="rv-n-cool" value="${s.minReturnTelegramCooldownMinutes ?? 1}" min="0" max="1440" style="width:85px;text-align:center;"></div>
           <div class="rv-cfg-row"><span>VIP Visit Threshold<small>Visits required for VIP badge</small></span><input type="number" class="input" id="rv-n-vip" value="${s.vipThresholdVisits ?? 5}" min="2" max="100" style="width:85px;text-align:center;"></div>
           <div class="rv-cfg-row"><span>Min Scroll % for Summary<small>Skip zero-scroll bounces</small></span><input type="number" class="input" id="rv-n-scroll" value="${s.minScrollForSummaryAlert ?? 15}" min="0" max="100" style="width:85px;text-align:center;"></div>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
@@ -640,6 +682,13 @@
         </div>
       </div>`;
 
+    const parseNumOr = (id, fallback) => {
+      const raw = document.getElementById(id).value;
+      if (raw === '' || raw === null || raw === undefined) return fallback;
+      const n = Number(raw);
+      return Number.isFinite(n) ? n : fallback;
+    };
+
     document.getElementById('rv-c-save').onclick = async () => {
       try {
         await api('/api/admin/monitor/settings', {
@@ -651,11 +700,11 @@
             enableNewVisitorTelegram: document.getElementById('rv-c-new').checked,
             ignoreBots: document.getElementById('rv-c-bots').checked,
             maskIpInTelegram: document.getElementById('rv-c-mask').checked,
-            sessionTimeoutMinutes: Number(document.getElementById('rv-n-timeout').value || 30),
-            newTabReturnGapMinutes: Number(document.getElementById('rv-n-newtab').value || 2),
-            minReturnTelegramCooldownMinutes: Number(document.getElementById('rv-n-cool').value || 5),
-            vipThresholdVisits: Number(document.getElementById('rv-n-vip').value || 5),
-            minScrollForSummaryAlert: Number(document.getElementById('rv-n-scroll').value || 15)
+            sessionTimeoutMinutes: parseNumOr('rv-n-timeout', 30),
+            newTabReturnGapMinutes: parseNumOr('rv-n-newtab', 1),
+            minReturnTelegramCooldownMinutes: parseNumOr('rv-n-cool', 1),
+            vipThresholdVisits: parseNumOr('rv-n-vip', 5),
+            minScrollForSummaryAlert: parseNumOr('rv-n-scroll', 15)
           })
         });
         toast('Returning monitor settings saved!', true);

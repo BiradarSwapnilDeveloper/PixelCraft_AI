@@ -8,20 +8,37 @@ const { sendTelegramAlert } = telegramAlert;
 const SETTINGS_FILE = path.join(__dirname, '..', 'monitor-settings.json');
 
 const DEFAULT_MONITOR_SETTINGS = {
-  enableNewVisitorTelegram: false, // main already sends New Guest Visit + Map via telemetryStore
+  enableNewVisitorTelegram: true, // Alerts on Visit #1 (auto-deduped with telemetryStore Guest Visits; always alerts logged-in users)
   enableReturningTelegram: true,
   enableScrollSummaryTelegram: true,
   enableReturningLoginTelegram: true,
   ignoreBots: true,
   maskIpInTelegram: true,
   sessionTimeoutMinutes: 30,
-  newTabReturnGapMinutes: 2,
-  minReturnTelegramCooldownMinutes: 5,
+  newTabReturnGapMinutes: 1,
+  minReturnTelegramCooldownMinutes: 1,
   vipThresholdVisits: 5,
   minScrollForSummaryAlert: 15
 };
 
 let cachedSettings = null;
+let lastTelegramDebug = null;
+
+function recordTelegramDebug(entry = {}) {
+  lastTelegramDebug = {
+    at: new Date().toISOString(),
+    kind: String(entry.kind || 'unknown'),
+    status: String(entry.status || 'unknown'),
+    reason: String(entry.reason || ''),
+    visitorCode: String(entry.visitorCode || ''),
+    visitCount: Number(entry.visitCount || 0)
+  };
+  return lastTelegramDebug;
+}
+
+function getLastTelegramDebug() {
+  return lastTelegramDebug ? { ...lastTelegramDebug } : null;
+}
 
 function sanitizeMonitorSettings(input = {}) {
   const s = { ...DEFAULT_MONITOR_SETTINGS, ...(cachedSettings || {}) };
@@ -38,7 +55,7 @@ function sanitizeMonitorSettings(input = {}) {
   }
   const numBounds = {
     sessionTimeoutMinutes: [5, 1440],
-    newTabReturnGapMinutes: [1, 120],
+    newTabReturnGapMinutes: [0, 120],
     minReturnTelegramCooldownMinutes: [0, 1440],
     vipThresholdVisits: [2, 100],
     minScrollForSummaryAlert: [0, 100]
@@ -449,21 +466,25 @@ function getMilestoneForVisit(visitCount) {
   return milestones.includes(visitCount) ? visitCount : 0;
 }
 
-function canSendTelegramForVisitor(visitor, settings, kind) {
-  if (settings.ignoreBots && visitor.isBot) return false;
-  if (visitor.isWatchlisted) return true; // Watchlisted visitors always alert immediately
+function explainTelegramSkip(visitor, settings, kind) {
+  if (settings.ignoreBots && visitor.isBot) return 'bot_suppressed';
+  if (visitor.isWatchlisted) return ''; // Watchlisted visitors always alert immediately
 
-  if (kind === 'new' && !settings.enableNewVisitorTelegram) return false;
-  if (kind === 'returning' && !settings.enableReturningTelegram) return false;
-  if (kind === 'summary' && !settings.enableScrollSummaryTelegram) return false;
+  if (kind === 'new' && !settings.enableNewVisitorTelegram) return 'new_visitor_rule_disabled';
+  if (kind === 'returning' && !settings.enableReturningTelegram) return 'returning_rule_disabled';
+  if (kind === 'summary' && !settings.enableScrollSummaryTelegram) return 'summary_rule_disabled';
 
   if (kind === 'returning' && settings.minReturnTelegramCooldownMinutes > 0 && visitor.lastTelegramAlertAt) {
     const elapsedMin = (Date.now() - new Date(visitor.lastTelegramAlertAt).getTime()) / 60000;
     if (elapsedMin < settings.minReturnTelegramCooldownMinutes) {
-      return false;
+      return `cooldown_active (${Math.max(1, Math.ceil(settings.minReturnTelegramCooldownMinutes - elapsedMin))}m left)`;
     }
   }
-  return true;
+  return '';
+}
+
+function canSendTelegramForVisitor(visitor, settings, kind) {
+  return explainTelegramSkip(visitor, settings, kind) === '';
 }
 
 function buildLocationLine(v) {
@@ -471,30 +492,95 @@ function buildLocationLine(v) {
   return `${escapeTgHtml(loc)} (${escapeTgHtml(v.isp || 'Unknown')})`;
 }
 
-async function sendNewVisitorTelegram(visitor, session) {
+function buildMapLinks(visitor, session = {}) {
+  const hasCoords = Number.isFinite(Number(visitor.lat)) && Number.isFinite(Number(visitor.lon))
+    && visitor.countryCode !== 'LC' && visitor.countryCode !== 'LOCAL';
+  const coords = hasCoords ? { lat: Number(visitor.lat), lon: Number(visitor.lon) } : null;
+  const earthLink = coords
+    ? `https://pixelcraftaitools.com/controlroom-earth?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}${session.sessionId ? `&sid=${encodeURIComponent(session.sessionId)}` : ''}`
+    : 'https://pixelcraftaitools.com/controlroom-earth';
+  const mapLine = coords
+    ? `\n🗺️ <b>Map:</b> <a href="https://www.google.com/maps?q=${coords.lat},${coords.lon}">Google Maps</a> • <a href="https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=12/${coords.lat}/${coords.lon}">OSM</a> • <a href="${escapeTgHtml(earthLink)}">3D Earth</a>`
+    : `\n🗺️ <b>3D Earth:</b> <a href="${escapeTgHtml(earthLink)}">Open Live Earth</a>`;
+  return { coords, mapLine };
+}
+
+async function sendNewVisitorTelegram(visitor, session, options = {}) {
   const settings = getMonitorSettings();
-  if (!canSendTelegramForVisitor(visitor, settings, 'new')) return false;
+  const skipReason = explainTelegramSkip(visitor, settings, 'new');
+  if (skipReason) {
+    recordTelegramDebug({ kind: 'new', status: 'skipped', reason: skipReason, visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 1 });
+    console.log(`ℹ️ Monitor Visit #1 alert skipped (${visitor.shortCode}): ${skipReason}`);
+    return false;
+  }
+
+  const isAuthVisitor = Boolean(visitor.userId || visitor.userEmail);
+  const telemetrySessionId = options.telemetrySessionId || '';
+  let telemetryStore = null;
+  try { telemetryStore = require('./telemetryStore'); } catch (e) {}
+
+  // Avoid double-alerting guests if telemetryStore already sent Guest Visit + Map for this tab session
+  if (!isAuthVisitor && !visitor.isWatchlisted && telemetrySessionId && telemetryStore && typeof telemetryStore.hasRecentlyNotifiedGuest === 'function') {
+    if (telemetryStore.hasRecentlyNotifiedGuest(telemetrySessionId)) {
+      recordTelegramDebug({ kind: 'new', status: 'skipped', reason: 'already_sent_by_guest_visit_rule', visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 1 });
+      console.log(`ℹ️ Monitor Visit #1 alert skipped (${visitor.shortCode}): already_sent_by_guest_visit_rule`);
+      return false;
+    }
+  }
 
   const displayIp = getDisplayIp(visitor.ipAddress, settings);
   const name = getVisitorDisplayName(visitor);
   const linkedLine = visitor.userEmail ? `\n📧 <b>Account:</b> ${escapeTgHtml(visitor.userEmail)}` : '';
   const botBadge = visitor.isBot ? ' [BOT]' : '';
+  const authBadge = isAuthVisitor ? ' (Logged-in)' : '';
+  const { coords, mapLine } = buildMapLinks(visitor, session);
 
-  const msg = `🆕 <b>New Visitor Arrived${botBadge}</b>\n\n` +
+  const msg = `🆕 <b>New Visitor Arrived${authBadge}${botBadge}</b>\n\n` +
     `👤 <b>Visitor:</b> ${escapeTgHtml(name)} (<code>${escapeTgHtml(visitor.shortCode)}</code>)${linkedLine}\n` +
     `📍 <b>Location:</b> ${buildLocationLine(visitor)}\n` +
     `🌐 <b>IP:</b> <code>${escapeTgHtml(displayIp)}</code>\n` +
     `📱 <b>Device:</b> ${escapeTgHtml(visitor.deviceType)} • ${escapeTgHtml(visitor.os)} • ${escapeTgHtml(visitor.browser)}\n` +
     `📄 <b>Landing Page:</b> <code>${escapeTgHtml(session.entryPage || visitor.firstPage)}</code>\n` +
-    `🔗 <b>Source:</b> ${escapeTgHtml(visitor.trafficSource || 'Direct')}\n` +
+    `🔗 <b>Source:</b> ${escapeTgHtml(visitor.trafficSource || 'Direct')}${mapLine}\n` +
     `🕒 <b>Time:</b> ${escapeTgHtml(formatIstTimestamp(session.startedAt || new Date()))}`;
 
-  return sendTelegramAlert(msg);
+  if (typeof telegramAlert.sendTelegramRuleAlertWithMap === 'function') {
+    const res = await telegramAlert.sendTelegramRuleAlertWithMap('guestVisit', msg, coords, {
+      force: Boolean(visitor.isWatchlisted || isAuthVisitor)
+    });
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      if (!isAuthVisitor && telemetrySessionId && telemetryStore && typeof telemetryStore.markGuestSessionNotified === 'function') {
+        telemetryStore.markGuestSessionNotified(telemetrySessionId);
+      }
+      recordTelegramDebug({ kind: 'new', status: 'sent', reason: isAuthVisitor ? 'authenticated_visit_1' : 'guest_visit_1', visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 1 });
+    } else {
+      const failReason = res && res.ruleDisabled
+        ? 'guestVisit_rule_disabled'
+        : ((res && res.textResult && res.textResult.error) || 'telegram_rejected');
+      recordTelegramDebug({ kind: 'new', status: res && res.ruleDisabled ? 'skipped' : 'failed', reason: failReason, visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 1 });
+      console.warn(`⚠️ Monitor Visit #1 Telegram not sent (${visitor.shortCode}): ${failReason}`);
+    }
+    return ok;
+  }
+
+  const ok = await sendTelegramAlert(msg);
+  if (ok && !isAuthVisitor && telemetrySessionId && telemetryStore && typeof telemetryStore.markGuestSessionNotified === 'function') {
+    telemetryStore.markGuestSessionNotified(telemetrySessionId);
+  }
+  recordTelegramDebug({ kind: 'new', status: ok ? 'sent' : 'failed', reason: ok ? 'plain_sent' : 'telegram_rejected', visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 1 });
+  if (!ok) console.warn(`⚠️ Monitor Visit #1 Telegram failed (${visitor.shortCode})`);
+  return ok;
 }
 
 async function sendReturningVisitorTelegram(visitor, session, milestone = 0) {
   const settings = getMonitorSettings();
-  if (!canSendTelegramForVisitor(visitor, settings, 'returning')) return false;
+  const skipReason = explainTelegramSkip(visitor, settings, 'returning');
+  if (skipReason) {
+    recordTelegramDebug({ kind: 'returning', status: 'skipped', reason: skipReason, visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 1 });
+    console.log(`ℹ️ Monitor returning alert skipped (${visitor.shortCode}): ${skipReason}`);
+    return false;
+  }
 
   const displayIp = getDisplayIp(visitor.ipAddress, settings);
   const name = getVisitorDisplayName(visitor);
@@ -525,15 +611,7 @@ async function sendReturningVisitorTelegram(visitor, session, milestone = 0) {
     ? `\n🏷️ <b>Tags:</b> ${escapeTgHtml(visitor.tags.join(', '))}`
     : '';
 
-  const hasCoords = Number.isFinite(Number(visitor.lat)) && Number.isFinite(Number(visitor.lon))
-    && visitor.countryCode !== 'LC' && visitor.countryCode !== 'LOCAL';
-  const coords = hasCoords ? { lat: Number(visitor.lat), lon: Number(visitor.lon) } : null;
-  const earthLink = coords
-    ? `https://pixelcraftaitools.com/controlroom-earth?lat=${encodeURIComponent(coords.lat)}&lon=${encodeURIComponent(coords.lon)}${session.sessionId ? `&sid=${encodeURIComponent(session.sessionId)}` : ''}`
-    : 'https://pixelcraftaitools.com/controlroom-earth';
-  const mapLine = coords
-    ? `\n🗺️ <b>Map:</b> <a href="https://www.google.com/maps?q=${coords.lat},${coords.lon}">Google Maps</a> • <a href="https://www.openstreetmap.org/?mlat=${coords.lat}&mlon=${coords.lon}#map=12/${coords.lat}/${coords.lon}">OSM</a> • <a href="${escapeTgHtml(earthLink)}">3D Earth</a>`
-    : `\n🗺️ <b>3D Earth:</b> <a href="${escapeTgHtml(earthLink)}">Open Live Earth</a>`;
+  const { coords, mapLine } = buildMapLinks(visitor, session);
 
   const msg = `${header}\n\n` +
     `👤 <b>Visitor:</b> ${escapeTgHtml(name)} (<code>${escapeTgHtml(visitor.shortCode)}</code>)${linkedLine}${tagsLine}\n` +
@@ -555,14 +633,33 @@ async function sendReturningVisitorTelegram(visitor, session, milestone = 0) {
     const res = await telegramAlert.sendTelegramRuleAlertWithMap('returningVisitor', msg, coords, {
       force: !!visitor.isWatchlisted
     });
-    return Boolean(res && res.ok);
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      recordTelegramDebug({ kind: 'returning', status: 'sent', reason: milestone > 0 ? `milestone_${milestone}` : 'return_visit', visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 0 });
+    } else {
+      const failReason = res && res.ruleDisabled
+        ? 'returningVisitor_rule_disabled'
+        : ((res && res.textResult && res.textResult.error) || 'telegram_rejected');
+      recordTelegramDebug({ kind: 'returning', status: res && res.ruleDisabled ? 'skipped' : 'failed', reason: failReason, visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 0 });
+      console.warn(`⚠️ Monitor returning Telegram not sent (${visitor.shortCode}): ${failReason}`);
+    }
+    return ok;
   }
-  return sendTelegramAlert(msg);
+  const ok = await sendTelegramAlert(msg);
+  recordTelegramDebug({ kind: 'returning', status: ok ? 'sent' : 'failed', reason: ok ? 'plain_sent' : 'telegram_rejected', visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 0 });
+  if (!ok) console.warn(`⚠️ Monitor returning Telegram failed (${visitor.shortCode})`);
+  return ok;
 }
 
 async function sendReturningSummaryTelegram(visitor, session) {
   const settings = getMonitorSettings();
-  if (!canSendTelegramForVisitor(visitor, settings, 'summary')) return false;
+  const skipReason = explainTelegramSkip(visitor, settings, 'summary');
+  if (skipReason) {
+    if (skipReason !== 'summary_rule_disabled') {
+      recordTelegramDebug({ kind: 'summary', status: 'skipped', reason: skipReason, visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 0 });
+    }
+    return false;
+  }
   if (!session.isReturningSession) return false;
   const scroll = Math.round(session.maxScrollDepthPercent || 0);
   const hasMeaningfulActivity = scroll >= settings.minScrollForSummaryAlert
@@ -589,9 +686,14 @@ async function sendReturningSummaryTelegram(visitor, session) {
     `🕒 <b>Ended:</b> ${escapeTgHtml(formatIstTimestamp(new Date()))}`;
 
   if (typeof telegramAlert.sendTelegramRuleAlert === 'function') {
-    return telegramAlert.sendTelegramRuleAlert('returningSummary', msg, {
+    const ok = await telegramAlert.sendTelegramRuleAlert('returningSummary', msg, {
       force: !!visitor.isWatchlisted
     });
+    if (!ok) {
+      console.warn(`⚠️ Monitor summary Telegram not sent (${visitor.shortCode})`);
+      recordTelegramDebug({ kind: 'summary', status: 'failed', reason: 'summary_rule_or_telegram_rejected', visitorCode: visitor.shortCode, visitCount: visitor.visitCount || 0 });
+    }
+    return Boolean(ok);
   }
   return sendTelegramAlert(msg);
 }
@@ -692,6 +794,9 @@ module.exports = {
   getVisitorDisplayName,
   lookupGeoIp,
   getMilestoneForVisit,
+  explainTelegramSkip,
+  recordTelegramDebug,
+  getLastTelegramDebug,
   canSendTelegramForVisitor,
   sendNewVisitorTelegram,
   sendReturningVisitorTelegram,

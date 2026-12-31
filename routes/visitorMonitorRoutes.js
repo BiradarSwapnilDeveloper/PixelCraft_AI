@@ -25,6 +25,8 @@ const {
   getVisitorDisplayName,
   lookupGeoIp,
   getMilestoneForVisit,
+  recordTelegramDebug,
+  getLastTelegramDebug,
   sendNewVisitorTelegram,
   sendReturningVisitorTelegram,
   sendReturningSummaryTelegram,
@@ -443,6 +445,7 @@ function registerVisitorMonitorRoutes(app, deps) {
       setVisitorCookie(res, visitorId);
 
       const clientSessionId = isValidVisitorId(body.sessionId) ? body.sessionId : '';
+      const telemetrySessionId = sanitizeShortText(body.telemetrySessionId || '', 80);
       const isNewTabSession = !!body.isNewTabSession;
 
       if (!isDbConnected()) {
@@ -801,7 +804,7 @@ function registerVisitorMonitorRoutes(app, deps) {
             }
 
             if (shouldSendNewTg && !sess.telegramNewSent) {
-              const sent = await sendNewVisitorTelegram(vDoc, sess);
+              const sent = await sendNewVisitorTelegram(vDoc, sess, { telemetrySessionId });
               if (sent) {
                 sess.telegramNewSent = true;
                 vDoc.lastTelegramAlertAt = new Date();
@@ -816,6 +819,13 @@ function registerVisitorMonitorRoutes(app, deps) {
             }
             await vDoc.save();
           } catch (bgErr) {
+            recordTelegramDebug({
+              kind: shouldSendNewTg ? 'new' : 'returning',
+              status: 'failed',
+              reason: bgErr && bgErr.message ? bgErr.message : 'bg_dispatch_error',
+              visitorCode: visitor.shortCode,
+              visitCount: visitor.visitCount || 1
+            });
             console.warn('Monitor background dispatch warning:', bgErr.message);
           }
         });
@@ -1448,7 +1458,8 @@ function registerVisitorMonitorRoutes(app, deps) {
     res.json({
       success: true,
       settings: getMonitorSettings(),
-      telegramConfigured: await isTelegramReady()
+      telegramConfigured: await isTelegramReady(),
+      lastTelegramDebug: getLastTelegramDebug()
     });
   });
 

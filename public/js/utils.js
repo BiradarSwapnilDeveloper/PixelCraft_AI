@@ -1691,6 +1691,9 @@ window.PixelCraftTelemetry = (function() {
       document.addEventListener('DOMContentLoaded', startIfAllowed);
     }
     window.addEventListener('pc:consent-accepted', startIfAllowed);
+    window.addEventListener('pc:auth-changed', function() {
+      if (window.__pcIsAuthenticated === true) startIfAllowed();
+    });
 
     window.addEventListener('pagehide', function() {
       if (!sessionStarted || !isTelemetryAllowed()) return;
@@ -2159,12 +2162,19 @@ window.PixelCraftTelemetry = (function() {
       sendLeave();
     });
 
-    setTimeout(function() {
+    var handshakeStarted = false;
+    var handshakeTimer = null;
+
+    function runVisitHandshake() {
+      if (handshakeStarted) return;
       if (!isAllowedNow()) return;
       if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      if (typeof fetch !== 'function') return;
+      handshakeStarted = true;
       var payload = {
         visitorId: visitorId || genId('v_'),
         sessionId: sessionId,
+        telemetrySessionId: safeGet(window.sessionStorage, 'pc_telemetry_sid') || '',
         isNewTabSession: isNewTabSession,
         page: pathname,
         referrer: document.referrer || 'Direct',
@@ -2180,7 +2190,6 @@ window.PixelCraftTelemetry = (function() {
         visitorId = payload.visitorId;
         safeSet(window.localStorage, VID_KEY, visitorId);
       }
-      if (typeof fetch !== 'function') return;
       fetch('/api/monitor/visit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2189,14 +2198,33 @@ window.PixelCraftTelemetry = (function() {
       })
         .then(function(r) { return r.ok ? r.json() : null; })
         .then(function(data) {
-          if (data && data.visitorId) { visitorId = data.visitorId; safeSet(window.localStorage, VID_KEY, visitorId); }
-          if (data && data.sessionId) { sessionId = data.sessionId; safeSet(window.sessionStorage, SID_KEY, sessionId); }
+          if (!data || data.ok === false) { handshakeStarted = false; return; }
+          if (data.visitorId) { visitorId = data.visitorId; safeSet(window.localStorage, VID_KEY, visitorId); }
+          if (data.sessionId) { sessionId = data.sessionId; safeSet(window.sessionStorage, SID_KEY, sessionId); }
           visitReady = true;
           var currentTool = detectCurrentToolName();
           if (currentTool) { toolsOpenedCount++; emitMonitorEvent('tool_open', currentTool); }
         })
-        .catch(function() {});
-    }, 350);
+        .catch(function() { handshakeStarted = false; });
+    }
+
+    function startMonitorIfAllowed(delayMs) {
+      if (handshakeStarted) return;
+      if (!isAllowedNow()) return;
+      if (handshakeTimer) clearTimeout(handshakeTimer);
+      handshakeTimer = setTimeout(function() {
+        handshakeTimer = null;
+        runVisitHandshake();
+      }, typeof delayMs === 'number' ? delayMs : 350);
+    }
+
+    startMonitorIfAllowed(350);
+    window.addEventListener('pc:consent-accepted', function() {
+      startMonitorIfAllowed(450);
+    });
+    window.addEventListener('pc:auth-changed', function() {
+      if (window.__pcIsAuthenticated === true) startMonitorIfAllowed(150);
+    });
 
     setInterval(function() {
       if (document.visibilityState === 'visible') sendHeartbeat(false);

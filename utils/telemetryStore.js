@@ -1607,6 +1607,20 @@ function shouldNotifyGuestSession(sessionId, cooldownMs = GUEST_TELEGRAM_COOLDOW
   return true;
 }
 
+function hasRecentlyNotifiedGuest(sessionId, windowMs = 2 * 60 * 1000) {
+  const sid = cleanStr(sessionId, 80);
+  if (!sid) return false;
+  const prev = notifiedGuestSessions.get(sid);
+  return Boolean(prev && (Date.now() - prev) < windowMs);
+}
+
+function markGuestSessionNotified(sessionId) {
+  const sid = cleanStr(sessionId, 80);
+  if (!sid) return false;
+  notifiedGuestSessions.set(sid, Date.now());
+  return true;
+}
+
 function escapeTelegramHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -3238,5 +3252,7 @@ module.exports = {
   isSitePage,
   formatGuestVisitTelegramPayload,
   notifyGuestVisitTelegram,
+  hasRecentlyNotifiedGuest,
+  markGuestSessionNotified,
   resetGuestNotificationCache
 };

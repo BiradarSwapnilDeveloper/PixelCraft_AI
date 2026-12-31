@@ -8,6 +8,7 @@ const vm = require('vm');
 const Module = require('module');
 
 const sentTelegrams = [];
+const notifiedGuestSet = new Set();
 const origLoad = Module._load;
 Module._load = function(request, parent, isMain) {
   if (request === 'axios') {
@@ -43,12 +44,12 @@ Module._load = function(request, parent, isMain) {
         sentTelegrams.push({ text: msg, kind: 'plain' });
         return true;
       },
-      sendTelegramRuleAlert: async (ruleKey, msg) => {
-        sentTelegrams.push({ text: msg, ruleKey, kind: 'rule' });
+      sendTelegramRuleAlert: async (ruleKey, msg, opts = {}) => {
+        sentTelegrams.push({ text: msg, ruleKey, force: !!opts.force, kind: 'rule' });
         return true;
       },
-      sendTelegramRuleAlertWithMap: async (ruleKey, msg, coords) => {
-        sentTelegrams.push({ text: msg, ruleKey, coords, kind: 'map' });
+      sendTelegramRuleAlertWithMap: async (ruleKey, msg, coords, opts = {}) => {
+        sentTelegrams.push({ text: msg, ruleKey, coords, force: !!opts.force, kind: 'map' });
         return { ok: true };
       },
       resolveTelegramCredentials: async () => ({ token: 'test-token', chatId: '123456', source: 'test' })
@@ -56,7 +57,9 @@ Module._load = function(request, parent, isMain) {
   }
   if (request.endsWith('telemetryStore') || request.endsWith('telemetryStore.js')) {
     return {
-      resolveIpGeo: async () => ({ city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio', lat: 18.5204, lon: 73.8567, geoPrecision: 'city' })
+      resolveIpGeo: async () => ({ city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio', lat: 18.5204, lon: 73.8567, geoPrecision: 'city' }),
+      hasRecentlyNotifiedGuest: (sid) => notifiedGuestSet.has(sid),
+      markGuestSessionNotified: (sid) => { if (sid) notifiedGuestSet.add(sid); return true; }
     };
   }
   return origLoad.apply(this, arguments);
@@ -231,7 +234,7 @@ async function run() {
   const hadFile = fs.existsSync(settingsFile);
   const origRaw = hadFile ? fs.readFileSync(settingsFile, 'utf8') : null;
   vmHelper.updateMonitorSettings({
-    enableNewVisitorTelegram: false,
+    enableNewVisitorTelegram: true,
     enableReturningTelegram: true,
     enableScrollSummaryTelegram: true,
     minReturnTelegramCooldownMinutes: 0,
@@ -243,10 +246,18 @@ async function run() {
     const vid = 'v_mainbranch0001';
     let sess1 = '';
 
-    await test('First visit stores visitor with Geo coords and does NOT duplicate main Guest Visit Telegram alert', async () => {
+    await test('Defaults enable Visit #1 alerts and allow 0-min new-tab return gap', () => {
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.enableNewVisitorTelegram, true);
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.newTabReturnGapMinutes, 1);
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.minReturnTelegramCooldownMinutes, 1);
+      assert.strictEqual(vmHelper.sanitizeMonitorSettings({ newTabReturnGapMinutes: 0 }).newTabReturnGapMinutes, 0);
+    });
+
+    await test('First guest visit sends Map alert when telemetryStore did not notify yet, and marks session notified', async () => {
       sentTelegrams.length = 0;
+      notifiedGuestSet.clear();
       const res = await app.invoke('POST', '/api/monitor/visit', {
-        body: { visitorId: vid, page: '/', referrer: 'https://www.google.com/', isNewTabSession: true }
+        body: { visitorId: vid, telemetrySessionId: 'pcs_fresh_guest_1', page: '/', referrer: 'https://www.google.com/', isNewTabSession: true }
       });
       await flushAsync();
       assert.strictEqual(res.payload.visitCount, 1);
@@ -255,7 +266,41 @@ async function run() {
       const vDoc = await Visitor.findOne({ visitorId: vid });
       assert.strictEqual(vDoc.city, 'Pune');
       assert.strictEqual(vDoc.lat, 18.5204);
-      assert.strictEqual(sentTelegrams.length, 0, 'Duplicate new-visitor TG alert must stay off by default on main');
+      const mapAlerts = sentTelegrams.filter(m => m.kind === 'map' && m.ruleKey === 'guestVisit');
+      assert.strictEqual(mapAlerts.length, 1, 'Expected 1 Visit #1 Map alert for fresh guest');
+      assert.ok(mapAlerts[0].text.includes('New Visitor Arrived'));
+      assert.ok(mapAlerts[0].text.includes('controlroom-earth'));
+      assert.strictEqual(notifiedGuestSet.has('pcs_fresh_guest_1'), true, 'Expected telemetrySessionId to be marked notified');
+      assert.strictEqual(vmHelper.getLastTelegramDebug().status, 'sent');
+    });
+
+    await test('Guest Visit #1 skips duplicate alert when telemetryStore already notified, and records diagnostic', async () => {
+      sentTelegrams.length = 0;
+      notifiedGuestSet.add('pcs_already_sent_2');
+      await app.invoke('POST', '/api/monitor/visit', {
+        body: { visitorId: 'v_dedupeguest002', telemetrySessionId: 'pcs_already_sent_2', page: '/', isNewTabSession: true }
+      });
+      await flushAsync();
+      assert.strictEqual(sentTelegrams.length, 0, 'Must not duplicate guestVisit alert already sent by telemetryStore');
+      const dbg = vmHelper.getLastTelegramDebug();
+      assert.strictEqual(dbg.status, 'skipped');
+      assert.strictEqual(dbg.reason, 'already_sent_by_guest_visit_rule');
+    });
+
+    await test('Logged-in user Visit #1 ALWAYS sends Map alert even when guest rule already fired', async () => {
+      sentTelegrams.length = 0;
+      notifiedGuestSet.add('pcs_auth_user_3');
+      await app.invoke('POST', '/api/monitor/visit', {
+        body: { visitorId: 'v_authuser000003', telemetrySessionId: 'pcs_auth_user_3', page: '/', isNewTabSession: true },
+        user: { _id: 'u_123', name: 'Swapnil', email: 'swapnil@example.com' }
+      });
+      await flushAsync();
+      const mapAlerts = sentTelegrams.filter(m => m.kind === 'map' && m.ruleKey === 'guestVisit');
+      assert.strictEqual(mapAlerts.length, 1, 'Authenticated Visit #1 must always alert');
+      assert.strictEqual(mapAlerts[0].force, true);
+      assert.ok(mapAlerts[0].text.includes('Logged-in'));
+      assert.ok(mapAlerts[0].text.includes('swapnil@example.com'));
+      assert.strictEqual(vmHelper.getLastTelegramDebug().reason, 'authenticated_visit_1');
     });
 
     await test('Multi-page deltas accumulate accurately without double-counting or fake return count', async () => {
@@ -301,11 +346,19 @@ async function run() {
       assert.ok(sentTelegrams.some(m => m.ruleKey === 'returningSummary' && m.text.includes('94%')));
     });
 
-    await test('Admin endpoints enforce auth, return Vault-ready status, and neutralize CSV export', async () => {
+    await test('Cooldown & bot skip diagnostics explain why an alert was suppressed', () => {
+      const s = { ...vmHelper.DEFAULT_MONITOR_SETTINGS, ignoreBots: true, minReturnTelegramCooldownMinutes: 5 };
+      assert.strictEqual(vmHelper.explainTelegramSkip({ isBot: true }, s, 'returning'), 'bot_suppressed');
+      assert.ok(vmHelper.explainTelegramSkip({ isBot: false, lastTelegramAlertAt: new Date() }, s, 'returning').startsWith('cooldown_active'));
+      assert.strictEqual(vmHelper.explainTelegramSkip({ isBot: false, isWatchlisted: true, lastTelegramAlertAt: new Date() }, s, 'returning'), '');
+    });
+
+    await test('Admin endpoints enforce auth, expose lastTelegramDebug + Vault-ready status, and neutralize CSV export', async () => {
       const unauth = await app.invoke('GET', '/api/admin/visitors/summary', { isAdmin: false });
       assert.strictEqual(unauth.statusCode, 401);
       const cfgRes = await app.invoke('GET', '/api/admin/monitor/settings', { isAdmin: true });
       assert.strictEqual(cfgRes.payload.telegramConfigured, true);
+      assert.ok(cfgRes.payload.lastTelegramDebug && cfgRes.payload.lastTelegramDebug.status);
       const vDoc = await Visitor.findOne({ visitorId: vid });
       await app.invoke('POST', '/api/admin/visitors/update-meta', { isAdmin: true, body: { id: vDoc._id, alias: '=HYPERLINK("x")' } });
       const csv = await app.invoke('GET', '/api/admin/visitors/export', { isAdmin: true, query: { format: 'csv', filter: 'returning' } });
@@ -316,7 +369,7 @@ async function run() {
     else if (fs.existsSync(settingsFile)) fs.unlinkSync(settingsFile);
   }
 
-  await test('main Control Room files wire returning.js, returning.css, rail item, and valid JS syntax', () => {
+  await test('main Control Room files, client utils retry listeners, and sw v12 are wired cleanly', () => {
     const dash = fs.readFileSync(path.join(__dirname, 'views', 'admin-dashboard.html'), 'utf8');
     assert.ok(dash.includes('/controlroom-assets/returning.css'));
     assert.ok(dash.includes('/controlroom-assets/returning.js'));
@@ -331,10 +384,18 @@ async function run() {
 
     const retJs = fs.readFileSync(path.join(__dirname, 'views', 'controlroom', 'returning.js'), 'utf8');
     assert.strictEqual(retJs.includes('sessionStorage'), false);
+    assert.ok(retJs.includes('LAST VISIT ALERT DIAGNOSTIC'));
     new vm.Script(retJs, { filename: 'returning.js' });
 
+    const utilsJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'utils.js'), 'utf8');
+    assert.ok(utilsJs.includes('startMonitorIfAllowed'));
+    assert.ok(utilsJs.includes('telemetrySessionId'));
+    assert.ok(utilsJs.includes("pc:consent-accepted"));
+    assert.ok(utilsJs.includes("pc:auth-changed"));
+    new vm.Script(utilsJs, { filename: 'utils.js' });
+
     const sw = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8');
-    assert.ok(sw.includes('pixelcraft-ai-cache-v11'));
+    assert.ok(sw.includes('pixelcraft-ai-cache-v12'));
   });
 
   console.log(`\n📊 Verification Summary: ${passed}/${total} Tests Passed.`);
