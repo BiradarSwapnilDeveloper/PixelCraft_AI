@@ -8,21 +8,92 @@ const { sendTelegramAlert } = telegramAlert;
 const SETTINGS_FILE = path.join(__dirname, '..', 'monitor-settings.json');
 
 const DEFAULT_MONITOR_SETTINGS = {
-  enableNewVisitorTelegram: true, // Alerts on Visit #1 (auto-deduped with telemetryStore Guest Visits; always alerts logged-in users)
+  enableNewVisitorTelegram: true, // Alerts on Visit #1 (auto-deduped with server GET & telemetryStore; always alerts logged-in users)
   enableReturningTelegram: true,
   enableScrollSummaryTelegram: true,
   enableReturningLoginTelegram: true,
+  enableServerPageVisitTelegram: true, // Instant Telegram alert directly on server GET HTML page loads (works on every mobile visit, even before cookie banner)
+  notifyEveryVisit: true, // Send Telegram on every revisit / refresh from the same mobile/device
   ignoreBots: true,
   maskIpInTelegram: true,
   sessionTimeoutMinutes: 30,
-  newTabReturnGapMinutes: 1,
-  minReturnTelegramCooldownMinutes: 1,
+  newTabReturnGapMinutes: 0,
+  minReturnTelegramCooldownMinutes: 0,
   vipThresholdVisits: 5,
   minScrollForSummaryAlert: 15
 };
 
 let cachedSettings = null;
 let lastTelegramDebug = null;
+const recentServerVisitBursts = new Map();
+const recentServerVisitAlerts = new Map();
+const recentServerIpAlerts = new Map();
+
+function pruneTimedMap(map, maxEntries = 3000, maxAgeMs = 60 * 1000) {
+  if (map.size < maxEntries) return;
+  const now = Date.now();
+  for (const [k, ts] of map.entries()) {
+    if (now - ts > maxAgeMs) map.delete(k);
+  }
+  if (map.size >= maxEntries) {
+    const oldest = map.keys().next().value;
+    if (oldest) map.delete(oldest);
+  }
+}
+
+function shouldSendServerVisitBurst(ip, pagePath, ua = '', windowMs = 3000) {
+  const key = `${ip || 'unknown'}|${pagePath || '/'}|${String(ua || '').slice(0, 80)}`;
+  const now = Date.now();
+  const prev = recentServerVisitBursts.get(key);
+  if (prev && (now - prev) < windowMs) return false;
+  pruneTimedMap(recentServerVisitBursts, 3000, 30000);
+  recentServerVisitBursts.set(key, now);
+  return true;
+}
+
+function recordServerVisitAlertKey(visitorId, ip, pagePath) {
+  const now = Date.now();
+  pruneTimedMap(recentServerVisitAlerts, 3000, 60000);
+  pruneTimedMap(recentServerIpAlerts, 3000, 60000);
+  if (visitorId) recentServerVisitAlerts.set(`vid:${visitorId}|${pagePath || '/'}`, now);
+  if (ip) {
+    recentServerVisitAlerts.set(`ip:${ip}|${pagePath || '/'}`, now);
+    recentServerIpAlerts.set(ip, now);
+  }
+}
+
+function clearServerVisitAlertKey(visitorId, ip, pagePath) {
+  if (visitorId) recentServerVisitAlerts.delete(`vid:${visitorId}|${pagePath || '/'}`);
+  if (ip) {
+    recentServerVisitAlerts.delete(`ip:${ip}|${pagePath || '/'}`);
+    recentServerIpAlerts.delete(ip);
+  }
+}
+
+function hasRecentServerAlert(visitorId, ip, pagePath, windowMs = 25000) {
+  const now = Date.now();
+  if (visitorId) {
+    const ts = recentServerVisitAlerts.get(`vid:${visitorId}|${pagePath || '/'}`);
+    if (ts && (now - ts) < windowMs) return true;
+  }
+  if (ip) {
+    const ts = recentServerVisitAlerts.get(`ip:${ip}|${pagePath || '/'}`);
+    if (ts && (now - ts) < windowMs) return true;
+  }
+  return false;
+}
+
+function hasRecentServerAlertForIp(ip, windowMs = 25000) {
+  if (!ip) return false;
+  const ts = recentServerIpAlerts.get(ip);
+  return Boolean(ts && (Date.now() - ts) < windowMs);
+}
+
+function resetServerVisitDedupe() {
+  recentServerVisitBursts.clear();
+  recentServerVisitAlerts.clear();
+  recentServerIpAlerts.clear();
+}
 
 function recordTelegramDebug(entry = {}) {
   lastTelegramDebug = {
@@ -47,6 +118,8 @@ function sanitizeMonitorSettings(input = {}) {
     'enableReturningTelegram',
     'enableScrollSummaryTelegram',
     'enableReturningLoginTelegram',
+    'enableServerPageVisitTelegram',
+    'notifyEveryVisit',
     'ignoreBots',
     'maskIpInTelegram'
   ];
@@ -762,11 +835,145 @@ async function sendDigestTelegram(stats = {}, topReturners = []) {
   return sendTelegramAlert(msg);
 }
 
+function isTrackablePublicHtmlPath(rawPath = '') {
+  const p = sanitizePath(rawPath).toLowerCase();
+  if (p.startsWith('/api/') || p.startsWith('/auth/') || p.startsWith('/controlroom') || p.startsWith('/p/')) return false;
+  if (p === '/offline.html') return false;
+  if (p === '/' || p === '/index.html' || p === '/hub.html' || p === '/login.html') return true;
+  if (p === '/about-us.html' || p === '/contact-us.html' || p === '/download-app.html') return true;
+  if (p === '/blog' || p === '/blog/' || (p.startsWith('/blog/') && p.endsWith('.html'))) return true;
+  if (p.startsWith('/tools/') && p.endsWith('.html')) return true;
+  return false;
+}
+
+async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', headers = {}, referer = 'Direct', visitorId = '', isAuthenticated = false, user = null, Visitor = null } = {}) {
+  const settings = getMonitorSettings();
+  if (!settings.enableServerPageVisitTelegram) return false;
+
+  const cleanPage = sanitizePath(pagePath);
+  const cleanUa = sanitizeShortText(ua || headers['user-agent'] || 'Unknown', 512);
+  const botCheck = detectBot(cleanUa, false, headers);
+  if (settings.ignoreBots && botCheck.isBot) {
+    recordTelegramDebug({ kind: 'page_visit', status: 'skipped', reason: 'bot_suppressed', visitorCode: 'BOT', visitCount: 0 });
+    return false;
+  }
+
+  // Tiny 3s guard only for duplicate speculative browser GETs — repeat mobile visits after 3s ALWAYS alert
+  if (!shouldSendServerVisitBurst(ip, cleanPage, cleanUa, 3000)) {
+    return false;
+  }
+
+  let existingVisitor = null;
+  if (Visitor && visitorId && isValidVisitorId(visitorId)) {
+    try {
+      const mongoose = require('mongoose');
+      if (mongoose.connection && mongoose.connection.readyState === 1) {
+        existingVisitor = await Visitor.findOne({ visitorId }).lean();
+      }
+    } catch (e) {}
+  }
+
+  // Record dedupe key immediately before sending so rapid /api/monitor/visit doesn't double-alert this exact page load
+  recordServerVisitAlertKey(visitorId, ip, cleanPage);
+
+  const geo = await lookupGeoIp(ip).catch(() => null);
+  const { deviceType, os, browser } = parseUserAgent(cleanUa);
+  const displayIp = getDisplayIp(ip, settings);
+  const refSummary = sanitizeShortText(referer || headers.referer || 'Direct', 220) || 'Direct';
+  const trafficSource = classifyTrafficSource(refSummary, '');
+  const locObj = {
+    city: (geo && geo.city) || (existingVisitor && existingVisitor.city) || 'Unknown',
+    country: (geo && geo.country) || (existingVisitor && existingVisitor.country) || 'Unknown',
+    countryCode: (geo && geo.countryCode) || (existingVisitor && existingVisitor.countryCode) || '',
+    isp: (geo && geo.isp) || (existingVisitor && existingVisitor.isp) || 'Unknown',
+    lat: (geo && Number.isFinite(Number(geo.lat))) ? Number(geo.lat) : (existingVisitor ? existingVisitor.lat : null),
+    lon: (geo && Number.isFinite(Number(geo.lon))) ? Number(geo.lon) : (existingVisitor ? existingVisitor.lon : null)
+  };
+  const { coords, mapLine } = buildMapLinks(locObj, {});
+  const isReturning = Boolean(existingVisitor && (existingVisitor.visitCount || 0) >= 1);
+  const isWatchlisted = Boolean(existingVisitor && existingVisitor.isWatchlisted);
+  const displayName = existingVisitor
+    ? getVisitorDisplayName(existingVisitor)
+    : (user && user.name ? sanitizeShortText(user.name, 80) : `${deviceType} Visitor`);
+  const codePart = existingVisitor && existingVisitor.shortCode ? ` (<code>${escapeTgHtml(existingVisitor.shortCode)}</code>)` : '';
+  const emailVal = (user && user.email) || (existingVisitor && existingVisitor.userEmail) || '';
+  const linkedLine = emailVal ? `\n📧 <b>Account:</b> ${escapeTgHtml(emailVal)}` : '';
+
+  const header = isReturning
+    ? `🔁 <b>${isWatchlisted ? '⭐ WATCHLISTED • ' : ''}WEBSITE VISIT (Returning • Seen ${existingVisitor.visitCount}x)</b>`
+    : `📱 <b>LIVE WEBSITE VISIT${isAuthenticated ? ' (Logged-in)' : ''}</b>`;
+
+  const statsLine = isReturning
+    ? `\n📊 <b>Prev Avg Scroll:</b> ${Math.round(existingVisitor.avgScrollDepthPercent || 0)}% | <b>Max:</b> ${Math.round(existingVisitor.maxScrollDepthPercent || 0)}% | <b>Tier:</b> ${escapeTgHtml(existingVisitor.loyaltyTier || 'Returning')}`
+    : '';
+
+  const msg = `${header}\n\n` +
+    `👤 <b>Visitor:</b> ${escapeTgHtml(displayName)}${codePart}${linkedLine}${statsLine}\n` +
+    `📍 <b>Location:</b> ${buildLocationLine(locObj)}\n` +
+    `🌐 <b>IP:</b> <code>${escapeTgHtml(displayIp)}</code>\n` +
+    `📱 <b>Device:</b> ${escapeTgHtml(deviceType)} • ${escapeTgHtml(os)} • ${escapeTgHtml(browser)}\n` +
+    `📄 <b>Page:</b> <code>${escapeTgHtml(cleanPage)}</code>\n` +
+    `🔗 <b>Source:</b> ${escapeTgHtml(trafficSource)}${mapLine}\n` +
+    `🕒 <b>Time:</b> ${escapeTgHtml(formatIstTimestamp(new Date()))}`;
+
+  const ruleKey = isReturning ? 'returningVisitor' : 'guestVisit';
+  const force = Boolean(isAuthenticated || isWatchlisted);
+
+  if (typeof telegramAlert.sendTelegramRuleAlertWithMap === 'function') {
+    const res = await telegramAlert.sendTelegramRuleAlertWithMap(ruleKey, msg, coords, { force });
+    const ok = Boolean(res && res.ok);
+    if (ok) {
+      recordTelegramDebug({
+        kind: isReturning ? 'returning' : 'page_visit',
+        status: 'sent',
+        reason: isReturning ? 'server_repeat_visit' : 'server_page_visit',
+        visitorCode: (existingVisitor && existingVisitor.shortCode) || 'LIVE',
+        visitCount: isReturning ? (existingVisitor.visitCount + 1) : 1
+      });
+    } else {
+      clearServerVisitAlertKey(visitorId, ip, cleanPage);
+      const failReason = res && res.ruleDisabled
+        ? `${ruleKey}_rule_disabled`
+        : ((res && res.textResult && res.textResult.error) || 'telegram_rejected');
+      recordTelegramDebug({
+        kind: isReturning ? 'returning' : 'page_visit',
+        status: res && res.ruleDisabled ? 'skipped' : 'failed',
+        reason: failReason,
+        visitorCode: (existingVisitor && existingVisitor.shortCode) || 'LIVE',
+        visitCount: isReturning ? existingVisitor.visitCount : 1
+      });
+      console.warn(`⚠️ Server page-visit Telegram not sent (${cleanPage}): ${failReason}`);
+    }
+    return ok;
+  }
+
+  const ok = await sendTelegramAlert(msg);
+  if (!ok) {
+    clearServerVisitAlertKey(visitorId, ip, cleanPage);
+    console.warn(`⚠️ Server page-visit Telegram failed (${cleanPage})`);
+  }
+  recordTelegramDebug({
+    kind: isReturning ? 'returning' : 'page_visit',
+    status: ok ? 'sent' : 'failed',
+    reason: ok ? (isReturning ? 'server_repeat_visit' : 'server_page_visit') : 'telegram_rejected',
+    visitorCode: (existingVisitor && existingVisitor.shortCode) || 'LIVE',
+    visitCount: isReturning ? existingVisitor.visitCount : 1
+  });
+  return ok;
+}
+
 module.exports = {
   DEFAULT_MONITOR_SETTINGS,
   getMonitorSettings,
   updateMonitorSettings,
   sanitizeMonitorSettings,
+  shouldSendServerVisitBurst,
+  recordServerVisitAlertKey,
+  clearServerVisitAlertKey,
+  hasRecentServerAlert,
+  hasRecentServerAlertForIp,
+  resetServerVisitDedupe,
+  isTrackablePublicHtmlPath,
   escapeTgHtml,
   safeCsvCell,
   isPrivateIp,
@@ -802,6 +1009,7 @@ module.exports = {
   sendReturningVisitorTelegram,
   sendReturningSummaryTelegram,
   sendReturningLoginTelegram,
+  sendServerPageVisitTelegram,
   sendVisitorDossierTelegram,
   sendDigestTelegram
 };

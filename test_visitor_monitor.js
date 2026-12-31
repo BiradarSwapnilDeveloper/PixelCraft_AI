@@ -59,7 +59,8 @@ Module._load = function(request, parent, isMain) {
     return {
       resolveIpGeo: async () => ({ city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio', lat: 18.5204, lon: 73.8567, geoPrecision: 'city' }),
       hasRecentlyNotifiedGuest: (sid) => notifiedGuestSet.has(sid),
-      markGuestSessionNotified: (sid) => { if (sid) notifiedGuestSet.add(sid); return true; }
+      markGuestSessionNotified: (sid) => { if (sid) notifiedGuestSet.add(sid); return true; },
+      getConfig: async () => ({ telegramRules: { guestVisit: true, returningVisitor: true, returningSummary: true } })
     };
   }
   return origLoad.apply(this, arguments);
@@ -237,6 +238,9 @@ async function run() {
     enableNewVisitorTelegram: true,
     enableReturningTelegram: true,
     enableScrollSummaryTelegram: true,
+    enableServerPageVisitTelegram: true,
+    notifyEveryVisit: true,
+    newTabReturnGapMinutes: 0,
     minReturnTelegramCooldownMinutes: 0,
     ignoreBots: true,
     maskIpInTelegram: true
@@ -246,16 +250,55 @@ async function run() {
     const vid = 'v_mainbranch0001';
     let sess1 = '';
 
-    await test('Defaults enable Visit #1 alerts and allow 0-min new-tab return gap', () => {
+    await test('Defaults enable instant server GET alerts, every-visit alerts, and 0-min gap/cooldown', () => {
       assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.enableNewVisitorTelegram, true);
-      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.newTabReturnGapMinutes, 1);
-      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.minReturnTelegramCooldownMinutes, 1);
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.enableServerPageVisitTelegram, true);
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.notifyEveryVisit, true);
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.newTabReturnGapMinutes, 0);
+      assert.strictEqual(vmHelper.DEFAULT_MONITOR_SETTINGS.minReturnTelegramCooldownMinutes, 0);
       assert.strictEqual(vmHelper.sanitizeMonitorSettings({ newTabReturnGapMinutes: 0 }).newTabReturnGapMinutes, 0);
+      assert.strictEqual(vmHelper.isTrackablePublicHtmlPath('/'), true);
+      assert.strictEqual(vmHelper.isTrackablePublicHtmlPath('/tools/image-compressor.html'), true);
+      assert.strictEqual(vmHelper.isTrackablePublicHtmlPath('/controlroom'), false);
+      assert.strictEqual(vmHelper.isTrackablePublicHtmlPath('/api/monitor/visit'), false);
+    });
+
+    await test('Instant server GET alert fires on fresh mobile visit, skips bots & 3s burst, and dedupes immediate /visit beacon', async () => {
+      sentTelegrams.length = 0;
+      vmHelper.resetServerVisitDedupe();
+      const mobileUa = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36';
+      const botOk = await vmHelper.sendServerPageVisitTelegram({
+        ip: '103.42.10.25', pagePath: '/', ua: 'Googlebot/2.1', headers: { 'user-agent': 'Googlebot/2.1' }, Visitor
+      });
+      assert.strictEqual(botOk, false, 'Bots must be suppressed');
+
+      const firstOk = await vmHelper.sendServerPageVisitTelegram({
+        ip: '103.42.10.25', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-IN' }, Visitor
+      });
+      assert.strictEqual(firstOk, true, 'Real mobile GET / must fire Telegram immediately');
+      assert.strictEqual(sentTelegrams.filter(m => m.kind === 'map').length, 1);
+
+      const burstOk = await vmHelper.sendServerPageVisitTelegram({
+        ip: '103.42.10.25', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-IN' }, Visitor
+      });
+      assert.strictEqual(burstOk, false, 'Duplicate speculative GET within 3s must be ignored');
+
+      // Immediate /api/monitor/visit from same page load MUST still save Visitor without double-alerting Telegram
+      sentTelegrams.length = 0;
+      const visitRes = await app.invoke('POST', '/api/monitor/visit', {
+        body: { visitorId: 'v_srvdedupe0001', page: '/', isNewTabSession: true }
+      });
+      await flushAsync();
+      assert.strictEqual(visitRes.payload.visitCount, 1);
+      assert.strictEqual(sentTelegrams.length, 0, 'Must dedupe immediate /api/monitor/visit against server GET alert');
+      assert.strictEqual(vmHelper.getLastTelegramDebug().reason, 'deduped_with_server_page_visit');
+      vmHelper.resetServerVisitDedupe();
     });
 
     await test('First guest visit sends Map alert when telemetryStore did not notify yet, and marks session notified', async () => {
       sentTelegrams.length = 0;
       notifiedGuestSet.clear();
+      vmHelper.resetServerVisitDedupe();
       const res = await app.invoke('POST', '/api/monitor/visit', {
         body: { visitorId: vid, telemetrySessionId: 'pcs_fresh_guest_1', page: '/', referrer: 'https://www.google.com/', isNewTabSession: true }
       });
@@ -276,6 +319,7 @@ async function run() {
 
     await test('Guest Visit #1 skips duplicate alert when telemetryStore already notified, and records diagnostic', async () => {
       sentTelegrams.length = 0;
+      vmHelper.resetServerVisitDedupe();
       notifiedGuestSet.add('pcs_already_sent_2');
       await app.invoke('POST', '/api/monitor/visit', {
         body: { visitorId: 'v_dedupeguest002', telemetrySessionId: 'pcs_already_sent_2', page: '/', isNewTabSession: true }
@@ -289,6 +333,7 @@ async function run() {
 
     await test('Logged-in user Visit #1 ALWAYS sends Map alert even when guest rule already fired', async () => {
       sentTelegrams.length = 0;
+      vmHelper.resetServerVisitDedupe();
       notifiedGuestSet.add('pcs_auth_user_3');
       await app.invoke('POST', '/api/monitor/visit', {
         body: { visitorId: 'v_authuser000003', telemetrySessionId: 'pcs_auth_user_3', page: '/', isNewTabSession: true },
@@ -320,8 +365,20 @@ async function run() {
       assert.strictEqual(vDoc.maxScrollDepthPercent, 85);
     });
 
+    await test('Same-mobile rapid refresh alerts when notifyEveryVisit is ON and server GET did not fire', async () => {
+      sentTelegrams.length = 0;
+      vmHelper.resetServerVisitDedupe();
+      const refresh = await app.invoke('POST', '/api/monitor/visit', {
+        body: { visitorId: vid, sessionId: sess1, page: '/tools/image-compressor.html', isNewTabSession: false }
+      });
+      await flushAsync();
+      assert.strictEqual(refresh.payload.isNewSession, false);
+      assert.strictEqual(sentTelegrams.filter(m => m.ruleKey === 'returningVisitor').length, 1, 'Same-mobile refresh must send Telegram when notifyEveryVisit is true');
+    });
+
     await test('Returning visit fires Telegram Map Alert with prev scroll %, 3D Earth link, and coords', async () => {
       sentTelegrams.length = 0;
+      vmHelper.resetServerVisitDedupe();
       const vDoc = await Visitor.findOne({ visitorId: vid });
       vDoc.lastSeenAt = new Date(Date.now() - 60 * 60 * 1000);
       await vDoc.save();
@@ -353,12 +410,14 @@ async function run() {
       assert.strictEqual(vmHelper.explainTelegramSkip({ isBot: false, isWatchlisted: true, lastTelegramAlertAt: new Date() }, s, 'returning'), '');
     });
 
-    await test('Admin endpoints enforce auth, expose lastTelegramDebug + Vault-ready status, and neutralize CSV export', async () => {
+    await test('Admin endpoints enforce auth, expose lastTelegramDebug + controlRoomRules + Vault-ready status, and neutralize CSV export', async () => {
       const unauth = await app.invoke('GET', '/api/admin/visitors/summary', { isAdmin: false });
       assert.strictEqual(unauth.statusCode, 401);
       const cfgRes = await app.invoke('GET', '/api/admin/monitor/settings', { isAdmin: true });
       assert.strictEqual(cfgRes.payload.telegramConfigured, true);
       assert.ok(cfgRes.payload.lastTelegramDebug && cfgRes.payload.lastTelegramDebug.status);
+      assert.strictEqual(cfgRes.payload.controlRoomRules.guestVisit, true);
+      assert.strictEqual(cfgRes.payload.controlRoomRules.returningVisitor, true);
       const vDoc = await Visitor.findOne({ visitorId: vid });
       await app.invoke('POST', '/api/admin/visitors/update-meta', { isAdmin: true, body: { id: vDoc._id, alias: '=HYPERLINK("x")' } });
       const csv = await app.invoke('GET', '/api/admin/visitors/export', { isAdmin: true, query: { format: 'csv', filter: 'returning' } });
@@ -369,7 +428,7 @@ async function run() {
     else if (fs.existsSync(settingsFile)) fs.unlinkSync(settingsFile);
   }
 
-  await test('main Control Room files, client utils retry listeners, and sw v12 are wired cleanly', () => {
+  await test('main Control Room files, server GET hook, cache-busted utils.js, and sw v13 are wired cleanly', () => {
     const dash = fs.readFileSync(path.join(__dirname, 'views', 'admin-dashboard.html'), 'utf8');
     assert.ok(dash.includes('/controlroom-assets/returning.css'));
     assert.ok(dash.includes('/controlroom-assets/returning.js'));
@@ -385,17 +444,26 @@ async function run() {
     const retJs = fs.readFileSync(path.join(__dirname, 'views', 'controlroom', 'returning.js'), 'utf8');
     assert.strictEqual(retJs.includes('sessionStorage'), false);
     assert.ok(retJs.includes('LAST VISIT ALERT DIAGNOSTIC'));
+    assert.ok(retJs.includes('enableServerPageVisitTelegram'));
+    assert.ok(retJs.includes('notifyEveryVisit'));
     new vm.Script(retJs, { filename: 'returning.js' });
 
     const utilsJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'utils.js'), 'utf8');
     assert.ok(utilsJs.includes('startMonitorIfAllowed'));
     assert.ok(utilsJs.includes('telemetrySessionId'));
-    assert.ok(utilsJs.includes("pc:consent-accepted"));
-    assert.ok(utilsJs.includes("pc:auth-changed"));
+    assert.ok(utilsJs.includes('pc:consent-accepted'));
+    assert.ok(utilsJs.includes('pc:auth-changed'));
     new vm.Script(utilsJs, { filename: 'utils.js' });
 
+    const indexHtml = fs.readFileSync(path.join(__dirname, 'public', 'index.html'), 'utf8');
+    assert.ok(indexHtml.includes('js/utils.js?v=13'));
+
+    const serverJs = fs.readFileSync(path.join(__dirname, 'server.js'), 'utf8');
+    assert.ok(serverJs.includes('sendServerPageVisitTelegram'));
+    assert.ok(serverJs.includes("rel === 'js/utils.js'"));
+
     const sw = fs.readFileSync(path.join(__dirname, 'public', 'sw.js'), 'utf8');
-    assert.ok(sw.includes('pixelcraft-ai-cache-v12'));
+    assert.ok(sw.includes('pixelcraft-ai-cache-v13'));
   });
 
   console.log(`\n📊 Verification Summary: ${passed}/${total} Tests Passed.`);

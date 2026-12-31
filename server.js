@@ -42,7 +42,7 @@ const googleOneTap = require('./utils/googleOneTap');
 const nodemailer = require('nodemailer');
 const Visitor = require('./models/Visitor');
 const MonitorEvent = require('./models/MonitorEvent');
-const { sendReturningLoginTelegram, isValidVisitorId } = require('./utils/visitorMonitor');
+const { sendReturningLoginTelegram, sendServerPageVisitTelegram, isTrackablePublicHtmlPath, getClientIp, isValidVisitorId } = require('./utils/visitorMonitor');
 const { registerVisitorMonitorRoutes, parseCookieValue } = require('./routes/visitorMonitorRoutes');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
@@ -6891,12 +6891,58 @@ app.use(async (req, res, next) => {
   return next();
 });
 
+// Instant server-side Telegram ping on real browser HTML page loads (works on every repeat mobile visit, even before cookie banner or cached JS)
+app.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  if (!isTrackablePublicHtmlPath(req.path)) return next();
+  const accept = String(req.headers.accept || '').toLowerCase();
+  if (!accept.includes('text/html')) return next();
+  const purpose = String(
+    req.headers['sec-purpose'] ||
+    req.headers.purpose ||
+    req.headers['x-purpose'] ||
+    req.headers['x-moz'] ||
+    ''
+  ).toLowerCase();
+  if (/prefetch|prerender|preview/.test(purpose)) return next();
+
+  const reqPath = req.path;
+  const reqIp = getClientIp(req);
+  const reqUa = String(req.headers['user-agent'] || '');
+  const reqHeaders = req.headers;
+  const reqRef = String(req.headers.referer || 'Direct');
+  const cookieVid = parseCookieValue(req, 'pc_vid');
+  const visitorId = isValidVisitorId(cookieVid) ? cookieVid : '';
+  const isAuthenticated = Boolean(req.isAuthenticated && req.isAuthenticated());
+  const user = req.user || null;
+
+  res.on('finish', () => {
+    if (res.statusCode < 200 || res.statusCode >= 400) return;
+    setImmediate(() => {
+      sendServerPageVisitTelegram({
+        ip: reqIp,
+        pagePath: reqPath,
+        ua: reqUa,
+        headers: reqHeaders,
+        referer: reqRef,
+        visitorId,
+        isAuthenticated,
+        user,
+        Visitor
+      }).catch(err => {
+        console.warn('Server page-visit alert warning:', err && err.message ? err.message : err);
+      });
+    });
+  });
+  return next();
+});
+
 app.use(express.static(STATIC_PUBLIC_DIR, {
   etag: true,
   lastModified: true,
   setHeaders: (res, filePath) => {
     const rel = path.relative(STATIC_PUBLIC_DIR, filePath).replace(/\\/g, '/').toLowerCase();
-    if (rel === 'sw.js' || rel === 'manifest.json') {
+    if (rel === 'sw.js' || rel === 'manifest.json' || rel === 'js/utils.js') {
       res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
       res.setHeader('Vary', 'Accept-Encoding');
       return;

@@ -25,6 +25,7 @@ const {
   getVisitorDisplayName,
   lookupGeoIp,
   getMilestoneForVisit,
+  hasRecentServerAlert,
   recordTelegramDebug,
   getLastTelegramDebug,
   sendNewVisitorTelegram,
@@ -673,6 +674,8 @@ function registerVisitorMonitorRoutes(app, deps) {
           const isPageChange = visitor.lastPage !== pagePath;
           if (isPageChange) {
             visitor.totalPageViews = (visitor.totalPageViews || 0) + 1;
+          } else if (settings.notifyEveryVisit) {
+            shouldSendReturnTg = true;
           }
           activeSession.lastSeenAt = now;
           activeSession.exitPage = pagePath;
@@ -803,13 +806,22 @@ function registerVisitorMonitorRoutes(app, deps) {
               }
             }
 
-            if (shouldSendNewTg && !sess.telegramNewSent) {
+            const serverAlreadyAlerted = hasRecentServerAlert(vDoc.visitorId, ip, pagePath);
+            if (serverAlreadyAlerted && (shouldSendNewTg || shouldSendReturnTg)) {
+              recordTelegramDebug({
+                kind: shouldSendNewTg ? 'new' : 'returning',
+                status: 'skipped',
+                reason: 'deduped_with_server_page_visit',
+                visitorCode: vDoc.shortCode,
+                visitCount: vDoc.visitCount || 1
+              });
+            } else if (shouldSendNewTg && !sess.telegramNewSent) {
               const sent = await sendNewVisitorTelegram(vDoc, sess, { telemetrySessionId });
               if (sent) {
                 sess.telegramNewSent = true;
                 vDoc.lastTelegramAlertAt = new Date();
               }
-            } else if (shouldSendReturnTg && !sess.telegramReturnSent) {
+            } else if (shouldSendReturnTg && (!sess.telegramReturnSent || (settings.notifyEveryVisit && !isNewSession))) {
               const sent = await sendReturningVisitorTelegram(vDoc, sess, milestone);
               if (sent) {
                 sess.telegramReturnSent = true;
@@ -1455,11 +1467,25 @@ function registerVisitorMonitorRoutes(app, deps) {
   }
 
   app.get('/api/admin/monitor/settings', requireAdminSession, async (req, res) => {
+    let controlRoomRules = { guestVisit: true, returningVisitor: true, returningSummary: true };
+    try {
+      const telemetryStore = require('../utils/telemetryStore');
+      if (telemetryStore && typeof telemetryStore.getConfig === 'function') {
+        const cfg = await telemetryStore.getConfig();
+        const tr = (cfg && cfg.telegramRules) || {};
+        controlRoomRules = {
+          guestVisit: tr.guestVisit !== false,
+          returningVisitor: tr.returningVisitor !== false,
+          returningSummary: tr.returningSummary !== false
+        };
+      }
+    } catch (e) {}
     res.json({
       success: true,
       settings: getMonitorSettings(),
       telegramConfigured: await isTelegramReady(),
-      lastTelegramDebug: getLastTelegramDebug()
+      lastTelegramDebug: getLastTelegramDebug(),
+      controlRoomRules
     });
   });
 

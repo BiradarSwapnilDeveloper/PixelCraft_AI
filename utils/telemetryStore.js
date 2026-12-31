@@ -1982,14 +1982,24 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
     if (!evt.isAuthenticated && evt.eventType !== 'session_end' && guestAlertsEnabled) {
       const canDispatchGuestTg = (process.env.NODE_ENV !== 'test' && !process.env.PIXELCRAFT_DATA_DIR) || options.allowTelegramInTest;
       if (canDispatchGuestTg && shouldNotifyGuestSession(evt.sessionId)) {
-        const guestJob = notifyGuestVisitTelegram({
-          evt,
-          req,
-          geoRes: resolvedGeoFull,
-          options
-        }).catch(() => {});
-        if (options.awaitGuestTelegram) {
-          await guestJob;
+        let alreadyAlertedByServer = false;
+        try {
+          const visitorMonitor = require('./visitorMonitor');
+          const ipForCheck = rawIpForGeo || (req ? extractClientIp(req) : '') || evt.ipAddress;
+          if (visitorMonitor && typeof visitorMonitor.hasRecentServerAlertForIp === 'function' && visitorMonitor.hasRecentServerAlertForIp(ipForCheck)) {
+            alreadyAlertedByServer = true;
+          }
+        } catch (e) {}
+        if (!alreadyAlertedByServer) {
+          const guestJob = notifyGuestVisitTelegram({
+            evt,
+            req,
+            geoRes: resolvedGeoFull,
+            options
+          }).catch(() => {});
+          if (options.awaitGuestTelegram) {
+            await guestJob;
+          }
         }
       }
     }

@@ -601,6 +601,9 @@
     const r = String(reason || '');
     const map = {
       already_sent_by_guest_visit_rule: 'Guest Visit + Map already sent this alert (deduped)',
+      deduped_with_server_page_visit: 'Instant server GET alert already sent for this page load (deduped)',
+      server_page_visit: 'Instant server page-visit alert delivered',
+      server_repeat_visit: 'Instant returning mobile/web visit alert delivered',
       bot_suppressed: 'Visitor flagged as Bot / Crawler (ignoreBots ON)',
       new_visitor_rule_disabled: 'Visit #1 toggle is OFF in Returning Monitor settings',
       returning_rule_disabled: 'Returning Visitor toggle is OFF',
@@ -624,12 +627,23 @@
     let s = {};
     let tgReady = false;
     let lastDebug = null;
+    let crRules = { guestVisit: true, returningVisitor: true, returningSummary: true };
     try {
       const data = await api('/api/admin/monitor/settings');
       s = data.settings || {};
       tgReady = !!data.telegramConfigured;
       lastDebug = data.lastTelegramDebug || null;
+      if (data.controlRoomRules) crRules = data.controlRoomRules;
     } catch (e) {}
+
+    const disabledRules = [];
+    if (crRules.guestVisit === false) disabledRules.push('Guest Visits + Map');
+    if (crRules.returningVisitor === false) disabledRules.push('Returning Visitors + Map');
+    const ruleWarnHtml = disabledRules.length
+      ? `<div style="padding:10px 12px;border-radius:8px;margin-bottom:10px;font-size:12px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.45);color:#fca5a5;">
+           ⚠️ <b>Control Room rule OFF:</b> ${esc(disabledRules.join(', '))} disabled in Settings → Telegram Rules! Enable it so live website visits send alerts.
+         </div>`
+      : '';
 
     const dbgTime = lastDebug && lastDebug.at
       ? new Date(lastDebug.at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'short', timeStyle: 'medium' }) + ' IST'
@@ -645,6 +659,7 @@
           <div style="padding:10px 12px;border-radius:8px;margin-bottom:10px;font-size:12px;background:${tgReady ? 'rgba(16,185,129,0.12)' : 'rgba(245,158,11,0.12)'};border:1px solid ${tgReady ? 'rgba(16,185,129,0.4)' : 'rgba(245,158,11,0.4)'};color:${tgReady ? '#34d399' : '#fbbf24'};">
             ${tgReady ? '✅ Telegram connected (Vault / Env ready for Returning + Map alerts).' : '⚠️ Set Telegram Bot Token & Chat ID in Biometric Vault or Render env.'}
           </div>
+          ${ruleWarnHtml}
           <div style="padding:10px 12px;border-radius:8px;margin-bottom:10px;font-size:11.5px;background:${dbgBg};border:1px solid ${dbgBorder};color:#e2e8f0;">
             <div class="mono" style="font-size:10.5px;color:${dbgColor};font-weight:700;margin-bottom:3px;">
               LAST VISIT ALERT DIAGNOSTIC ${lastDebug ? `• ${esc(lastDebug.status.toUpperCase())}` : ''}
@@ -655,20 +670,22 @@
               : '<div style="color:#94a3b8;">No live website visit alert processed since last server restart.</div>'}
           </div>
           <div style="padding:8px 10px;border-radius:8px;margin-bottom:12px;font-size:11px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.28);color:#bae6fd;">
-            🔒 Privacy note: Per <code>cookies-policy.html</code>, guest browsers send visit beacons only after clicking <b>Accept All</b> (with DNT/GPC off); logged-in Google users send automatically.
+            📱 <b>Instant mode ON:</b> Server page-load ping sends masked-IP alerts on every real mobile/web visit (3s burst guard only). Detailed scroll/tool tracking &amp; GA/AdSense still wait for <b>Accept All</b> per <code>cookies-policy.html</code>.
           </div>
+          <div class="rv-cfg-row"><label for="rv-c-srv">Instant Server Visit Alert (Every Open)<small>Fires directly on page load — works even on repeat mobile opens, refreshes, or before cookie banner.</small></label><input type="checkbox" id="rv-c-srv" ${s.enableServerPageVisitTelegram !== false ? 'checked' : ''}></div>
+          <div class="rv-cfg-row"><label for="rv-c-every">Alert on Every Same-Device Visit<small>Send Telegram even if same mobile revisits or refreshes immediately.</small></label><input type="checkbox" id="rv-c-every" ${s.notifyEveryVisit !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-ret">Returning Visitor + Map Alert<small>Instant Telegram pin + 3D Earth link + prev scroll % &amp; gap.</small></label><input type="checkbox" id="rv-c-ret" ${s.enableReturningTelegram !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-sum">Returning Scroll Summary<small>Send exit report with exact scroll %, active time &amp; tools.</small></label><input type="checkbox" id="rv-c-sum" ${s.enableScrollSummaryTelegram !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-login">Returning Google User Login<small>Alert when a registered Google user signs in again.</small></label><input type="checkbox" id="rv-c-login" ${s.enableReturningLoginTelegram !== false ? 'checked' : ''}></div>
-          <div class="rv-cfg-row"><label for="rv-c-new">New Visitor + Map Alert (Visit #1)<small>Auto-deduped with Guest Visits + Map; always alerts logged-in users.</small></label><input type="checkbox" id="rv-c-new" ${s.enableNewVisitorTelegram !== false ? 'checked' : ''}></div>
+          <div class="rv-cfg-row"><label for="rv-c-new">New Visitor + Map Alert (Visit #1)<small>Auto-deduped with server GET &amp; Guest Visits + Map; always alerts logged-in users.</small></label><input type="checkbox" id="rv-c-new" ${s.enableNewVisitorTelegram !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-bots">Suppress Bot / Crawler Alerts<small>Block bots, crawlers &amp; uptime pings from Telegram.</small></label><input type="checkbox" id="rv-c-bots" ${s.ignoreBots !== false ? 'checked' : ''}></div>
           <div class="rv-cfg-row"><label for="rv-c-mask">Mask IP on Telegram<small>Shows 103.42.xxx.xxx in Telegram (full IP kept in Control Room).</small></label><input type="checkbox" id="rv-c-mask" ${s.maskIpInTelegram !== false ? 'checked' : ''}></div>
         </div>
         <div class="panel">
           <div class="panel-head"><h3 class="panel-title">🧠 Thresholds &amp; Maintenance</h3></div>
           <div class="rv-cfg-row"><span>Session Return Timeout (min)<small>Inactivity gap to count as new return</small></span><input type="number" class="input" id="rv-n-timeout" value="${s.sessionTimeoutMinutes ?? 30}" min="5" max="1440" style="width:85px;text-align:center;"></div>
-          <div class="rv-cfg-row"><span>New Tab Return Gap (min)<small>Reopening site in new tab (0 = instant)</small></span><input type="number" class="input" id="rv-n-newtab" value="${s.newTabReturnGapMinutes ?? 1}" min="0" max="120" style="width:85px;text-align:center;"></div>
-          <div class="rv-cfg-row"><span>Telegram Cooldown (min)<small>Anti-spam (0 = no cooldown; Watchlist always bypasses)</small></span><input type="number" class="input" id="rv-n-cool" value="${s.minReturnTelegramCooldownMinutes ?? 1}" min="0" max="1440" style="width:85px;text-align:center;"></div>
+          <div class="rv-cfg-row"><span>New Tab Return Gap (min)<small>Reopening site in new tab (0 = instant)</small></span><input type="number" class="input" id="rv-n-newtab" value="${s.newTabReturnGapMinutes ?? 0}" min="0" max="120" style="width:85px;text-align:center;"></div>
+          <div class="rv-cfg-row"><span>Telegram Cooldown (min)<small>Anti-spam (0 = every visit alerts; Watchlist always bypasses)</small></span><input type="number" class="input" id="rv-n-cool" value="${s.minReturnTelegramCooldownMinutes ?? 0}" min="0" max="1440" style="width:85px;text-align:center;"></div>
           <div class="rv-cfg-row"><span>VIP Visit Threshold<small>Visits required for VIP badge</small></span><input type="number" class="input" id="rv-n-vip" value="${s.vipThresholdVisits ?? 5}" min="2" max="100" style="width:85px;text-align:center;"></div>
           <div class="rv-cfg-row"><span>Min Scroll % for Summary<small>Skip zero-scroll bounces</small></span><input type="number" class="input" id="rv-n-scroll" value="${s.minScrollForSummaryAlert ?? 15}" min="0" max="100" style="width:85px;text-align:center;"></div>
           <div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
@@ -694,6 +711,8 @@
         await api('/api/admin/monitor/settings', {
           method: 'POST', headers: csrfHeaders(),
           body: JSON.stringify({
+            enableServerPageVisitTelegram: document.getElementById('rv-c-srv').checked,
+            notifyEveryVisit: document.getElementById('rv-c-every').checked,
             enableReturningTelegram: document.getElementById('rv-c-ret').checked,
             enableScrollSummaryTelegram: document.getElementById('rv-c-sum').checked,
             enableReturningLoginTelegram: document.getElementById('rv-c-login').checked,
@@ -701,8 +720,8 @@
             ignoreBots: document.getElementById('rv-c-bots').checked,
             maskIpInTelegram: document.getElementById('rv-c-mask').checked,
             sessionTimeoutMinutes: parseNumOr('rv-n-timeout', 30),
-            newTabReturnGapMinutes: parseNumOr('rv-n-newtab', 1),
-            minReturnTelegramCooldownMinutes: parseNumOr('rv-n-cool', 1),
+            newTabReturnGapMinutes: parseNumOr('rv-n-newtab', 0),
+            minReturnTelegramCooldownMinutes: parseNumOr('rv-n-cool', 0),
             vipThresholdVisits: parseNumOr('rv-n-vip', 5),
             minScrollForSummaryAlert: parseNumOr('rv-n-scroll', 15)
           })
