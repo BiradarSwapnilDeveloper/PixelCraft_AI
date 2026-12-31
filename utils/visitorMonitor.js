@@ -240,6 +240,60 @@ function maskIp(ip) {
   return 'Hidden';
 }
 
+function maskIpToSubnet(ip) {
+  if (!ip || ip === 'Unknown') return 'Unknown';
+  if (ip === '127.0.0.1') return '127.0.0.1';
+  if (net.isIPv4(ip)) {
+    const parts = ip.split('.');
+    if (parts.length === 4) return `${parts[0]}.${parts[1]}.${parts[2]}.0/24`;
+  }
+  if (net.isIPv6(ip)) {
+    const parts = ip.split(':').filter(Boolean);
+    return parts.slice(0, 3).join(':') + '::/48';
+  }
+  return maskIp(ip);
+}
+
+function deriveServerVisitorId(maskedSubnet, uaInfo = {}, acceptLang = '') {
+  const salt = process.env.SESSION_SECRET || process.env.MONGODB_URI || 'pixelcraft-srv-anon-v1';
+  const raw = `${maskedSubnet || 'unknown'}|${uaInfo.deviceType || ''}|${uaInfo.os || ''}|${uaInfo.browser || ''}|${String(acceptLang || '').slice(0, 20).toLowerCase()}`;
+  const digest = crypto.createHmac('sha256', String(salt)).update(raw).digest('hex').slice(0, 20);
+  return `srv_${digest}`;
+}
+
+function isDatacenterOrCloudIsp(ispRaw = '', asnRaw = '') {
+  const isp = String(ispRaw || '').trim();
+  const asn = String(asnRaw || '').trim().toUpperCase();
+  const combined = `${isp} ${asn}`.trim();
+  if (!combined) return false;
+  if (/\b(AS396982|AS14618|AS16509|AS14061|AS132203|AS45090|AS45102|AS37963|AS24940|AS16276|AS63949|AS20473|AS51167|AS12876|AS9009|AS212238|AS31898)\b/i.test(asn)) {
+    return true;
+  }
+  if (/^google llc$/i.test(isp) || /google cloud|amazon\.com|amazon web services|amazon technologies|\baws\b|\bec2\b|digitalocean|byteplus|bytedance|tencent|alibaba|aliyun|oracle cloud|oracle corporation|hetzner|\bovh\b|ovhcloud|linode|akamai connected cloud|vultr|choopa|contabo|leaseweb|scaleway|m247|datacamp|clouvider|kamatera|microsoft corporation|microsoft azure|zenlayer|ionos/i.test(isp)) {
+    return true;
+  }
+  return false;
+}
+
+function mapPagePathToTelemetryTool(rawPath = '/') {
+  const p = sanitizePath(rawPath).toLowerCase();
+  try {
+    const { TOOLS, BY_ID } = require('./toolRegistry');
+    if (p === '/' || p === '/index.html') return { toolId: 'site-homepage', toolName: (BY_ID['site-homepage'] && BY_ID['site-homepage'].name) || 'PixelCraft Homepage' };
+    if (p === '/hub.html' || p === '/hub') return { toolId: 'site-hub', toolName: (BY_ID['site-hub'] && BY_ID['site-hub'].name) || 'Decentralized Tools Hub' };
+    if (p.startsWith('/blog')) return { toolId: 'site-blog', toolName: (BY_ID['site-blog'] && BY_ID['site-blog'].name) || 'Research & Blog Hub' };
+    if (p === '/contact-us.html' || p === '/contact-us') return { toolId: 'site-contact', toolName: (BY_ID['site-contact'] && BY_ID['site-contact'].name) || 'Contact & Inquiries' };
+    if (p === '/about-us.html' || p === '/about-us') return { toolId: 'site-about', toolName: (BY_ID['site-about'] && BY_ID['site-about'].name) || 'About PixelCraft AI' };
+    if (p === '/login.html' || p === '/login') return { toolId: 'site-auth', toolName: (BY_ID['site-auth'] && BY_ID['site-auth'].name) || 'Account & Login Portal' };
+    if (p.startsWith('/tools/')) {
+      const file = p.split('/').pop();
+      const hit = Array.isArray(TOOLS) && TOOLS.find(t => t.file === file);
+      if (hit) return { toolId: hit.toolId, toolName: hit.name };
+    }
+  } catch (e) {}
+  return { toolId: 'site-general', toolName: 'Website Browsing' };
+}
+
 function getDisplayIp(ip, settings = getMonitorSettings()) {
   if (!ip) return 'Unknown';
   return settings.maskIpInTelegram ? maskIp(ip) : ip;
@@ -489,6 +543,7 @@ async function lookupGeoIp(ip) {
           country: sanitizeShortText(g.country || 'Unknown', 60),
           countryCode: sanitizeShortText(g.countryCode || '', 8),
           isp: sanitizeShortText(g.isp || 'Unknown', 80),
+          asn: sanitizeShortText(g.asn || '', 32),
           lat: Number.isFinite(Number(g.lat)) ? Number(g.lat) : null,
           lon: Number.isFinite(Number(g.lon)) ? Number(g.lon) : null,
           geoPrecision: sanitizeShortText(g.geoPrecision || '', 24)
@@ -503,7 +558,7 @@ async function lookupGeoIp(ip) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2500);
   try {
-    const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,countryCode,regionName,city,isp,lat,lon`, {
+    const res = await fetch(`http://ip-api.com/json/${encodeURIComponent(ip)}?fields=status,country,countryCode,regionName,city,isp,as,lat,lon`, {
       signal: controller.signal
     });
     if (!res.ok) return null;
@@ -515,6 +570,7 @@ async function lookupGeoIp(ip) {
         country: sanitizeShortText(data.country || 'Unknown', 60),
         countryCode: sanitizeShortText(data.countryCode || '', 8),
         isp: sanitizeShortText(data.isp || 'Unknown', 80),
+        asn: sanitizeShortText(String(data.as || '').split(' ')[0] || '', 32),
         lat: Number.isFinite(Number(data.lat)) ? Number(data.lat) : null,
         lon: Number.isFinite(Number(data.lon)) ? Number(data.lon) : null,
         geoPrecision: 'city'
@@ -846,65 +902,385 @@ function isTrackablePublicHtmlPath(rawPath = '') {
   return false;
 }
 
-async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', headers = {}, referer = 'Direct', visitorId = '', isAuthenticated = false, user = null, Visitor = null } = {}) {
+async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', headers = {}, referer = 'Direct', visitorId = '', isAuthenticated = false, user = null, Visitor = null, MonitorEvent = null } = {}) {
   const settings = getMonitorSettings();
-  if (!settings.enableServerPageVisitTelegram) return false;
-
   const cleanPage = sanitizePath(pagePath);
   const cleanUa = sanitizeShortText(ua || headers['user-agent'] || 'Unknown', 512);
   const botCheck = detectBot(cleanUa, false, headers);
-  if (settings.ignoreBots && botCheck.isBot) {
-    recordTelegramDebug({ kind: 'page_visit', status: 'skipped', reason: 'bot_suppressed', visitorCode: 'BOT', visitCount: 0 });
-    return false;
-  }
+  const geo = await lookupGeoIp(ip).catch(() => null);
+  const ispVal = (geo && geo.isp) || 'Unknown';
+  const asnVal = (geo && geo.asn) || '';
+  const isCloudBot = !botCheck.isBot && isDatacenterOrCloudIsp(ispVal, asnVal);
+  const isBot = botCheck.isBot || isCloudBot;
+  const botReason = botCheck.isBot
+    ? botCheck.reason
+    : (isCloudBot ? `Cloud/Datacenter: ${ispVal}${asnVal ? ' (' + asnVal + ')' : ''}` : '');
 
-  // Tiny 3s guard only for duplicate speculative browser GETs — repeat mobile visits after 3s ALWAYS alert
+  // Tiny 3s guard only for duplicate speculative browser GETs — repeat mobile visits after 3s ALWAYS count & alert
   if (!shouldSendServerVisitBurst(ip, cleanPage, cleanUa, 3000)) {
     return false;
   }
 
-  let existingVisitor = null;
-  if (Visitor && visitorId && isValidVisitorId(visitorId)) {
+  const { deviceType, os, browser } = parseUserAgent(cleanUa);
+  const maskedSubnet = maskIpToSubnet(ip);
+  const maskedShort = maskIp(ip);
+  const acceptLang = sanitizeShortText(headers['accept-language'] || '', 40);
+  const refSummary = sanitizeShortText(referer || headers.referer || 'Direct', 220) || 'Direct';
+  const trafficSource = classifyTrafficSource(refSummary, '');
+  const isInternalNav = trafficSource === 'Internal';
+  const now = new Date();
+  const todayKey = getIstDateKey(now);
+
+  const resolvedVid = (visitorId && isValidVisitorId(visitorId))
+    ? visitorId
+    : deriveServerVisitorId(maskedSubnet, { deviceType, os, browser }, acceptLang);
+
+  let visitorDoc = null;
+  let isNewVisitor = false;
+  let isNewReturnVisit = false;
+  let gapMinutes = 0;
+  let milestone = 0;
+
+  if (Visitor) {
     try {
       const mongoose = require('mongoose');
       if (mongoose.connection && mongoose.connection.readyState === 1) {
-        existingVisitor = await Visitor.findOne({ visitorId }).lean();
+        visitorDoc = await Visitor.findOne({ visitorId: resolvedVid });
+        const locCity = (geo && geo.city) || (visitorDoc && visitorDoc.city) || 'Unknown';
+        const locRegion = (geo && geo.region) || (visitorDoc && visitorDoc.region) || '';
+        const locCountry = (geo && geo.country) || (visitorDoc && visitorDoc.country) || 'Unknown';
+        const locCode = (geo && geo.countryCode) || (visitorDoc && visitorDoc.countryCode) || '';
+        const locLat = (geo && Number.isFinite(Number(geo.lat))) ? Number(geo.lat) : (visitorDoc ? visitorDoc.lat : null);
+        const locLon = (geo && Number.isFinite(Number(geo.lon))) ? Number(geo.lon) : (visitorDoc ? visitorDoc.lon : null);
+
+        if (!visitorDoc) {
+          isNewVisitor = true;
+          const shortCode = generateShortCode(resolvedVid);
+          const sessionId = generateSessionId();
+          const firstSession = {
+            sessionId,
+            visitNumber: 1,
+            isReturningSession: false,
+            gapMinutes: 0,
+            startedAt: now,
+            lastSeenAt: now,
+            durationSeconds: 0,
+            activeSeconds: 0,
+            maxScrollDepthPercent: 0,
+            scrollEventsCount: 0,
+            clicksCount: 0,
+            pagesVisited: [cleanPage],
+            toolsOpened: [],
+            toolsCompleted: [],
+            downloads: [],
+            entryPage: cleanPage,
+            exitPage: cleanPage,
+            referrer: refSummary,
+            trafficSource,
+            utmSource: '',
+            engagementType: 'No Interaction',
+            engagementScore: 0,
+            ip: maskedSubnet,
+            maskedIp: maskedShort,
+            city: locCity,
+            country: locCountry,
+            isp: ispVal,
+            deviceType,
+            os,
+            browser,
+            screenSize: ''
+          };
+          visitorDoc = new Visitor({
+            visitorId: resolvedVid,
+            shortCode,
+            visitCount: 1,
+            returnCount: 0,
+            isReturning: false,
+            totalPageViews: 1,
+            activeDays: [todayKey],
+            streakDays: 1,
+            loyaltyTier: 'New',
+            firstSeenAt: now,
+            lastSeenAt: now,
+            lastOnlineHeartbeatAt: now,
+            lastSessionId: sessionId,
+            ipAddress: maskedSubnet,
+            maskedIp: maskedShort,
+            ipHistory: [maskedSubnet],
+            userAgent: cleanUa,
+            deviceType,
+            os,
+            browser,
+            language: acceptLang,
+            firstReferrer: refSummary,
+            lastReferrer: refSummary,
+            trafficSource,
+            firstPage: cleanPage,
+            lastPage: cleanPage,
+            topPages: [{ path: cleanPage, count: 1, maxScroll: 0, totalActiveSeconds: 0, lastAt: now }],
+            city: locCity,
+            region: locRegion,
+            country: locCountry,
+            countryCode: locCode,
+            isp: ispVal,
+            lat: locLat,
+            lon: locLon,
+            geoPrecision: (geo && geo.geoPrecision) || '',
+            isBot,
+            botReason,
+            riskScore: isBot ? Math.max(85, botCheck.riskScore || 0) : (botCheck.riskScore || 0),
+            consentStatus: visitorId ? 'accepted' : 'server_only',
+            sessionHistory: [firstSession]
+          });
+          if (isAuthenticated && user) {
+            visitorDoc.userId = user._id || user.id || null;
+            visitorDoc.userName = sanitizeShortText(user.name || '', 80);
+            visitorDoc.userEmail = sanitizeShortText(user.email || '', 120);
+          }
+          await visitorDoc.save();
+        } else {
+          const prevLastSeen = visitorDoc.lastSeenAt ? new Date(visitorDoc.lastSeenAt).getTime() : now.getTime();
+          gapMinutes = Math.max(0, (now.getTime() - prevLastSeen) / 60000);
+          const minGapMin = Math.max(0.05, Number(settings.newTabReturnGapMinutes) || 0);
+          const isReturnHit = (!isInternalNav && gapMinutes >= minGapMin) || gapMinutes >= settings.sessionTimeoutMinutes;
+
+          visitorDoc.city = locCity;
+          visitorDoc.region = locRegion;
+          visitorDoc.country = locCountry;
+          visitorDoc.countryCode = locCode;
+          visitorDoc.isp = ispVal !== 'Unknown' ? ispVal : (visitorDoc.isp || 'Unknown');
+          if (Number.isFinite(locLat) && Number.isFinite(locLon)) {
+            visitorDoc.lat = locLat;
+            visitorDoc.lon = locLon;
+          }
+          visitorDoc.ipAddress = visitorDoc.ipAddress && visitorDoc.consentStatus === 'accepted' ? visitorDoc.ipAddress : maskedSubnet;
+          visitorDoc.maskedIp = maskedShort;
+          visitorDoc.userAgent = cleanUa;
+          visitorDoc.deviceType = deviceType;
+          visitorDoc.os = os;
+          visitorDoc.browser = browser;
+          if (isBot && !visitorDoc.isBot) {
+            visitorDoc.isBot = true;
+            visitorDoc.botReason = botReason;
+            visitorDoc.riskScore = Math.max(visitorDoc.riskScore || 0, 85);
+          }
+          if (isAuthenticated && user) {
+            visitorDoc.userId = user._id || user.id || visitorDoc.userId;
+            visitorDoc.userName = sanitizeShortText(user.name || visitorDoc.userName, 80);
+            visitorDoc.userEmail = sanitizeShortText(user.email || visitorDoc.userEmail, 120);
+          }
+          if (!Array.isArray(visitorDoc.sessionHistory)) visitorDoc.sessionHistory = [];
+
+          if (isReturnHit) {
+            isNewReturnVisit = true;
+            const prevReturnCount = visitorDoc.returnCount || 0;
+            const roundedGap = Math.round(gapMinutes);
+            visitorDoc.visitCount = (visitorDoc.visitCount || 1) + 1;
+            visitorDoc.returnCount = visitorDoc.visitCount - 1;
+            visitorDoc.isReturning = true;
+            visitorDoc.lastReturnAt = now;
+            visitorDoc.lastGapMinutes = roundedGap;
+            visitorDoc.avgGapMinutes = prevReturnCount > 0
+              ? Math.round(((visitorDoc.avgGapMinutes || 0) * prevReturnCount + roundedGap) / (prevReturnCount + 1))
+              : roundedGap;
+            if (!Array.isArray(visitorDoc.activeDays)) visitorDoc.activeDays = [];
+            if (!visitorDoc.activeDays.includes(todayKey)) {
+              visitorDoc.activeDays.push(todayKey);
+              if (visitorDoc.activeDays.length > 90) visitorDoc.activeDays = visitorDoc.activeDays.slice(-90);
+            }
+            visitorDoc.streakDays = computeStreakDays(visitorDoc.activeDays);
+            visitorDoc.loyaltyTier = classifyLoyaltyTier(visitorDoc.visitCount, settings.vipThresholdVisits);
+            const sessionId = generateSessionId();
+            visitorDoc.lastSessionId = sessionId;
+            visitorDoc.sessionHistory.push({
+              sessionId,
+              visitNumber: visitorDoc.visitCount,
+              isReturningSession: true,
+              gapMinutes: roundedGap,
+              startedAt: now,
+              lastSeenAt: now,
+              durationSeconds: 0,
+              activeSeconds: 0,
+              maxScrollDepthPercent: 0,
+              scrollEventsCount: 0,
+              clicksCount: 0,
+              pagesVisited: [cleanPage],
+              toolsOpened: [],
+              toolsCompleted: [],
+              downloads: [],
+              entryPage: cleanPage,
+              exitPage: cleanPage,
+              referrer: refSummary,
+              trafficSource: isInternalNav ? visitorDoc.trafficSource : trafficSource,
+              utmSource: '',
+              engagementType: 'No Interaction',
+              engagementScore: visitorDoc.engagementScore || 0,
+              ip: maskedSubnet,
+              maskedIp: maskedShort,
+              city: locCity,
+              country: locCountry,
+              isp: ispVal,
+              deviceType,
+              os,
+              browser,
+              screenSize: ''
+            });
+            if (visitorDoc.sessionHistory.length > 50) {
+              visitorDoc.sessionHistory = visitorDoc.sessionHistory.slice(-50);
+            }
+            milestone = getMilestoneForVisit(visitorDoc.visitCount);
+          } else {
+            const curSess = visitorDoc.sessionHistory[visitorDoc.sessionHistory.length - 1];
+            if (curSess) {
+              curSess.lastSeenAt = now;
+              curSess.exitPage = cleanPage;
+              if (!Array.isArray(curSess.pagesVisited)) curSess.pagesVisited = [];
+              if (!curSess.pagesVisited.includes(cleanPage) && curSess.pagesVisited.length < 25) {
+                curSess.pagesVisited.push(cleanPage);
+              }
+            }
+          }
+
+          visitorDoc.totalPageViews = (visitorDoc.totalPageViews || 0) + 1;
+          visitorDoc.lastSeenAt = now;
+          visitorDoc.lastOnlineHeartbeatAt = now;
+          visitorDoc.lastPage = cleanPage;
+          if (!Array.isArray(visitorDoc.topPages)) visitorDoc.topPages = [];
+          const pEntry = visitorDoc.topPages.find(p => p.path === cleanPage);
+          if (pEntry) {
+            pEntry.count = (pEntry.count || 0) + 1;
+            pEntry.lastAt = now;
+          } else {
+            visitorDoc.topPages.push({ path: cleanPage, count: 1, maxScroll: 0, totalActiveSeconds: 0, lastAt: now });
+          }
+          if (visitorDoc.topPages.length > 40) visitorDoc.topPages = visitorDoc.topPages.slice(-40);
+          visitorDoc.engagementScore = computeEngagementScore({
+            visitCount: visitorDoc.visitCount || 1,
+            avgScrollDepth: visitorDoc.avgScrollDepthPercent || 0,
+            maxScrollDepth: visitorDoc.maxScrollDepthPercent || 0,
+            totalActiveSeconds: visitorDoc.totalActiveSeconds || visitorDoc.totalTimeSpentSeconds || 0,
+            totalPageViews: visitorDoc.totalPageViews || 1,
+            toolsOpened: visitorDoc.toolsOpenedCount || 0,
+            toolsCompleted: visitorDoc.toolsCompletedCount || 0,
+            downloads: visitorDoc.downloadsCount || 0
+          });
+          await visitorDoc.save();
+        }
+      }
+    } catch (dbErr) {
+      console.warn('Server visitor persist warning:', dbErr && dbErr.message ? dbErr.message : dbErr);
+    }
+  }
+
+  // Record MonitorEvent feed entry for Control Room Live Scroll Radar
+  if (MonitorEvent && visitorDoc) {
+    try {
+      const evType = isBot ? 'bot_detected' : (isNewVisitor ? 'new_visitor' : (isNewReturnVisit ? (milestone > 0 ? 'milestone_loyalty' : 'returning_visitor') : 'page_view'));
+      const summary = isBot
+        ? `Filtered ${isCloudBot ? 'cloud crawler' : 'bot'} on ${cleanPage} (${ispVal})`
+        : isNewVisitor
+          ? `New visitor landed on ${cleanPage} (${trafficSource})`
+          : isNewReturnVisit
+            ? `Returned for Visit #${visitorDoc.visitCount} on ${cleanPage}`
+            : `Opened ${cleanPage} (Visit #${visitorDoc.visitCount})`;
+      await MonitorEvent.create({
+        visitorId: visitorDoc.visitorId,
+        shortCode: visitorDoc.shortCode,
+        displayName: getVisitorDisplayName(visitorDoc),
+        eventType: evType,
+        visitNumber: visitorDoc.visitCount || 1,
+        returnCount: visitorDoc.returnCount || 0,
+        isReturning: Boolean(visitorDoc.isReturning),
+        page: cleanPage,
+        gapMinutes: Math.round(gapMinutes),
+        scrollDepthPercent: visitorDoc.avgScrollDepthPercent || 0,
+        city: visitorDoc.city || 'Unknown',
+        country: visitorDoc.country || 'Unknown',
+        deviceType,
+        browser,
+        maskedIp: maskedShort,
+        isBot,
+        summary
+      });
+    } catch (e) {}
+  }
+
+  // Suppress bot & cloud/datacenter crawler alerts from Telegram AND human Control Room Live Radar
+  if (isBot && settings.ignoreBots) {
+    recordTelegramDebug({
+      kind: 'page_visit',
+      status: 'skipped',
+      reason: isCloudBot ? `cloud_crawler_suppressed (${ispVal})` : 'bot_suppressed',
+      visitorCode: (visitorDoc && visitorDoc.shortCode) || 'BOT',
+      visitCount: (visitorDoc && visitorDoc.visitCount) || 1
+    });
+    return false;
+  }
+
+  // Push real human visitor directly into telemetryStore Live Radar + Guest Visitors (Overview + 3D Earth)
+  if (!isBot) {
+    try {
+      const telemetryStore = require('./telemetryStore');
+      if (telemetryStore && typeof telemetryStore.recordServerVisitTelemetry === 'function') {
+        const mapped = mapPagePathToTelemetryTool(cleanPage);
+        const srvSessId = (visitorDoc && visitorDoc.lastSessionId) || `srv_${resolvedVid.slice(4, 16)}`;
+        await telemetryStore.recordServerVisitTelemetry({
+          sessionId: srvSessId,
+          toolId: mapped.toolId,
+          toolName: mapped.toolName,
+          maskedIp: maskedSubnet,
+          geo,
+          deviceType,
+          browser,
+          os,
+          referer: refSummary,
+          isAuthenticated,
+          userId: user && (user._id || user.id),
+          userName: (user && user.name) || (visitorDoc && visitorDoc.userName) || '',
+          userEmail: (user && user.email) || (visitorDoc && visitorDoc.userEmail) || '',
+          headers
+        });
       }
     } catch (e) {}
   }
 
-  // Record dedupe key immediately before sending so rapid /api/monitor/visit doesn't double-alert this exact page load
-  recordServerVisitAlertKey(visitorId, ip, cleanPage);
+  if (!settings.enableServerPageVisitTelegram) return false;
 
-  const geo = await lookupGeoIp(ip).catch(() => null);
-  const { deviceType, os, browser } = parseUserAgent(cleanUa);
+  // Record dedupe key immediately before sending so rapid /api/monitor/visit doesn't double-alert this exact page load
+  recordServerVisitAlertKey(resolvedVid, ip, cleanPage);
+  if (visitorId && visitorId !== resolvedVid) recordServerVisitAlertKey(visitorId, ip, cleanPage);
+
   const displayIp = getDisplayIp(ip, settings);
-  const refSummary = sanitizeShortText(referer || headers.referer || 'Direct', 220) || 'Direct';
-  const trafficSource = classifyTrafficSource(refSummary, '');
   const locObj = {
-    city: (geo && geo.city) || (existingVisitor && existingVisitor.city) || 'Unknown',
-    country: (geo && geo.country) || (existingVisitor && existingVisitor.country) || 'Unknown',
-    countryCode: (geo && geo.countryCode) || (existingVisitor && existingVisitor.countryCode) || '',
-    isp: (geo && geo.isp) || (existingVisitor && existingVisitor.isp) || 'Unknown',
-    lat: (geo && Number.isFinite(Number(geo.lat))) ? Number(geo.lat) : (existingVisitor ? existingVisitor.lat : null),
-    lon: (geo && Number.isFinite(Number(geo.lon))) ? Number(geo.lon) : (existingVisitor ? existingVisitor.lon : null)
+    city: (geo && geo.city) || (visitorDoc && visitorDoc.city) || 'Unknown',
+    country: (geo && geo.country) || (visitorDoc && visitorDoc.country) || 'Unknown',
+    countryCode: (geo && geo.countryCode) || (visitorDoc && visitorDoc.countryCode) || '',
+    isp: ispVal !== 'Unknown' ? ispVal : ((visitorDoc && visitorDoc.isp) || 'Unknown'),
+    lat: (geo && Number.isFinite(Number(geo.lat))) ? Number(geo.lat) : (visitorDoc ? visitorDoc.lat : null),
+    lon: (geo && Number.isFinite(Number(geo.lon))) ? Number(geo.lon) : (visitorDoc ? visitorDoc.lon : null)
   };
   const { coords, mapLine } = buildMapLinks(locObj, {});
-  const isReturning = Boolean(existingVisitor && (existingVisitor.visitCount || 0) >= 1);
-  const isWatchlisted = Boolean(existingVisitor && existingVisitor.isWatchlisted);
-  const displayName = existingVisitor
-    ? getVisitorDisplayName(existingVisitor)
+  const isReturning = Boolean(visitorDoc && ((visitorDoc.returnCount || 0) >= 1 || (visitorDoc.visitCount || 1) >= 2));
+  const isWatchlisted = Boolean(visitorDoc && visitorDoc.isWatchlisted);
+  const displayName = visitorDoc
+    ? getVisitorDisplayName(visitorDoc)
     : (user && user.name ? sanitizeShortText(user.name, 80) : `${deviceType} Visitor`);
-  const codePart = existingVisitor && existingVisitor.shortCode ? ` (<code>${escapeTgHtml(existingVisitor.shortCode)}</code>)` : '';
-  const emailVal = (user && user.email) || (existingVisitor && existingVisitor.userEmail) || '';
+  const codePart = visitorDoc && visitorDoc.shortCode ? ` (<code>${escapeTgHtml(visitorDoc.shortCode)}</code>)` : '';
+  const emailVal = (user && user.email) || (visitorDoc && visitorDoc.userEmail) || '';
   const linkedLine = emailVal ? `\n📧 <b>Account:</b> ${escapeTgHtml(emailVal)}` : '';
 
   const header = isReturning
-    ? `🔁 <b>${isWatchlisted ? '⭐ WATCHLISTED • ' : ''}WEBSITE VISIT (Returning • Seen ${existingVisitor.visitCount}x)</b>`
-    : `📱 <b>LIVE WEBSITE VISIT${isAuthenticated ? ' (Logged-in)' : ''}</b>`;
+    ? (isNewReturnVisit
+      ? `🔁 <b>${isWatchlisted ? '⭐ WATCHLISTED • ' : ''}RETURNING VISITOR (#${visitorDoc.visitCount} • Returned ${visitorDoc.returnCount}x)</b>`
+      : `📄 <b>${isWatchlisted ? '⭐ WATCHLISTED • ' : ''}PAGE VIEW (Returning Visit #${visitorDoc.visitCount})</b>`)
+    : (isNewVisitor
+      ? `🆕 <b>NEW WEBSITE VISIT (#1)${isAuthenticated ? ' • Logged-in' : ''}</b>`
+      : `📄 <b>PAGE VIEW (Visit #${(visitorDoc && visitorDoc.visitCount) || 1})</b>`);
 
-  const statsLine = isReturning
-    ? `\n📊 <b>Prev Avg Scroll:</b> ${Math.round(existingVisitor.avgScrollDepthPercent || 0)}% | <b>Max:</b> ${Math.round(existingVisitor.maxScrollDepthPercent || 0)}% | <b>Tier:</b> ${escapeTgHtml(existingVisitor.loyaltyTier || 'Returning')}`
+  const statsLine = visitorDoc
+    ? (isReturning
+      ? `\n📊 <b>Visits:</b> <b>${visitorDoc.visitCount}</b> (${visitorDoc.returnCount} returns) • Avg Scroll: <b>${Math.round(visitorDoc.avgScrollDepthPercent || 0)}%</b> • Tier: ${escapeTgHtml(visitorDoc.loyaltyTier || 'Returning')}`
+      : `\n📊 <b>Visits:</b> 1 • <b>Pages:</b> ${visitorDoc.totalPageViews || 1}`)
     : '';
 
   const msg = `${header}\n\n` +
@@ -914,7 +1290,7 @@ async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', header
     `📱 <b>Device:</b> ${escapeTgHtml(deviceType)} • ${escapeTgHtml(os)} • ${escapeTgHtml(browser)}\n` +
     `📄 <b>Page:</b> <code>${escapeTgHtml(cleanPage)}</code>\n` +
     `🔗 <b>Source:</b> ${escapeTgHtml(trafficSource)}${mapLine}\n` +
-    `🕒 <b>Time:</b> ${escapeTgHtml(formatIstTimestamp(new Date()))}`;
+    `🕒 <b>Time:</b> ${escapeTgHtml(formatIstTimestamp(now))}`;
 
   const ruleKey = isReturning ? 'returningVisitor' : 'guestVisit';
   const force = Boolean(isAuthenticated || isWatchlisted);
@@ -926,12 +1302,13 @@ async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', header
       recordTelegramDebug({
         kind: isReturning ? 'returning' : 'page_visit',
         status: 'sent',
-        reason: isReturning ? 'server_repeat_visit' : 'server_page_visit',
-        visitorCode: (existingVisitor && existingVisitor.shortCode) || 'LIVE',
-        visitCount: isReturning ? (existingVisitor.visitCount + 1) : 1
+        reason: isNewReturnVisit ? 'server_repeat_visit' : (isNewVisitor ? 'server_page_visit' : 'server_internal_page'),
+        visitorCode: (visitorDoc && visitorDoc.shortCode) || 'LIVE',
+        visitCount: (visitorDoc && visitorDoc.visitCount) || 1
       });
     } else {
-      clearServerVisitAlertKey(visitorId, ip, cleanPage);
+      clearServerVisitAlertKey(resolvedVid, ip, cleanPage);
+      if (visitorId && visitorId !== resolvedVid) clearServerVisitAlertKey(visitorId, ip, cleanPage);
       const failReason = res && res.ruleDisabled
         ? `${ruleKey}_rule_disabled`
         : ((res && res.textResult && res.textResult.error) || 'telegram_rejected');
@@ -939,8 +1316,8 @@ async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', header
         kind: isReturning ? 'returning' : 'page_visit',
         status: res && res.ruleDisabled ? 'skipped' : 'failed',
         reason: failReason,
-        visitorCode: (existingVisitor && existingVisitor.shortCode) || 'LIVE',
-        visitCount: isReturning ? existingVisitor.visitCount : 1
+        visitorCode: (visitorDoc && visitorDoc.shortCode) || 'LIVE',
+        visitCount: (visitorDoc && visitorDoc.visitCount) || 1
       });
       console.warn(`⚠️ Server page-visit Telegram not sent (${cleanPage}): ${failReason}`);
     }
@@ -949,15 +1326,15 @@ async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', header
 
   const ok = await sendTelegramAlert(msg);
   if (!ok) {
-    clearServerVisitAlertKey(visitorId, ip, cleanPage);
+    clearServerVisitAlertKey(resolvedVid, ip, cleanPage);
     console.warn(`⚠️ Server page-visit Telegram failed (${cleanPage})`);
   }
   recordTelegramDebug({
     kind: isReturning ? 'returning' : 'page_visit',
     status: ok ? 'sent' : 'failed',
-    reason: ok ? (isReturning ? 'server_repeat_visit' : 'server_page_visit') : 'telegram_rejected',
-    visitorCode: (existingVisitor && existingVisitor.shortCode) || 'LIVE',
-    visitCount: isReturning ? existingVisitor.visitCount : 1
+    reason: ok ? (isNewReturnVisit ? 'server_repeat_visit' : 'server_page_visit') : 'telegram_rejected',
+    visitorCode: (visitorDoc && visitorDoc.shortCode) || 'LIVE',
+    visitCount: (visitorDoc && visitorDoc.visitCount) || 1
   });
   return ok;
 }
@@ -979,6 +1356,10 @@ module.exports = {
   isPrivateIp,
   getClientIp,
   maskIp,
+  maskIpToSubnet,
+  deriveServerVisitorId,
+  isDatacenterOrCloudIsp,
+  mapPagePathToTelemetryTool,
   getDisplayIp,
   parseUserAgent,
   detectBot,

@@ -328,7 +328,10 @@
 
       const list = data.visitors || [];
       if (!list.length) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:28px; color:var(--text-muted,#94a3b8);">No visitors match this filter yet.</td></tr>`;
+        const hint = st.filter === 'returning'
+          ? 'No returning visitors yet — check the "👥 All Humans" tab above for 1-time visitors, or wait for a repeat visit.'
+          : 'No visitors match this filter yet.';
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; padding:28px; color:var(--text-muted,#94a3b8);">${esc(hint)}</td></tr>`;
         return;
       }
 
@@ -616,6 +619,7 @@
       summary_rule_or_telegram_rejected: 'Summary alert disabled or rejected by Telegram API'
     };
     if (map[r]) return map[r];
+    if (r.startsWith('cloud_crawler_suppressed')) return `Cloud/datacenter crawler filtered out (${r.replace('cloud_crawler_suppressed', '').trim() || 'Hosting ISP'})`;
     if (r.startsWith('cooldown_active')) return `Anti-spam cooldown active (${r})`;
     if (r.startsWith('milestone_')) return `Loyalty milestone Visit #${r.replace('milestone_', '')} delivered`;
     return r || 'Processed';

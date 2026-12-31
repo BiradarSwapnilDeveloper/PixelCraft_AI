@@ -9,6 +9,8 @@ const Module = require('module');
 
 const sentTelegrams = [];
 const notifiedGuestSet = new Set();
+const serverTelemetryCalls = [];
+let mockGeo = { city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio Infocomm Limited', asn: 'AS55836', lat: 18.5204, lon: 73.8567, geoPrecision: 'city' };
 const origLoad = Module._load;
 Module._load = function(request, parent, isMain) {
   if (request === 'axios') {
@@ -57,9 +59,10 @@ Module._load = function(request, parent, isMain) {
   }
   if (request.endsWith('telemetryStore') || request.endsWith('telemetryStore.js')) {
     return {
-      resolveIpGeo: async () => ({ city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio', lat: 18.5204, lon: 73.8567, geoPrecision: 'city' }),
+      resolveIpGeo: async () => mockGeo,
       hasRecentlyNotifiedGuest: (sid) => notifiedGuestSet.has(sid),
       markGuestSessionNotified: (sid) => { if (sid) notifiedGuestSet.add(sid); return true; },
+      recordServerVisitTelemetry: async (payload) => { serverTelemetryCalls.push(payload); return { ok: true }; },
       getConfig: async () => ({ telegramRules: { guestVisit: true, returningVisitor: true, returningSummary: true } })
     };
   }
@@ -263,36 +266,105 @@ async function run() {
       assert.strictEqual(vmHelper.isTrackablePublicHtmlPath('/api/monitor/visit'), false);
     });
 
-    await test('Instant server GET alert fires on fresh mobile visit, skips bots & 3s burst, and dedupes immediate /visit beacon', async () => {
+    await test('Instant server GET persists real mobile visit to Visitor, MonitorEvent & telemetryStore, merges srv_ to pc_vid, and skips bots/3s burst', async () => {
       sentTelegrams.length = 0;
+      serverTelemetryCalls.length = 0;
       vmHelper.resetServerVisitDedupe();
       const mobileUa = 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/131.0 Mobile Safari/537.36';
       const botOk = await vmHelper.sendServerPageVisitTelegram({
-        ip: '103.42.10.25', pagePath: '/', ua: 'Googlebot/2.1', headers: { 'user-agent': 'Googlebot/2.1' }, Visitor
+        ip: '103.42.10.25', pagePath: '/', ua: 'Googlebot/2.1', headers: { 'user-agent': 'Googlebot/2.1' }, Visitor, MonitorEvent
       });
       assert.strictEqual(botOk, false, 'Bots must be suppressed');
+      assert.strictEqual(serverTelemetryCalls.length, 0, 'Bots must NOT enter human Live Radar');
 
+      // Cloud/datacenter crawler with fake Chrome UA must be suppressed
+      mockGeo = { city: 'Boardman', region: 'Oregon', country: 'United States', countryCode: 'US', isp: 'Amazon.com Inc', asn: 'AS16509', lat: 45.83, lon: -119.7, geoPrecision: 'city' };
+      const cloudOk = await vmHelper.sendServerPageVisitTelegram({
+        ip: '54.202.10.5', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-US' }, Visitor, MonitorEvent
+      });
+      assert.strictEqual(cloudOk, false, 'AWS/cloud crawlers must be filtered out of Telegram');
+      assert.strictEqual(serverTelemetryCalls.length, 0, 'Cloud crawlers must NOT enter human Live Radar');
+
+      // Restore residential ISP
+      mockGeo = { city: 'Pune', region: 'Maharashtra', country: 'India', countryCode: 'IN', isp: 'Reliance Jio Infocomm Limited', asn: 'AS55836', lat: 18.5204, lon: 73.8567, geoPrecision: 'city' };
       const firstOk = await vmHelper.sendServerPageVisitTelegram({
-        ip: '103.42.10.25', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-IN' }, Visitor
+        ip: '103.42.10.25', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-IN' }, Visitor, MonitorEvent
       });
       assert.strictEqual(firstOk, true, 'Real mobile GET / must fire Telegram immediately');
       assert.strictEqual(sentTelegrams.filter(m => m.kind === 'map').length, 1);
+      assert.strictEqual(serverTelemetryCalls.length, 1, 'Real mobile GET / must populate telemetryStore Live Radar & Guest Visitors');
+      assert.strictEqual(serverTelemetryCalls[0].maskedIp, '103.42.10.0/24');
 
       const burstOk = await vmHelper.sendServerPageVisitTelegram({
-        ip: '103.42.10.25', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-IN' }, Visitor
+        ip: '103.42.10.25', pagePath: '/', ua: mobileUa, headers: { 'user-agent': mobileUa, 'accept-language': 'en-IN' }, Visitor, MonitorEvent
       });
       assert.strictEqual(burstOk, false, 'Duplicate speculative GET within 3s must be ignored');
 
-      // Immediate /api/monitor/visit from same page load MUST still save Visitor without double-alerting Telegram
+      // Immediate /api/monitor/visit from same page load promotes srv_ doc to v_srvdedupe0001 without double-counting or double-alerting
       sentTelegrams.length = 0;
+      const beforeCount = await Visitor.countDocuments({ isBot: { $ne: true } });
       const visitRes = await app.invoke('POST', '/api/monitor/visit', {
         body: { visitorId: 'v_srvdedupe0001', page: '/', isNewTabSession: true }
       });
       await flushAsync();
+      const afterCount = await Visitor.countDocuments({ isBot: { $ne: true } });
+      assert.strictEqual(afterCount, beforeCount, 'srv_ -> pc_vid promotion must NOT create a duplicate Visitor row');
       assert.strictEqual(visitRes.payload.visitCount, 1);
       assert.strictEqual(sentTelegrams.length, 0, 'Must dedupe immediate /api/monitor/visit against server GET alert');
       assert.strictEqual(vmHelper.getLastTelegramDebug().reason, 'deduped_with_server_page_visit');
       vmHelper.resetServerVisitDedupe();
+    });
+
+    await test('Cloud/datacenter ISP classifier flags scrapers and preserves real residential ISPs', () => {
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Google LLC', 'AS396982'), true);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Amazon.com Inc', 'AS16509'), true);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('DigitalOcean LLC', ''), true);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Byteplus Pte. Ltd.', ''), true);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Shenzhen Tencent Computer Systems Company Limited', ''), true);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Reliance Jio Infocomm Limited', 'AS55836'), false);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Telecom Armenia OJSC', ''), false);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Telconet S.A', ''), false);
+      assert.strictEqual(vmHelper.isDatacenterOrCloudIsp('Google Fiber Inc.', 'AS16591'), false);
+    });
+
+    await test('Server GET repeat visit increments returnCount on Direct reopen, NOT on Internal navigation', async () => {
+      vmHelper.resetServerVisitDedupe();
+      const rUa = 'Mozilla/5.0 (Linux; Android 10; K) Chrome/130.0 Mobile Safari/537.36';
+      const rIp = '152.56.6.44';
+      await vmHelper.sendServerPageVisitTelegram({ ip: rIp, pagePath: '/', ua: rUa, headers: { 'user-agent': rUa, 'accept-language': 'en-IN' }, referer: 'Direct', Visitor, MonitorEvent });
+      const srvId = vmHelper.deriveServerVisitorId(vmHelper.maskIpToSubnet(rIp), vmHelper.parseUserAgent(rUa), 'en-IN');
+      let doc = await Visitor.findOne({ visitorId: srvId });
+      assert.strictEqual(doc.visitCount, 1);
+      assert.strictEqual(doc.returnCount, 0);
+
+      // Internal click within same visit must NOT inflate returnCount
+      vmHelper.resetServerVisitDedupe();
+      await vmHelper.sendServerPageVisitTelegram({ ip: rIp, pagePath: '/tools/color-palette.html', ua: rUa, headers: { 'user-agent': rUa, 'accept-language': 'en-IN' }, referer: 'https://pixelcraftaitools.com/', Visitor, MonitorEvent });
+      doc = await Visitor.findOne({ visitorId: srvId });
+      assert.strictEqual(doc.visitCount, 1);
+      assert.strictEqual(doc.returnCount, 0);
+      assert.strictEqual(doc.totalPageViews, 2);
+
+      // Direct reopen after 10s MUST increment visitCount=2, returnCount=1
+      doc.lastSeenAt = new Date(Date.now() - 10 * 1000);
+      await doc.save();
+      vmHelper.resetServerVisitDedupe();
+      sentTelegrams.length = 0;
+      await vmHelper.sendServerPageVisitTelegram({ ip: rIp, pagePath: '/', ua: rUa, headers: { 'user-agent': rUa, 'accept-language': 'en-IN' }, referer: 'Direct', Visitor, MonitorEvent });
+      doc = await Visitor.findOne({ visitorId: srvId });
+      assert.strictEqual(doc.visitCount, 2);
+      assert.strictEqual(doc.returnCount, 1);
+      assert.strictEqual(doc.isReturning, true);
+      assert.ok(sentTelegrams.some(m => m.text.includes('RETURNING VISITOR (#2')));
+    });
+
+    await test('telemetryStore guest alerts restricted to session_start with 2-min live cutoff & dynamic backup summary', () => {
+      const tsCode = fs.readFileSync(path.join(__dirname, 'utils', 'telemetryStore.js'), 'utf8');
+      assert.ok(tsCode.includes("evt.eventType === 'session_start' && guestAlertsEnabled"));
+      assert.ok(tsCode.includes('Date.now() - 120000'));
+      assert.ok(tsCode.includes('async function recordServerVisitTelemetry'));
+      const bkCode = fs.readFileSync(path.join(__dirname, 'utils', 'dbBackup.js'), 'utf8');
+      assert.ok(bkCode.includes('snapshotSummary'));
     });
 
     await test('First guest visit sends Map alert when telemetryStore did not notify yet, and marks session notified', async () => {

@@ -60,7 +60,10 @@ async function runDailyBackup() {
       }
     }
 
-    sendTelegramRuleAlert('dailyBackup', `💾 <b>Daily Database Backup Completed!</b>\n\n📅 <b>Date:</b> ${timestamp}\n📦 <b>Size:</b> ${sizeKb} KB\n📂 <b>Snapshot:</b> users, contactmessages, traplogs, adminpasskeys\n🛡️ <b>Retention:</b> 30 Days Rolling Window`);
+    const snapshotSummary = collectionsToBackup
+      .map(col => `${col} (${(backupData.collections[col] || []).length})`)
+      .join(', ');
+    sendTelegramRuleAlert('dailyBackup', `💾 <b>Daily Database Backup Completed!</b>\n\n📅 <b>Date:</b> ${timestamp}\n📦 <b>Size:</b> ${sizeKb} KB\n📂 <b>Snapshot:</b> ${snapshotSummary}\n🛡️ <b>Retention:</b> 30 Days Rolling Window`);
   } catch (err) {
     console.error('❌ Daily database backup error:', err.message);
   }

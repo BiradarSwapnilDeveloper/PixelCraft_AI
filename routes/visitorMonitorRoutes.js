@@ -7,6 +7,8 @@ const {
   safeCsvCell,
   getClientIp,
   maskIp,
+  maskIpToSubnet,
+  isDatacenterOrCloudIsp,
   parseUserAgent,
   detectBot,
   classifyTrafficSource,
@@ -479,6 +481,29 @@ function registerVisitorMonitorRoutes(app, deps) {
       const todayKey = getIstDateKey(now);
 
       let visitor = await Visitor.findOne({ visitorId });
+      let justPromotedFromServer = false;
+      // Promote recent server-GET anonymous doc (srv_*) matching masked IP + device profile to avoid double-counting 1 human as 2 visitors
+      if (!visitor && !visitorId.startsWith('srv_')) {
+        try {
+          const mergeCutoff = new Date(Date.now() - 15 * 60 * 1000);
+          const candidate = await Visitor.findOne({
+            visitorId: /^srv_/,
+            maskedIp: masked,
+            deviceType,
+            os,
+            browser,
+            isBot: { $ne: true },
+            lastSeenAt: { $gte: mergeCutoff }
+          });
+          if (candidate) {
+            candidate.visitorId = visitorId;
+            candidate.consentStatus = consentStatus !== 'pending' ? consentStatus : 'accepted';
+            if (consentStatus === 'accepted') candidate.ipAddress = ip;
+            visitor = candidate;
+            justPromotedFromServer = true;
+          }
+        } catch (mErr) {}
+      }
       let isNewVisitor = false;
       let isNewSession = false;
       let activeSession = null;
@@ -572,9 +597,12 @@ function registerVisitorMonitorRoutes(app, deps) {
         const gapMinutes = Math.max(0, (now.getTime() - prevLastSeen) / 60000);
         const existingSession = findSession(visitor, clientSessionId);
 
+        const effectiveNewTabGap = Math.max(0.05, Number(settings.newTabReturnGapMinutes) || 0);
         const sessionTimedOut = gapMinutes >= settings.sessionTimeoutMinutes;
-        const reopenedTabReturn = isNewTabSession && gapMinutes >= settings.newTabReturnGapMinutes && (!clientSessionId || clientSessionId !== visitor.lastSessionId);
-        isNewSession = !existingSession || sessionTimedOut || reopenedTabReturn;
+        const reopenedTabReturn = isNewTabSession && gapMinutes >= effectiveNewTabGap && (!clientSessionId || clientSessionId !== visitor.lastSessionId);
+        isNewSession = (justPromotedFromServer && existingSession && gapMinutes < 1)
+          ? false
+          : (!existingSession || sessionTimedOut || reopenedTabReturn);
 
         const ipChanged = ip && ip !== visitor.ipAddress;
         visitor.ipAddress = ip;
@@ -803,7 +831,16 @@ function registerVisitorMonitorRoutes(app, deps) {
                 sess.city = geo.city;
                 sess.country = geo.country;
                 sess.isp = geo.isp;
+                if (!vDoc.isBot && isDatacenterOrCloudIsp(geo.isp, geo.asn)) {
+                  vDoc.isBot = true;
+                  vDoc.botReason = `Cloud/Datacenter: ${geo.isp}${geo.asn ? ' (' + geo.asn + ')' : ''}`;
+                  vDoc.riskScore = Math.max(vDoc.riskScore || 0, 85);
+                }
               }
+            } else if (!vDoc.isBot && isDatacenterOrCloudIsp(vDoc.isp, '')) {
+              vDoc.isBot = true;
+              vDoc.botReason = `Cloud/Datacenter: ${vDoc.isp}`;
+              vDoc.riskScore = Math.max(vDoc.riskScore || 0, 85);
             }
 
             const serverAlreadyAlerted = hasRecentServerAlert(vDoc.visitorId, ip, pagePath);

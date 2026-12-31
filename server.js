@@ -6928,7 +6928,8 @@ app.use((req, res, next) => {
         visitorId,
         isAuthenticated,
         user,
-        Visitor
+        Visitor,
+        MonitorEvent
       }).catch(err => {
         console.warn('Server page-visit alert warning:', err && err.message ? err.message : err);
       });

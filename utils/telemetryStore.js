@@ -1492,7 +1492,7 @@ function updateLiveRadar(evt) {
 }
 
 function getLiveSessions() {
-  const cutoff = Date.now() - 60000;
+  const cutoff = Date.now() - 120000;
   const active = [];
   for (const [sid, s] of liveToolSessions.entries()) {
     if (s.lastPingAt < cutoff) {
@@ -1979,18 +1979,30 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
     const cfg = await getConfig();
     checkAnomalies(evt, cfg, options.sendTelegramAlert);
     const guestAlertsEnabled = !(cfg && cfg.telegramRules && cfg.telegramRules.guestVisit === false);
-    if (!evt.isAuthenticated && evt.eventType !== 'session_end' && guestAlertsEnabled) {
+    if (!evt.isAuthenticated && evt.eventType === 'session_start' && guestAlertsEnabled) {
       const canDispatchGuestTg = (process.env.NODE_ENV !== 'test' && !process.env.PIXELCRAFT_DATA_DIR) || options.allowTelegramInTest;
       if (canDispatchGuestTg && shouldNotifyGuestSession(evt.sessionId)) {
-        let alreadyAlertedByServer = false;
+        let skipGuestAlert = false;
         try {
           const visitorMonitor = require('./visitorMonitor');
           const ipForCheck = rawIpForGeo || (req ? extractClientIp(req) : '') || evt.ipAddress;
           if (visitorMonitor && typeof visitorMonitor.hasRecentServerAlertForIp === 'function' && visitorMonitor.hasRecentServerAlertForIp(ipForCheck)) {
-            alreadyAlertedByServer = true;
+            skipGuestAlert = true;
+          }
+          if (!skipGuestAlert && visitorMonitor && typeof visitorMonitor.isDatacenterOrCloudIsp === 'function') {
+            const gCheck = resolvedGeoFull || evt.geo || {};
+            if (visitorMonitor.isDatacenterOrCloudIsp(gCheck.isp, gCheck.asn)) {
+              skipGuestAlert = true;
+            }
           }
         } catch (e) {}
-        if (!alreadyAlertedByServer) {
+        if (!skipGuestAlert && isDbConnected() && !options.allowTelegramInTest) {
+          try {
+            const priorStarts = await ToolTelemetryEvent.countDocuments({ sessionId: evt.sessionId, eventType: 'session_start' });
+            if (priorStarts > 1) skipGuestAlert = true;
+          } catch (e) {}
+        }
+        if (!skipGuestAlert) {
           const guestJob = notifyGuestVisitTelegram({
             evt,
             req,
@@ -2006,6 +2018,144 @@ async function recordTelemetryEvent(rawBody, req, options = {}) {
   } catch (e) { }
 
   return { ok: true, evt };
+}
+
+async function recordServerVisitTelemetry({
+  sessionId,
+  toolId = 'site-homepage',
+  toolName = 'PixelCraft Homepage',
+  maskedIp = '',
+  geo = null,
+  deviceType = 'desktop',
+  browser = 'Unknown',
+  os = 'Unknown',
+  referer = '',
+  isAuthenticated = false,
+  userId = null,
+  userName = '',
+  userEmail = '',
+  headers = {}
+} = {}) {
+  try {
+    if (isPrivacySignalBlocked({ headers })) return { ok: true, optedOut: true };
+    const sid = cleanStr(sessionId, 80);
+    if (!sid) return { ok: false, error: 'Missing sessionId' };
+    const canonicalToolId = (BY_ID[toolId] && BY_ID[toolId].toolId) || 'site-general';
+    const canonicalToolName = (BY_ID[canonicalToolId] && BY_ID[canonicalToolId].name) || cleanStr(toolName, 80) || 'Website Browsing';
+    const now = new Date();
+    const { hourIst, dayOfWeek } = getIstTimeParts(now);
+    const compactGeo = geo ? pickCompactGeo(geo, { roundForPrivacy: true }) : pickCompactGeo(null);
+    const safeDevice = String(deviceType || 'desktop').toLowerCase();
+    const normDevice = safeDevice.includes('mobile') ? 'mobile' : (safeDevice.includes('tablet') ? 'tablet' : 'desktop');
+
+    const evt = {
+      sessionId: sid,
+      isAuthenticated: Boolean(isAuthenticated),
+      userId: userId || null,
+      userName: cleanStr(userName, 80) || (isAuthenticated ? 'User' : 'Guest Visitor'),
+      userEmail: cleanStr(userEmail, 120) || (isAuthenticated ? 'User' : 'Guest'),
+      priorityTrace: false,
+      toolId: canonicalToolId,
+      toolName: canonicalToolName,
+      eventType: 'session_start',
+      subFeature: 'server_visit',
+      mode: '',
+      outputFormat: '',
+      sizeBucket: '',
+      activeDeltaSeconds: 0,
+      idleDeltaSeconds: 0,
+      latencyMs: 0,
+      errorCategory: '',
+      sourceBlog: '',
+      previousToolId: '',
+      hourIst,
+      dayOfWeek,
+      deviceType: normDevice,
+      browser: cleanStr(browser, 40) || 'Unknown',
+      os: cleanStr(os, 40) || 'Unknown',
+      viewport: '',
+      forensicId: '',
+      ipAddress: cleanStr(maskedIp, 64),
+      ipMasked: true,
+      geo: compactGeo,
+      timestamp: now,
+      isIdle: false
+    };
+
+    updateLiveRadar(evt);
+
+    const ttlMs = isAuthenticated ? SECURITY_TELEMETRY_TTL_MS : GUEST_TELEMETRY_TTL_MS;
+    const dbDoc = {
+      sessionId: evt.sessionId,
+      isAuthenticated: evt.isAuthenticated,
+      userId: evt.userId,
+      toolId: evt.toolId,
+      toolName: evt.toolName,
+      eventType: evt.eventType,
+      subFeature: evt.subFeature,
+      mode: evt.mode,
+      outputFormat: evt.outputFormat,
+      sizeBucket: evt.sizeBucket,
+      activeDeltaSeconds: 0,
+      idleDeltaSeconds: 0,
+      latencyMs: 0,
+      errorCategory: '',
+      sourceBlog: '',
+      previousToolId: '',
+      hourIst: evt.hourIst,
+      dayOfWeek: evt.dayOfWeek,
+      deviceType: evt.deviceType,
+      browser: evt.browser,
+      os: evt.os,
+      viewport: '',
+      forensicId: '',
+      ipAddress: evt.ipAddress,
+      ipMasked: true,
+      geo: compactGeo,
+      timestamp: now,
+      expiresAt: new Date(Date.now() + ttlMs)
+    };
+
+    if (isDbConnected()) {
+      try {
+        await ToolTelemetryEvent.create(dbDoc);
+      } catch (e) {
+        saveFallbackEvent(dbDoc);
+      }
+    } else {
+      saveFallbackEvent(dbDoc);
+    }
+
+    broadcastSseEvent('telemetry', {
+      sessionId: evt.sessionId,
+      isAuthenticated: evt.isAuthenticated,
+      userId: evt.userId ? String(evt.userId) : null,
+      userName: evt.userName,
+      userEmail: evt.userEmail,
+      priorityTrace: false,
+      toolId: evt.toolId,
+      toolName: evt.toolName,
+      isSitePage: isSitePage(evt.toolId),
+      eventType: evt.eventType,
+      subFeature: evt.subFeature,
+      mode: '',
+      outputFormat: '',
+      activeDeltaSeconds: 0,
+      errorCategory: '',
+      hourIst: evt.hourIst,
+      deviceType: evt.deviceType,
+      browser: evt.browser,
+      os: evt.os,
+      ipAddress: evt.ipAddress,
+      ipMasked: true,
+      forensicId: '',
+      geo: compactGeo,
+      timestamp: now.toISOString()
+    });
+    return { ok: true, evt };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : 'recordServerVisitTelemetry failed' };
+  }
 }
 
 // --- Admin Audit Logging ---
@@ -3262,6 +3412,7 @@ module.exports = {
   isSitePage,
   formatGuestVisitTelegramPayload,
   notifyGuestVisitTelegram,
+  recordServerVisitTelemetry,
   hasRecentlyNotifiedGuest,
   markGuestSessionNotified,
   resetGuestNotificationCache
