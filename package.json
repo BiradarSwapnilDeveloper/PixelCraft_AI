@@ -46,7 +46,8 @@
   },
   "overrides": {
     "proxy-addr": "^2.0.8",
-    "axios": "$axios"
+    "axios": "$axios",
+    "ws": "^8.23.4"
   },
   "devDependencies": {
     "crypto-js": "^4.2.0",
