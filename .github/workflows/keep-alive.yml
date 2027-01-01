@@ -1,0 +1,33 @@
+name: Keep Render Awake
+
+on:
+  schedule:
+    # Ping every 12 minutes to prevent Render Free Tier 15-minute idle sleep
+    - cron: '*/12 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-render-awake
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping Health Endpoint
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping /api/health
+        run: |
+          HTTP_CODE=$(curl -sS -o /dev/null -w "%{http_code}" \
+            --max-time 60 \
+            --retry 2 \
+            --retry-delay 5 \
+            --retry-all-errors \
+            -A "PixelCraft-KeepAlive/1.0 (HealthCheck)" \
+            "https://pixelcraftaitools.com/api/health")
+          echo "Health check HTTP status: ${HTTP_CODE}"
+          if [ "$HTTP_CODE" -lt 200 ] || [ "$HTTP_CODE" -ge 400 ]; then
+            exit 1
+          fi
