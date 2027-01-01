@@ -1,4 +1,5 @@
 const express = require('express');
+const crypto = require('crypto');
 const mongoose = require('mongoose');
 const { sendTelegramAlert } = require('../utils/telegramAlert');
 const {
@@ -1662,6 +1663,154 @@ function registerVisitorMonitorRoutes(app, deps) {
       });
     } catch (err) {
       res.status(500).json({ error: 'Failed to load visitor dossier' });
+    }
+  });
+
+  // 14. Read-only Mobile Home-Screen Widget Endpoint (KWGT / HTTP Shortcuts / Tasker)
+  // Protected by WIDGET_API_KEY env var (timing-safe). Returns zero PII.
+  const widgetRateMap = new Map();
+  function checkWidgetRateLimit(ip) {
+    const now = Date.now();
+    let rec = widgetRateMap.get(ip);
+    if (!rec || now > rec.resetAt) rec = { count: 0, resetAt: now + 60000 };
+    rec.count++;
+    widgetRateMap.set(ip, rec);
+    if (widgetRateMap.size > 500) {
+      for (const [k, v] of widgetRateMap.entries()) {
+        if (now > v.resetAt) widgetRateMap.delete(k);
+      }
+    }
+    return rec.count <= 30;
+  }
+
+  function safeEqualToken(provided, expected) {
+    const a = Buffer.from(String(provided || ''), 'utf8');
+    const b = Buffer.from(String(expected || ''), 'utf8');
+    if (a.length !== b.length || b.length === 0) return false;
+    return crypto.timingSafeEqual(a, b);
+  }
+
+  app.get('/api/widget/live-count', async (req, res) => {
+    res.setHeader('Cache-Control', 'private, no-store, max-age=0');
+    const expectedKey = String(process.env.WIDGET_API_KEY || '').trim();
+    if (!expectedKey) {
+      return res.status(503).json({ ok: false, error: 'Widget API not configured (set WIDGET_API_KEY in Render env).' });
+    }
+    const ip = getClientIp(req);
+    if (!checkWidgetRateLimit(ip)) {
+      return res.status(429).json({ ok: false, error: 'Rate limit exceeded' });
+    }
+    const providedKey = String(req.headers['x-widget-key'] || req.query.key || '').trim();
+    if (!safeEqualToken(providedKey, expectedKey)) {
+      return res.status(401).json({ ok: false, error: 'Unauthorized' });
+    }
+
+    const now = new Date();
+    const onlineCutoff = new Date(now.getTime() - 2 * 60 * 1000);
+    const todayKey = getIstDateKey(now);
+    const todayStartUtc = new Date(`${todayKey}T00:00:00+05:30`);
+    let tokyoTime = '--:--';
+    try {
+      tokyoTime = now.toLocaleTimeString('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hour12: false });
+    } catch (e) {}
+
+    let liveRadar = { total: 0, tools: 0, website: 0 };
+    try {
+      const telemetryStore = require('../utils/telemetryStore');
+      if (telemetryStore && typeof telemetryStore.getLiveSessionStats === 'function') {
+        const s = telemetryStore.getLiveSessionStats();
+        liveRadar = { total: s.total || 0, tools: s.tools || 0, website: s.website || 0 };
+      }
+    } catch (e) {}
+
+    if (!isDbConnected()) {
+      return res.json({
+        ok: true,
+        status: 'online',
+        dbConnected: false,
+        live: liveRadar.total,
+        tools: liveRadar.tools,
+        website: liveRadar.website,
+        todayVisitors: 0,
+        todayReturning: 0,
+        returningTotal: 0,
+        totalVisitors: 0,
+        botsBlockedToday: 0,
+        registeredUsers: 0,
+        avgScroll: 0,
+        topCity: '-',
+        topTool: '-',
+        uptimeMin: Math.floor(process.uptime() / 60),
+        tokyoTime,
+        summary: `Live ${liveRadar.total} • JST ${tokyoTime}`,
+        updatedAt: now.toISOString()
+      });
+    }
+
+    try {
+      const [
+        onlineDb,
+        todayVisitorsDocs,
+        returningTotal,
+        totalVisitors,
+        botsBlockedToday,
+        registeredUsers
+      ] = await Promise.all([
+        Visitor.countDocuments({ isBot: { $ne: true }, lastOnlineHeartbeatAt: { $gte: onlineCutoff } }),
+        Visitor.find({ isBot: { $ne: true }, lastSeenAt: { $gte: todayStartUtc } })
+          .select('returnCount visitCount avgScrollDepthPercent city countryCode topTools')
+          .lean(),
+        Visitor.countDocuments({ isBot: { $ne: true }, $or: [{ returnCount: { $gte: 1 } }, { visitCount: { $gte: 2 } }] }),
+        Visitor.countDocuments({ isBot: { $ne: true } }),
+        Visitor.countDocuments({ isBot: true, lastSeenAt: { $gte: todayStartUtc } }),
+        User.countDocuments({})
+      ]);
+
+      const todayVisitors = todayVisitorsDocs.length;
+      const todayReturning = todayVisitorsDocs.filter(v => (v.returnCount || 0) >= 1 || (v.visitCount || 1) >= 2).length;
+      const scrollSum = todayVisitorsDocs.reduce((acc, v) => acc + clampNumber(v.avgScrollDepthPercent, 0, 100, 0), 0);
+      const avgScroll = todayVisitors > 0 ? Math.round(scrollSum / todayVisitors) : 0;
+
+      const cityCounts = {};
+      const toolCounts = {};
+      for (const v of todayVisitorsDocs) {
+        if (v.city && v.city !== 'Unknown') {
+          const label = v.countryCode ? `${v.city}, ${v.countryCode}` : v.city;
+          cityCounts[label] = (cityCounts[label] || 0) + 1;
+        }
+        if (Array.isArray(v.topTools)) {
+          for (const t of v.topTools) {
+            if (t && t.name) toolCounts[t.name] = (toolCounts[t.name] || 0) + (t.opens || 0) + (t.completions || 0);
+          }
+        }
+      }
+      const topCity = Object.entries(cityCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+      const topTool = Object.entries(toolCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+      const live = Math.max(liveRadar.total, onlineDb);
+
+      return res.json({
+        ok: true,
+        status: 'online',
+        dbConnected: true,
+        live,
+        tools: liveRadar.tools,
+        website: liveRadar.website,
+        todayVisitors,
+        todayReturning,
+        returningTotal,
+        totalVisitors,
+        botsBlockedToday,
+        registeredUsers,
+        avgScroll,
+        topCity,
+        topTool,
+        uptimeMin: Math.floor(process.uptime() / 60),
+        tokyoTime,
+        summary: `Live ${live} • Today ${todayVisitors} • Ret ${todayReturning}`,
+        updatedAt: now.toISOString()
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: 'Widget query failed' });
     }
   });
 }
