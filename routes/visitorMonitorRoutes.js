@@ -1667,7 +1667,7 @@ function registerVisitorMonitorRoutes(app, deps) {
   });
 
   // 14. Read-only Mobile Home-Screen Widget Endpoint (KWGT / HTTP Shortcuts / Tasker)
-  // Protected by WIDGET_API_KEY env var (timing-safe). Returns zero PII.
+  // Protected by WIDGET_API_KEY env var, falling back to Control Room ADMIN_PASSWORD (timing-safe). Returns zero PII.
   const widgetRateMap = new Map();
   function checkWidgetRateLimit(ip) {
     const now = Date.now();
@@ -1692,9 +1692,9 @@ function registerVisitorMonitorRoutes(app, deps) {
 
   app.get('/api/widget/live-count', async (req, res) => {
     res.setHeader('Cache-Control', 'private, no-store, max-age=0');
-    const expectedKey = String(process.env.WIDGET_API_KEY || '').trim();
+    const expectedKey = String(process.env.WIDGET_API_KEY || process.env.ADMIN_PASSWORD || '').trim();
     if (!expectedKey) {
-      return res.status(503).json({ ok: false, error: 'Widget API not configured (set WIDGET_API_KEY in Render env).' });
+      return res.status(503).json({ ok: false, error: 'Widget API not configured (set WIDGET_API_KEY or ADMIN_PASSWORD in Render env).' });
     }
     const ip = getClientIp(req);
     if (!checkWidgetRateLimit(ip)) {
