@@ -8,6 +8,7 @@
     range: 'all',
     search: '',
     exclude: '',
+    consent: 'all',
     page: 1,
     totalPages: 1,
     liveAuto: true,
@@ -16,6 +17,7 @@
     searchTimer: null,
     excludeTimer: null,
     dayCounts: { today: 0, yesterday: 0, daybefore: 0 },
+    consentCounts: { accepted: 0, rejected: 0, pending: 0 },
     inspected: null
   };
 
@@ -86,6 +88,13 @@
     if (t === 'frequent') return '<span class="rv-tier rv-tier-frequent">💜 FREQUENT</span>';
     if (t === 'returning') return '<span class="rv-tier rv-tier-returning">🔁 RETURN</span>';
     return '<span class="rv-tier rv-tier-new">🆕 NEW</span>';
+  }
+
+  function consentBadge(status) {
+    const cs = String(status || 'pending').toLowerCase();
+    if (cs === 'accepted') return '<span style="background:rgba(16,185,129,0.16);border:1px solid rgba(16,185,129,0.45);color:#34d399;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">🟢 Accepted</span>';
+    if (cs === 'rejected') return '<span style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.45);color:#f87171;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">🔴 Rejected</span>';
+    return '<span style="background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.4);color:#fbbf24;padding:1px 6px;border-radius:999px;font-size:10px;font-weight:700;">🟡 No Action</span>';
   }
 
   function destroyCharts() {
@@ -196,6 +205,7 @@
     if (!slot) return;
     const s = stats || {};
     if (s.dayCounts) st.dayCounts = s.dayCounts;
+    if (s.consentCounts) st.consentCounts = s.consentCounts;
     const badge = document.getElementById('rail-returning-badge');
     if (badge) badge.textContent = String(s.returningVisitors || 0);
     const dt = document.getElementById('rv-day-today');
@@ -204,6 +214,12 @@
     if (dt) dt.textContent = String((st.dayCounts && st.dayCounts.today) || 0);
     if (dy) dy.textContent = String((st.dayCounts && st.dayCounts.yesterday) || 0);
     if (dd) dd.textContent = String((st.dayCounts && st.dayCounts.daybefore) || 0);
+    const ca = document.getElementById('rv-cc-accepted');
+    const crj = document.getElementById('rv-cc-rejected');
+    const cp = document.getElementById('rv-cc-pending');
+    if (ca) ca.textContent = String((st.consentCounts && st.consentCounts.accepted) || 0);
+    if (crj) crj.textContent = String((st.consentCounts && st.consentCounts.rejected) || 0);
+    if (cp) cp.textContent = String((st.consentCounts && st.consentCounts.pending) || 0);
 
     const warn = dbOffline
       ? `<div class="panel" style="border-color:#f59e0b; color:#fbbf24; margin-bottom:14px; font-size:12.5px;">⚠️ MongoDB is disconnected locally. Data will populate automatically on production Atlas.</div>`
@@ -247,6 +263,12 @@
           <button type="button" class="rv-chip ${st.range === 'daybefore' ? 'active' : ''}" data-rvrange="daybefore">2d Ago (<span id="rv-day-daybefore">${(st.dayCounts && st.dayCounts.daybefore) || 0}</span>)</button>
           <button type="button" class="rv-chip ${st.range === 'all' ? 'active' : ''}" data-rvrange="all">All Time</button>
           <span id="rv-match-count" class="mono" style="margin-left:auto; padding:4px 10px; border-radius:999px; font-size:11.5px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:#34d399; white-space:nowrap;">— visitors</span>
+        </div>
+        <div class="rv-chips" style="margin-bottom:10px;">
+          <button type="button" class="rv-chip ${st.consent === 'all' ? 'active' : ''}" data-rvconsent="all">🍪 Consent: All</button>
+          <button type="button" class="rv-chip ${st.consent === 'accepted' ? 'active' : ''}" data-rvconsent="accepted">🟢 Accepted (<span id="rv-cc-accepted">${(st.consentCounts && st.consentCounts.accepted) || 0}</span>)</button>
+          <button type="button" class="rv-chip ${st.consent === 'rejected' ? 'active' : ''}" data-rvconsent="rejected">🔴 Rejected (<span id="rv-cc-rejected">${(st.consentCounts && st.consentCounts.rejected) || 0}</span>)</button>
+          <button type="button" class="rv-chip ${st.consent === 'pending' ? 'active' : ''}" data-rvconsent="pending">🟡 No Action (<span id="rv-cc-pending">${(st.consentCounts && st.consentCounts.pending) || 0}</span>)</button>
         </div>
         <div class="rv-toolbar">
           <input type="text" class="input" id="rv-search" placeholder="🔍 Search city/name/IP/tag (e.g. London)..." value="${esc(st.search)}" style="flex:1; min-width:200px; max-width:340px;">
@@ -321,6 +343,14 @@
         renderView();
       };
     });
+    slot.querySelectorAll('.rv-chip[data-rvconsent]').forEach(btn => {
+      btn.onclick = () => {
+        st.consent = btn.dataset.rvconsent;
+        st.page = 1;
+        slot.querySelectorAll('.rv-chip[data-rvconsent]').forEach(c => c.classList.toggle('active', c === btn));
+        loadTable();
+      };
+    });
     slot.querySelectorAll('.rv-chip[data-rvfilter]').forEach(btn => {
       btn.onclick = () => {
         st.filter = btn.dataset.rvfilter;
@@ -359,6 +389,7 @@
         page: String(st.page), limit: '30', search: st.search.trim()
       });
       if (st.exclude.trim()) qs.set('exclude', st.exclude.trim());
+      if (st.consent && st.consent !== 'all') qs.set('consent', st.consent);
       const data = await api(`/api/admin/visitors/list?${qs.toString()}`);
       st.page = data.page || 1;
       st.totalPages = data.totalPages || 1;
@@ -396,6 +427,7 @@
                 ${v.isOnline ? '<span class="rv-online-dot" title="Online now"></span>' : ''}
                 <strong style="color:#fff;">${esc(v.displayName)}</strong>
                 ${tierBadge(v.loyaltyTier, v.isBot)}
+                ${consentBadge(v.consentStatus)}
                 ${v.isFlagged ? '<span class="rv-tier rv-tier-bot">⚠ FLAG</span>' : ''}
               </div>
               <div class="mono" style="font-size:10.5px;color:var(--accent,#00f2fe);margin-top:2px;">${esc(v.shortCode)}${v.userEmail ? ' • ' + esc(v.userEmail) : ''}</div>

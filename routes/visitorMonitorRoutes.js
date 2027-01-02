@@ -282,7 +282,7 @@ function registerVisitorMonitorRoutes(app, deps) {
       dayBeforeCount
     ] = await Promise.all([
       Visitor.find(humanFilter)
-        .select('visitorId shortCode alias userName userEmail visitCount returnCount isReturning totalPageViews totalActiveSeconds totalTimeSpentSeconds maxScrollDepthPercent avgScrollDepthPercent lastScrollDepthPercent engagementScore loyaltyTier trafficSource deviceType browser city country firstSeenAt lastSeenAt lastOnlineHeartbeatAt topPages topTools sessionHistory isWatchlisted isFlagged streakDays')
+        .select('visitorId shortCode alias userName userEmail visitCount returnCount isReturning totalPageViews totalActiveSeconds totalTimeSpentSeconds maxScrollDepthPercent avgScrollDepthPercent lastScrollDepthPercent engagementScore loyaltyTier trafficSource deviceType browser city country firstSeenAt lastSeenAt lastOnlineHeartbeatAt topPages topTools sessionHistory isWatchlisted isFlagged streakDays consentStatus')
         .lean(),
       Visitor.countDocuments({ ...baseFilter, isBot: true }),
       Visitor.countDocuments({ isWatchlisted: true }),
@@ -293,6 +293,13 @@ function registerVisitorMonitorRoutes(app, deps) {
     ]);
 
     const totalVisitors = allHumanVisitors.length;
+    const consentCounts = { accepted: 0, rejected: 0, pending: 0 };
+    for (const hv of allHumanVisitors) {
+      const cs = String(hv.consentStatus || 'pending').toLowerCase();
+      if (cs === 'accepted') consentCounts.accepted++;
+      else if (cs === 'rejected') consentCounts.rejected++;
+      else consentCounts.pending++;
+    }
     const returningList = allHumanVisitors.filter(v => (v.returnCount || 0) >= 1 || (v.visitCount || 1) >= 2);
     const newOnlyList = allHumanVisitors.filter(v => (v.returnCount || 0) === 0 && (v.visitCount || 1) <= 1);
     const returningVisitors = returningList.length;
@@ -480,6 +487,7 @@ function registerVisitorMonitorRoutes(app, deps) {
         yesterday: dayYesterdayCount || 0,
         daybefore: dayBeforeCount || 0
       },
+      consentCounts,
       hourlyActivity: { returns: hourlyReturns, newVisits: hourlyNew }
     };
   }
@@ -1330,6 +1338,14 @@ function registerVisitorMonitorRoutes(app, deps) {
       const excludeConds = buildExcludeConditions(excludeRaw);
       if (excludeConds.length) {
         andClauses.push(...excludeConds);
+      }
+      const consentFilter = String(req.query.consent || '').toLowerCase();
+      if (consentFilter === 'accepted') {
+        query.consentStatus = 'accepted';
+      } else if (consentFilter === 'rejected') {
+        query.consentStatus = 'rejected';
+      } else if (consentFilter === 'pending') {
+        andClauses.push({ $or: [{ consentStatus: 'pending' }, { consentStatus: { $exists: false } }, { consentStatus: '' }] });
       }
       if (andClauses.length) {
         if (query.$or) {
