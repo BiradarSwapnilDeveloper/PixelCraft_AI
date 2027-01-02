@@ -2054,6 +2054,28 @@ async function recordServerVisitTelemetry({
     const canonicalToolId = (BY_ID[toolId] && BY_ID[toolId].toolId) || 'site-general';
     const canonicalToolName = (BY_ID[canonicalToolId] && BY_ID[canonicalToolId].name) || cleanStr(toolName, 80) || 'Website Browsing';
     const now = new Date();
+    const nowMs = now.getTime();
+    if (!global.__pcLastServerHitBySid) {
+      global.__pcLastServerHitBySid = new Map();
+    }
+    const hitMap = global.__pcLastServerHitBySid;
+    let activeDeltaSeconds = 0;
+    const prevHitMs = hitMap.get(sid);
+    if (prevHitMs) {
+      const gapSec = Math.round((nowMs - prevHitMs) / 1000);
+      if (gapSec >= 2 && gapSec <= 300) {
+        activeDeltaSeconds = gapSec;
+      } else if (gapSec > 300 && gapSec <= 1800) {
+        activeDeltaSeconds = 300;
+      }
+    }
+    hitMap.set(sid, nowMs);
+    if (hitMap.size > 5000) {
+      const cutoff = nowMs - 1800 * 1000;
+      for (const [k, v] of hitMap.entries()) {
+        if (v < cutoff) hitMap.delete(k);
+      }
+    }
     const { hourIst, dayOfWeek } = getIstTimeParts(now);
     const compactGeo = geo ? pickCompactGeo(geo, { roundForPrivacy: true }) : pickCompactGeo(null);
     const safeDevice = String(deviceType || 'desktop').toLowerCase();
@@ -2068,12 +2090,12 @@ async function recordServerVisitTelemetry({
       priorityTrace: false,
       toolId: canonicalToolId,
       toolName: canonicalToolName,
-      eventType: 'session_start',
+      eventType: activeDeltaSeconds > 0 ? 'heartbeat' : 'session_start',
       subFeature: 'server_visit',
       mode: '',
       outputFormat: '',
       sizeBucket: '',
-      activeDeltaSeconds: 0,
+      activeDeltaSeconds,
       idleDeltaSeconds: 0,
       latencyMs: 0,
       errorCategory: '',
@@ -2107,7 +2129,7 @@ async function recordServerVisitTelemetry({
       mode: evt.mode,
       outputFormat: evt.outputFormat,
       sizeBucket: evt.sizeBucket,
-      activeDeltaSeconds: 0,
+      activeDeltaSeconds,
       idleDeltaSeconds: 0,
       latencyMs: 0,
       errorCategory: '',
