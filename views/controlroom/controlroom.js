@@ -1222,7 +1222,11 @@
       ? `<button type="button" class="rail-item" id="rail-tools-toggle" style="color:var(--accent,#00f2fe);font-size:11.5px;justify-content:center;border:1px dashed rgba(56,189,248,0.35);margin-top:4px;">${railToolsExpanded ? '▲ Show Less' : `▼ Show More (${hiddenCount} more)`}</button>`
       : '';
 
-    const nextHtml = itemsHtml + toggleHtml;
+    const emptyHtml = (q && filteredTools.length === 0)
+      ? `<div style="padding:8px 10px;font-size:11px;color:var(--text-muted,#94a3b8);text-align:center;">No tools match "${esc(filter.trim())}"<br><button type="button" id="rail-tools-clear-btn" style="margin-top:6px;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);color:var(--accent,#00f2fe);border-radius:6px;padding:3px 10px;font-size:11px;cursor:pointer;">Reset Filter</button></div>`
+      : '';
+
+    const nextHtml = (itemsHtml + toggleHtml) || emptyHtml;
 
     if (nextHtml !== lastRailHtml) {
       lastRailHtml = nextHtml;
@@ -1236,6 +1240,15 @@
           railToolsExpanded = !railToolsExpanded;
           lastRailHtml = '';
           renderRail(filter);
+        };
+      }
+      const clr = document.getElementById('rail-tools-clear-btn');
+      if (clr) {
+        clr.onclick = () => {
+          const inp = document.getElementById('rail-search-input');
+          if (inp) inp.value = '';
+          lastRailHtml = '';
+          renderRail('');
         };
       }
     }
@@ -5763,7 +5776,9 @@
       document.getElementById('confirm-ban-btn').onclick = () => submitBan(true);
       document.getElementById('confirm-warn-btn').onclick = submitWarn;
 
-      renderRail();
+      const railSearchEl = document.getElementById('rail-search-input');
+      if (railSearchEl && document.activeElement !== railSearchEl) railSearchEl.value = '';
+      renderRail('');
       connectSse();
       await refreshLiveRadar();
       setInterval(refreshLiveRadar, 6000);

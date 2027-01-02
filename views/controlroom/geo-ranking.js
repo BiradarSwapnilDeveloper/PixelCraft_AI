@@ -75,7 +75,10 @@
     worldFilter: 'unvisited', // all | visited | unvisited
     regionFilter: 'all',
     data: null,
-    excludeTimer: null
+    excludeTimer: null,
+    searchTimer: null,
+    geoReqId: 0,
+    shellBuilt: false
   };
 
   function cr() {
@@ -435,24 +438,9 @@
       </div>`;
   }
 
-  function paint() {
-    const stage = document.getElementById('mc-stage');
-    if (!stage) return;
-    const d = st.data || { totals: {}, cities: [], countries: [], highlights: {} };
-    const world = computeWorldStats(d.countries);
-
-    const warn = d.dbOffline
-      ? `<div class="panel" style="border-color:#f59e0b; color:#fbbf24; margin-bottom:14px; font-size:12.5px;">⚠️ MongoDB is disconnected locally. Live geo ranking populates on production Atlas.</div>`
-      : d.errorMsg
-        ? `<div class="panel" style="border-color:#ef4444; color:#fca5a5; margin-bottom:14px; font-size:12.5px;">⚠️ Geo API error: ${esc(d.errorMsg)}</div>`
-        : '';
-
-    let bodyHtml = '';
-    if (st.subTab === 'cities') bodyHtml = renderCitiesTab(d);
-    else if (st.subTab === 'countries') bodyHtml = renderCountriesTab(d);
-    else if (st.subTab === 'world') bodyHtml = renderWorldTab(world);
-    else bodyHtml = renderInsightsTab(d, world);
-
+  function ensureShell(stage) {
+    if (st.shellBuilt && document.getElementById('gr-body-slot') && document.getElementById('gr-search')) return;
+    st.shellBuilt = true;
     stage.innerHTML = `
       <div class="panel" style="margin-bottom:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
@@ -467,48 +455,33 @@
             .map(([k, lbl]) => `<button type="button" class="rv-chip ${st.range === k ? 'active' : ''}" data-grrange="${k}">${lbl}</button>`).join('')}
         </div>
         <div class="rv-toolbar" style="margin-top:10px; margin-bottom:0;">
-          <input type="text" class="input" id="gr-search" placeholder="🔍 Search city or country (e.g. London, Japan)..." value="${esc(st.search)}" style="flex:1; min-width:200px;">
-          <input type="text" class="input" id="gr-exclude" placeholder="🚫 Except / Exclude (e.g. Nanded)" value="${esc(st.exclude)}" style="flex:1; min-width:190px; max-width:290px; border-color:rgba(248,113,113,0.4);">
+          <input type="search" class="input" id="gr-search" autocomplete="off" placeholder="🔍 Search city or country (e.g. London, Japan)..." value="${esc(st.search)}" style="flex:1; min-width:200px;">
+          <input type="search" class="input" id="gr-exclude" autocomplete="off" placeholder="🚫 Except / Exclude (e.g. Nanded)" value="${esc(st.exclude)}" style="flex:1; min-width:190px; max-width:290px; border-color:rgba(248,113,113,0.4);">
         </div>
       </div>
 
-      ${warn}
-      ${renderHero(d, world)}
-
-      <div class="rv-subtabs">
-        <button type="button" class="rv-subtab-btn ${st.subTab === 'cities' ? 'active' : ''}" data-grtab="cities">🏙️ City Ranking (${(d.cities || []).length})</button>
-        <button type="button" class="rv-subtab-btn ${st.subTab === 'countries' ? 'active' : ''}" data-grtab="countries">🌍 Country Ranking (${(d.countries || []).length})</button>
-        <button type="button" class="rv-subtab-btn ${st.subTab === 'world' ? 'active' : ''}" data-grtab="world">🗺️ World Coverage (${world.unvisitedCount} Left)</button>
-        <button type="button" class="rv-subtab-btn ${st.subTab === 'insights' ? 'active' : ''}" data-grtab="insights">📊 Top vs Least Insights</button>
-      </div>
-
-      ${bodyHtml}
+      <div id="gr-warn-slot"></div>
+      <div id="gr-hero-slot"></div>
+      <div class="rv-subtabs" id="gr-tabs-slot"></div>
+      <div id="gr-body-slot"><div class="panel"><div class="mono" style="color:#00f2fe;">Loading global city &amp; country rankings...</div></div></div>
     `;
 
-    document.getElementById('gr-refresh-btn').onclick = () => renderView();
-    stage.querySelectorAll('[data-grtab]').forEach(btn => {
-      btn.onclick = () => { st.subTab = btn.dataset.grtab; paint(); };
-    });
+    const refreshBtn = document.getElementById('gr-refresh-btn');
+    if (refreshBtn) refreshBtn.onclick = () => fetchGeoData();
     stage.querySelectorAll('[data-grrange]').forEach(btn => {
-      btn.onclick = () => { st.range = btn.dataset.grrange; renderView(); };
+      btn.onclick = () => {
+        st.range = btn.dataset.grrange;
+        stage.querySelectorAll('[data-grrange]').forEach(c => c.classList.toggle('active', c === btn));
+        fetchGeoData();
+      };
     });
-    stage.querySelectorAll('[data-grwf]').forEach(btn => {
-      btn.onclick = () => { st.worldFilter = btn.dataset.grwf; paint(); };
-    });
-    const citySort = document.getElementById('gr-city-sort');
-    if (citySort) citySort.onchange = (e) => { st.citySort = e.target.value; paint(); };
-    const countrySort = document.getElementById('gr-country-sort');
-    if (countrySort) countrySort.onchange = (e) => { st.countrySort = e.target.value; paint(); };
-    const regionSel = document.getElementById('gr-region');
-    if (regionSel) regionSel.onchange = (e) => { st.regionFilter = e.target.value; paint(); };
 
     const searchInput = document.getElementById('gr-search');
     if (searchInput) {
       searchInput.oninput = (e) => {
         st.search = e.target.value;
-        paint();
-        const next = document.getElementById('gr-search');
-        if (next) { next.focus(); next.setSelectionRange(next.value.length, next.value.length); }
+        clearTimeout(st.searchTimer);
+        st.searchTimer = setTimeout(() => paintBodyOnly(), 150);
       };
     }
     const exclInput = document.getElementById('gr-exclude');
@@ -516,26 +489,112 @@
       exclInput.oninput = (e) => {
         st.exclude = e.target.value;
         clearTimeout(st.excludeTimer);
-        st.excludeTimer = setTimeout(() => renderView(), 320);
+        st.excludeTimer = setTimeout(() => fetchGeoData(), 300);
       };
     }
-
-    animateBars(stage);
   }
 
-  async function renderView() {
+  function paintBodyOnly() {
+    const bodySlot = document.getElementById('gr-body-slot');
+    if (!bodySlot) return;
+    const d = st.data || { totals: {}, cities: [], countries: [], highlights: {} };
+    const world = computeWorldStats(d.countries);
+
+    let bodyHtml = '';
+    if (st.subTab === 'cities') bodyHtml = renderCitiesTab(d);
+    else if (st.subTab === 'countries') bodyHtml = renderCountriesTab(d);
+    else if (st.subTab === 'world') bodyHtml = renderWorldTab(world);
+    else bodyHtml = renderInsightsTab(d, world);
+
+    bodySlot.innerHTML = bodyHtml;
+
+    bodySlot.querySelectorAll('[data-grwf]').forEach(btn => {
+      btn.onclick = () => { st.worldFilter = btn.dataset.grwf; paintBodyOnly(); };
+    });
+    const citySort = document.getElementById('gr-city-sort');
+    if (citySort) citySort.onchange = (e) => { st.citySort = e.target.value; paintBodyOnly(); };
+    const countrySort = document.getElementById('gr-country-sort');
+    if (countrySort) countrySort.onchange = (e) => { st.countrySort = e.target.value; paintBodyOnly(); };
+    const regionSel = document.getElementById('gr-region');
+    if (regionSel) regionSel.onchange = (e) => { st.regionFilter = e.target.value; paintBodyOnly(); };
+
+    animateBars(bodySlot);
+  }
+
+  function paint() {
     const stage = document.getElementById('mc-stage');
-    if (stage && !st.data) {
-      stage.innerHTML = `<div class="panel"><div class="mono" style="color:#00f2fe;">Loading global city &amp; country rankings...</div></div>`;
+    if (!stage) return;
+    ensureShell(stage);
+    const d = st.data || { totals: {}, cities: [], countries: [], highlights: {} };
+    const world = computeWorldStats(d.countries);
+
+    const warnSlot = document.getElementById('gr-warn-slot');
+    if (warnSlot) {
+      warnSlot.innerHTML = d.dbOffline
+        ? `<div class="panel" style="border-color:#f59e0b; color:#fbbf24; margin-bottom:14px; font-size:12.5px;">⚠️ MongoDB is disconnected locally. Live geo ranking populates on production Atlas.</div>`
+        : d.errorMsg
+          ? `<div class="panel" style="border-color:#ef4444; color:#fca5a5; margin-bottom:14px; font-size:12.5px;">⚠️ Geo API error: ${esc(d.errorMsg)}</div>`
+          : '';
     }
+
+    const heroSlot = document.getElementById('gr-hero-slot');
+    if (heroSlot) {
+      heroSlot.innerHTML = renderHero(d, world);
+      animateBars(heroSlot);
+    }
+
+    const tabsSlot = document.getElementById('gr-tabs-slot');
+    if (tabsSlot) {
+      tabsSlot.innerHTML = `
+        <button type="button" class="rv-subtab-btn ${st.subTab === 'cities' ? 'active' : ''}" data-grtab="cities">🏙️ City Ranking (${(d.cities || []).length})</button>
+        <button type="button" class="rv-subtab-btn ${st.subTab === 'countries' ? 'active' : ''}" data-grtab="countries">🌍 Country Ranking (${(d.countries || []).length})</button>
+        <button type="button" class="rv-subtab-btn ${st.subTab === 'world' ? 'active' : ''}" data-grtab="world">🗺️ World Coverage (${world.unvisitedCount} Left)</button>
+        <button type="button" class="rv-subtab-btn ${st.subTab === 'insights' ? 'active' : ''}" data-grtab="insights">📊 Top vs Least Insights</button>
+      `;
+      tabsSlot.querySelectorAll('[data-grtab]').forEach(btn => {
+        btn.onclick = () => {
+          st.subTab = btn.dataset.grtab;
+          tabsSlot.querySelectorAll('[data-grtab]').forEach(b => b.classList.toggle('active', b === btn));
+          paintBodyOnly();
+        };
+      });
+    }
+
+    paintBodyOnly();
+  }
+
+  async function fetchGeoData() {
+    const reqId = ++st.geoReqId;
+    const bodySlot = document.getElementById('gr-body-slot');
+    if (bodySlot && !st.data) {
+      bodySlot.innerHTML = `<div class="panel"><div class="mono" style="color:#00f2fe;">Loading global city &amp; country rankings...</div></div>`;
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
     try {
       const qs = new URLSearchParams({ range: st.range });
       if (st.exclude.trim()) qs.set('exclude', st.exclude.trim());
-      st.data = await api(`/api/admin/visitors/geo/intelligence?${qs.toString()}`);
+      const url = `/api/admin/visitors/geo/intelligence?${qs.toString()}`;
+      const resData = cr().apiJson
+        ? await cr().apiJson(url, ctrl ? { signal: ctrl.signal } : undefined)
+        : await api(url);
+      if (timer) clearTimeout(timer);
+      if (reqId !== st.geoReqId) return;
+      st.data = resData;
     } catch (e) {
-      st.data = { dbOffline: false, errorMsg: e.message || 'Failed to load geo ranking', totals: {}, cities: [], countries: [], highlights: {} };
+      if (timer) clearTimeout(timer);
+      if (reqId !== st.geoReqId) return;
+      const msg = (e && e.name === 'AbortError') ? 'Request timed out (15s) — click Refresh' : ((e && e.message) || 'Failed to load geo ranking');
+      st.data = { dbOffline: false, errorMsg: msg, totals: {}, cities: [], countries: [], highlights: {} };
     }
     paint();
+  }
+
+  async function renderView() {
+    st.shellBuilt = false;
+    const stage = document.getElementById('mc-stage');
+    if (stage) ensureShell(stage);
+    await fetchGeoData();
   }
 
   window.PixelCraftGeoRanking = { renderView };

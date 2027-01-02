@@ -575,6 +575,127 @@ async function run() {
     assert.ok(sw.includes('pixelcraft-ai-cache-v13'));
   });
 
+  await test('returning.js and geo-ranking.js execute cleanly in DOM sandbox (no NaN reqId, rows render, search & consent work)', async () => {
+    const retJs = fs.readFileSync(path.join(__dirname, 'views', 'controlroom', 'returning.js'), 'utf8');
+    const geoJs = fs.readFileSync(path.join(__dirname, 'views', 'controlroom', 'geo-ranking.js'), 'utf8');
+
+    const makeEl = (id = '') => ({
+      id,
+      innerHTML: '',
+      textContent: '',
+      value: '',
+      dataset: {},
+      style: {},
+      classList: { toggle() {}, add() {}, remove() {}, contains() { return false; } },
+      querySelectorAll() { return []; },
+      addEventListener() {},
+      appendChild() {},
+      focus() {},
+      setSelectionRange() {},
+      onclick: null,
+      oninput: null,
+      onchange: null
+    });
+
+    const els = new Map();
+    const getEl = (id) => {
+      if (!els.has(id)) els.set(id, makeEl(id));
+      return els.get(id);
+    };
+    const sandboxDoc = {
+      getElementById: (id) => getEl(id),
+      createElement: () => makeEl(''),
+      body: { appendChild() {} },
+      activeElement: null
+    };
+
+    const calls = [];
+    const ctx = {
+      window: null,
+      document: sandboxDoc,
+      console,
+      setTimeout: (fn, ms) => (ms >= 2000 ? 0 : setTimeout(fn, 0)),
+      clearTimeout,
+      setInterval: () => 0,
+      clearInterval,
+      requestAnimationFrame: (fn) => fn(),
+      URLSearchParams,
+      AbortController,
+      Date,
+      Math,
+      JSON,
+      encodeURIComponent,
+      decodeURIComponent,
+      Promise
+    };
+    ctx.window = ctx;
+    ctx.PixelCraftControlRoom = {
+      toast() {},
+      csrfHeaders: (h) => h || {},
+      apiJson: async (url) => {
+        calls.push(url);
+        if (url.startsWith('/api/admin/visitors/summary')) {
+          return {
+            success: true,
+            stats: {
+              totalVisitors: 2, returningVisitors: 1, newVisitors: 1, repeatRate: 50,
+              totalVisits: 3, totalReturnVisits: 1, onlineNow: 1,
+              dayCounts: { today: 2, yesterday: 0, daybefore: 0 },
+              consentCounts: { accepted: 1, rejected: 0, pending: 1 }
+            }
+          };
+        }
+        if (url.startsWith('/api/admin/visitors/list')) {
+          const isChina = url.includes('search=china');
+          const rows = isChina
+            ? [{ _id: 'c1', shortCode: 'VIS-CN1', displayName: 'Beijing Guest', visitCount: 1, returnCount: 0, city: 'Beijing', country: 'China', consentStatus: 'pending', deviceType: 'Desktop', browser: 'Chrome' }]
+            : [
+                { _id: 'v1', shortCode: 'VIS-1', displayName: 'User One', visitCount: 2, returnCount: 1, city: 'Nanded', country: 'India', consentStatus: 'accepted', deviceType: 'Mobile', browser: 'Chrome' },
+                { _id: 'c1', shortCode: 'VIS-CN1', displayName: 'Beijing Guest', visitCount: 1, returnCount: 0, city: 'Beijing', country: 'China', consentStatus: 'pending', deviceType: 'Desktop', browser: 'Chrome' }
+              ];
+          return { success: true, visitors: rows, total: rows.length, page: 1, totalPages: 1 };
+        }
+        if (url.startsWith('/api/admin/visitors/geo/intelligence')) {
+          return {
+            ok: true,
+            totals: { uniqueVisitors: 2, totalVisits: 3, returnVisits: 1, returningVisitors: 1, returnRate: 50, totalCities: 2, visitedCountries: 2, onlineNow: 1, avgScrollDepth: 10 },
+            cities: [
+              { city: 'Nanded', country: 'India', countryCode: 'IN', uniqueVisitors: 1, totalVisits: 2, returnVisits: 1, avgScrollDepth: 20, avgDurationSeconds: 15, sharePercent: 66.7, onlineNow: 1, topDevice: 'Mobile', topBrowser: 'Chrome' },
+              { city: 'Beijing', country: 'China', countryCode: 'CN', uniqueVisitors: 1, totalVisits: 1, returnVisits: 0, avgScrollDepth: 0, avgDurationSeconds: 0, sharePercent: 33.3, onlineNow: 0, topDevice: 'Desktop', topBrowser: 'Chrome' }
+            ],
+            countries: [
+              { country: 'India', countryCode: 'IN', uniqueVisitors: 1, totalVisits: 2, returnVisits: 1, cityCount: 1, topCity: 'Nanded', topCityVisits: 2, avgScrollDepth: 20, avgDurationSeconds: 15, sharePercent: 66.7 },
+              { country: 'China', countryCode: 'CN', uniqueVisitors: 1, totalVisits: 1, returnVisits: 0, cityCount: 1, topCity: 'Beijing', topCityVisits: 1, avgScrollDepth: 0, avgDurationSeconds: 0, sharePercent: 33.3 }
+            ],
+            highlights: { topCity: { city: 'Nanded', countryCode: 'IN', totalVisits: 2, uniqueVisitors: 1 } }
+          };
+        }
+        return {};
+      }
+    };
+
+    vm.runInNewContext(retJs, ctx, { filename: 'returning.js' });
+    vm.runInNewContext(geoJs, ctx, { filename: 'geo-ranking.js' });
+
+    await ctx.PixelCraftReturningMonitor.renderView();
+    assert.ok(getEl('rv-match-count').textContent.includes('2 visitors'), `Expected 2 visitors badge, got: ${getEl('rv-match-count').textContent}`);
+    assert.ok(getEl('rv-tbody').innerHTML.includes('VIS-1'), 'Expected VIS-1 row to render in #rv-tbody');
+    assert.ok(getEl('rv-tbody').innerHTML.includes('Accepted'), 'Expected Accepted consent badge to render');
+    assert.strictEqual(getEl('rv-tbody').innerHTML.includes('Loading leaderboard...'), false, 'Leaderboard must not stay stuck loading');
+
+    // Trigger search input for "china"
+    getEl('rv-search').oninput({ target: { value: 'china' } });
+    await new Promise(r => setTimeout(r, 20));
+    assert.ok(getEl('rv-match-count').textContent.includes('1 visitor'), `Expected 1 visitor match for china, got: ${getEl('rv-match-count').textContent}`);
+    assert.ok(getEl('rv-tbody').innerHTML.includes('Beijing'));
+
+    // Verify geo-ranking renders cleanly and persists shell across data updates
+    await ctx.PixelCraftGeoRanking.renderView();
+    assert.ok(getEl('gr-hero-slot').innerHTML.includes('Nanded'));
+    assert.ok(getEl('gr-body-slot').innerHTML.includes('Beijing'));
+    assert.ok(calls.some(u => u.startsWith('/api/admin/visitors/geo/intelligence')));
+  });
+
   console.log(`\n📊 Verification Summary: ${passed}/${total} Tests Passed.`);
   process.exit(passed === total ? 0 : 1);
 }

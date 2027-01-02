@@ -346,7 +346,7 @@ function registerVisitorMonitorRoutes(app, deps) {
       const avgScroll = clampNumber(v.avgScrollDepthPercent, 0, 100, 0);
       const avgDur = (v.visitCount || 1) > 0 ? (v.totalActiveSeconds || v.totalTimeSpentSeconds || 0) / (v.visitCount || 1) : 0;
 
-      if ((v.returnCount || 0) >= 1) {
+      if ((v.returnCount || 0) >= 1 || (v.visitCount || 1) >= 2) {
         retScrollSum += avgScroll;
         retDurSum += avgDur;
       } else {
@@ -1345,7 +1345,7 @@ function registerVisitorMonitorRoutes(app, deps) {
       } else if (consentFilter === 'rejected') {
         query.consentStatus = 'rejected';
       } else if (consentFilter === 'pending') {
-        andClauses.push({ $or: [{ consentStatus: 'pending' }, { consentStatus: { $exists: false } }, { consentStatus: '' }] });
+        andClauses.push({ $or: [{ consentStatus: 'pending' }, { consentStatus: null }, { consentStatus: '' }] });
       }
       if (andClauses.length) {
         if (query.$or) {
@@ -1368,7 +1368,7 @@ function registerVisitorMonitorRoutes(app, deps) {
 
       const [visitors, total] = await Promise.all([
         Visitor.find(query)
-          .select('-sessionHistory.ip -userAgent')
+          .select('-sessionHistory.ip -sessionHistory.pagesVisited -sessionHistory.toolsOpened -sessionHistory.toolsCompleted -sessionHistory.downloads -userAgent -topPages -ipHistory')
           .sort(sortObj)
           .skip((page - 1) * limit)
           .limit(limit)

@@ -18,6 +18,8 @@
     excludeTimer: null,
     dayCounts: { today: 0, yesterday: 0, daybefore: 0 },
     consentCounts: { accepted: 0, rejected: 0, pending: 0 },
+    listReqId: 0,
+    summaryReqId: 0,
     inspected: null
   };
 
@@ -338,9 +340,11 @@
       btn.onclick = () => {
         st.range = btn.dataset.rvrange;
         st.page = 1;
+        slot.querySelectorAll('[data-rvrange]').forEach(c => c.classList.toggle('active', c === btn));
         const sel = document.getElementById('rv-range');
         if (sel) sel.value = st.range;
-        renderView();
+        refreshSummaryOnly();
+        loadTable();
       };
     });
     slot.querySelectorAll('.rv-chip[data-rvconsent]').forEach(btn => {
@@ -359,20 +363,36 @@
         loadTable();
       };
     });
-    document.getElementById('rv-search').oninput = (e) => {
-      st.search = e.target.value;
-      clearTimeout(st.searchTimer);
-      st.searchTimer = setTimeout(() => { st.page = 1; loadTable(); }, 260);
-    };
+    const searchEl = document.getElementById('rv-search');
+    if (searchEl) {
+      searchEl.oninput = (e) => {
+        st.search = e.target.value;
+        clearTimeout(st.searchTimer);
+        st.searchTimer = setTimeout(() => { st.page = 1; loadTable(); }, 220);
+      };
+    }
     const exclInput = document.getElementById('rv-exclude');
     if (exclInput) {
       exclInput.oninput = (e) => {
         st.exclude = e.target.value;
         clearTimeout(st.excludeTimer);
-        st.excludeTimer = setTimeout(() => { st.page = 1; renderView(); }, 320);
+        st.excludeTimer = setTimeout(() => {
+          st.page = 1;
+          refreshSummaryOnly();
+          loadTable();
+        }, 280);
       };
     }
-    document.getElementById('rv-range').onchange = (e) => { st.range = e.target.value; renderView(); };
+    const rangeSel = document.getElementById('rv-range');
+    if (rangeSel) {
+      rangeSel.onchange = (e) => {
+        st.range = e.target.value;
+        st.page = 1;
+        slot.querySelectorAll('[data-rvrange]').forEach(c => c.classList.toggle('active', c.dataset.rvrange === st.range));
+        refreshSummaryOnly();
+        loadTable();
+      };
+    }
     document.getElementById('rv-sort').onchange = (e) => { st.sort = e.target.value; st.page = 1; loadTable(); };
     document.getElementById('rv-prev').onclick = () => { if (st.page > 1) { st.page--; loadTable(); } };
     document.getElementById('rv-next').onclick = () => { if (st.page < st.totalPages) { st.page++; loadTable(); } };
@@ -983,21 +1003,42 @@
     }
   }
 
-  async function renderView() {
-    destroyCharts();
-    renderShell();
-    let stats = {};
-    let dbOffline = false;
+  async function refreshSummaryOnly() {
+    const reqId = ++st.summaryReqId;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
     try {
       const sumQs = new URLSearchParams({ range: st.range });
       if (st.exclude.trim()) sumQs.set('exclude', st.exclude.trim());
-      const sumData = await api(`/api/admin/visitors/summary?${sumQs.toString()}`);
-      stats = sumData.stats || {};
-      dbOffline = !!sumData.dbOffline;
-    } catch (e) {}
-    renderSummaryStrip(stats, dbOffline);
+      const sumData = await api(`/api/admin/visitors/summary?${sumQs.toString()}`, ctrl ? { signal: ctrl.signal } : undefined);
+      if (timer) clearTimeout(timer);
+      if (reqId !== st.summaryReqId) return null;
+      const stats = sumData.stats || {};
+      const dbOffline = !!sumData.dbOffline;
+      renderSummaryStrip(stats, dbOffline);
+      return { stats, dbOffline };
+    } catch (e) {
+      if (timer) clearTimeout(timer);
+      if (reqId !== st.summaryReqId) return null;
+      renderSummaryStrip({}, false);
+      return { stats: {}, dbOffline: false };
+    }
+  }
 
-    if (st.subTab === 'leaderboard') return renderLeaderboard();
+  async function renderView() {
+    destroyCharts();
+    if (st.subTab !== 'live' && st.liveTimer) {
+      clearInterval(st.liveTimer);
+      st.liveTimer = null;
+    }
+    renderShell();
+    if (st.subTab === 'leaderboard') {
+      // Load summary KPIs and leaderboard table in parallel for instant UX
+      await Promise.all([refreshSummaryOnly(), renderLeaderboard()]);
+      return;
+    }
+    const res = await refreshSummaryOnly();
+    const stats = (res && res.stats) || {};
     if (st.subTab === 'analytics') return renderAnalytics(stats);
     if (st.subTab === 'live') return renderLive();
     if (st.subTab === 'config') return renderConfig();
