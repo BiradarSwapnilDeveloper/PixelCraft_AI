@@ -1431,6 +1431,7 @@ function registerVisitorMonitorRoutes(app, deps) {
           isWatchlisted: !!v.isWatchlisted,
           isFlagged: !!v.isFlagged,
           flagReason: v.flagReason || '',
+          consentStatus: v.consentStatus || 'pending',
           sessionsCount: (v.sessionHistory || []).length
         };
       });
