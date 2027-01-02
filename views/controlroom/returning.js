@@ -383,6 +383,9 @@
   async function loadTable() {
     const tbody = document.getElementById('rv-tbody');
     if (!tbody) return;
+    const reqId = ++st.listReqId;
+    const matchBadge = document.getElementById('rv-match-count');
+    if (matchBadge && st.search.trim()) matchBadge.textContent = `⏳ searching: ${st.search.trim()}...`;
     try {
       const qs = new URLSearchParams({
         filter: st.filter, sort: st.sort, range: st.range,
@@ -391,12 +394,12 @@
       if (st.exclude.trim()) qs.set('exclude', st.exclude.trim());
       if (st.consent && st.consent !== 'all') qs.set('consent', st.consent);
       const data = await api(`/api/admin/visitors/list?${qs.toString()}`);
+      if (reqId !== st.listReqId) return; // Discard stale out-of-order response
       st.page = data.page || 1;
       st.totalPages = data.totalPages || 1;
       const total = data.total || 0;
       const info = document.getElementById('rv-page-info');
       if (info) info.textContent = `Page ${st.page} of ${st.totalPages} (${total} visitors)`;
-      const matchBadge = document.getElementById('rv-match-count');
       if (matchBadge) {
         const parts = [`${total} visitor${total === 1 ? '' : 's'}`];
         if (st.search.trim()) parts.push(`match: ${st.search.trim()}`);
