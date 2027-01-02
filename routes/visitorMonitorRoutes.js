@@ -1873,7 +1873,7 @@ function registerVisitorMonitorRoutes(app, deps) {
   // =========================================================================
   app.get('/api/admin/visitors/geo/intelligence', requireAdminSession, async (req, res) => {
     try {
-      if (!isDbReady()) {
+      if (!isDbConnected()) {
         return res.json({
           ok: true,
           dbOffline: true,
@@ -1894,20 +1894,21 @@ function registerVisitorMonitorRoutes(app, deps) {
         });
       }
 
-      const range = String(req.query.range || 'all').toLowerCase();
-      const excludeRaw = String(req.query.exclude || '').trim();
+      const rawRange = String(req.query.range || 'all').toLowerCase();
+      const range = ['all', '24h', 'today', 'yesterday', 'daybefore', '7d', '30d'].includes(rawRange) ? rawRange : 'all';
+      const excludeRaw = sanitizeShortText(req.query.exclude || '', 160);
       const bounds = getRangeBounds(range);
       const query = { isBot: { $ne: true } };
       if (bounds) {
-        query.lastSeenAt = { $gte: bounds.start, ...(bounds.end ? { $lt: bounds.end } : {}) };
+        query.lastSeenAt = bounds;
       }
       const exclConds = buildExcludeConditions(excludeRaw);
       if (exclConds.length) {
-        query.$nor = exclConds;
+        query.$and = exclConds;
       }
 
       const visitors = await Visitor.find(query)
-        .select('city country countryCode visitCount returnCount avgScrollDepthPercent maxScrollDepthPercent totalActiveSeconds totalTimeSpentSeconds lastSeenAt deviceType browser trafficSource')
+        .select('city country countryCode visitCount returnCount avgScrollDepthPercent maxScrollDepthPercent totalActiveSeconds totalTimeSpentSeconds lastSeenAt lastOnlineHeartbeatAt deviceType browser trafficSource')
         .lean();
 
       const onlineCutoff = Date.now() - 2 * 60 * 1000;
@@ -1926,7 +1927,8 @@ function registerVisitorMonitorRoutes(app, deps) {
         const scroll = Math.min(100, Math.max(0, Number(v.avgScrollDepthPercent) || 0));
         const dur = Math.max(0, Number(v.totalActiveSeconds) || Number(v.totalTimeSpentSeconds) || 0);
         const lastMs = v.lastSeenAt ? new Date(v.lastSeenAt).getTime() : 0;
-        const isOnline = lastMs >= onlineCutoff;
+        const hbMs = v.lastOnlineHeartbeatAt ? new Date(v.lastOnlineHeartbeatAt).getTime() : 0;
+        const isOnline = Math.max(lastMs, hbMs) >= onlineCutoff;
 
         totalVisits += visits;
         totalReturnVisits += returns;
@@ -2086,6 +2088,7 @@ function registerVisitorMonitorRoutes(app, deps) {
         updatedAt: new Date().toISOString()
       });
     } catch (err) {
+      console.error('Admin geo intelligence error:', err.message);
       return res.status(500).json({ ok: false, error: 'Failed to load geo intelligence' });
     }
   });

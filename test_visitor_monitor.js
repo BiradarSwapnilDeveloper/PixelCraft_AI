@@ -150,6 +150,7 @@ function makeMemoryModel() {
   const match = (doc, q = {}) => {
     for (const [k, v] of Object.entries(q)) {
       if (k === '$or') { if (!v.some(s => match(doc, s))) return false; continue; }
+      if (k === '$nor') { if (v.some(s => match(doc, s))) return false; continue; }
       if (k === '$and') { if (!v.every(s => match(doc, s))) return false; continue; }
       const dv = doc[k];
       if (v && typeof v === 'object' && !(v instanceof RegExp) && !(v instanceof Date)) {
@@ -158,6 +159,11 @@ function makeMemoryModel() {
           const a = dv instanceof Date ? dv.getTime() : dv;
           const b = v.$gte instanceof Date ? v.$gte.getTime() : v.$gte;
           if (!(a >= b)) return false;
+        }
+        if ('$lt' in v) {
+          const a = dv instanceof Date ? dv.getTime() : dv;
+          const b = v.$lt instanceof Date ? v.$lt.getTime() : v.$lt;
+          if (!(a < b)) return false;
         }
       } else if (v instanceof RegExp) {
         if (Array.isArray(dv)) { if (!dv.some(x => v.test(String(x)))) return false; }
@@ -495,6 +501,28 @@ async function run() {
       const csv = await app.invoke('GET', '/api/admin/visitors/export', { isAdmin: true, query: { format: 'csv', filter: 'returning' } });
       assert.ok(csv.payload.includes("'=HYPERLINK"));
     });
+
+    await test('Global geo intelligence API enforces auth, aggregates cities/countries, handles range & exclude cleanly', async () => {
+      const unauthGeo = await app.invoke('GET', '/api/admin/visitors/geo/intelligence', { isAdmin: false });
+      assert.strictEqual(unauthGeo.statusCode, 401);
+
+      const allGeo = await app.invoke('GET', '/api/admin/visitors/geo/intelligence', { isAdmin: true, query: { range: 'all' } });
+      assert.strictEqual(allGeo.statusCode, 200);
+      assert.strictEqual(allGeo.payload.ok, true);
+      assert.ok(allGeo.payload.totals.uniqueVisitors >= 1);
+      assert.ok(Array.isArray(allGeo.payload.cities) && allGeo.payload.cities.length >= 1);
+      assert.ok(Array.isArray(allGeo.payload.countries) && allGeo.payload.countries.length >= 1);
+      assert.ok(allGeo.payload.highlights && allGeo.payload.highlights.topCity);
+
+      const todayGeo = await app.invoke('GET', '/api/admin/visitors/geo/intelligence', { isAdmin: true, query: { range: 'today' } });
+      assert.strictEqual(todayGeo.statusCode, 200);
+      assert.strictEqual(todayGeo.payload.ok, true);
+
+      const firstCity = allGeo.payload.cities[0].city;
+      const exclGeo = await app.invoke('GET', '/api/admin/visitors/geo/intelligence', { isAdmin: true, query: { range: 'all', exclude: firstCity } });
+      assert.strictEqual(exclGeo.statusCode, 200);
+      assert.strictEqual(exclGeo.payload.cities.some(c => c.city === firstCity), false);
+    });
   } finally {
     if (hadFile) fs.writeFileSync(settingsFile, origRaw, 'utf8');
     else if (fs.existsSync(settingsFile)) fs.unlinkSync(settingsFile);
@@ -504,11 +532,15 @@ async function run() {
     const dash = fs.readFileSync(path.join(__dirname, 'views', 'admin-dashboard.html'), 'utf8');
     assert.ok(dash.includes('/controlroom-assets/returning.css'));
     assert.ok(dash.includes('/controlroom-assets/returning.js'));
+    assert.ok(dash.includes('/controlroom-assets/geo-ranking.css'));
+    assert.ok(dash.includes('/controlroom-assets/geo-ranking.js'));
     assert.ok(dash.includes('data-view="returning"'));
+    assert.ok(dash.includes('data-view="georanking"'));
     assert.strictEqual(dash.includes('sessionStorage'), false);
 
     const crJs = fs.readFileSync(path.join(__dirname, 'views', 'controlroom', 'controlroom.js'), 'utf8');
     assert.ok(crJs.includes("viewKey === 'returning'"));
+    assert.ok(crJs.includes("viewKey === 'georanking'"));
     assert.ok(crJs.includes('returningVisitor'));
     assert.ok(crJs.includes('returningSummary'));
     new vm.Script(crJs, { filename: 'controlroom.js' });
@@ -519,6 +551,11 @@ async function run() {
     assert.ok(retJs.includes('enableServerPageVisitTelegram'));
     assert.ok(retJs.includes('notifyEveryVisit'));
     new vm.Script(retJs, { filename: 'returning.js' });
+
+    const geoJs = fs.readFileSync(path.join(__dirname, 'views', 'controlroom', 'geo-ranking.js'), 'utf8');
+    assert.strictEqual(geoJs.includes('sessionStorage'), false);
+    assert.ok(geoJs.includes('/api/admin/visitors/geo/intelligence'));
+    new vm.Script(geoJs, { filename: 'geo-ranking.js' });
 
     const utilsJs = fs.readFileSync(path.join(__dirname, 'public', 'js', 'utils.js'), 'utf8');
     assert.ok(utilsJs.includes('startMonitorIfAllowed'));
