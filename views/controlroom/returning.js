@@ -7,12 +7,15 @@
     sort: 'returns',
     range: 'all',
     search: '',
+    exclude: '',
     page: 1,
     totalPages: 1,
     liveAuto: true,
     liveTimer: null,
     charts: {},
     searchTimer: null,
+    excludeTimer: null,
+    dayCounts: { today: 0, yesterday: 0, daybefore: 0 },
     inspected: null
   };
 
@@ -192,8 +195,15 @@
     const slot = document.getElementById('rv-summary-slot');
     if (!slot) return;
     const s = stats || {};
+    if (s.dayCounts) st.dayCounts = s.dayCounts;
     const badge = document.getElementById('rail-returning-badge');
     if (badge) badge.textContent = String(s.returningVisitors || 0);
+    const dt = document.getElementById('rv-day-today');
+    const dy = document.getElementById('rv-day-yesterday');
+    const dd = document.getElementById('rv-day-daybefore');
+    if (dt) dt.textContent = String((st.dayCounts && st.dayCounts.today) || 0);
+    if (dy) dy.textContent = String((st.dayCounts && st.dayCounts.yesterday) || 0);
+    if (dd) dd.textContent = String((st.dayCounts && st.dayCounts.daybefore) || 0);
 
     const warn = dbOffline
       ? `<div class="panel" style="border-color:#f59e0b; color:#fbbf24; margin-bottom:14px; font-size:12.5px;">⚠️ MongoDB is disconnected locally. Data will populate automatically on production Atlas.</div>`
@@ -231,11 +241,22 @@
     if (!slot) return;
     slot.innerHTML = `
       <div class="panel">
+        <div class="rv-chips" style="margin-bottom:10px; align-items:center;">
+          <button type="button" class="rv-chip ${st.range === 'today' ? 'active' : ''}" data-rvrange="today">📅 Today (<span id="rv-day-today">${(st.dayCounts && st.dayCounts.today) || 0}</span>)</button>
+          <button type="button" class="rv-chip ${st.range === 'yesterday' ? 'active' : ''}" data-rvrange="yesterday">Yesterday (<span id="rv-day-yesterday">${(st.dayCounts && st.dayCounts.yesterday) || 0}</span>)</button>
+          <button type="button" class="rv-chip ${st.range === 'daybefore' ? 'active' : ''}" data-rvrange="daybefore">2d Ago (<span id="rv-day-daybefore">${(st.dayCounts && st.dayCounts.daybefore) || 0}</span>)</button>
+          <button type="button" class="rv-chip ${st.range === 'all' ? 'active' : ''}" data-rvrange="all">All Time</button>
+          <span id="rv-match-count" class="mono" style="margin-left:auto; padding:4px 10px; border-radius:999px; font-size:11.5px; background:rgba(16,185,129,0.14); border:1px solid rgba(16,185,129,0.35); color:#34d399; white-space:nowrap;">— visitors</span>
+        </div>
         <div class="rv-toolbar">
-          <input type="text" class="input" id="rv-search" placeholder="🔍 Search visitor code, name, email, alias, tag, IP, city, ISP, page..." value="${esc(st.search)}" style="flex:1; min-width:220px; max-width:440px;">
+          <input type="text" class="input" id="rv-search" placeholder="🔍 Search city/name/IP/tag (e.g. London)..." value="${esc(st.search)}" style="flex:1; min-width:200px; max-width:340px;">
+          <input type="text" class="input" id="rv-exclude" placeholder="🚫 Except / Exclude (e.g. Nanded, London)" value="${esc(st.exclude)}" style="flex:1; min-width:190px; max-width:280px; border-color:rgba(248,113,113,0.4);">
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <select class="select" id="rv-range">
               <option value="all" ${st.range === 'all' ? 'selected' : ''}>Range: All Time</option>
+              <option value="today" ${st.range === 'today' ? 'selected' : ''}>Today (IST)</option>
+              <option value="yesterday" ${st.range === 'yesterday' ? 'selected' : ''}>Yesterday (IST)</option>
+              <option value="daybefore" ${st.range === 'daybefore' ? 'selected' : ''}>2d Ago (IST)</option>
               <option value="24h" ${st.range === '24h' ? 'selected' : ''}>Last 24h</option>
               <option value="7d" ${st.range === '7d' ? 'selected' : ''}>Last 7 Days</option>
               <option value="30d" ${st.range === '30d' ? 'selected' : ''}>Last 30 Days</option>
@@ -291,11 +312,20 @@
       </div>
     `;
 
-    slot.querySelectorAll('.rv-chip').forEach(btn => {
+    slot.querySelectorAll('[data-rvrange]').forEach(btn => {
+      btn.onclick = () => {
+        st.range = btn.dataset.rvrange;
+        st.page = 1;
+        const sel = document.getElementById('rv-range');
+        if (sel) sel.value = st.range;
+        renderView();
+      };
+    });
+    slot.querySelectorAll('.rv-chip[data-rvfilter]').forEach(btn => {
       btn.onclick = () => {
         st.filter = btn.dataset.rvfilter;
         st.page = 1;
-        slot.querySelectorAll('.rv-chip').forEach(c => c.classList.toggle('active', c === btn));
+        slot.querySelectorAll('.rv-chip[data-rvfilter]').forEach(c => c.classList.toggle('active', c === btn));
         loadTable();
       };
     });
@@ -304,6 +334,14 @@
       clearTimeout(st.searchTimer);
       st.searchTimer = setTimeout(() => { st.page = 1; loadTable(); }, 260);
     };
+    const exclInput = document.getElementById('rv-exclude');
+    if (exclInput) {
+      exclInput.oninput = (e) => {
+        st.exclude = e.target.value;
+        clearTimeout(st.excludeTimer);
+        st.excludeTimer = setTimeout(() => { st.page = 1; renderView(); }, 320);
+      };
+    }
     document.getElementById('rv-range').onchange = (e) => { st.range = e.target.value; renderView(); };
     document.getElementById('rv-sort').onchange = (e) => { st.sort = e.target.value; st.page = 1; loadTable(); };
     document.getElementById('rv-prev').onclick = () => { if (st.page > 1) { st.page--; loadTable(); } };
@@ -320,11 +358,20 @@
         filter: st.filter, sort: st.sort, range: st.range,
         page: String(st.page), limit: '30', search: st.search.trim()
       });
+      if (st.exclude.trim()) qs.set('exclude', st.exclude.trim());
       const data = await api(`/api/admin/visitors/list?${qs.toString()}`);
       st.page = data.page || 1;
       st.totalPages = data.totalPages || 1;
+      const total = data.total || 0;
       const info = document.getElementById('rv-page-info');
-      if (info) info.textContent = `Page ${st.page} of ${st.totalPages} (${data.total || 0} visitors)`;
+      if (info) info.textContent = `Page ${st.page} of ${st.totalPages} (${total} visitors)`;
+      const matchBadge = document.getElementById('rv-match-count');
+      if (matchBadge) {
+        const parts = [`${total} visitor${total === 1 ? '' : 's'}`];
+        if (st.search.trim()) parts.push(`match: ${st.search.trim()}`);
+        if (st.exclude.trim()) parts.push(`except: ${st.exclude.trim()}`);
+        matchBadge.textContent = parts.join(' • ');
+      }
 
       const list = data.visitors || [];
       if (!list.length) {
@@ -898,7 +945,9 @@
     let stats = {};
     let dbOffline = false;
     try {
-      const sumData = await api(`/api/admin/visitors/summary?range=${encodeURIComponent(st.range)}`);
+      const sumQs = new URLSearchParams({ range: st.range });
+      if (st.exclude.trim()) sumQs.set('exclude', st.exclude.trim());
+      const sumData = await api(`/api/admin/visitors/summary?${sumQs.toString()}`);
       stats = sumData.stats || {};
       dbOffline = !!sumData.dbOffline;
     } catch (e) {}

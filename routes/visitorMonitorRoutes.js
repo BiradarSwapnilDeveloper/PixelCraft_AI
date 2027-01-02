@@ -94,12 +94,53 @@ function setVisitorCookie(res, visitorId) {
   }
 }
 
-function getRangeCutoff(range) {
+function getIstStartOfDayUtc(daysAgo = 0) {
+  const key = getIstDateKey(new Date(Date.now() - daysAgo * 24 * 60 * 60 * 1000));
+  return new Date(`${key}T00:00:00+05:30`);
+}
+
+function getRangeBounds(range) {
   const now = Date.now();
-  if (range === '24h' || range === 'today') return new Date(now - 24 * 60 * 60 * 1000);
-  if (range === '7d') return new Date(now - 7 * 24 * 60 * 60 * 1000);
-  if (range === '30d') return new Date(now - 30 * 24 * 60 * 60 * 1000);
+  if (range === 'today') return { $gte: getIstStartOfDayUtc(0) };
+  if (range === 'yesterday') return { $gte: getIstStartOfDayUtc(1), $lt: getIstStartOfDayUtc(0) };
+  if (range === 'daybefore') return { $gte: getIstStartOfDayUtc(2), $lt: getIstStartOfDayUtc(1) };
+  if (range === '24h') return { $gte: new Date(now - 24 * 60 * 60 * 1000) };
+  if (range === '7d') return { $gte: new Date(now - 7 * 24 * 60 * 60 * 1000) };
+  if (range === '30d') return { $gte: new Date(now - 30 * 24 * 60 * 60 * 1000) };
   return null;
+}
+
+function getRangeCutoff(range) {
+  const b = getRangeBounds(range);
+  return b && b.$gte ? b.$gte : null;
+}
+
+function buildTextMatchOr(term) {
+  const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const rx = new RegExp(escaped, 'i');
+  return [
+    { shortCode: rx },
+    { visitorId: rx },
+    { alias: rx },
+    { userName: rx },
+    { userEmail: rx },
+    { city: rx },
+    { country: rx },
+    { isp: rx },
+    { ipAddress: rx },
+    { lastPage: rx },
+    { tags: rx }
+  ];
+}
+
+function buildExcludeConditions(excludeRaw = '') {
+  const terms = String(excludeRaw || '')
+    .split(',')
+    .map(t => sanitizeShortText(t, 40))
+    .filter(Boolean)
+    .slice(0, 8);
+  if (!terms.length) return [];
+  return terms.map(t => ({ $nor: buildTextMatchOr(t) }));
 }
 
 function isDbConnected() {
@@ -216,23 +257,39 @@ function registerVisitorMonitorRoutes(app, deps) {
     }
   }
 
-  async function buildSummaryStats(range = 'all') {
-    const cutoff = getRangeCutoff(range);
-    const baseFilter = cutoff ? { lastSeenAt: { $gte: cutoff } } : {};
-    const humanFilter = { ...baseFilter, isBot: { $ne: true } };
+  async function buildSummaryStats(range = 'all', excludeRaw = '') {
+    const bounds = getRangeBounds(range);
+    const baseFilter = bounds ? { lastSeenAt: bounds } : {};
+    const excludeConds = buildExcludeConditions(excludeRaw);
+    const humanFilter = excludeConds.length
+      ? { $and: [{ ...baseFilter, isBot: { $ne: true } }, ...excludeConds] }
+      : { ...baseFilter, isBot: { $ne: true } };
+
+    const todayBounds = getRangeBounds('today');
+    const yesterdayBounds = getRangeBounds('yesterday');
+    const dayBeforeBounds = getRangeBounds('daybefore');
+    const wrapDay = (b) => excludeConds.length
+      ? { $and: [{ lastSeenAt: b, isBot: { $ne: true } }, ...excludeConds] }
+      : { lastSeenAt: b, isBot: { $ne: true } };
 
     const [
       allHumanVisitors,
       botCount,
       watchlistedCount,
-      flaggedCount
+      flaggedCount,
+      dayTodayCount,
+      dayYesterdayCount,
+      dayBeforeCount
     ] = await Promise.all([
       Visitor.find(humanFilter)
         .select('visitorId shortCode alias userName userEmail visitCount returnCount isReturning totalPageViews totalActiveSeconds totalTimeSpentSeconds maxScrollDepthPercent avgScrollDepthPercent lastScrollDepthPercent engagementScore loyaltyTier trafficSource deviceType browser city country firstSeenAt lastSeenAt lastOnlineHeartbeatAt topPages topTools sessionHistory isWatchlisted isFlagged streakDays')
         .lean(),
       Visitor.countDocuments({ ...baseFilter, isBot: true }),
       Visitor.countDocuments({ isWatchlisted: true }),
-      Visitor.countDocuments({ isFlagged: true })
+      Visitor.countDocuments({ isFlagged: true }),
+      Visitor.countDocuments(wrapDay(todayBounds)),
+      Visitor.countDocuments(wrapDay(yesterdayBounds)),
+      Visitor.countDocuments(wrapDay(dayBeforeBounds))
     ]);
 
     const totalVisitors = allHumanVisitors.length;
@@ -418,6 +475,11 @@ function registerVisitorMonitorRoutes(app, deps) {
       topPages,
       topTools,
       topCities,
+      dayCounts: {
+        today: dayTodayCount || 0,
+        yesterday: dayYesterdayCount || 0,
+        daybefore: dayBeforeCount || 0
+      },
       hourlyActivity: { returns: hourlyReturns, newVisits: hourlyNew }
     };
   }
@@ -1207,8 +1269,9 @@ function registerVisitorMonitorRoutes(app, deps) {
           hourlyActivity: { returns: new Array(24).fill(0), newVisits: new Array(24).fill(0) }
         }) });
       }
-      const range = ['all', '24h', 'today', '7d', '30d'].includes(req.query.range) ? req.query.range : 'all';
-      const stats = await buildSummaryStats(range);
+      const range = ['all', '24h', 'today', 'yesterday', 'daybefore', '7d', '30d'].includes(req.query.range) ? req.query.range : 'all';
+      const exclude = sanitizeShortText(req.query.exclude || '', 160);
+      const stats = await buildSummaryStats(range, exclude);
       res.json({ success: true, stats });
     } catch (err) {
       console.error('Admin visitor summary error:', err.message);
@@ -1226,13 +1289,14 @@ function registerVisitorMonitorRoutes(app, deps) {
       const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 30));
       const filterType = String(req.query.filter || 'returning');
       const search = sanitizeShortText(req.query.search || '', 80);
-      const range = ['all', '24h', 'today', '7d', '30d'].includes(req.query.range) ? req.query.range : 'all';
+      const excludeRaw = sanitizeShortText(req.query.exclude || '', 160);
+      const range = ['all', '24h', 'today', 'yesterday', 'daybefore', '7d', '30d'].includes(req.query.range) ? req.query.range : 'all';
       const sortKey = String(req.query.sort || 'returns');
       const settings = getMonitorSettings();
 
       const query = {};
-      const cutoff = getRangeCutoff(range);
-      if (cutoff) query.lastSeenAt = { $gte: cutoff };
+      const bounds = getRangeBounds(range);
+      if (bounds) query.lastSeenAt = bounds;
 
       if (filterType === 'returning') {
         query.isBot = { $ne: true };
@@ -1259,30 +1323,20 @@ function registerVisitorMonitorRoutes(app, deps) {
         query.isBot = { $ne: true };
       }
 
+      const andClauses = [];
       if (search) {
-        const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        const rx = new RegExp(escaped, 'i');
-        const searchCond = {
-          $or: [
-            { shortCode: rx },
-            { visitorId: rx },
-            { alias: rx },
-            { userName: rx },
-            { userEmail: rx },
-            { city: rx },
-            { country: rx },
-            { isp: rx },
-            { ipAddress: rx },
-            { lastPage: rx },
-            { tags: rx }
-          ]
-        };
+        andClauses.push({ $or: buildTextMatchOr(search) });
+      }
+      const excludeConds = buildExcludeConditions(excludeRaw);
+      if (excludeConds.length) {
+        andClauses.push(...excludeConds);
+      }
+      if (andClauses.length) {
         if (query.$or) {
-          query.$and = [{ $or: query.$or }, searchCond];
+          andClauses.unshift({ $or: query.$or });
           delete query.$or;
-        } else {
-          query.$or = searchCond.$or;
         }
+        query.$and = andClauses;
       }
 
       const sortMap = {
