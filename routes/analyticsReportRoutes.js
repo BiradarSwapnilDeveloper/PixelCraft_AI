@@ -6,7 +6,8 @@ const {
   sendReportPdfToBot,
   testAnalyticsBot,
   recordHistoryEntry,
-  resolveAnalyticsBotCredentials
+  resolveAnalyticsBotCredentials,
+  loadState
 } = require('../utils/analyticsReportService');
 const { generateAnalyticsPdf } = require('../utils/analyticsPdfGenerator');
 const { detectTelegramChatId } = require('../utils/telegramAlert');
@@ -107,11 +108,10 @@ function registerAnalyticsReportRoutes(app, deps = {}) {
   app.post('/api/admin/reports/detect-chat-id', requireAdminSession, async (req, res) => {
     try {
       const providedToken = String((req.body && req.body.botToken) || '').replace(/["']/g, '').trim();
-      let effectiveToken = providedToken;
-      if (!effectiveToken) {
-        const creds = await resolveAnalyticsBotCredentials();
-        effectiveToken = creds.token || '';
-      }
+      const savedState = loadState();
+      const savedToken = String(savedState.botConfig?.botToken || '').replace(/["']/g, '').trim();
+      const envAnalyticsToken = String(process.env.ANALYTICS_TELEGRAM_BOT_TOKEN || '').replace(/["']/g, '').trim();
+      const effectiveToken = providedToken || savedToken || envAnalyticsToken;
       if (!effectiveToken) {
         return res.status(400).json({
           ok: false,
