@@ -1508,7 +1508,18 @@ function getLiveSessions() {
     }
   }
   active.sort((a, b) => b.lastPingAt - a.lastPingAt);
-  return active;
+  // Deduplicate so one visitor visiting multiple pages appears as ONE row in Live Radar
+  const seenKeys = new Set();
+  const deduped = [];
+  for (const s of active) {
+    const key = s.userId
+      ? `uid:${s.userId}`
+      : `guest:${s.ipAddress || 'none'}|${s.deviceType || ''}|${s.browser || ''}|${s.os || ''}`;
+    if (seenKeys.has(key)) continue;
+    seenKeys.add(key);
+    deduped.push(s);
+  }
+  return deduped;
 }
 
 function getCoolingEmbers() {

@@ -1041,8 +1041,8 @@ async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', header
         } else {
           const prevLastSeen = visitorDoc.lastSeenAt ? new Date(visitorDoc.lastSeenAt).getTime() : now.getTime();
           gapMinutes = Math.max(0, (now.getTime() - prevLastSeen) / 60000);
-          const minGapMin = Math.max(0.05, Number(settings.newTabReturnGapMinutes) || 0);
-          const isReturnHit = (!isInternalNav && gapMinutes >= minGapMin) || gapMinutes >= settings.sessionTimeoutMinutes;
+          const sessionGapFloor = Math.max(10, Number(settings.sessionTimeoutMinutes) || 30);
+          const isReturnHit = (!isInternalNav && gapMinutes >= Math.max(10, Number(settings.newTabReturnGapMinutes) || 0)) || gapMinutes >= sessionGapFloor;
 
           visitorDoc.city = locCity;
           visitorDoc.region = locRegion;
@@ -1223,7 +1223,8 @@ async function sendServerPageVisitTelegram({ ip, pagePath = '/', ua = '', header
       const telemetryStore = require('./telemetryStore');
       if (telemetryStore && typeof telemetryStore.recordServerVisitTelemetry === 'function') {
         const mapped = mapPagePathToTelemetryTool(cleanPage);
-        const srvSessId = (visitorDoc && visitorDoc.lastSessionId) || `srv_${resolvedVid.slice(4, 16)}`;
+        const stableVid = (visitorDoc && visitorDoc.visitorId) || resolvedVid;
+        const srvSessId = stableVid.startsWith('srv_') ? stableVid : `srv_${stableVid.slice(0, 28)}`;
         await telemetryStore.recordServerVisitTelemetry({
           sessionId: srvSessId,
           toolId: mapped.toolId,

@@ -345,8 +345,8 @@ async function run() {
       assert.strictEqual(doc.returnCount, 0);
       assert.strictEqual(doc.totalPageViews, 2);
 
-      // Direct reopen after 10s MUST increment visitCount=2, returnCount=1
-      doc.lastSeenAt = new Date(Date.now() - 10 * 1000);
+      // Direct reopen after 11m MUST increment visitCount=2, returnCount=1
+      doc.lastSeenAt = new Date(Date.now() - 11 * 60 * 1000);
       await doc.save();
       vmHelper.resetServerVisitDedupe();
       sentTelegrams.length = 0;
