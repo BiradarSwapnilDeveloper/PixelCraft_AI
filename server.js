@@ -1839,6 +1839,8 @@ app.get('/controlroom-assets/:asset', requireAdminBaseSession, (req, res) => {
     'jarvis.js': { file: path.join(__dirname, 'views', 'controlroom', 'jarvis.js'), type: 'application/javascript; charset=utf-8' },
     'returning.css': { file: path.join(__dirname, 'views', 'controlroom', 'returning.css'), type: 'text/css; charset=utf-8' },
     'returning.js': { file: path.join(__dirname, 'views', 'controlroom', 'returning.js'), type: 'application/javascript; charset=utf-8' },
+    'geo-ranking.css': { file: path.join(__dirname, 'views', 'controlroom', 'geo-ranking.css'), type: 'text/css; charset=utf-8' },
+    'geo-ranking.js': { file: path.join(__dirname, 'views', 'controlroom', 'geo-ranking.js'), type: 'application/javascript; charset=utf-8' },
     'leaflet.css': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.css'), type: 'text/css; charset=utf-8' },
     'leaflet.js': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.js'), type: 'application/javascript; charset=utf-8' }
   };

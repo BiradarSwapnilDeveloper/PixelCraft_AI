@@ -1867,6 +1867,228 @@ function registerVisitorMonitorRoutes(app, deps) {
       return res.status(500).json({ ok: false, error: 'Widget query failed' });
     }
   });
+
+  // =========================================================================
+  // GLOBAL GEO INTELLIGENCE: City Ranking, Country Ranking & World Coverage
+  // =========================================================================
+  app.get('/api/admin/visitors/geo/intelligence', requireAdminSession, async (req, res) => {
+    try {
+      if (!isDbReady()) {
+        return res.json({
+          ok: true,
+          dbOffline: true,
+          range: String(req.query.range || 'all'),
+          totals: {
+            uniqueVisitors: 0,
+            totalVisits: 0,
+            returnVisits: 0,
+            returningVisitors: 0,
+            totalCities: 0,
+            visitedCountries: 0,
+            onlineNow: 0,
+            avgScrollDepth: 0
+          },
+          cities: [],
+          countries: [],
+          highlights: {}
+        });
+      }
+
+      const range = String(req.query.range || 'all').toLowerCase();
+      const excludeRaw = String(req.query.exclude || '').trim();
+      const bounds = getRangeBounds(range);
+      const query = { isBot: { $ne: true } };
+      if (bounds) {
+        query.lastSeenAt = { $gte: bounds.start, ...(bounds.end ? { $lt: bounds.end } : {}) };
+      }
+      const exclConds = buildExcludeConditions(excludeRaw);
+      if (exclConds.length) {
+        query.$nor = exclConds;
+      }
+
+      const visitors = await Visitor.find(query)
+        .select('city country countryCode visitCount returnCount avgScrollDepthPercent maxScrollDepthPercent totalActiveSeconds totalTimeSpentSeconds lastSeenAt deviceType browser trafficSource')
+        .lean();
+
+      const onlineCutoff = Date.now() - 2 * 60 * 1000;
+      const cityMap = new Map();
+      const countryMap = new Map();
+
+      let totalVisits = 0;
+      let totalReturnVisits = 0;
+      let returningVisitors = 0;
+      let onlineNow = 0;
+      let scrollSum = 0;
+
+      for (const v of visitors) {
+        const visits = Math.max(1, Number(v.visitCount) || 1);
+        const returns = Math.max(0, Number(v.returnCount) || Math.max(0, visits - 1));
+        const scroll = Math.min(100, Math.max(0, Number(v.avgScrollDepthPercent) || 0));
+        const dur = Math.max(0, Number(v.totalActiveSeconds) || Number(v.totalTimeSpentSeconds) || 0);
+        const lastMs = v.lastSeenAt ? new Date(v.lastSeenAt).getTime() : 0;
+        const isOnline = lastMs >= onlineCutoff;
+
+        totalVisits += visits;
+        totalReturnVisits += returns;
+        if (returns > 0) returningVisitors += 1;
+        if (isOnline) onlineNow += 1;
+        scrollSum += scroll;
+
+        const rawCity = String(v.city || '').trim();
+        const city = rawCity && rawCity.toLowerCase() !== 'unknown' ? rawCity : 'Unknown City';
+        const rawCountry = String(v.country || '').trim();
+        const country = rawCountry && rawCountry.toLowerCase() !== 'unknown' ? rawCountry : 'Unknown Country';
+        const countryCode = String(v.countryCode || '').trim().toUpperCase().slice(0, 2);
+        const device = String(v.deviceType || 'Unknown').trim();
+        const browser = String(v.browser || 'Unknown').trim();
+
+        const cityKey = `${city.toLowerCase()}||${country.toLowerCase()}`;
+        if (!cityMap.has(cityKey)) {
+          cityMap.set(cityKey, {
+            city,
+            country,
+            countryCode,
+            uniqueVisitors: 0,
+            totalVisits: 0,
+            returnVisits: 0,
+            returningVisitors: 0,
+            scrollSum: 0,
+            durationSum: 0,
+            onlineNow: 0,
+            lastSeenAt: v.lastSeenAt || null,
+            devices: {},
+            browsers: {}
+          });
+        }
+        const cEntry = cityMap.get(cityKey);
+        cEntry.uniqueVisitors += 1;
+        cEntry.totalVisits += visits;
+        cEntry.returnVisits += returns;
+        if (returns > 0) cEntry.returningVisitors += 1;
+        cEntry.scrollSum += scroll;
+        cEntry.durationSum += dur;
+        if (isOnline) cEntry.onlineNow += 1;
+        if (!cEntry.countryCode && countryCode) cEntry.countryCode = countryCode;
+        if (lastMs && (!cEntry.lastSeenAt || lastMs > new Date(cEntry.lastSeenAt).getTime())) {
+          cEntry.lastSeenAt = v.lastSeenAt;
+        }
+        cEntry.devices[device] = (cEntry.devices[device] || 0) + 1;
+        cEntry.browsers[browser] = (cEntry.browsers[browser] || 0) + 1;
+
+        const countryKey = country.toLowerCase();
+        if (!countryMap.has(countryKey)) {
+          countryMap.set(countryKey, {
+            country,
+            countryCode,
+            uniqueVisitors: 0,
+            totalVisits: 0,
+            returnVisits: 0,
+            returningVisitors: 0,
+            scrollSum: 0,
+            durationSum: 0,
+            onlineNow: 0,
+            lastSeenAt: v.lastSeenAt || null,
+            cityVisits: {}
+          });
+        }
+        const coEntry = countryMap.get(countryKey);
+        coEntry.uniqueVisitors += 1;
+        coEntry.totalVisits += visits;
+        coEntry.returnVisits += returns;
+        if (returns > 0) coEntry.returningVisitors += 1;
+        coEntry.scrollSum += scroll;
+        coEntry.durationSum += dur;
+        if (isOnline) coEntry.onlineNow += 1;
+        if (!coEntry.countryCode && countryCode) coEntry.countryCode = countryCode;
+        if (lastMs && (!coEntry.lastSeenAt || lastMs > new Date(coEntry.lastSeenAt).getTime())) {
+          coEntry.lastSeenAt = v.lastSeenAt;
+        }
+        coEntry.cityVisits[city] = (coEntry.cityVisits[city] || 0) + visits;
+      }
+
+      const safePct = (num, den) => den > 0 ? Math.round((num / den) * 1000) / 10 : 0;
+      const topKey = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+
+      const cities = Array.from(cityMap.values())
+        .map(c => ({
+          city: c.city,
+          country: c.country,
+          countryCode: c.countryCode,
+          uniqueVisitors: c.uniqueVisitors,
+          totalVisits: c.totalVisits,
+          returnVisits: c.returnVisits,
+          returningVisitors: c.returningVisitors,
+          avgScrollDepth: Math.round(c.scrollSum / Math.max(1, c.uniqueVisitors)),
+          avgDurationSeconds: Math.round(c.durationSum / Math.max(1, c.uniqueVisitors)),
+          sharePercent: safePct(c.totalVisits, totalVisits),
+          onlineNow: c.onlineNow,
+          lastSeenAt: c.lastSeenAt,
+          topDevice: topKey(c.devices),
+          topBrowser: topKey(c.browsers)
+        }))
+        .sort((a, b) => b.totalVisits - a.totalVisits || b.uniqueVisitors - a.uniqueVisitors);
+
+      const countries = Array.from(countryMap.values())
+        .map(co => {
+          const sortedCities = Object.entries(co.cityVisits).sort((a, b) => b[1] - a[1]);
+          const topCityEntry = sortedCities[0] || ['-', 0];
+          return {
+            country: co.country,
+            countryCode: co.countryCode,
+            uniqueVisitors: co.uniqueVisitors,
+            totalVisits: co.totalVisits,
+            returnVisits: co.returnVisits,
+            returningVisitors: co.returningVisitors,
+            cityCount: sortedCities.filter(([n]) => n !== 'Unknown City').length || sortedCities.length,
+            topCity: topCityEntry[0],
+            topCityVisits: topCityEntry[1],
+            avgScrollDepth: Math.round(co.scrollSum / Math.max(1, co.uniqueVisitors)),
+            avgDurationSeconds: Math.round(co.durationSum / Math.max(1, co.uniqueVisitors)),
+            sharePercent: safePct(co.totalVisits, totalVisits),
+            onlineNow: co.onlineNow,
+            lastSeenAt: co.lastSeenAt
+          };
+        })
+        .sort((a, b) => b.totalVisits - a.totalVisits || b.uniqueVisitors - a.uniqueVisitors);
+
+      const knownCities = cities.filter(c => c.city !== 'Unknown City');
+      const knownCountries = countries.filter(c => c.country !== 'Unknown Country');
+      const topCity = knownCities[0] || cities[0] || null;
+      const topCountry = knownCountries[0] || countries[0] || null;
+      const leastCountry = knownCountries.length > 0 ? knownCountries[knownCountries.length - 1] : null;
+      const topReturnCity = [...(knownCities.length ? knownCities : cities)].sort((a, b) => b.returnVisits - a.returnVisits)[0] || null;
+      const deepestScrollCity = [...(knownCities.length ? knownCities : cities)].sort((a, b) => b.avgScrollDepth - a.avgScrollDepth)[0] || null;
+
+      return res.json({
+        ok: true,
+        range,
+        exclude: excludeRaw,
+        totals: {
+          uniqueVisitors: visitors.length,
+          totalVisits,
+          returnVisits: totalReturnVisits,
+          returningVisitors,
+          returnRate: safePct(returningVisitors, visitors.length),
+          totalCities: knownCities.length,
+          visitedCountries: knownCountries.length,
+          onlineNow,
+          avgScrollDepth: visitors.length ? Math.round(scrollSum / visitors.length) : 0
+        },
+        cities,
+        countries,
+        highlights: {
+          topCity,
+          topCountry,
+          leastCountry,
+          topReturnCity,
+          deepestScrollCity
+        },
+        updatedAt: new Date().toISOString()
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: 'Failed to load geo intelligence' });
+    }
+  });
 }
 
 module.exports = { registerVisitorMonitorRoutes, parseCookieValue };
