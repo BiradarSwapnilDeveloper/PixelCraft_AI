@@ -1281,6 +1281,7 @@
     if (viewKey === 'guests') return renderGuestsView();
     if (viewKey === 'returning') return window.PixelCraftReturningMonitor ? window.PixelCraftReturningMonitor.renderView() : null;
     if (viewKey === 'georanking') return window.PixelCraftGeoRanking ? window.PixelCraftGeoRanking.renderView() : null;
+    if (viewKey === 'reports') return window.PixelCraftReportsHub ? window.PixelCraftReportsHub.renderView() : null;
     if (viewKey.startsWith('tool:')) return renderToolView(viewKey.slice(5));
     if (viewKey === 'security') return renderSecurityVaultView();
     if (viewKey === 'access') return renderAccessAndBroadcastView();
@@ -4961,6 +4962,7 @@
       { label: '🕵️ Guest Sessions & IP Tracer', action: () => switchView('guests') },
       { label: '🔁 Returning Visitors & Total Monitor', action: () => switchView('returning') },
       { label: '🌍 World & City Ranking Hub (195 Countries)', action: () => switchView('georanking') },
+      { label: '📊 Automated PDF Analytics Reports Hub (Daily/7d/Monthly)', action: () => switchView('reports') },
       { label: '🎛️ Per-Tool Access & Broadcasts', action: () => switchView('access') },
       { label: '🍯 Honeytokens & Retention Holds', action: () => switchView('honeytokens') },
       { label: '📬 Contact Inquiries', action: () => switchView('contacts') },

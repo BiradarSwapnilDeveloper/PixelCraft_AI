@@ -44,6 +44,9 @@ const Visitor = require('./models/Visitor');
 const MonitorEvent = require('./models/MonitorEvent');
 const { sendReturningLoginTelegram, sendServerPageVisitTelegram, isTrackablePublicHtmlPath, getClientIp, isValidVisitorId } = require('./utils/visitorMonitor');
 const { registerVisitorMonitorRoutes, parseCookieValue } = require('./routes/visitorMonitorRoutes');
+const ToolTelemetryEvent = require('./models/ToolTelemetryEvent');
+const { registerAnalyticsReportRoutes } = require('./routes/analyticsReportRoutes');
+const { startAnalyticsReportScheduler } = require('./utils/analyticsReportService');
 const app = express();
 app.set('trust proxy', 'loopback, linklocal, uniquelocal'); // Trust all internal Render/Cloudflare proxy hops without trusting direct spoofing
 
@@ -1841,6 +1844,8 @@ app.get('/controlroom-assets/:asset', requireAdminBaseSession, (req, res) => {
     'returning.js': { file: path.join(__dirname, 'views', 'controlroom', 'returning.js'), type: 'application/javascript; charset=utf-8' },
     'geo-ranking.css': { file: path.join(__dirname, 'views', 'controlroom', 'geo-ranking.css'), type: 'text/css; charset=utf-8' },
     'geo-ranking.js': { file: path.join(__dirname, 'views', 'controlroom', 'geo-ranking.js'), type: 'application/javascript; charset=utf-8' },
+    'reports.css': { file: path.join(__dirname, 'views', 'controlroom', 'reports.css'), type: 'text/css; charset=utf-8' },
+    'reports.js': { file: path.join(__dirname, 'views', 'controlroom', 'reports.js'), type: 'application/javascript; charset=utf-8' },
     'leaflet.css': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.css'), type: 'text/css; charset=utf-8' },
     'leaflet.js': { file: path.join(__dirname, 'views', 'controlroom', 'vendor', 'leaflet.js'), type: 'application/javascript; charset=utf-8' }
   };
@@ -2521,6 +2526,9 @@ app.post(['/api/telemetry/event', '/api/telemetry/heartbeat'], parseTelemetryBod
 
 // Returning Visitor & Total Monitor Telemetry + Control Room API Routes
 registerVisitorMonitorRoutes(app, { requireAdminSession, User, Visitor, MonitorEvent });
+
+// Automated Ultra-Pro Multi-Page PDF Analytics Reports + Dedicated Bot Routes
+registerAnalyticsReportRoutes(app, { requireAdminSession, Visitor, User, ToolTelemetryEvent });
 
 // Telemetry opt-out preference for signed-in users
 app.post('/api/user/telemetry-preference', async (req, res) => {
@@ -7001,6 +7009,9 @@ httpServer = app.listen(PORT, () => {
   // Daily Automated MongoDB Cloud Backup (Snapshot every 24 hours)
   setTimeout(() => runDailyBackup(), 15 * 1000);
   setInterval(() => runDailyBackup(), 24 * 60 * 60 * 1000);
+
+  // Automated Daily / 7-Day Weekly / Monthly PDF Analytics Report Scheduler
+  startAnalyticsReportScheduler({ Visitor, User, ToolTelemetryEvent });
 
   // Hourly Memory & Health Watcher
   setInterval(() => {
