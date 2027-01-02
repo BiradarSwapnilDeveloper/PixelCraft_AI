@@ -3,7 +3,7 @@
 
   const st = {
     subTab: 'leaderboard', // leaderboard | analytics | live | config
-    filter: 'returning',
+    filter: 'all',
     sort: 'returns',
     range: 'all',
     search: '',
@@ -296,8 +296,8 @@
         </div>
         <div class="rv-chips">
           ${[
-            ['returning', '🔁 Returning Only'],
             ['all', '👥 All Humans'],
+            ['returning', '🔁 Returning Only'],
             ['vip', '🔥 VIP / Frequent'],
             ['watchlisted', '⭐ Watchlisted'],
             ['online', '🟢 Online Now'],
