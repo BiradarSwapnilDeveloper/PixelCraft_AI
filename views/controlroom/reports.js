@@ -173,7 +173,10 @@
           </div>
           <div class="rp-field">
             <label for="rp-bot-chatid">Numeric Chat ID (personal ID or group ID e.g. -100...)</label>
-            <input type="text" class="input" id="rp-bot-chatid" autocomplete="off" placeholder="${bot.hasSavedChatId ? 'Saved (leave blank to keep)' : 'e.g. 987654321'}">
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="text" class="input" id="rp-bot-chatid" autocomplete="off" style="flex:1;" placeholder="${bot.hasSavedChatId ? 'Saved (leave blank to keep)' : 'e.g. 987654321'}">
+              <button type="button" class="btn" id="rp-detect-chatid" style="white-space:nowrap; border-color:#38bdf8; color:#7dd3fc;">🔎 Auto-Detect</button>
+            </div>
           </div>
           <div class="rp-toggle-row">
             <label for="rp-fallback">Use Main Control Room Bot as Fallback<small>Keep OFF once your new PixelCraft Analytics Report bot is connected.</small></label>
@@ -298,6 +301,32 @@
       }
     };
 
+    const detectBtn = document.getElementById('rp-detect-chatid');
+    if (detectBtn) {
+      detectBtn.onclick = async () => {
+        const tok = (document.getElementById('rp-bot-token')?.value || '').trim();
+        const orig = detectBtn.textContent;
+        detectBtn.disabled = true;
+        detectBtn.textContent = '⏳...';
+        try {
+          const res = await api('/api/admin/reports/detect-chat-id', {
+            method: 'POST',
+            headers: csrfHeaders(),
+            body: JSON.stringify(tok ? { botToken: tok } : {})
+          });
+          if (res.chatId) {
+            const cidInput = document.getElementById('rp-bot-chatid');
+            if (cidInput) cidInput.value = String(res.chatId);
+          }
+          toast(res.message || `Detected Chat ID: ${res.chatId}`, true);
+        } catch (e) {
+          toast(e.message || 'Auto-detect failed — bot ko /start bhej kar dobara try karein.', false);
+        } finally {
+          detectBtn.disabled = false;
+          detectBtn.textContent = orig;
+        }
+      };
+    }
     document.getElementById('rp-save-bot').onclick = () => saveAll(true);
     document.getElementById('rp-save-sched').onclick = () => saveAll(false);
     document.getElementById('rp-test-bot').onclick = async () => {

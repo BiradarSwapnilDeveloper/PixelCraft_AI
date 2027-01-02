@@ -5,9 +5,11 @@ const {
   buildReportData,
   sendReportPdfToBot,
   testAnalyticsBot,
-  recordHistoryEntry
+  recordHistoryEntry,
+  resolveAnalyticsBotCredentials
 } = require('../utils/analyticsReportService');
 const { generateAnalyticsPdf } = require('../utils/analyticsPdfGenerator');
+const { detectTelegramChatId } = require('../utils/telegramAlert');
 
 function registerAnalyticsReportRoutes(app, deps = {}) {
   const { requireAdminSession, Visitor, User, ToolTelemetryEvent } = deps;
@@ -99,6 +101,39 @@ function registerAnalyticsReportRoutes(app, deps = {}) {
       return res.json({ ok: true, message: result.message, source: result.source });
     } catch (err) {
       return res.status(500).json({ ok: false, error: 'Analytics Bot connection test error' });
+    }
+  });
+
+  app.post('/api/admin/reports/detect-chat-id', requireAdminSession, async (req, res) => {
+    try {
+      const providedToken = String((req.body && req.body.botToken) || '').replace(/["']/g, '').trim();
+      let effectiveToken = providedToken;
+      if (!effectiveToken) {
+        const creds = await resolveAnalyticsBotCredentials();
+        effectiveToken = creds.token || '';
+      }
+      if (!effectiveToken) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Pehle Bot Token box me @BotFather token paste karein (ya Render env ANALYTICS_TELEGRAM_BOT_TOKEN set karein).'
+        });
+      }
+      const detected = await detectTelegramChatId({ botToken: effectiveToken });
+      if (!detected.ok) {
+        return res.status(400).json({
+          ok: false,
+          error: detected.hint || detected.error || 'Chat ID detect nahi ho saka — bot ko Telegram me /start bhej kar dobara try karein.'
+        });
+      }
+      return res.json({
+        ok: true,
+        chatId: detected.chatId,
+        chatTitle: detected.chatTitle || detected.label || '',
+        botUsername: detected.botUsername || '',
+        message: `Chat ID detected: ${detected.chatId}`
+      });
+    } catch (err) {
+      return res.status(500).json({ ok: false, error: 'Chat ID auto-detect failed' });
     }
   });
 }
