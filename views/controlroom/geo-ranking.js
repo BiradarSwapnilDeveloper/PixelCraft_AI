@@ -443,7 +443,9 @@
 
     const warn = d.dbOffline
       ? `<div class="panel" style="border-color:#f59e0b; color:#fbbf24; margin-bottom:14px; font-size:12.5px;">⚠️ MongoDB is disconnected locally. Live geo ranking populates on production Atlas.</div>`
-      : '';
+      : d.errorMsg
+        ? `<div class="panel" style="border-color:#ef4444; color:#fca5a5; margin-bottom:14px; font-size:12.5px;">⚠️ Geo API error: ${esc(d.errorMsg)}</div>`
+        : '';
 
     let bodyHtml = '';
     if (st.subTab === 'cities') bodyHtml = renderCitiesTab(d);
@@ -531,7 +533,7 @@
       if (st.exclude.trim()) qs.set('exclude', st.exclude.trim());
       st.data = await api(`/api/admin/visitors/geo/intelligence?${qs.toString()}`);
     } catch (e) {
-      st.data = { dbOffline: true, totals: {}, cities: [], countries: [], highlights: {} };
+      st.data = { dbOffline: false, errorMsg: e.message || 'Failed to load geo ranking', totals: {}, cities: [], countries: [], highlights: {} };
     }
     paint();
   }
