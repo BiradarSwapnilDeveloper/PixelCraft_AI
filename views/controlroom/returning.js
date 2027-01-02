@@ -385,7 +385,11 @@
     if (!tbody) return;
     const reqId = ++st.listReqId;
     const matchBadge = document.getElementById('rv-match-count');
-    if (matchBadge && st.search.trim()) matchBadge.textContent = `⏳ searching: ${st.search.trim()}...`;
+    if (matchBadge) {
+      matchBadge.textContent = st.search.trim() ? `⏳ searching: ${st.search.trim()}...` : '⏳ loading...';
+    }
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
     try {
       const qs = new URLSearchParams({
         filter: st.filter, sort: st.sort, range: st.range,
@@ -393,7 +397,8 @@
       });
       if (st.exclude.trim()) qs.set('exclude', st.exclude.trim());
       if (st.consent && st.consent !== 'all') qs.set('consent', st.consent);
-      const data = await api(`/api/admin/visitors/list?${qs.toString()}`);
+      const data = await api(`/api/admin/visitors/list?${qs.toString()}`, ctrl ? { signal: ctrl.signal } : undefined);
+      if (timer) clearTimeout(timer);
       if (reqId !== st.listReqId) return; // Discard stale out-of-order response
       st.page = data.page || 1;
       st.totalPages = data.totalPages || 1;
@@ -489,7 +494,11 @@
         b.onclick = () => openVisitorModal(b.dataset.open);
       });
     } catch (e) {
-      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#f87171;padding:24px;">${esc(e.message || 'Failed to load')}</td></tr>`;
+      if (timer) clearTimeout(timer);
+      if (reqId !== st.listReqId) return;
+      const msg = (e && e.name === 'AbortError') ? 'Request timed out (15s) — click Refresh' : ((e && e.message) || 'Failed to load');
+      if (matchBadge) matchBadge.textContent = '⚠️ error';
+      tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#f87171;padding:24px;">${esc(msg)}</td></tr>`;
     }
   }
 
