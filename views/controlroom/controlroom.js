@@ -1177,6 +1177,7 @@
 
   // --- Left Rail Rendering ---
   let lastRailHtml = '';
+  let railToolsExpanded = false;
   function renderRail(filter = '') {
     const q = filter.trim().toLowerCase();
     const toolsContainer = document.getElementById('rail-tools-list');
@@ -1186,8 +1187,13 @@
     state.liveSessions.forEach(s => { liveCounts[s.toolId] = (liveCounts[s.toolId] || 0) + 1; });
     const policies = (state.config && state.config.toolPolicies) || {};
 
-    const nextHtml = TOOLS
-      .filter(t => !q || t.name.toLowerCase().includes(q) || t.shortName.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.toolId.includes(q))
+    const filteredTools = TOOLS
+      .filter(t => !q || t.name.toLowerCase().includes(q) || t.shortName.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || t.toolId.includes(q));
+    const showAll = !!q || railToolsExpanded || filteredTools.length <= 6;
+    const visibleTools = showAll ? filteredTools : filteredTools.slice(0, 6);
+    const hiddenCount = filteredTools.length - visibleTools.length;
+
+    const itemsHtml = visibleTools
       .map(t => {
         const viewKey = `tool:${t.toolId}`;
         const activeCls = state.activeView === viewKey ? 'active' : '';
@@ -1212,12 +1218,26 @@
         `;
       }).join('');
 
+    const toggleHtml = (!q && filteredTools.length > 6)
+      ? `<button type="button" class="rail-item" id="rail-tools-toggle" style="color:var(--accent,#00f2fe);font-size:11.5px;justify-content:center;border:1px dashed rgba(56,189,248,0.35);margin-top:4px;">${railToolsExpanded ? '▲ Show Less' : `▼ Show More (${hiddenCount} more)`}</button>`
+      : '';
+
+    const nextHtml = itemsHtml + toggleHtml;
+
     if (nextHtml !== lastRailHtml) {
       lastRailHtml = nextHtml;
       toolsContainer.innerHTML = nextHtml;
       toolsContainer.querySelectorAll('.rail-item[data-view]').forEach(btn => {
         btn.onclick = () => switchView(btn.dataset.view);
       });
+      const tog = document.getElementById('rail-tools-toggle');
+      if (tog) {
+        tog.onclick = () => {
+          railToolsExpanded = !railToolsExpanded;
+          lastRailHtml = '';
+          renderRail(filter);
+        };
+      }
     }
 
     document.querySelectorAll('.rail-item[data-view]').forEach(btn => {
@@ -4360,11 +4380,12 @@
       const guests = data.recentGuestActivity || [];
 
       stage.innerHTML = `
-        <div class="stage-header">
+        <div class="stage-header" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
           <div class="stage-title-group">
             <h2>🛡️ Guest Sessions &amp; Privacy-Safe Geo Tracer</h2>
             <p class="stage-sub">Consent-gated guest analytics: normal guests store masked /24 (/48) subnets + approximate Geo only (30d TTL). Full IP &amp; account correlation apply strictly to Forensic Watermark / Security events.</p>
           </div>
+          <button type="button" class="btn" id="guest-refresh-btn" style="white-space:nowrap;">↻ Refresh</button>
         </div>
 
         <div class="panel" style="margin-bottom:18px;">
@@ -4409,6 +4430,13 @@
         </div>
       `;
 
+      const guestRefreshBtn = document.getElementById('guest-refresh-btn');
+      if (guestRefreshBtn) {
+        guestRefreshBtn.onclick = () => {
+          state.overview = null;
+          renderGuestsView();
+        };
+      }
       document.getElementById('guest-trace-go-btn').onclick = () => {
         const sid = document.getElementById('guest-trace-sid-in').value.trim();
         const ip = document.getElementById('guest-trace-ip-in').value.trim();
